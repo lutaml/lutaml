@@ -2,11 +2,10 @@
 
 require "cgi"
 require "pathname"
-require "set"
 require "uri"
 require "yaml"
 
-config = YAML.safe_load(File.read(ARGV.fetch(0)))
+config = YAML.safe_load_file(ARGV.fetch(0))
 site = Pathname.new(ARGV.fetch(1)).realpath
 origin = URI(config.fetch("url"))
 base = config.fetch("baseurl", "").sub(%r{/$}, "")
@@ -15,9 +14,10 @@ checked = Set.new
 errors = []
 
 site.glob("**/*.html").each do |file|
+  schemes = %w[http https]
   File.read(file).scan(/\b(?:href|src)=["']([^"']+)["']/).flatten.each do |value|
     uri = URI(CGI.unescapeHTML(value))
-    own_url = %w[http https].include?(uri.scheme) && hosts.include?(uri.host)
+    own_url = schemes.include?(uri.scheme) && hosts.include?(uri.host)
     local_url = uri.scheme.nil? && uri.host.nil?
     next unless own_url || local_url
 
@@ -29,6 +29,7 @@ site.glob("**/*.html").each do |file|
 
     if own_url || uri.path.start_with?("/")
       next if own_url && uri.path != base && !uri.path.start_with?("#{base}/")
+
       path = URI::DEFAULT_PARSER.unescape(uri.path.delete_prefix(base)).sub(%r{^/}, "")
       target = site.join(path).cleanpath
     else
