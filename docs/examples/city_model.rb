@@ -5,10 +5,10 @@ require "lutaml"
 module CityModel
   def self.repository
     building = Lutaml::Uml::UmlClass.new(
-      name: "Building", xmi_id: "building-1", stereotype: ["featureType"]
+      name: "Building", xmi_id: "building-1", stereotype: ["featureType"],
     )
     city = Lutaml::Uml::Package.new(
-      name: "City", xmi_id: "city-1", classes: [building]
+      name: "City", xmi_id: "city-1", classes: [building],
     )
     document = Lutaml::Uml::Document.new(name: "City model", packages: [city])
     Lutaml::UmlRepository::Repository.from_document(document)
