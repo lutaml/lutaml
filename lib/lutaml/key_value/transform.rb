@@ -783,6 +783,17 @@ child_mappings)
           action = overrides ? :walk : row[7]
           case action
           when :set
+            # Two rules may map one attribute (a spelling alias): an
+            # absent wire name must not clobber the value its sibling
+            # row hydrated — the alias's parse is the real data. The
+            # using-default mark is the signal: the compiled kv_setter
+            # clears it on a real write, while the walk seed's own
+            # default stays marked — so only a marked attribute takes
+            # the default here.
+            name = row[1].name
+            next if instance.is_a?(::Lutaml::Model::Serialize) &&
+              !instance.using_default?(name)
+
             value = row[1].default_value(frame.register, instance)
             value = nil if Lutaml::Model::Utils.uninitialized?(value)
             instance.public_send(rule.kv_setter, value)
