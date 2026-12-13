@@ -8,7 +8,7 @@ module Lutaml
       attribute :fn, Property, collection: true
       attribute :n, Name, collection: true
       attribute :bday, Property, collection: true
-      attribute :anniversary, Property
+      attribute :anniversary, Property, collection: true
       attribute :gender, :string
       attribute :lang, Property, collection: true
       attribute :org, Organization, collection: true

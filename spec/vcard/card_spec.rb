@@ -119,6 +119,21 @@ RSpec.describe Lutaml::Vcard::Card do
     expect(content_lines(output)).to eq(content_lines(input))
   end
 
+  it "preserves repeated anniversaries and their ALTID parameters in order" do
+    input = "BEGIN:VCARD\r\nVERSION:4.0\r\n" \
+            "ANNIVERSARY:2000\r\nANNIVERSARY;ALTID=1:2001\r\nEND:VCARD\r\n"
+
+    card = described_class.from_vobject(input)
+
+    aggregate_failures do
+      expect(card.anniversary).to contain_exactly(
+        have_attributes(value: "2000"),
+        have_attributes(value: "2001", altid: "1"),
+      )
+      expect(card.to_vobject).to eq(input)
+    end
+  end
+
   it "reads and writes cards after the adapter resolver resets" do
     input = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:A\r\nEND:VCARD\r\n"
 
