@@ -175,6 +175,7 @@ module Lutaml
           metadata[format] = {
             available: [adapter_name],
             default: adapter_name,
+            fixed_class: adapter_class,
           }
           resolved[format] = adapter_class
           configured_types[format] = adapter_name
@@ -243,6 +244,11 @@ module Lutaml
         # @param type_name [Symbol] the adapter type name
         # @return [Class] the adapter class
         def load_adapter(format, type_name)
+          if type_name == metadata.dig(format, :default)
+            fixed_class = metadata.dig(format, :fixed_class)
+            return fixed_class if fixed_class
+          end
+
           adapter = format.to_s
           type = normalize_type_name(type_name, format)
 

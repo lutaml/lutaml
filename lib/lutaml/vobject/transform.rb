@@ -71,7 +71,7 @@ module Lutaml
 
           assign(instance, rule, attribute, values)
           unless rule.component? || model_type?(type)
-            remember_scalar_groups(instance, rule, attribute, matches)
+            remember_scalar_metadata(instance, rule, attribute, matches)
           end
         end
 
@@ -79,16 +79,15 @@ module Lutaml
       end
 
       # Scalars cannot all carry metadata themselves (for example integers).
-      # Keep each parsed group with the assigned value at that occurrence.
-      def remember_scalar_groups(instance, rule, attribute, matches)
-        groups = matches.map { |entry| entry[:group] }
-        return unless groups.any?
+      # Keep parsed groups and parameters with the assigned value at each occurrence.
+      def remember_scalar_metadata(instance, rule, attribute, matches)
+        return unless matches.any? { |entry| entry[:group] || !entry.fetch(:params, {}).empty? }
 
         assigned = instance.public_send(rule.to)
         values = attribute.collection? ? Array(assigned) : [assigned]
-        metadata = instance.instance_variable_get(:@vobject_scalar_groups) || {}
-        metadata[rule.name] = values.zip(groups)
-        instance.instance_variable_set(:@vobject_scalar_groups, metadata)
+        metadata = instance.instance_variable_get(:@vobject_scalar_metadata) || {}
+        metadata[rule.name] = values.zip(matches)
+        instance.instance_variable_set(:@vobject_scalar_metadata, metadata)
       end
 
       def matching_entries(entries, rule)
@@ -110,6 +109,8 @@ module Lutaml
         if property[:group]
           instance.instance_variable_set(:@vobject_property_group, property[:group])
         end
+        params = property.fetch(:params, {})
+        instance.instance_variable_set(:@vobject_property_params, params) unless params.empty?
 
         mapping.mappings.each do |rule|
           attribute = attrs[rule.to]
@@ -122,11 +123,10 @@ module Lutaml
                   elsif rule.type == :property_group
                     cast(child_type, property[:group]) if property[:group]
                   elsif rule.value?
-                    read_scalar(child_type, property[:value],
-                                encoding: value_encoding(rule, encoding))
+                    read_value(rule, child_type, property[:value], encoding)
                   elsif rule.parameter?
-                    read_parameter(child_type, attribute,
-                                   property[:params][rule.vobject_name])
+                    read_parameter(rule, child_type, attribute,
+                                   params[rule.vobject_name])
                   end
           next if value.nil?
 
@@ -150,11 +150,26 @@ module Lutaml
         end
       end
 
-      def read_parameter(type, attribute, values)
+      def read_parameter(rule, type, attribute, values)
         return nil if values.nil? || values.empty?
 
+        values = split_parameter_list(values) if rule.options[:comma_list]
         casted = values.map { |value| cast(type, value) }
         attribute.collection? ? casted : casted.first
+      end
+
+      def split_parameter_list(values)
+        values.flat_map { |value| value.split(",", -1) }
+      end
+
+      def read_value(rule, type, raw, encoding)
+        if rule.type == :structured_fields
+          return split_unescaped(raw, ";").map do |field|
+            cast(type, TextValue.unescape(field))
+          end
+        end
+
+        read_scalar(type, raw, encoding: value_encoding(rule, encoding))
       end
 
       def read_scalar(type, raw, encoding:)
@@ -212,7 +227,7 @@ module Lutaml
           next unless attribute
 
           type = attribute.type(lutaml_register)
-          groups = model.instance_variable_get(:@vobject_scalar_groups)&.[](rule.name)
+          metadata = model.instance_variable_get(:@vobject_scalar_metadata)&.[](rule.name)
           mapped_values(model, rule, attribute).each_with_index do |value, index|
             entries << if rule.component?
                          write_component(
@@ -222,8 +237,11 @@ module Lutaml
                        else
                          property = write_property(rule, type, value,
                                                    property_encoding(mapping, rule))
-                         original, group = groups&.[](index)
-                         property[:group] = group if group && original.equal?(value)
+                         original, entry = metadata&.[](index)
+                         if entry && original.equal?(value)
+                           property[:group] = entry[:group]
+                           property[:params] = entry.fetch(:params, {})
+                         end
                          property
                        end
           end
@@ -240,6 +258,7 @@ module Lutaml
         end
 
         property[:group] = value.instance_variable_get(:@vobject_property_group)
+        original_params = value.instance_variable_get(:@vobject_property_params) || {}
         mapping = type.mappings_for(:vobject, lutaml_register)
         attrs = type.attributes(lutaml_register)
         text = nil
@@ -257,16 +276,33 @@ module Lutaml
             property[:group] = child_value.nil? ? nil : serialize(child_type, child_value)
           elsif child_rule.value?
             unless child_value.nil?
-              text = write_scalar(child_type, child_value,
-                                  encoding: value_encoding(child_rule, encoding))
+              text = write_value(child_rule, child_type, child_value, encoding)
             end
           elsif child_rule.parameter? && !child_value.nil?
-            property[:params][child_rule.vobject_name] =
-              Array(child_value).map { |item| serialize(child_type, item) }
+            name = child_rule.vobject_name
+            property[:params][name] = write_parameter(
+              child_rule, child_type, child_value, original_params[name]
+            )
           end
         end
 
+        mapped_names = mapping.mappings.select(&:parameter?).map(&:vobject_name)
+        original_params.each do |name, values|
+          property[:params][name] = values unless mapped_names.include?(name)
+        end
+
         property.merge(value: field_text(mapping, fields) || text.to_s)
+      end
+
+      def write_parameter(rule, type, value, original)
+        values = Array(value).map { |item| serialize(type, item) }
+        # Preserve the original quoting of a list until its values change.
+        if rule.options[:comma_list] && original &&
+            split_parameter_list(original) == values
+          return original
+        end
+
+        values
       end
 
       def field_text(mapping, fields)
@@ -282,6 +318,15 @@ module Lutaml
         Array(value).map do |item|
           TextValue.escape(serialize(type, item))
         end.join(",")
+      end
+
+      def write_value(rule, type, value, encoding)
+        if rule.type == :structured_fields
+          return value.map { |field| TextValue.escape(serialize(type, field)) }
+              .join(";")
+        end
+
+        write_scalar(type, value, encoding: value_encoding(rule, encoding))
       end
 
       def write_scalar(type, value, encoding:)
