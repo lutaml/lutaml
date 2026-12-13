@@ -139,7 +139,7 @@ module Lutaml
 
       def model_versions_from_xml(model, element)
         # An absent element reaches custom readers as the attribute default.
-        return if element == {}
+        return model.model_versions = element if element == {}
 
         entries = element.find_children_by_name("#{TransferXmlNamespace.uri}:version")
         model.model_versions = entries.to_h do |entry|

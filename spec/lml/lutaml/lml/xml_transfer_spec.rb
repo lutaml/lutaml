@@ -135,6 +135,25 @@ RSpec.describe "LML XML transfer" do
     expect(graph(transfer(document))).to eq(graph(document))
   end
 
+  it "preserves the version map default and canonical output without a version clause" do
+    path = File.expand_path("../../fixtures/rs3001/04_attribute_definition_form.lml", __dir__)
+    document = parse(File.read(path))
+    reloaded = transfer(document)
+
+    expect(graph(reloaded)).to eq(graph(document))
+    expect(reloaded.model_versions).to eq({})
+    expect(Lutaml::Formatter::Canonical.new(reloaded).render)
+      .to eq(Lutaml::Formatter::Canonical.new(document).render)
+  end
+
+  it "preserves a top-level list of maps in an attribute literal" do
+    document = Lutaml::Lml::Document.new(
+      classes: [{ name: "A", attributes: [{ name: "a", value: [{ "z" => 1 }] }] }],
+    )
+
+    expect(graph(transfer(document))).to eq(graph(document))
+  end
+
   it "preserves an empty literal array on a data type attribute" do
     document = Lutaml::Lml::Document.new(
       data_types: [{ name: "Record", attributes: [{ name: "items", value: [] }] }],

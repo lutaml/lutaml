@@ -63,11 +63,18 @@ module Lutaml
         map_element "property", to: :properties
         # XML element text needs an explicit encoding to distinguish 1 from "1".
         map_element "literal_value", to: :value, render_empty: true, transform: {
-          export: ->(literal) { JSON.generate(literal.is_a?(LiteralValue) ? literal.value : literal) },
+          export: ->(literal) { JSON.generate(TopElementAttribute.unwrap_literal(literal)) },
           import: ->(text) { LiteralValue.new(JSON.parse(text)) unless text.nil? },
         }
         map_element "attribute", to: :attributes
         map_element "extended", to: :extended
+      end
+
+      # A map literal may be wrapped on its own or as an item in a list.
+      def self.unwrap_literal(value)
+        return value.map { |item| unwrap_literal(item) } if value.is_a?(::Array)
+
+        value.is_a?(LiteralValue) ? value.value : value
       end
 
       def value_set_from_xml(model, elements)
@@ -119,7 +126,7 @@ module Lutaml
         literal = model.value
         return if literal.nil?
 
-        doc["value"] = unwrap_literal(literal)
+        doc["value"] = TopElementAttribute.unwrap_literal(literal)
       end
 
       # lutaml-model runs this on a throwaway mapper instance, so `self` is not
@@ -144,17 +151,6 @@ module Lutaml
         return nil unless path
 
         Reference.new(path: path.to_s)
-      end
-
-      private
-
-      # A LiteralValue sits at the top level for a map literal, and inside the
-      # array for a list of references. Writing one through unwrapped raises
-      # ArgumentError in the adapter.
-      def unwrap_literal(value)
-        return value.map { |item| unwrap_literal(item) } if value.is_a?(::Array)
-
-        value.is_a?(LiteralValue) ? value.value : value
       end
     end
   end
