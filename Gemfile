@@ -11,6 +11,7 @@ gem "benchmark-ips"
 gem "bigdecimal"
 gem "canon" # , path: "../canon"
 gem "json-ld"
+gem "json_schemer", "~> 2.5.0", group: :test
 gem "liquid", "~> 5"
 # lutaml-store depends on lutaml-model, so it can never be a gemspec dependency.
 # 0.2.4 relaxes rubyzip to >= 2.3, < 4 (lutaml/lutaml-store#5), co-resolving

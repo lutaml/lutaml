@@ -1,0 +1,1596 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.lutaml.org/schemas/lml/lml-document-1.0.0.schema.json",
+  "$ref": "#/$defs/Lutaml_Lml_Document",
+  "$defs": {
+    "Lutaml_Lml_Document": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lml_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "caption": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Group"
+          }
+        },
+        "fidelity": {
+          "$ref": "#/$defs/Lutaml_Lml_Fidelity"
+        },
+        "fontname": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_UmlClass"
+          }
+        },
+        "data_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_DataType"
+          }
+        },
+        "enums": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Enum"
+          }
+        },
+        "packages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Package"
+          }
+        },
+        "namespaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Namespace"
+          }
+        },
+        "model_versions": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "default": {}
+        },
+        "serialization_mappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_SerializationMapping"
+          }
+        },
+        "primitives": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_PrimitiveType"
+          }
+        },
+        "associations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Association"
+          }
+        },
+        "diagrams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Diagram"
+          }
+        },
+        "instance": {
+          "$ref": "#/$defs/Lutaml_Lml_Instance"
+        },
+        "requires": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "include_paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "instances": {
+          "$ref": "#/$defs/Lutaml_Lml_InstanceCollection"
+        },
+        "grammars": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_GrammarDeclaration"
+          }
+        },
+        "view_imports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_ViewImport"
+          }
+        },
+        "show_filter": {
+          "$ref": "#/$defs/Lutaml_Lml_ViewFilter"
+        },
+        "hide_filter": {
+          "$ref": "#/$defs/Lutaml_Lml_ViewFilter"
+        }
+      }
+    },
+    "Lutaml_Lml_Group": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Group"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_Fidelity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hideMembers": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "hideOtherClasses": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_UmlClass": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stereotype": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "visibility": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "public"
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "is_abstract": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "nested_classifier": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_TopElementAttribute"
+          }
+        },
+        "modifier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Constraint"
+          }
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Operation"
+          }
+        },
+        "data_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_DataType"
+          }
+        },
+        "associations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Association"
+          }
+        },
+        "wire_mappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Mapping"
+          }
+        },
+        "string_formats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_StringFormat"
+          }
+        },
+        "derived_fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_DerivedField"
+          }
+        },
+        "serialization_mappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_SerializationMapping"
+          }
+        },
+        "xml_namespace": {
+          "$ref": "#/$defs/Lutaml_Lml_Namespace"
+        },
+        "parent_class": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_TopElementAttribute": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "visibility": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "public"
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "contain": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "static": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cardinality": {
+          "$ref": "#/$defs/Lutaml_Lml_Cardinality"
+        },
+        "literal": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "is_derived": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "is_static": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "is_read_only": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "stereotype": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "association": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "default": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value_set": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "pattern": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "xml_role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_TopElementAttribute"
+          }
+        },
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null",
+            "array",
+            "object"
+          ]
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_TopElementAttribute"
+          }
+        },
+        "extended": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "instances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Instance"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_Cardinality": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_Instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "isa": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_TopElementAttribute"
+          }
+        },
+        "instance": {
+          "$ref": "#/$defs/Lutaml_Lml_Instance"
+        },
+        "template": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_TopElementAttribute"
+          }
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_Constraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keyword": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stereotype": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "visibility": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "public"
+        },
+        "body": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "weight": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_Operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keyword": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stereotype": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "visibility": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "public"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "return_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parameter_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "is_static": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "is_abstract": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "owned_parameter": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_OperationParameter"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_OperationParameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "direction": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "in"
+        },
+        "default": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_DataType": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "wire_mappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Mapping"
+          }
+        },
+        "derived_fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_DerivedField"
+          }
+        },
+        "serialization_mappings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_SerializationMapping"
+          }
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keyword": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "dataType"
+        },
+        "stereotype": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "visibility": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "public"
+        },
+        "is_abstract": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "nested_classifier": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_TopElementAttribute"
+          }
+        },
+        "modifier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Constraint"
+          }
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Operation"
+          }
+        },
+        "data_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_DataType"
+          }
+        },
+        "associations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Association"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_Mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "wire": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_DerivedField": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_SerializationMapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "element_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "namespace_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mixed_content": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_MappingRule"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_MappingRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "wire": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "field": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_Association": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keyword": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stereotype": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "visibility": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "public"
+        },
+        "owner_end": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner_end_attribute_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner_end_cardinality": {
+          "$ref": "#/$defs/Lutaml_Lml_Cardinality"
+        },
+        "owner_end_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "member_end": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "member_end_attribute_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "member_end_cardinality": {
+          "$ref": "#/$defs/Lutaml_Lml_Cardinality"
+        },
+        "member_end_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "static": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "action": {
+          "$ref": "#/$defs/Lutaml_Lml_Action"
+        }
+      }
+    },
+    "Lutaml_Lml_Action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "verb": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "direction": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_StringFormat": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "artifact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "root": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_Namespace": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "uri": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "prefix": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_Enum": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keyword": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "enumeration"
+        },
+        "stereotype": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "visibility": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "public"
+        },
+        "is_abstract": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_TopElementAttribute"
+          }
+        },
+        "modifier": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "member_fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_MemberField"
+          }
+        },
+        "from_table_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "from_table_artifact": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Operation"
+          }
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Value"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_MemberField": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_Value": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_Package": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keyword": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stereotype": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "visibility": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "public"
+        },
+        "contents": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "classes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_UmlClass"
+          }
+        },
+        "enums": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Enum"
+          }
+        },
+        "data_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_DataType"
+          }
+        },
+        "packages": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Package"
+          }
+        },
+        "diagrams": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Diagram"
+          }
+        },
+        "default_string_formats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_StringFormat"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_Diagram": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keyword": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stereotype": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "visibility": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "public"
+        },
+        "package_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "package_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "diagram_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_PrimitiveType": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "keyword": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "primitive"
+        },
+        "definition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stereotype": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "visibility": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": "public"
+        },
+        "is_abstract": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "default": false
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_TopElementAttribute"
+          }
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Operation"
+          }
+        },
+        "associations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Association"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_InstanceCollection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "instances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Instance"
+          }
+        },
+        "imports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_InstancesImport"
+          }
+        },
+        "exports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_InstancesExport"
+          }
+        },
+        "collections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_Collection"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_InstancesImport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_TopElementAttribute"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_InstancesExport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "format_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lutaml_Lml_TopElementAttribute"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_Collection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "includes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "validations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_GrammarDeclaration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "root": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rule": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        },
+        "put": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "default": []
+          }
+        }
+      }
+    },
+    "Lutaml_Lml_ViewImport": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "Lutaml_Lml_ViewFilter": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "entity_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "x-lml-version": "1.0.0"
+}

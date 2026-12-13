@@ -1,5 +1,6 @@
 require "spec_helper"
 require "lutaml/model/schema"
+require "lutaml/lml"
 
 module JsonSchemaSpec
   # Class for register testing
@@ -75,6 +76,21 @@ module JsonSchemaSpec
 end
 
 RSpec.describe Lutaml::Model::Schema::JsonSchema do
+  it "infers the existing type when the declaration hook returns nil" do
+    expect(Lutaml::Model::Type::Integer.json_schema_type).to be_nil
+    schema = Yeptris::JSON.load(described_class.generate(JsonSchemaSpec::RegisterGlaze))
+    properties = schema.fetch("$defs").fetch("JsonSchemaSpec_RegisterGlaze").fetch("properties")
+
+    expect(properties.fetch("finish")).to eq("type" => %w[integer null])
+  end
+
+  it "declares scalar, list and map types for LML literals" do
+    schema = Yeptris::JSON.load(described_class.generate(Lutaml::Lml::TopElementAttribute))
+    properties = schema.fetch("$defs").fetch("Lutaml_Lml_TopElementAttribute").fetch("properties")
+
+    expect(properties.fetch("value")).to eq("type" => %w[string number boolean null array object])
+  end
+
   describe ".generate" do
     let(:parsed_schema) { Yeptris::JSON.load(schema) }
 

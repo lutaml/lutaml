@@ -88,7 +88,7 @@ module Lutaml
 
           def primitive_schema(attr, include_null: true)
             type = get_type(attr.type(register))
-            type = [type, "null"] if include_null
+            type = (Array(type) | ["null"]) if include_null
 
             { "type" => type }.merge(get_constraints(attr))
           end
@@ -167,6 +167,11 @@ module Lutaml
           end
 
           def get_type(type)
+            if type.is_a?(Class) && type <= Lutaml::Model::Type::Value
+              declared_type = type.json_schema_type
+              return declared_type unless declared_type.nil?
+            end
+
             return "integer" if type.is_a?(Class) && type <= Lutaml::Model::Type::Integer
             return "boolean" if type.is_a?(Class) && type <= Lutaml::Model::Type::Boolean
             return "number" if type.is_a?(Class) && type <= Lutaml::Model::Type::Float

@@ -19,6 +19,11 @@ module Lutaml
     # to `<=`, and the serializer no longer re-wrapping a value it already
     # wrapped. Widening `<` alone still leaves the nested wrapper below.
     class LiteralValue < Lutaml::Model::Type::Value
+      # Reference literals use the map shape, with a "reference" key.
+      def self.json_schema_type
+        %w[string number boolean null array object]
+      end
+
       # The serializer re-wraps an already-wrapped value before asking it for a
       # format, so #value has to see through that extra layer. Every to_<format>
       # method lutaml-model generates reads through here, which is why this is

@@ -150,6 +150,11 @@ from: nil)
             nil
           end
 
+          # Override the inferred JSON Schema type with a type name or list.
+          def json_schema_type
+            nil
+          end
+
           # Constrain ordered values via min/maxInclusive.
           def inclusive(min: nil, max: nil)
             min = cast_facet_value(min)
