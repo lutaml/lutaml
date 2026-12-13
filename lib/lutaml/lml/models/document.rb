@@ -87,7 +87,7 @@ module Lutaml
         map_element "group", to: :groups
         map_element "fidelity", to: :fidelity
         map_element "fontname", to: :fontname
-        map_element "comment", to: :comments
+        map_element "comment", to: :comments, with: { from: :comments_from_xml }
         map_element "class", to: :classes
         map_element "data_type", to: :data_types
         map_element "enum", to: :enums
@@ -109,6 +109,16 @@ module Lutaml
         map_element "view_import", to: :view_imports
         map_element "show_filter", to: :show_filter
         map_element "hide_filter", to: :hide_filter
+      end
+
+      # The default XML collection reader treats a lone empty element as
+      # an empty collection. Here each comment element represents one entry.
+      def comments_from_xml(model, elements)
+        model.comments = elements.map do |element|
+          element.children.filter_map do |child|
+            child.text if child.text? || child.cdata?
+          end.join
+        end
       end
 
       # Prefer the LML prefix while allowing callers to request another form.

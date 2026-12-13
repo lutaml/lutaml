@@ -62,7 +62,7 @@ module Lutaml
         map_element "xml_role", to: :xml_role
         map_element "property", to: :properties
         # XML element text needs an explicit encoding to distinguish 1 from "1".
-        map_element "literal_value", to: :value, transform: {
+        map_element "literal_value", to: :value, render_empty: true, transform: {
           export: ->(literal) { JSON.generate(literal.is_a?(LiteralValue) ? literal.value : literal) },
           import: ->(text) { LiteralValue.new(JSON.parse(text)) unless text.nil? },
         }

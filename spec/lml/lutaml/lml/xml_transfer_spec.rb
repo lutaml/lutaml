@@ -81,6 +81,35 @@ RSpec.describe "LML XML transfer" do
     end
   end
 
+  it "preserves an empty default string in a declared attribute" do
+    document = parse(<<~LML)
+      lml "1.0"
+      models M {
+        class A {
+          attribute description, String { default: "" }
+        }
+      }
+    LML
+
+    expect(graph(transfer(document))).to eq(graph(document))
+  end
+
+  it "preserves an empty literal array on a data type attribute" do
+    document = Lutaml::Lml::Document.new(
+      data_types: [{ name: "Record", attributes: [{ name: "items", value: [] }] }],
+    )
+
+    expect(graph(transfer(document))).to eq(graph(document))
+  end
+
+  [[], [""], ["before", "", "after"]].each do |comments|
+    it "preserves document comments #{comments.inspect}" do
+      document = Lutaml::Lml::Document.new(comments: comments)
+
+      expect(graph(transfer(document))).to eq(graph(document))
+    end
+  end
+
   it "preserves members, types and view settings on a constructed document" do
     document = Lutaml::Lml::Document.new(
       classes: [{
