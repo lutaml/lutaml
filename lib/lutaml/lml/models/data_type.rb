@@ -2,6 +2,8 @@
 
 require "lutaml/lml/positioned"
 
+require "lutaml/lml/models/namespace"
+
 module Lutaml
   module Lml
     # A user-defined data type declaration.
@@ -30,6 +32,25 @@ module Lutaml
       attribute :operations, "Lutaml::Lml::Operation", collection: true
       attribute :data_types, "Lutaml::Lml::DataType", collection: true
       attribute :associations, "Lutaml::Lml::Association", collection: true
+
+      xml do
+        element "data_type"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "definition", to: :definition
+        map_element "keyword", to: :keyword
+        map_element "stereotype", to: :stereotype, with: { from: TransferXmlText::READ_ENTRIES }
+        map_element "visibility", to: :visibility
+        map_element "is_abstract", to: :is_abstract
+        map_element "nested_classifier", to: :nested_classifier, with: { from: TransferXmlText::READ_ENTRIES }
+        map_element "type", to: :type
+        map_element "attribute", to: :attributes
+        map_element "modifier", to: :modifier
+        map_element "constraint", to: :constraints
+        map_element "operation", to: :operations
+        map_element "data_type", to: :data_types
+        map_element "association", to: :associations
+      end
 
       def self.entity_type
         :data_types

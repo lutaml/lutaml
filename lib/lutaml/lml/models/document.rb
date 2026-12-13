@@ -2,6 +2,8 @@
 
 require "lutaml/lml/positioned"
 
+require "lutaml/lml/models/namespace"
+
 module Lutaml
   module Lml
     # The parsed LML document model.
@@ -74,6 +76,81 @@ module Lutaml
       attribute :view_imports, "Lutaml::Lml::ViewImport", collection: true, default: -> { [] }
       attribute :show_filter, "Lutaml::Lml::ViewFilter"
       attribute :hide_filter, "Lutaml::Lml::ViewFilter"
+
+      xml do
+        element "document"
+        namespace TransferXmlNamespace
+        map_attribute "lml_version", to: :lml_version
+        map_element "name", to: :name
+        map_element "title", to: :title
+        map_element "caption", to: :caption
+        map_element "group", to: :groups
+        map_element "fidelity", to: :fidelity
+        map_element "fontname", to: :fontname
+        map_element "comment", to: :comments, with: { from: :comments_from_xml }
+        map_element "class", to: :classes
+        map_element "data_type", to: :data_types
+        map_element "enum", to: :enums
+        map_element "package", to: :packages
+        map_element "namespace", to: :namespaces
+        map_element "model_versions", to: :model_versions, with: {
+          to: :model_versions_to_xml, from: :model_versions_from_xml
+        }
+        map_element "primitive", to: :primitives
+        map_element "association", to: :associations
+        map_element "diagram", to: :diagrams
+        map_element "require", to: :requires, with: { from: :requires_from_xml }
+        map_element "include", to: :include_paths, with: { from: :include_paths_from_xml }
+        map_element "view_import", to: :view_imports
+        map_element "show_filter", to: :show_filter
+        map_element "hide_filter", to: :hide_filter
+      end
+
+      # The default XML collection reader treats a lone empty element as
+      # an empty collection. Each comment, require, or include element
+      # represents one entry, even without text.
+      def comments_from_xml(model, elements)
+        model.comments = TransferXmlText.entries(elements)
+      end
+
+      def requires_from_xml(model, elements)
+        model.requires = TransferXmlText.entries(elements)
+      end
+
+      def include_paths_from_xml(model, elements)
+        model.include_paths = TransferXmlText.entries(elements)
+      end
+
+      # Model names are data: LML permits names that are not XML element names.
+      def model_versions_to_xml(model, parent, doc)
+        return if model.model_versions.nil? || model.model_versions.empty?
+
+        container = doc.create_element("model_versions")
+        container.namespace_class = TransferXmlNamespace
+        model.model_versions.each do |name, version|
+          entry = doc.create_element("version")
+          entry.namespace_class = TransferXmlNamespace
+          doc.add_attribute(entry, "name", name)
+          doc.add_text(entry, version)
+          doc.add_element(container, entry)
+        end
+        doc.add_element(parent, container)
+      end
+
+      def model_versions_from_xml(model, element)
+        # An absent element reaches custom readers as the attribute default.
+        return model.model_versions = element if element == {}
+
+        entries = element.find_children_by_name("#{TransferXmlNamespace.uri}:version")
+        model.model_versions = entries.to_h do |entry|
+          [entry.find_attribute_value("name"), TransferXmlText.entries([entry]).first]
+        end
+      end
+
+      # Prefer the LML prefix while allowing callers to request another form.
+      def to_xml(options = {})
+        super({ prefix: true }.merge(options))
+      end
 
       # All class-like entities on the document. Used by resolvers and
       # formatters that need to walk every classifiable type without

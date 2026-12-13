@@ -2,6 +2,8 @@
 
 require "lutaml/lml/positioned"
 
+require "lutaml/lml/models/namespace"
+
 module Lutaml
   module Lml
     # A relationship between two class ends.
@@ -26,6 +28,26 @@ module Lutaml
       attribute :member_end_type, :string
       attribute :static, :string
       attribute :action, "Lutaml::Lml::Action"
+
+      xml do
+        element "association"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "definition", to: :definition
+        map_element "keyword", to: :keyword
+        map_element "stereotype", to: :stereotype, with: { from: TransferXmlText::READ_ENTRIES }
+        map_element "visibility", to: :visibility
+        map_element "owner_end", to: :owner_end
+        map_element "owner_end_attribute_name", to: :owner_end_attribute_name
+        map_element "owner_end_cardinality", to: :owner_end_cardinality
+        map_element "owner_end_type", to: :owner_end_type
+        map_element "member_end", to: :member_end
+        map_element "member_end_attribute_name", to: :member_end_attribute_name
+        map_element "member_end_cardinality", to: :member_end_cardinality
+        map_element "member_end_type", to: :member_end_type
+        map_element "static", to: :static
+        map_element "action", to: :action
+      end
     end
   end
 end

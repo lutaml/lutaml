@@ -2,6 +2,8 @@
 
 require "lutaml/lml/positioned"
 
+require "lutaml/lml/models/namespace"
+
 module Lutaml
   module Lml
     # A typed payload field declared on an enum:
@@ -11,6 +13,13 @@ module Lutaml
 
       attribute :name, :string
       attribute :type, :string
+
+      xml do
+        element "member_field"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "type", to: :type
+      end
     end
   end
 end
