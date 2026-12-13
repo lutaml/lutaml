@@ -57,7 +57,7 @@ module Lutaml
         map_element "definition", to: :definition
         map_element "association", to: :association
         map_element "default", to: :default
-        map_element "allowed_value", to: :value_set
+        map_element "allowed_value", to: :value_set, with: { from: :value_set_from_xml }
         map_element "pattern", to: :pattern
         map_element "xml_role", to: :xml_role
         map_element "property", to: :properties
@@ -68,6 +68,10 @@ module Lutaml
         }
         map_element "attribute", to: :attributes
         map_element "extended", to: :extended
+      end
+
+      def value_set_from_xml(model, elements)
+        model.value_set = TransferXmlText.entries(elements)
       end
 
       # Declared in full because a mapping block replaces the defaults. The

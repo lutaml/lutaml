@@ -110,6 +110,53 @@ RSpec.describe "LML XML transfer" do
     end
   end
 
+  it "preserves a lone empty allowed value in a declared attribute" do
+    document = parse(<<~LML)
+      lml "1.0"
+      models M {
+        class A {
+          attribute kind, String { values { "" } }
+        }
+      }
+    LML
+
+    expect(graph(transfer(document))).to eq(graph(document))
+  end
+
+  {
+    "class comment" => { classes: [{ name: "A", comments: [""] }] },
+    "group value" => { groups: [{ id: "g", values: [""] }] },
+    "view filter entity name" => { show_filter: { entity_names: [""] } },
+  }.each do |entry, attributes|
+    it "preserves a lone empty #{entry}" do
+      document = Lutaml::Lml::Document.new(**attributes)
+
+      expect(graph(transfer(document))).to eq(graph(document))
+    end
+  end
+
+  it "preserves declared enum member fields" do
+    document = parse(<<~LML)
+      lml "1.0"
+      models M {
+        enum Stage {
+          member_fields { abbreviation String }
+          draft { abbreviation = "WD" }
+        }
+      }
+    LML
+
+    expect(graph(transfer(document))).to eq(graph(document))
+  end
+
+  it "preserves an association action" do
+    document = Lutaml::Lml::Document.new(
+      associations: [{ owner_end: "A", member_end: "B", action: { verb: "x", direction: "forward" } }],
+    )
+
+    expect(graph(transfer(document))).to eq(graph(document))
+  end
+
   it "preserves members, types and view settings on a constructed document" do
     document = Lutaml::Lml::Document.new(
       classes: [{

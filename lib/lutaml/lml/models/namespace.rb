@@ -11,6 +11,17 @@ module Lutaml
       element_form_default :qualified
     end
 
+    # Each string entry has its own element, even when its text is empty.
+    module TransferXmlText
+      def self.entries(elements)
+        elements.map do |element|
+          element.children.filter_map do |child|
+            child.text if child.text? || child.cdata?
+          end.join
+        end
+      end
+    end
+
     # RS 3010 extension: a declared XML namespace (uri + optional prefix).
     # The compiler generates the corresponding Lutaml::Model::XmlNamespace
     # subclass for the compiled model namespace.

@@ -47,7 +47,7 @@ module Lutaml
         map_element "definition", to: :definition
         map_element "stereotype", to: :stereotype
         map_element "visibility", to: :visibility
-        map_element "comment", to: :comments
+        map_element "comment", to: :comments, with: { from: :comments_from_xml }
         map_element "is_abstract", to: :is_abstract
         map_element "nested_classifier", to: :nested_classifier
         map_element "type", to: :type
@@ -59,6 +59,10 @@ module Lutaml
         map_element "association", to: :associations
         map_element "xml_namespace", to: :xml_namespace
         map_element "parent_class", to: :parent_class
+      end
+
+      def comments_from_xml(model, elements)
+        model.comments = TransferXmlText.entries(elements)
       end
 
       yaml do

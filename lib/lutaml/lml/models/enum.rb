@@ -45,6 +45,7 @@ module Lutaml
         map_element "from_table_artifact", to: :from_table_artifact
         map_element "operation", to: :operations
         map_element "value", to: :values
+        map_element "member_field", to: :member_fields
       end
 
       def self.entity_type

@@ -13,8 +13,12 @@ module Lutaml
         element "group"
         namespace TransferXmlNamespace
         map_element "id", to: :id
-        map_element "value", to: :values
+        map_element "value", to: :values, with: { from: :values_from_xml }
         map_element "group", to: :groups
+      end
+
+      def values_from_xml(model, elements)
+        model.values = TransferXmlText.entries(elements)
       end
     end
   end

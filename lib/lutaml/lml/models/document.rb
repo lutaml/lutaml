@@ -114,11 +114,7 @@ module Lutaml
       # The default XML collection reader treats a lone empty element as
       # an empty collection. Here each comment element represents one entry.
       def comments_from_xml(model, elements)
-        model.comments = elements.map do |element|
-          element.children.filter_map do |child|
-            child.text if child.text? || child.cdata?
-          end.join
-        end
+        model.comments = TransferXmlText.entries(elements)
       end
 
       # Prefer the LML prefix while allowing callers to request another form.

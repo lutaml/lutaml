@@ -46,6 +46,7 @@ module Lutaml
         map_element "member_end_cardinality", to: :member_end_cardinality
         map_element "member_end_type", to: :member_end_type
         map_element "static", to: :static
+        map_element "action", to: :action
       end
     end
   end
