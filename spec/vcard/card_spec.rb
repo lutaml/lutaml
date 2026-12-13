@@ -52,9 +52,55 @@ RSpec.describe Lutaml::Vcard::Card do
 
     expect(card.email.first).to have_attributes(group: "item1", pref: 1)
     expect(card.tel.first).to have_attributes(
-      group: "item2", value_type: "uri", type: ["voice,work"],
+      group: "item2", value_type: "uri", type: %w[voice work],
       value: "tel:+1-555-0102"
     )
+  end
+
+  it "keeps alternate addresses and organizations linked by ALTID" do
+    input = "BEGIN:VCARD\r\nVERSION:4.0\r\n" \
+            "ADR;ALTID=1;LANGUAGE=en:;;1 Main;City;;;\r\n" \
+            "ADR;ALTID=1;LANGUAGE=fr:;;1 rue Main;Ville;;;\r\n" \
+            "ORG;ALTID=2;LANGUAGE=en:Example\r\n" \
+            "ORG;ALTID=2;LANGUAGE=fr:Exemple\r\nEND:VCARD\r\n"
+
+    card = described_class.from_vobject(input)
+    expect(card.adr.map { |address| [address.altid, address.language] })
+      .to eq([%w[1 en], %w[1 fr]])
+    expect(card.org.map { |organization| [organization.altid, organization.language] })
+      .to eq([%w[2 en], %w[2 fr]])
+    expect(content_lines(card.to_vobject)).to eq(content_lines(input))
+  end
+
+  it "keeps address GEO and TZ and organization SORT-AS" do
+    input = "BEGIN:VCARD\r\nVERSION:4.0\r\n" \
+            "ORG;SORT-AS=\"X,Y\":A;B\r\n" \
+            "ADR;GEO=\"geo:1,2\";TZ=-0500:;;s;c;;;\r\nEND:VCARD\r\n"
+
+    expect(described_class.from_vobject(input).to_vobject).to eq(input)
+  end
+
+  it "keeps extension parameters on scalar, structured, and text properties" do
+    input = "BEGIN:VCARD\r\nVERSION;X-V=4:4.0\r\n" \
+            "N;X-N=a,b:Doe;Jane;;;\r\n" \
+            "TEL;X-FOO=\"a,b\",c:+1\r\nEND:VCARD\r\n"
+
+    card = described_class.from_vobject(input)
+    card.tel.first.value = "+2"
+
+    expect(card.to_vobject).to eq(input.sub("+1", "+2"))
+  end
+
+  it "reads quoted, unquoted, and repeated TYPE lists alike" do
+    ['TYPE="voice,work"', "TYPE=voice,work", "TYPE=voice;TYPE=work"].each do |params|
+      input = "BEGIN:VCARD\r\nVERSION:4.0\r\nTEL;#{params}:+1\r\nEND:VCARD\r\n"
+      card = described_class.from_vobject(input)
+
+      expect(card.tel.first.type).to eq(%w[voice work])
+
+      card.tel.first.type = %w[voice home]
+      expect(card.to_vobject).to include("TEL;TYPE=voice,home:+1\r\n")
+    end
   end
 
   it "reads a file with two cards as an ordered list" do

@@ -23,7 +23,7 @@ module Lutaml
         map_value to: :value
         map_value to: :group, type: :property_group
         map_parameter "ENCODING", to: :transfer_encoding
-        map_parameter "TYPE", to: :type
+        map_parameter "TYPE", to: :type, comma_list: true
         map_parameter "PREF", to: :pref
         map_parameter "VALUE", to: :value_type
         map_parameter "LABEL", to: :label
