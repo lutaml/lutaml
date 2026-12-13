@@ -142,6 +142,25 @@ RSpec.describe "LML XML transfer" do
     end
   end
 
+  it "preserves a lone empty require path in a parsed document" do
+    document = parse(<<~LML)
+      lml "1.0"
+      require ""
+      models M {
+        class A {}
+      }
+    LML
+
+    expect(document.requires).to eq([""])
+    expect(transfer(document).requires).to eq([""])
+  end
+
+  it "preserves a lone empty include path in a constructed document" do
+    document = Lutaml::Lml::Document.new(include_paths: [""])
+
+    expect(transfer(document).include_paths).to eq([""])
+  end
+
   it "preserves a lone empty allowed value in a declared attribute" do
     document = parse(<<~LML)
       lml "1.0"

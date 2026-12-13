@@ -99,17 +99,26 @@ module Lutaml
         map_element "primitive", to: :primitives
         map_element "association", to: :associations
         map_element "diagram", to: :diagrams
-        map_element "require", to: :requires
-        map_element "include", to: :include_paths
+        map_element "require", to: :requires, with: { from: :requires_from_xml }
+        map_element "include", to: :include_paths, with: { from: :include_paths_from_xml }
         map_element "view_import", to: :view_imports
         map_element "show_filter", to: :show_filter
         map_element "hide_filter", to: :hide_filter
       end
 
       # The default XML collection reader treats a lone empty element as
-      # an empty collection. Here each comment element represents one entry.
+      # an empty collection. Each comment, require, or include element
+      # represents one entry, even without text.
       def comments_from_xml(model, elements)
         model.comments = TransferXmlText.entries(elements)
+      end
+
+      def requires_from_xml(model, elements)
+        model.requires = TransferXmlText.entries(elements)
+      end
+
+      def include_paths_from_xml(model, elements)
+        model.include_paths = TransferXmlText.entries(elements)
       end
 
       # Model names are data: LML permits names that are not XML element names.
