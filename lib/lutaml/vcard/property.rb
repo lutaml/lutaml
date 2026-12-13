@@ -10,6 +10,9 @@ module Lutaml
       attribute :pref, :integer
       attribute :value_type, :string
       attribute :label, :string
+      attribute :language, :string
+      attribute :altid, :string
+      attribute :pid, :string, collection: true
 
       vobject do
         type :property
@@ -20,6 +23,9 @@ module Lutaml
         map_parameter "PREF", to: :pref
         map_parameter "VALUE", to: :value_type
         map_parameter "LABEL", to: :label
+        map_parameter "LANGUAGE", to: :language
+        map_parameter "ALTID", to: :altid
+        map_parameter "PID", to: :pid
       end
     end
   end

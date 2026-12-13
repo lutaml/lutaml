@@ -60,6 +60,38 @@ RSpec.describe Lutaml::Vcard::Card do
   it "reads a file with two cards as an ordered list" do
     cards = described_class.from_vobject(fixture("v3_two_cards.vcf"))
 
-    expect(cards.map(&:fn)).to eq(["First Person", "Second Person"])
+    expect(cards.map { |card| card.fn.first.value })
+      .to eq(["First Person", "Second Person"])
+  end
+
+  it "distinguishes an escaped organization name from an organization with a unit" do
+    input = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:A\r\nORG:A;B\r\nEND:VCARD\r\n"
+    literal = described_class.from_vobject(input.sub("A;B", 'A\;B'))
+    structured = described_class.from_vobject(input)
+
+    expect(literal.org.first.components).to eq(["A;B"])
+    expect(structured.org.first.components).to eq(%w[A B])
+    expect(literal).not_to eq(structured)
+  end
+
+  it "escapes a semicolon in a newly built organization name" do
+    card = described_class.new(version: "4.0", org: [{ components: ["Example; Inc."] }])
+
+    expect(card.to_vobject).to include("ORG:Example\\; Inc.\r\n")
+  end
+
+  it "keeps repeated formatted names and their parameters" do
+    input = "BEGIN:VCARD\r\nVERSION:4.0\r\n" \
+            "FN;LANGUAGE=en:A\r\nFN;LANGUAGE=fr:B\r\nEND:VCARD\r\n"
+
+    expect(described_class.from_vobject(input).to_vobject).to eq(input)
+  end
+
+  it "reads and writes cards after the adapter resolver resets" do
+    input = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:A\r\nEND:VCARD\r\n"
+
+    Lutaml::Model::AdapterResolver.reset!
+
+    expect(described_class.from_vobject(input).to_vobject).to eq(input)
   end
 end

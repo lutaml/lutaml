@@ -5,13 +5,13 @@ module Lutaml
     # A vCard 3.0 or 4.0 component.
     class Card < Lutaml::Model::Serializable
       attribute :version, :string
-      attribute :fn, :string
+      attribute :fn, Property, collection: true
       attribute :n, Name
       attribute :bday, Property
       attribute :anniversary, Property
       attribute :gender, :string
       attribute :lang, Property, collection: true
-      attribute :org, Property, collection: true
+      attribute :org, Organization, collection: true
       attribute :adr, Address, collection: true
       attribute :tel, Property, collection: true
       attribute :email, Property, collection: true

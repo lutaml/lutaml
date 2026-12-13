@@ -122,8 +122,7 @@ module Lutaml
                   elsif rule.type == :property_group
                     cast(child_type, property[:group]) if property[:group]
                   elsif rule.value?
-                    read_scalar(child_type, property[:value],
-                                encoding: value_encoding(rule, encoding))
+                    read_value(rule, child_type, property[:value], encoding)
                   elsif rule.parameter?
                     read_parameter(child_type, attribute,
                                    property[:params][rule.vobject_name])
@@ -155,6 +154,16 @@ module Lutaml
 
         casted = values.map { |value| cast(type, value) }
         attribute.collection? ? casted : casted.first
+      end
+
+      def read_value(rule, type, raw, encoding)
+        if rule.type == :structured_fields
+          return split_unescaped(raw, ";").map do |field|
+            cast(type, TextValue.unescape(field))
+          end
+        end
+
+        read_scalar(type, raw, encoding: value_encoding(rule, encoding))
       end
 
       def read_scalar(type, raw, encoding:)
@@ -257,8 +266,7 @@ module Lutaml
             property[:group] = child_value.nil? ? nil : serialize(child_type, child_value)
           elsif child_rule.value?
             unless child_value.nil?
-              text = write_scalar(child_type, child_value,
-                                  encoding: value_encoding(child_rule, encoding))
+              text = write_value(child_rule, child_type, child_value, encoding)
             end
           elsif child_rule.parameter? && !child_value.nil?
             property[:params][child_rule.vobject_name] =
@@ -282,6 +290,15 @@ module Lutaml
         Array(value).map do |item|
           TextValue.escape(serialize(type, item))
         end.join(",")
+      end
+
+      def write_value(rule, type, value, encoding)
+        if rule.type == :structured_fields
+          return value.map { |field| TextValue.escape(serialize(type, field)) }
+              .join(";")
+        end
+
+        write_scalar(type, value, encoding: value_encoding(rule, encoding))
       end
 
       def write_scalar(type, value, encoding:)

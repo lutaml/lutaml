@@ -57,6 +57,8 @@ module Lutaml
       end
 
       # Use type: :property_group to map the group prefix to an attribute.
+      # Use type: :structured_fields for a collection of semicolon-separated
+      # text fields with no fixed field count.
       def map_value(to:, type: :simple, **options)
         add_mapping(:value, to, type: type, **options)
       end
