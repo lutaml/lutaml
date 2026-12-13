@@ -2,6 +2,8 @@
 
 require "lutaml/lml/positioned"
 
+require "lutaml/lml/models/namespace"
+
 module Lutaml
   module Lml
     # A class operation with parameters and a return type.
@@ -23,6 +25,22 @@ module Lutaml
       attribute :is_abstract, :boolean, default: false
       attribute :owned_parameter, "Lutaml::Lml::OperationParameter", collection: true,
                                                                      default: -> { [] }
+
+      xml do
+        element "operation"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "definition", to: :definition
+        map_element "keyword", to: :keyword
+        map_element "stereotype", to: :stereotype
+        map_element "visibility", to: :visibility
+        map_element "id", to: :id
+        map_element "return_type", to: :return_type
+        map_element "parameter_type", to: :parameter_type
+        map_element "is_static", to: :is_static
+        map_element "is_abstract", to: :is_abstract
+        map_element "parameter", to: :owned_parameter
+      end
     end
   end
 end

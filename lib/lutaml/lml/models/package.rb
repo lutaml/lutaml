@@ -2,6 +2,8 @@
 
 require "lutaml/lml/positioned"
 
+require "lutaml/lml/models/namespace"
+
 module Lutaml
   module Lml
     # A package grouping model definitions.
@@ -23,6 +25,22 @@ module Lutaml
       attribute :packages, "Lutaml::Lml::Package", collection: true, default: -> { [] }
       attribute :diagrams, "Lutaml::Lml::Diagram", collection: true, default: -> { [] }
       attribute :default_string_formats, "Lutaml::Lml::StringFormat", collection: true, default: -> { [] }
+
+      xml do
+        element "package"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "definition", to: :definition
+        map_element "keyword", to: :keyword
+        map_element "stereotype", to: :stereotype
+        map_element "visibility", to: :visibility
+        map_element "contents", to: :contents
+        map_element "class", to: :classes
+        map_element "enum", to: :enums
+        map_element "data_type", to: :data_types
+        map_element "package", to: :packages
+        map_element "diagram", to: :diagrams
+      end
     end
   end
 end

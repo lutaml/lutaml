@@ -4,6 +4,13 @@ require "lutaml/lml/positioned"
 
 module Lutaml
   module Lml
+    # Namespace of the LML transfer syntax, independent of model declarations.
+    class TransferXmlNamespace < Lutaml::Xml::Namespace
+      uri "https://www.lutaml.org/ns/lml"
+      prefix_default "lml"
+      element_form_default :qualified
+    end
+
     # RS 3010 extension: a declared XML namespace (uri + optional prefix).
     # The compiler generates the corresponding Lutaml::Model::XmlNamespace
     # subclass for the compiled model namespace.
@@ -13,6 +20,14 @@ module Lutaml
       attribute :name, :string
       attribute :uri, :string
       attribute :prefix, :string
+
+      xml do
+        element "namespace"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "uri", to: :uri
+        map_element "prefix", to: :prefix
+      end
     end
   end
 end

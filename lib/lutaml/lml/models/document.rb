@@ -2,6 +2,8 @@
 
 require "lutaml/lml/positioned"
 
+require "lutaml/lml/models/namespace"
+
 module Lutaml
   module Lml
     # The parsed LML document model.
@@ -74,6 +76,45 @@ module Lutaml
       attribute :view_imports, "Lutaml::Lml::ViewImport", collection: true, default: -> { [] }
       attribute :show_filter, "Lutaml::Lml::ViewFilter"
       attribute :hide_filter, "Lutaml::Lml::ViewFilter"
+
+      xml do
+        element "document"
+        namespace TransferXmlNamespace
+        map_attribute "lml_version", to: :lml_version
+        map_element "name", to: :name
+        map_element "title", to: :title
+        map_element "caption", to: :caption
+        map_element "group", to: :groups
+        map_element "fidelity", to: :fidelity
+        map_element "fontname", to: :fontname
+        map_element "comment", to: :comments
+        map_element "class", to: :classes
+        map_element "data_type", to: :data_types
+        map_element "enum", to: :enums
+        map_element "package", to: :packages
+        map_element "namespace", to: :namespaces
+        # The XML hash reader qualifies keys in a default namespace.
+        map_element "model_versions", to: :model_versions, transform: {
+          import: lambda do |versions|
+            versions&.transform_keys do |name|
+              name.delete_prefix("#{TransferXmlNamespace.uri}:")
+            end
+          end,
+        }
+        map_element "primitive", to: :primitives
+        map_element "association", to: :associations
+        map_element "diagram", to: :diagrams
+        map_element "require", to: :requires
+        map_element "include", to: :include_paths
+        map_element "view_import", to: :view_imports
+        map_element "show_filter", to: :show_filter
+        map_element "hide_filter", to: :hide_filter
+      end
+
+      # Prefer the LML prefix while allowing callers to request another form.
+      def to_xml(options = {})
+        super({ prefix: true }.merge(options))
+      end
 
       # All class-like entities on the document. Used by resolvers and
       # formatters that need to walk every classifiable type without

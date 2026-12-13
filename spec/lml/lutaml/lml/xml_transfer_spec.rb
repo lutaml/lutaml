@@ -1,0 +1,119 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+require "nokogiri"
+require "lutaml/lml"
+require_relative "../../support/lml_transfer_support"
+
+RSpec.describe "LML XML transfer" do
+  include LmlTransferSupport
+
+  def parse(source)
+    Lutaml::Lml.parse_document(source)
+  end
+
+  def transfer(document)
+    Lutaml::Lml::Document.from_xml(document.to_xml)
+  end
+
+  describe "a declared model" do
+    let(:source) do
+      <<~LML
+        lml "1.0"
+
+        models Shop version "2.0.0" {
+          namespace ShopNs {
+            uri "https://example.org/shop"
+            prefix "shop"
+          }
+
+          class Item < Base {
+            ** a class comment
+            definition "a thing for sale"
+            attribute price, Float { cardinality 0..n }
+            attribute kind, String { values { "a", "b" } }
+            attribute sku, String { pattern /a[0-9]+/ }
+            attribute note, String { default: "none" }
+          }
+
+          enum Grade {
+            definition "quality"
+            value "good" {
+              definition "member"
+            }
+            value ok
+          }
+
+          package Stock {
+            class Bin { attribute x, String }
+            enum Size { value "s" }
+          }
+        }
+      LML
+    end
+    let(:document) { parse(source) }
+    let(:xml) { document.to_xml }
+
+    it "renders the LML root with its preferred prefix and version attribute" do
+      root = Nokogiri::XML(xml).root
+
+      expect(root.name).to eq("document")
+      expect(root.namespace.href).to eq("https://www.lutaml.org/ns/lml")
+      expect(root.namespace.prefix).to eq("lml")
+      expect(root.attribute("lml_version").value).to eq("1.0")
+      expect(root.attribute("lml_version").namespace).to be_nil
+    end
+
+    it "parses back to the identical document graph" do
+      expect(graph(transfer(document))).to eq(graph(document))
+    end
+
+    it "accepts a different prefix for the same namespace" do
+      reloaded = Lutaml::Lml::Document.from_xml(xml.gsub("lml:", "other:").sub("xmlns:lml", "xmlns:other"))
+
+      expect(graph(reloaded)).to eq(graph(document))
+    end
+
+    it "accepts the default namespace" do
+      reloaded = Lutaml::Lml::Document.from_xml(xml.gsub("lml:", "").sub("xmlns:lml", "xmlns"))
+
+      expect(graph(reloaded)).to eq(graph(document))
+    end
+  end
+
+  it "preserves members, types and view settings on a constructed document" do
+    document = Lutaml::Lml::Document.new(
+      classes: [{
+        name: "Item",
+        constraints: [{ name: "Available" }],
+        operations: [{ name: "reserve", owned_parameter: [{ name: "amount", type: "Integer" }] }],
+        associations: [{ member_end: "Stock", member_end_cardinality: { min: "0", max: "n" } }],
+      }],
+      data_types: [{
+        name: "Stock",
+        attributes: [{ name: "codes", value: [1, "1", false] }],
+      }],
+      primitives: [{ name: "Code" }],
+      groups: [{ id: "outer", groups: [{ id: "inner" }] }],
+      fidelity: { hideMembers: false, hideOtherClasses: true },
+      diagrams: [{ name: "Inventory" }],
+      view_imports: [{ path: "stock.lml" }],
+      show_filter: { entity_names: %w[Item Stock] },
+      hide_filter: { entity_names: ["Code"] },
+    )
+
+    expect(graph(transfer(document))).to eq(graph(document))
+  end
+
+  describe "the model-only RS 3001 corpus" do
+    # 11–13 and 19–26 contain instances, including instances on enum values.
+    corpus = Dir[File.expand_path("../../fixtures/rs3001/{0[1-9],10,1[4-8]}_*.lml", __dir__)]
+    corpus.each do |path|
+      it "round-trips #{File.basename(path, '.lml')}" do
+        document = parse(File.read(path))
+
+        expect(graph(transfer(document))).to eq(graph(document))
+      end
+    end
+  end
+end

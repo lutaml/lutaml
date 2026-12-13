@@ -2,6 +2,8 @@
 
 require "lutaml/lml/positioned"
 
+require "lutaml/lml/models/namespace"
+
 module Lutaml
   module Lml
     # A class declaration with its members.
@@ -37,6 +39,27 @@ module Lutaml
       # In-class `namespace "uri"` declaration (issue #49)
       attribute :xml_namespace, "Lutaml::Lml::Namespace"
       attribute :parent_class, :string
+
+      xml do
+        element "class"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "definition", to: :definition
+        map_element "stereotype", to: :stereotype
+        map_element "visibility", to: :visibility
+        map_element "comment", to: :comments
+        map_element "is_abstract", to: :is_abstract
+        map_element "nested_classifier", to: :nested_classifier
+        map_element "type", to: :type
+        map_element "attribute", to: :attributes
+        map_element "modifier", to: :modifier
+        map_element "constraint", to: :constraints
+        map_element "operation", to: :operations
+        map_element "data_type", to: :data_types
+        map_element "association", to: :associations
+        map_element "xml_namespace", to: :xml_namespace
+        map_element "parent_class", to: :parent_class
+      end
 
       yaml do
         map "name", to: :name

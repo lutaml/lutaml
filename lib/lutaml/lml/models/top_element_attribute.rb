@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
+require "json"
 require "lutaml/lml/positioned"
+
+require "lutaml/lml/models/namespace"
 
 module Lutaml
   module Lml
@@ -35,6 +38,37 @@ module Lutaml
       attribute :attributes, "Lutaml::Lml::TopElementAttribute", collection: true, default: -> { [] }
       attribute :extended, :boolean
       attribute :instances, "Lutaml::Lml::Instance", collection: true, default: -> { [] }
+
+      xml do
+        element "attribute"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "visibility", to: :visibility
+        map_element "type", to: :type
+        map_element "id", to: :id
+        map_element "contain", to: :contain
+        map_element "static", to: :static
+        map_element "cardinality", to: :cardinality
+        map_element "literal", to: :literal
+        map_element "is_derived", to: :is_derived
+        map_element "is_static", to: :is_static
+        map_element "is_read_only", to: :is_read_only
+        map_element "stereotype", to: :stereotype
+        map_element "definition", to: :definition
+        map_element "association", to: :association
+        map_element "default", to: :default
+        map_element "allowed_value", to: :value_set
+        map_element "pattern", to: :pattern
+        map_element "xml_role", to: :xml_role
+        map_element "property", to: :properties
+        # XML element text needs an explicit encoding to distinguish 1 from "1".
+        map_element "literal_value", to: :value, transform: {
+          export: ->(literal) { JSON.generate(literal.is_a?(LiteralValue) ? literal.value : literal) },
+          import: ->(text) { LiteralValue.new(JSON.parse(text)) unless text.nil? },
+        }
+        map_element "attribute", to: :attributes
+        map_element "extended", to: :extended
+      end
 
       # Declared in full because a mapping block replaces the defaults. The
       # rules below are the defaults, 1:1, except for `value`.
