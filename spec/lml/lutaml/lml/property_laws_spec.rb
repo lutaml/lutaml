@@ -306,4 +306,46 @@ RSpec.describe "LML round-trip properties" do
       end
     end
   end
+
+  describe "L5 transfer text identity" do
+    %i[json yaml].each do |format|
+      it "preserves canonical text through #{format.to_s.upcase} for generated documents" do
+        report_seed
+
+        property = property_of do
+          Tuple.new(Array.new(10) { range(0, 24) })
+        end
+
+        property.check(PropertyLawsSupport::COUNT) do |params|
+          source = generated_document(params)
+          document = parse(source)
+          reloaded = Lutaml::Lml::Document.public_send("from_#{format}", document.public_send("to_#{format}"))
+
+          expect(Lutaml::Formatter::Canonical.new(reloaded).render)
+            .to eq(Lutaml::Formatter::Canonical.new(document).render), "source:\n#{source}"
+        end
+      end
+    end
+
+    it "preserves canonical text through JSON and YAML for every RS 3001 fixture" do
+      corpus = Dir[File.expand_path("../../fixtures/rs3001/*.lml", __dir__)]
+      formats = %i[json yaml]
+
+      expect(corpus).not_to be_empty
+      aggregate_failures do
+        corpus.each do |path|
+          source = File.read(path)
+          document = parse(source)
+          expected = Lutaml::Formatter::Canonical.new(document).render
+
+          formats.each do |format|
+            reloaded = Lutaml::Lml::Document.public_send("from_#{format}", document.public_send("to_#{format}"))
+
+            expect(Lutaml::Formatter::Canonical.new(reloaded).render)
+              .to eq(expected), "#{path} (#{format}) source:\n#{source}"
+          end
+        end
+      end
+    end
+  end
 end
