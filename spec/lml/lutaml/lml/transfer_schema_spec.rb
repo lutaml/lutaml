@@ -4,15 +4,29 @@ require "spec_helper"
 require "json_schemer"
 require "lutaml/lml"
 require "rake"
+require "tempfile"
 
 Rake.load_rakefile(File.expand_path("../../../../rakelib/lml_schema.rake", __dir__))
 
 RSpec.describe LmlTransferSchema do
-  let(:artifact) { File.read(described_class.path, mode: "rb:UTF-8") }
+  let(:artifact) do
+    File.read(described_class.path, encoding: "UTF-8", universal_newline: true)
+  end
   let(:validator) { JSONSchemer.schema(JSON.parse(artifact)) }
 
-  it "matches the freshly generated schema byte for byte" do
+  it "matches the freshly generated schema after normalizing line endings" do
     expect(artifact).to eq(described_class.generate)
+  end
+
+  it "matches the freshly generated schema from a CRLF checkout" do
+    generated = described_class.generate
+    checkout_bytes = File.binread(described_class.path).gsub(/\r?\n/, "\r\n")
+    Tempfile.create do |file|
+      File.binwrite(file.path, checkout_bytes)
+      allow(described_class).to receive(:path).and_return(file.path)
+
+      expect(artifact).to eq(generated)
+    end
   end
 
   Dir[File.expand_path("../../fixtures/rs3001/*.lml", __dir__)].each do |path|
