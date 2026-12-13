@@ -582,6 +582,100 @@ The generated schema will include polymorphic type constraints:
         - 'null'
 ----
 
+==== Generating a schema from an LML file
+
+Models written in LutaML Model Language (LML) can be turned into a YAML Schema
+(or JSON Schema) without writing any Ruby model classes.
+`Lutaml::Lml.load` compiles a `.lml` file, or a directory of LML files, into a
+registry of model classes. The registry responds to `to_yaml_schema` and
+`to_json_schema`, which accept the same options as `Lutaml::Model::Schema.to_yaml`
+and `Lutaml::Model::Schema.to_json`.
+
+[example]
+====
+Given `car.lml`:
+
+[source,lml]
+----
+class Car {
+  definition "A road vehicle"
+  namespace "http://example.com/car" prefix "c"
+  vin: String as :attribute {
+    definition "Vehicle identification number"
+  }
+  wheels Wheel[4] as :element
+}
+
+class Wheel {
+  tire: String
+}
+----
+
+[source,ruby]
+----
+model = Lutaml::Lml.load("car.lml")
+
+# Root is detected automatically: the only class no other class references
+yaml_schema = model.to_yaml_schema
+json_schema = model.to_json_schema(pretty: true)
+
+# Name the root explicitly when there is more than one candidate
+yaml_schema = model.to_yaml_schema("Car", description: "A car schema")
+----
+====
+
+The generated YAML schema is:
+
+[source,yaml]
+----
+%YAML 1.1
+---
+"$schema": https://json-schema.org/draft/2020-12/schema
+"$ref": "#/$defs/Car"
+"$defs":
+  Car:
+    type: object
+    additionalProperties: false
+    properties:
+      vin:
+        type:
+        - string
+        - 'null'
+        default:
+        description: Vehicle identification number
+      wheels:
+        type: array
+        items:
+          "$ref": "#/$defs/Wheel"
+    description: A road vehicle
+  Wheel:
+    type: object
+    additionalProperties: false
+    properties:
+      tire:
+        type:
+        - string
+        - 'null'
+        default:
+----
+
+Points to note:
+
+* *Schema root*: when no root is given, the single class that no other class
+  references is used. If there are several candidates (or none), an
+  `ArgumentError` lists them and you must pass the root name, for example
+  `to_yaml_schema("Car")`.
+* *Namespace and `as :element` / `as :attribute`*: `namespace "uri" prefix "p"`
+  inside a class sets that class's XML namespace, and `as :element` or
+  `as :attribute` chooses how an attribute is mapped in XML. These affect the
+  XML mapping only; the YAML and JSON schemas list every attribute under
+  `properties` regardless.
+* *Definition to description*: a class-level `definition` becomes the
+  `description` of that class's schema, and an attribute-level `definition`
+  becomes the `description` of that property.
+* *Referenced classes*: classes referenced by the root, such as `Wheel`, are
+  emitted under `$defs` and linked with `$ref`.
+
 === XSD Schema generation
 
 The `Lutaml::Model::Schema.to_xsd` method generates an XML Schema (XSD) from a LutaML
