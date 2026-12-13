@@ -4,9 +4,12 @@ require "spec_helper"
 require "nokogiri"
 require "lutaml/lml"
 require_relative "../../support/lml_transfer_support"
+require_relative "../../support/populated_lml_graph"
 
 RSpec.describe "LML XML transfer" do
   include LmlTransferSupport
+
+  let(:transfer_namespace) { Lutaml::Lml::TransferXmlNamespace }
 
   def parse(source)
     Lutaml::Lml.parse_document(source)
@@ -58,8 +61,8 @@ RSpec.describe "LML XML transfer" do
       root = Nokogiri::XML(xml).root
 
       expect(root.name).to eq("document")
-      expect(root.namespace.href).to eq("https://www.lutaml.org/ns/lml")
-      expect(root.namespace.prefix).to eq("lml")
+      expect(root.namespace.href).to eq(transfer_namespace.uri)
+      expect(root.namespace.prefix).to eq(transfer_namespace.prefix_default)
       expect(root.attribute("lml_version").value).to eq("1.0")
       expect(root.attribute("lml_version").namespace).to be_nil
     end
@@ -69,13 +72,19 @@ RSpec.describe "LML XML transfer" do
     end
 
     it "accepts a different prefix for the same namespace" do
-      reloaded = Lutaml::Lml::Document.from_xml(xml.gsub("lml:", "other:").sub("xmlns:lml", "xmlns:other"))
+      alternate_xml = document.to_xml(prefix: "other")
+      reloaded = Lutaml::Lml::Document.from_xml(alternate_xml)
+
+      expect(Nokogiri::XML(alternate_xml).root.namespace.prefix).to eq("other")
 
       expect(graph(reloaded)).to eq(graph(document))
     end
 
     it "accepts the default namespace" do
-      reloaded = Lutaml::Lml::Document.from_xml(xml.gsub("lml:", "").sub("xmlns:lml", "xmlns"))
+      default_xml = document.to_xml(prefix: false)
+      reloaded = Lutaml::Lml::Document.from_xml(default_xml)
+
+      expect(Nokogiri::XML(default_xml).root.namespace.prefix).to be_nil
 
       expect(graph(reloaded)).to eq(graph(document))
     end
@@ -103,8 +112,8 @@ RSpec.describe "LML XML transfer" do
       xml = document.to_xml(prefix: prefix)
       reloaded = Lutaml::Lml::Document.from_xml(xml)
       entries = Nokogiri::XML(xml).xpath(
-        "/lml:document/lml:model_versions/lml:version",
-        "lml" => "https://www.lutaml.org/ns/lml",
+        "/transfer:document/transfer:model_versions/transfer:version",
+        "transfer" => transfer_namespace.uri,
       )
 
       expect(entries.map { |entry| entry["name"] }).to eq(versions.keys)
@@ -152,13 +161,17 @@ RSpec.describe "LML XML transfer" do
     LML
 
     expect(document.requires).to eq([""])
-    expect(transfer(document).requires).to eq([""])
+    reloaded = transfer(document)
+    expect(reloaded.requires).to eq([""])
+    expect(graph(reloaded)).to eq(graph(document))
   end
 
   it "preserves a lone empty include path in a constructed document" do
     document = Lutaml::Lml::Document.new(include_paths: [""])
 
-    expect(transfer(document).include_paths).to eq([""])
+    reloaded = transfer(document)
+    expect(reloaded.include_paths).to eq([""])
+    expect(graph(reloaded)).to eq(graph(document))
   end
 
   it "preserves a lone empty allowed value in a declared attribute" do
@@ -228,6 +241,12 @@ RSpec.describe "LML XML transfer" do
       show_filter: { entity_names: %w[Item Stock] },
       hide_filter: { entity_names: ["Code"] },
     )
+
+    expect(graph(transfer(document))).to eq(graph(document))
+  end
+
+  it "round-trips every model-definition field in one populated graph" do
+    document = Lutaml::Lml::Document.new(**PopulatedLmlGraph.attributes)
 
     expect(graph(transfer(document))).to eq(graph(document))
   end
