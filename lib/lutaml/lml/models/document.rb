@@ -93,13 +93,8 @@ module Lutaml
         map_element "enum", to: :enums
         map_element "package", to: :packages
         map_element "namespace", to: :namespaces
-        # The XML hash reader qualifies keys in a default namespace.
-        map_element "model_versions", to: :model_versions, transform: {
-          import: lambda do |versions|
-            versions&.transform_keys do |name|
-              name.delete_prefix("#{TransferXmlNamespace.uri}:")
-            end
-          end,
+        map_element "model_versions", to: :model_versions, with: {
+          to: :model_versions_to_xml, from: :model_versions_from_xml
         }
         map_element "primitive", to: :primitives
         map_element "association", to: :associations
@@ -115,6 +110,32 @@ module Lutaml
       # an empty collection. Here each comment element represents one entry.
       def comments_from_xml(model, elements)
         model.comments = TransferXmlText.entries(elements)
+      end
+
+      # Model names are data: LML permits names that are not XML element names.
+      def model_versions_to_xml(model, parent, doc)
+        return if model.model_versions.nil? || model.model_versions.empty?
+
+        container = doc.create_element("model_versions")
+        container.namespace_class = TransferXmlNamespace
+        model.model_versions.each do |name, version|
+          entry = doc.create_element("version")
+          entry.namespace_class = TransferXmlNamespace
+          doc.add_attribute(entry, "name", name)
+          doc.add_text(entry, version)
+          doc.add_element(container, entry)
+        end
+        doc.add_element(parent, container)
+      end
+
+      def model_versions_from_xml(model, element)
+        # An absent element reaches custom readers as the attribute default.
+        return if element == {}
+
+        entries = element.find_children_by_name("#{TransferXmlNamespace.uri}:version")
+        model.model_versions = entries.to_h do |entry|
+          [entry.find_attribute_value("name"), TransferXmlText.entries([entry]).first]
+        end
       end
 
       # Prefer the LML prefix while allowing callers to request another form.

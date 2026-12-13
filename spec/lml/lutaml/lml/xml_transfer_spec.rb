@@ -81,6 +81,38 @@ RSpec.describe "LML XML transfer" do
     end
   end
 
+  it "preserves a declared model version when the name starts with a digit" do
+    document = parse(<<~LML)
+      lml "1.0"
+      models 2024Model version "1.0" {
+        class A {}
+      }
+    LML
+    reloaded = transfer(document)
+
+    expect(document.model_versions).to eq("2024Model" => "1.0")
+    expect(reloaded.model_versions).to eq(document.model_versions)
+    expect(graph(reloaded)).to eq(graph(document))
+  end
+
+  [true, false, "other"].each do |prefix|
+    it "preserves model version names as data with XML prefix #{prefix.inspect}" do
+      versions = { "My Model" => "1", "2024Model" => "1.0",
+                   'A & "B" <C>' => "2&3", "ns:Model" => "" }
+      document = Lutaml::Lml::Document.new(model_versions: versions)
+      xml = document.to_xml(prefix: prefix)
+      reloaded = Lutaml::Lml::Document.from_xml(xml)
+      entries = Nokogiri::XML(xml).xpath(
+        "/lml:document/lml:model_versions/lml:version",
+        "lml" => "https://www.lutaml.org/ns/lml",
+      )
+
+      expect(entries.map { |entry| entry["name"] }).to eq(versions.keys)
+      expect(reloaded.model_versions).to eq(versions)
+      expect(graph(reloaded)).to eq(graph(document))
+    end
+  end
+
   it "preserves an empty default string in a declared attribute" do
     document = parse(<<~LML)
       lml "1.0"
