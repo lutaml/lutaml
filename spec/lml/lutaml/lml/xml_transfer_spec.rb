@@ -191,6 +191,25 @@ RSpec.describe "LML XML transfer" do
     "class comment" => { classes: [{ name: "A", comments: [""] }] },
     "group value" => { groups: [{ id: "g", values: [""] }] },
     "view filter entity name" => { show_filter: { entity_names: [""] } },
+    "class stereotype" => { classes: [{ name: "A", stereotype: [""] }] },
+    "data type stereotype" => { data_types: [{ name: "D", stereotype: [""] }] },
+    "operation stereotype" => {
+      classes: [{ name: "A", operations: [{ name: "o", stereotype: [""] }] }],
+    },
+    "attribute stereotype" => {
+      classes: [{ name: "A", attributes: [{ name: "a", stereotype: [""] }] }],
+    },
+    "class nested classifier" => { classes: [{ name: "A", nested_classifier: [""] }] },
+    "data type nested classifier" => { data_types: [{ name: "D", nested_classifier: [""] }] },
+    "package contents entry" => { packages: [{ name: "P", contents: [""] }] },
+    "association stereotype" => { associations: [{ name: "A", stereotype: [""] }] },
+    "constraint stereotype" => {
+      classes: [{ name: "A", constraints: [{ name: "C", stereotype: [""] }] }],
+    },
+    "diagram stereotype" => { diagrams: [{ name: "D", stereotype: [""] }] },
+    "enum stereotype" => { enums: [{ name: "E", stereotype: [""] }] },
+    "package stereotype" => { packages: [{ name: "P", stereotype: [""] }] },
+    "primitive stereotype" => { primitives: [{ name: "P", stereotype: [""] }] },
   }.each do |entry, attributes|
     it "preserves a lone empty #{entry}" do
       document = Lutaml::Lml::Document.new(**attributes)

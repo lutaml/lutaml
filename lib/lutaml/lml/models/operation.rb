@@ -32,7 +32,7 @@ module Lutaml
         map_element "name", to: :name
         map_element "definition", to: :definition
         map_element "keyword", to: :keyword
-        map_element "stereotype", to: :stereotype
+        map_element "stereotype", to: :stereotype, with: { from: TransferXmlText::READ_ENTRIES }
         map_element "visibility", to: :visibility
         map_element "id", to: :id
         map_element "return_type", to: :return_type

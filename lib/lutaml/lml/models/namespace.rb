@@ -13,6 +13,8 @@ module Lutaml
 
     # Each string entry has its own element, even when its text is empty.
     module TransferXmlText
+      READ_ENTRIES = ->(elements) { TransferXmlText.entries(elements) }
+
       def self.entries(elements)
         elements.map do |element|
           element.children.filter_map do |child|

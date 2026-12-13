@@ -53,7 +53,7 @@ module Lutaml
         map_element "is_derived", to: :is_derived
         map_element "is_static", to: :is_static
         map_element "is_read_only", to: :is_read_only
-        map_element "stereotype", to: :stereotype
+        map_element "stereotype", to: :stereotype, with: { from: TransferXmlText::READ_ENTRIES }
         map_element "definition", to: :definition
         map_element "association", to: :association
         map_element "default", to: :default

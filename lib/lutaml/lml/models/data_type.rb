@@ -39,10 +39,10 @@ module Lutaml
         map_element "name", to: :name
         map_element "definition", to: :definition
         map_element "keyword", to: :keyword
-        map_element "stereotype", to: :stereotype
+        map_element "stereotype", to: :stereotype, with: { from: TransferXmlText::READ_ENTRIES }
         map_element "visibility", to: :visibility
         map_element "is_abstract", to: :is_abstract
-        map_element "nested_classifier", to: :nested_classifier
+        map_element "nested_classifier", to: :nested_classifier, with: { from: TransferXmlText::READ_ENTRIES }
         map_element "type", to: :type
         map_element "attribute", to: :attributes
         map_element "modifier", to: :modifier
