@@ -6,8 +6,8 @@ module Lutaml
     class Card < Lutaml::Model::Serializable
       attribute :version, :string
       attribute :fn, Property, collection: true
-      attribute :n, Name
-      attribute :bday, Property
+      attribute :n, Name, collection: true
+      attribute :bday, Property, collection: true
       attribute :anniversary, Property
       attribute :gender, :string
       attribute :lang, Property, collection: true

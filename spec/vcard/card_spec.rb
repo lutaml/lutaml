@@ -42,8 +42,8 @@ RSpec.describe Lutaml::Vcard::Card do
   it "decodes escaped delimiters within structured fields" do
     card = described_class.from_vobject(fixture("v3_folded_escaped.vcf"))
 
-    expect(card.n.family).to eq(["Public, Jr."])
-    expect(card.n.additional).to eq(["Quinn;Q"])
+    expect(card.n.first.family).to eq(["Public, Jr."])
+    expect(card.n.first.additional).to eq(["Quinn;Q"])
     expect(card.adr.first.street).to eq(["123 Main Street, Apt 4"])
   end
 
@@ -85,6 +85,38 @@ RSpec.describe Lutaml::Vcard::Card do
             "FN;LANGUAGE=en:A\r\nFN;LANGUAGE=fr:B\r\nEND:VCARD\r\n"
 
     expect(described_class.from_vobject(input).to_vobject).to eq(input)
+  end
+
+  it "preserves the encoding of inline vCard 3.0 photos and keys" do
+    input = "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:A\r\n" \
+            "PHOTO;ENCODING=b;TYPE=JPEG:AAEC\r\n" \
+            "KEY;ENCODING=b;TYPE=PGP:AwQF\r\nEND:VCARD\r\n"
+
+    card = described_class.from_vobject(input)
+    expect(card.photo.first.transfer_encoding).to eq("b")
+    expect(card.key.first.transfer_encoding).to eq("b")
+    expect(content_lines(card.to_vobject)).to eq(content_lines(input))
+  end
+
+  it "preserves media type, calendar scale, and sort order parameters" do
+    input = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:A\r\n" \
+            "KEY;MEDIATYPE=application/pgp-keys:https://example.com/k\r\n" \
+            "BDAY;CALSCALE=gregorian:19900101\r\n" \
+            "N;SORT-AS=\"Doe,John\":Doe;John;;;\r\nEND:VCARD\r\n"
+
+    output = described_class.from_vobject(input).to_vobject
+    expect(content_lines(output)).to eq(content_lines(input))
+  end
+
+  it "preserves alternate structured names and birthdays in order" do
+    input = "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:A\r\n" \
+            "N;ALTID=1;LANGUAGE=en:Doe;John;;;\r\n" \
+            "N;ALTID=1;LANGUAGE=fr:Doe;Jean;;;\r\n" \
+            "BDAY;ALTID=2:19900101\r\n" \
+            "BDAY;ALTID=2;VALUE=text:January 1\r\nEND:VCARD\r\n"
+
+    output = described_class.from_vobject(input).to_vobject
+    expect(content_lines(output)).to eq(content_lines(input))
   end
 
   it "reads and writes cards after the adapter resolver resets" do

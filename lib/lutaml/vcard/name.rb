@@ -9,12 +9,18 @@ module Lutaml
       attribute :prefix, :string, collection: true
       attribute :suffix, :string, collection: true
       attribute :group, :string
+      attribute :sort_as, :string
+      attribute :altid, :string
+      attribute :language, :string
 
       vobject do
         type :property
         property_root "N"
 
         map_value to: :group, type: :property_group
+        map_parameter "SORT-AS", to: :sort_as
+        map_parameter "ALTID", to: :altid
+        map_parameter "LANGUAGE", to: :language
 
         map_field_set count: 5, item_type: :list
         map_field 0, to: :family
