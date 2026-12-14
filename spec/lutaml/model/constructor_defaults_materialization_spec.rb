@@ -3,21 +3,18 @@
 require "spec_helper"
 require_relative "../../../lib/lutaml/model"
 
-# lutaml/lutaml#1402: a `.new`-built model kept declared defaults
-# unmaterialized (the first emission omitted them) while the from_hash
-# lane materializes them, so `to_format(from_format(to_format(x)))`
-# differed from `to_format(x)` for `.new`-built models only. The
-# constructor now materializes defaults exactly as the key-value lane's
-# absent-key actions do: a scalar or lazily-defaulted collection
-# attribute is written with its mark cleared; a nested-model attribute
-# with an explicit default keeps the using-default mark, so an
-# untouched `.new` model stays omitted (the #1272 contract).
-RSpec.describe "constructor default materialization" do
+# lutaml/lutaml#1589: constructor-initialized attributes left at their
+# declared default (static or proc) must remain tracked in @using_default
+# (matching 0.8.219), so RenderPolicy#should_skip_default? omits them
+# when render_default is false (the default). Values passed to .new (even
+# when equal to the default) or assigned after construction clear the
+# mark and serialize.
+RSpec.describe "constructor default tracking" do
   let(:scalar_model) do
     Class.new(Lutaml::Model::Serializable) do
       attribute :name, :string
       attribute :count, :integer, default: 5
-      attribute :flag, :boolean, default: false
+      attribute :flag, :boolean, default: -> { false }
       attribute :items, :string, collection: true, default: -> { ["a"] }
 
       key_value do
@@ -25,6 +22,18 @@ RSpec.describe "constructor default materialization" do
         map "count", to: :count
         map "flag", to: :flag
         map "items", to: :items
+      end
+    end
+  end
+
+  let(:render_default_model) do
+    Class.new(Lutaml::Model::Serializable) do
+      attribute :name, :string
+      attribute :flag, :boolean, default: -> { false }
+
+      key_value do
+        map "name", to: :name
+        map "flag", to: :flag, render_default: true
       end
     end
   end
@@ -47,41 +56,54 @@ RSpec.describe "constructor default materialization" do
   end
 
   describe "scalar and collection defaults" do
-    it "emits the defaults on the first serialization" do
-      yaml = scalar_model.new.to_yaml
+    it "tracks attributes left at their declared default in using_default?" do
+      model = scalar_model.new(name: "VIM")
 
-      expect(yaml).to include("count: 5")
-      expect(yaml).to include("flag: false")
-      expect(yaml).to include("items")
+      expect(model.using_default?(:name)).to be(false)
+      expect(model.using_default?(:count)).to be(true)
+      expect(model.using_default?(:flag)).to be(true)
+      expect(model.using_default?(:items)).to be(true)
+      expect(model.count).to eq(5)
+      expect(model.flag).to be(false)
+      expect(model.items).to eq(["a"])
     end
 
-    it "is byte-stable across a from_yaml cycle" do
-      model = scalar_model.new
-      first = model.to_yaml
+    it "omits scalar defaults when render_default is false" do
+      yaml = scalar_model.new(name: "VIM").to_yaml
 
-      expect(scalar_model.from_yaml(first).to_yaml).to eq(first)
+      expect(yaml).to include("name: VIM")
+      expect(yaml).not_to include("count:")
+      expect(yaml).not_to include("flag:")
     end
 
-    it "is byte-stable across a from_hash cycle" do
-      model = scalar_model.new
-      first = model.to_hash
+    it "serializes a value passed to .new even when equal to the default" do
+      model = scalar_model.new(name: "VIM", flag: false)
 
-      expect(scalar_model.from_hash(first).to_hash).to eq(first)
-    end
-
-    it "clears the using-default marks of the materialized attributes" do
-      model = scalar_model.new
-
-      expect(model.using_default?(:count)).to be(false)
       expect(model.using_default?(:flag)).to be(false)
-      expect(model.using_default?(:items)).to be(false)
+      expect(model.to_yaml).to include("flag: false")
+    end
+
+    it "serializes when render_default: true is declared on the mapping" do
+      yaml = render_default_model.new(name: "VIM").to_yaml
+
+      expect(yaml).to include("name: VIM")
+      expect(yaml).to include("flag: false")
     end
 
     it "keeps a value the caller passed as a set value" do
       model = scalar_model.new(count: 9)
 
       expect(model.count).to eq(9)
+      expect(model.using_default?(:count)).to be(false)
       expect(model.to_yaml).to include("count: 9")
+    end
+
+    it "clears the using-default mark when assigned after construction" do
+      model = scalar_model.new(name: "VIM")
+      model.flag = false
+
+      expect(model.using_default?(:flag)).to be(false)
+      expect(model.to_yaml).to include("flag: false")
     end
 
     it "leaves attributes without a default absent" do

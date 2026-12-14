@@ -412,9 +412,8 @@ RSpec.describe "Group" do
 
       it "maintains the correct XML serialization order from last import" do
         xml = mrow_instance.to_xml
-        # The imported defaults materialize (#1402), so the overlapping
-        # attributes render in the merged mapping order.
-        expected_xml = "<mrow><name>Starc</name><type>Data</type></mrow>"
+        # W3C Rule: Empty elements don't need namespace declarations
+        expected_xml = "<mrow/>"
 
         expect(xml).to be_xml_equivalent_to(expected_xml)
       end
