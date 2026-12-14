@@ -40,6 +40,7 @@ module Lutaml
         map_element "data_type", to: :data_types
         map_element "package", to: :packages
         map_element "diagram", to: :diagrams
+        map_element "default_string_format", to: :default_string_formats
       end
     end
   end

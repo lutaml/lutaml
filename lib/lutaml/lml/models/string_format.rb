@@ -11,6 +11,14 @@ module Lutaml
       attribute :format, :string
       attribute :artifact, :string
       attribute :root, :string
+
+      xml do
+        element "string_format"
+        namespace TransferXmlNamespace
+        map_element "format", to: :format
+        map_element "artifact", to: :artifact
+        map_element "root", to: :root
+      end
     end
   end
 end

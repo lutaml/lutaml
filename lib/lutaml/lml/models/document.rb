@@ -96,11 +96,15 @@ module Lutaml
         map_element "model_versions", to: :model_versions, with: {
           to: :model_versions_to_xml, from: :model_versions_from_xml
         }
+        map_element "serialization_mapping", to: :serialization_mappings
         map_element "primitive", to: :primitives
         map_element "association", to: :associations
         map_element "diagram", to: :diagrams
+        map_element "instance", to: :instance
         map_element "require", to: :requires, with: { from: :requires_from_xml }
         map_element "include", to: :include_paths, with: { from: :include_paths_from_xml }
+        map_element "instances", to: :instances
+        map_element "grammar", to: :grammars
         map_element "view_import", to: :view_imports
         map_element "show_filter", to: :show_filter
         map_element "hide_filter", to: :hide_filter

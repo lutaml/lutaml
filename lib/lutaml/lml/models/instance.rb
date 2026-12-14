@@ -16,6 +16,18 @@ module Lutaml
       attribute :template, "Lutaml::Lml::TopElementAttribute", collection: true
       attribute :parent, :string
 
+      xml do
+        element "instance"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "type", to: :type
+        map_element "isa", to: :isa
+        map_element "attribute", to: :attributes
+        map_element "instance", to: :instance
+        map_element "template", to: :template
+        map_element "parent", to: :parent
+      end
+
       def each_attribute
         return enum_for(:each_attribute) unless block_given?
 

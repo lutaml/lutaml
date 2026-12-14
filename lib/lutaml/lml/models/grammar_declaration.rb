@@ -25,6 +25,16 @@ module Lutaml
       # the bound captures.
       attribute :put, :string, collection: true, default: -> { [] }
 
+      xml do
+        element "grammar"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "source", to: :source
+        map_element "root", to: :root
+        map_element "rule", to: :rule, with: { from: TransferXmlText::READ_ENTRIES }
+        map_element "put", to: :put, with: { from: TransferXmlText::READ_ENTRIES }
+      end
+
       # The declared bindings as [grammar rule, class name] pairs.
       def rule_bindings
         rule.filter_map do |line|
