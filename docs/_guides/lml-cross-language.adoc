@@ -16,6 +16,15 @@ the current source class:
 
 [source,ruby]
 ----
+require "lutaml/model"
+require "lutaml/model/lml"
+
+module Catalog
+  class Item < Lutaml::Model::Serializable
+    attribute :name, :string
+  end
+end
+
 document = Lutaml::Model::Lml.export(Catalog::Item)
 File.write("item.lml.json", document.to_json)
 Lutaml::Model::Lml.verify(document)
@@ -43,11 +52,16 @@ The consumer sequence is:
 . Materialize classes using trusted target bindings, then apply mappings.
 . Run the pinned replay cases and report expected/executed IDs and counts.
 
-The Ruby side of this sequence ships as three APIs. The examples use the
-models from `spec/lutaml/model/lml/cli_spec.rb`:
+The Ruby side of this sequence ships as three APIs. The examples below run in
+order in one empty directory. They are the models and flow of
+`spec/lutaml/model/lml/cli_spec.rb`, and `spec/docs/lml_cross_language_spec.rb`
+executes every block. First, save the source models as `models.rb`:
 
 [source,ruby]
 ----
+# models.rb
+require "lutaml/model"
+
 module LmlCliFixtures
   class Item < Lutaml::Model::Serializable
     attribute :name, :string
@@ -57,6 +71,15 @@ module LmlCliFixtures
     attribute :items, Item, collection: true
   end
 end
+----
+
+Then export, import, and verify:
+
+[source,ruby]
+----
+require "lutaml/model"
+require "lutaml/model/lml"
+require_relative "models"
 
 bundle = Lutaml::Model::Lml.export_bundle([LmlCliFixtures::Box, LmlCliFixtures::Item])
 File.write("bundle.json", bundle.to_json)
@@ -77,10 +100,18 @@ drift.
 Before loading a generated artifact, `Lml::ArtifactVerifier` checks a manifest
 against a digest you pinned out of band and hashes every listed file under the
 artifact root. It raises `Lml::ArtifactVerifier::Error` (with `reason` and
-`location`) on any mismatch and returns the frozen manifest on success:
+`location`) on any mismatch and returns the frozen manifest on success.
+
+On the producer side, write the manifest for `models.rb` and publish the pin
+through a trusted channel, not next to the artifact:
 
 [source,ruby]
 ----
+require "lutaml/model"
+require "lutaml/model/lml"
+require "digest"
+require "json"
+
 manifest = {
   "manifest" => 1, "schema_version" => 2, "target" => "ruby",
   "lml_checksum" => "sha256:#{'0' * 64}", "generator_version" => "1.0.0",
@@ -88,14 +119,29 @@ manifest = {
   "files" => [{ "path" => "models.rb",
                 "sha256" => "sha256:#{Digest::SHA256.file('models.rb').hexdigest}" }]
 }
-pin = Lutaml::Model::Lml::ArtifactVerifier.checksum(manifest)
-verifier = Lutaml::Model::Lml::ArtifactVerifier.new(root: ".", expected_sha256: pin)
+File.write("manifest.json", JSON.generate(manifest))
+puts Lutaml::Model::Lml::ArtifactVerifier.checksum(manifest)
+----
+
+On the consumer side, verify the received manifest against the pin you
+obtained earlier. `PIN` is the value the producer example printed:
+
+[source,ruby]
+----
+require "lutaml/model"
+require "lutaml/model/lml"
+require "json"
+
+PIN = "sha256:32e7f23fd42f32944ec416a9dc44075c1e1ec6ba0cd100d6a9c2db24c04aed91"
+manifest = JSON.parse(File.read("manifest.json"))
+verifier = Lutaml::Model::Lml::ArtifactVerifier.new(root: ".", expected_sha256: PIN)
 verifier.verify(manifest)
 ----
 
 === The `lutaml-lml` command
 
-The same operations are available from the `lutaml-lml` executable:
+The same operations are available from the `lutaml-lml` executable, using the
+`models.rb` saved above:
 
 [source,shell]
 ----
@@ -172,8 +218,28 @@ an unknown class name raises `Schema::ClassLoader::UnknownClassError`:
 
 [source,ruby]
 ----
-Lutaml::Model::Schema::ClassLoader.load(output,
-                                        behaviors: { "Entry" => [Greeting] })
+require "lutaml/model"
+require "lutaml/model/schema"
+
+defs = Lutaml::Model::Schema::Definitions
+definition = defs::Model.new(
+  class_name: "Entry",
+  xml_root: defs::XmlRoot.new(kind: :element, name: "entry"),
+  members: [defs::Attribute.new(name: "title", xml_name: "title", kind: :element,
+                                type: defs::TypeRef.new(kind: :symbol, value: "string"))],
+)
+output = Lutaml::Model::Schema::CompiledOutput.new(
+  entries: [Lutaml::Model::Schema::CompiledOutput::Entry.new("Entry", definition, :model)],
+  module_namespace: "GeneratedModels",
+)
+
+module Greeting
+  def title = "Hello, #{super}"
+end
+
+Lutaml::Model::Schema::ClassLoader.load(output, behaviors: { "Entry" => [Greeting] })
+entry = GeneratedModels::Entry.from_xml("<entry><title>World</title></entry>")
+entry.title # => "Hello, World"
 ----
 
 Keep each consumer package standalone, with its own manifest, dependency pins,

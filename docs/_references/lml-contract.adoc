@@ -237,23 +237,10 @@ This verification resolves the recorded Ruby model and re-exports its current
 declarations. It detects source drift; it does not reconstruct a new class from
 the document. The portable v2 graph exporter, validator, artifact verifier,
 materializer, and mapping compiler are separate opt-in capabilities. The Ruby
-bundle APIs and CLI are shipped:
-
-[source,ruby]
-----
-bundle = Lutaml::Model::Lml.export_bundle([LmlCliFixtures::Box, LmlCliFixtures::Item])
-classes = Lutaml::Model::Lml.import_bundle(bundle.to_json, namespace: Generated::Models)
-Lutaml::Model::Lml.verify_materialization(bundle.to_json)
-----
-
-[source,shell]
-----
-lutaml-lml export LmlCliFixtures::Box LmlCliFixtures::Item --require models.rb -o bundle.json
-lutaml-lml verify bundle.json
-lutaml-lml import bundle.json --namespace Generated::Models
-----
-
-The fixture models are those in `spec/lutaml/model/lml/cli_spec.rb`. Import must validate first, then materialize models and apply
+bundle APIs (`Lml.export_bundle`, `Lml.import_bundle`,
+`Lml.verify_materialization`) and the `lutaml-lml export`, `verify` and `import`
+commands are shipped. Complete runnable examples, with the fixture models,
+are in the link:../_guides/lml-cross-language[cross-language guide]. Import must validate first, then materialize models and apply
 mappings; it must not evaluate document-provided code.
 
 == Target-local behavior and package boundaries
