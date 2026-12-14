@@ -156,6 +156,38 @@ module Lutaml
         super({ prefix: true }.merge(options))
       end
 
+      class << self
+        # The transfer entry points raise the framework's parse error
+        # unchanged unless wrapped here (#1628): a malformed transfer
+        # document must surface as an LML structured diagnostic that
+        # names the format, with the underlying parser failure as the
+        # cause and its line number when it reports one.
+        %i[xml json yaml].each do |format|
+          define_method(:"from_#{format}") do |input, options = {}|
+            super(input, options)
+          rescue ::Lutaml::Model::InvalidFormatError => e
+            raise ParsingError.new(
+              "invalid #{format} transfer: #{first_line(e.message)}",
+              diagnostic: Diagnostic.build(
+                "transfer/LML-T01",
+                message: "the #{format} transfer could not be parsed: " \
+                         "#{first_line(e.message)}#{reported_line(e.message)}",
+              ),
+            )
+          end
+        end
+
+        def first_line(message)
+          found = message.to_s.lines.find { |line| !line.strip.empty? }
+          found.to_s.strip
+        end
+
+        def reported_line(message)
+          line = message.to_s[/\bline (\d+)/i, 1]
+          line ? " (line #{line})" : ""
+        end
+      end
+
       # All class-like entities on the document. Used by resolvers and
       # formatters that need to walk every classifiable type without
       # caring which collection holds it.
