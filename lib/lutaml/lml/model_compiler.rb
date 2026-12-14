@@ -322,7 +322,7 @@ module Lutaml
 
       def resolve_type(type_name)
         return TYPE_MAP[type_name] if TYPE_MAP.key?(type_name)
-        return :string if type_name.start_with?("reference:(")
+        return Types::Reference if type_name.start_with?("reference:(")
         return @compiled[type_name] if @compiled.key?(type_name)
 
         :string
