@@ -22,6 +22,11 @@ module Lutaml
           severity: "error",
           remedy: "Check the include path and the included file.",
         },
+        "transfer/LML-T01" => {
+          severity: "error",
+          remedy: "Pass a well-formed LML document in the transfer syntax " \
+                  "(JSON, YAML, or XML) that declares the LML document root.",
+        },
         "validation/LML-V01" => {
           severity: "error",
           remedy: "Rename or remove the duplicate definition.",
