@@ -756,18 +756,32 @@ This example is checked by `spec/lml/lutaml/lml/compiled_model_spec.rb`.
 
 ===== Multi-file models
 
-Pass a directory (or an array of paths) to `Lutaml::Lml.load` to compile one
-model from several files, for example one class per file. Types are resolved
-across files, so a class in `a.lml` can reference a class defined in `b.lml`.
-When no `namespace:` is given, a directory or path-array compile registers its
-classes under `Lutaml::Lml::Generated`; compiling a second set with the same
-class names into that default namespace raises an `ArgumentError`, so pass a
-`namespace:` of your own to compile several sets side by side.
+There are two ways to build one model from several files, and they differ:
+
+* `Lutaml::Lml.load(directory)` reads the `.lml` and `.lutaml` files directly
+  in that directory (not subdirectories) and returns a `CompiledModel`, so
+  `to_yaml_schema` is available. Types are resolved across the files, so a class
+  in `a.lml` can reference one in `b.lml`. It takes one input only (inline
+  source, a file or a directory), not an array of paths. Classes are not
+  registered in `Lutaml::Lml::Generated`; they are anonymous unless you pass
+  `namespace:`, and there is no collision check.
+* `Lutaml::Lml.compile(input)` also accepts an array of paths, and searches a
+  directory recursively. It returns a plain `Hash` of class name to class, not
+  a `CompiledModel`. When no `namespace:` is given, its classes are registered
+  under `Lutaml::Lml::Generated`; compiling a second set with the same class
+  names into that default namespace raises an `ArgumentError` and rolls back
+  the constants that compile had registered. Pass your own `namespace:` to keep
+  several sets side by side.
 
 [source,ruby]
 ----
-model = Lutaml::Lml.load("models/")           # every LML file in the directory
+model = Lutaml::Lml.load("models/")           # *.lml / *.lutaml in models/
 model.to_yaml_schema(root: :Concept)
+
+# Compile an explicit list of files (or a nested tree), then wrap the result
+# to generate a schema
+classes = Lutaml::Lml.compile(["models/concept.lml", "models/status.lml"])
+Lutaml::Lml::CompiledModel.new(classes).to_yaml_schema(root: :Concept)
 ----
 
 ===== How LML constructs map to the schema
