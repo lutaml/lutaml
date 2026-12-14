@@ -4,6 +4,7 @@
 module Lutaml
   module Lml
     module Types
+      autoload :Reference, "lutaml/lml/types/reference"
       autoload :TextType, "lutaml/lml/types/text_type"
     end
   end
