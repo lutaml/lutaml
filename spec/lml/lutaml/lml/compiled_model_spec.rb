@@ -2,6 +2,7 @@
 
 require "spec_helper"
 require_relative "../../lml_spec_setup"
+require "tmpdir"
 
 RSpec.describe Lutaml::Lml::CompiledModel do
   let(:source) do
@@ -107,5 +108,54 @@ RSpec.describe Lutaml::Lml::CompiledModel do
     loaded = Lutaml::Lml.load("class Concept {}", namespace: namespace)
 
     expect(loaded[:Concept]).to equal(namespace::Concept)
+  end
+
+  describe "multi-file inputs as documented" do
+    let(:dir) { Dir.mktmpdir }
+    let(:paths) { [File.join(dir, "concept.lml"), File.join(dir, "status.lml")] }
+
+    before do
+      File.write(File.join(dir, "concept.lml"), "class Concept {\n  status: Status\n}")
+      File.write(File.join(dir, "status.lml"), "enum Status {\n  draft\n  final\n}")
+      Dir.mkdir(File.join(dir, "nested"))
+      File.write(File.join(dir, "nested", "extra.lml"), "class Extra {}")
+    end
+
+    after { FileUtils.remove_entry(dir) }
+
+    it "loads a directory non-recursively and resolves types across files" do
+      loaded = Lutaml::Lml.load(dir)
+
+      expect(loaded).to be_an_instance_of(described_class)
+      expect(loaded.classes.keys).to contain_exactly("Concept", "Status")
+      expect(loaded[:Concept].attributes[:status].type).to equal(loaded[:Status])
+      schema = YAML.safe_load(loaded.to_yaml_schema(root: :Concept))
+      expect(schema.fetch("$defs").keys).to contain_exactly("Concept", "Status")
+    end
+
+    it "does not register a loaded directory in the Generated namespace" do
+      Lutaml::Lml.load(dir)
+
+      expect(defined?(Lutaml::Lml::Generated::Concept)).to be_nil
+    end
+
+    it "does not accept an array of paths in load" do
+      expect { Lutaml::Lml.load(paths) }.to raise_error(StandardError)
+    end
+
+    it "compiles path arrays to a Hash that CompiledModel can wrap for a schema" do
+      classes = Lutaml::Lml.compile(paths, namespace: Module.new)
+
+      expect(classes).to be_a(Hash)
+      expect(classes.keys).to contain_exactly("Concept", "Status")
+      schema = YAML.safe_load(described_class.new(classes).to_yaml_schema(root: :Concept))
+      expect(schema.fetch("$defs").size).to eq(2)
+    end
+
+    it "compiles a directory recursively" do
+      classes = Lutaml::Lml.compile(dir, namespace: Module.new)
+
+      expect(classes.keys).to contain_exactly("Concept", "Status", "Extra")
+    end
   end
 end

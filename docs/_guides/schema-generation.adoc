@@ -676,6 +676,140 @@ Points to note:
 * *Referenced classes*: classes referenced by the root, such as `Wheel`, are
   emitted under `$defs` and linked with `$ref`.
 
+===== Naming the root with `root:`
+
+`Lutaml::Lml.load` returns a `Lutaml::Lml::CompiledModel`, which also accepts
+the root as a `root:` keyword. It also accepts LML source text directly, so a
+model can be compiled without a file. Passing the root both positionally and
+with `root:` raises an `ArgumentError`.
+
+[example]
+====
+[source,ruby]
+----
+model = Lutaml::Lml.load(<<~LML)
+  class Concept {
+    name: String
+    status: Status
+    tags: String [0..*]
+  }
+  enum Status {
+    draft
+    final
+  }
+LML
+
+yaml_schema = model.to_yaml_schema(root: :Concept,
+                                   id: "urn:concept",
+                                   description: "Concept schema")
+----
+====
+
+Inline source is compiled into anonymous classes unless you pass
+`namespace:`, for example `Lutaml::Lml.load(source, namespace: MyModels)`.
+
+The generated YAML schema is:
+
+[source,yaml]
+----
+%YAML 1.1
+---
+"$schema": https://json-schema.org/draft/2020-12/schema
+"$id": urn:concept
+description: Concept schema
+"$ref": "#/$defs/Concept"
+"$defs":
+  Concept:
+    type: object
+    additionalProperties: false
+    properties:
+      name:
+        type:
+        - string
+        - 'null'
+        default:
+      tags:
+        type: array
+        items:
+          type: string
+      status:
+        "$ref": "#/$defs/Status"
+  Status:
+    type: object
+    additionalProperties: false
+    properties:
+      value:
+        type:
+        - string
+        - 'null'
+        default: draft
+        enum:
+        - draft
+        - final
+      description:
+        type:
+        - string
+        - 'null'
+----
+
+This example is checked by `spec/lml/lutaml/lml/compiled_model_spec.rb`.
+
+===== Multi-file models
+
+There are two ways to build one model from several files, and they differ:
+
+* `Lutaml::Lml.load(directory)` reads the `.lml` and `.lutaml` files directly
+  in that directory (not subdirectories) and returns a `CompiledModel`, so
+  `to_yaml_schema` is available. Types are resolved across the files, so a class
+  in `a.lml` can reference one in `b.lml`. It takes one input only (inline
+  source, a file or a directory), not an array of paths. Classes are not
+  registered in `Lutaml::Lml::Generated`; they are anonymous unless you pass
+  `namespace:`, and there is no collision check.
+* `Lutaml::Lml.compile(input)` also accepts an array of paths, and searches a
+  directory recursively. It returns a plain `Hash` of class name to class, not
+  a `CompiledModel`. When no `namespace:` is given, its classes are registered
+  under `Lutaml::Lml::Generated`; compiling a second set with the same class
+  names into that default namespace raises an `ArgumentError` and rolls back
+  the constants that compile had registered. Pass your own `namespace:` to keep
+  several sets side by side.
+
+[source,ruby]
+----
+model = Lutaml::Lml.load("models/")           # *.lml / *.lutaml in models/
+model.to_yaml_schema(root: :Concept)
+
+# Compile an explicit list of files (or a nested tree), then wrap the result
+# to generate a schema
+classes = Lutaml::Lml.compile(["models/concept.lml", "models/status.lml"])
+Lutaml::Lml::CompiledModel.new(classes).to_yaml_schema(root: :Concept)
+----
+
+===== How LML constructs map to the schema
+
+[cols="2,3"]
+|===
+| LML | YAML Schema
+
+| `name: String`
+| `type: [string, "null"]` with a `null` default (not listed in `required`)
+
+| `tags: String [0..*]`
+| `type: array` with `items`
+
+| `wheels Wheel[4]`
+| `type: array` with `items` referencing `$defs/Wheel`
+
+| `status: Status` (an `enum`)
+| `$ref` to a `$defs` entry whose `value` property has an `enum` of the
+  values (the first value is the default)
+
+| `definition "..."` on a class or attribute
+| `description` on that class or property
+
+| `namespace "uri" prefix "p"`, `as :attribute` / `as :element`
+| No effect on the schema; they only change the XML mapping
+|===
+
 === XSD Schema generation
 
 The `Lutaml::Model::Schema.to_xsd` method generates an XML Schema (XSD) from a LutaML
