@@ -139,6 +139,7 @@ module Lutaml
       def compile_documents(documents)
         @declared_namespaces = documents.flat_map { |doc| Array(doc.namespaces) }
         @serialization_mappings = documents.flat_map { |doc| Array(doc.serialization_mappings) }
+        export_declared_namespace_constants
         documents.each do |doc|
           doc.classes.each { |c| compile_class(c) }
           hoist_class_serialization_mappings(doc)
@@ -195,6 +196,25 @@ module Lutaml
         end
       end
 
+      # Pure-LML gems reach the generated namespace classes as constants
+      # on the compile namespace (lutaml/lutaml#1616): a declaration
+      #   namespace Namespace { uri "…" prefix "ali" }
+      # compiled with namespace: Ali exposes Ali::Namespace.
+      def export_declared_namespace_constants
+        return unless @namespace
+
+        @declared_namespaces.each do |declared|
+          name = declared.name.to_s
+          next unless name.match?(/\A[A-Z][A-Za-z0-9_]*\z/)
+          next if namespace_module.const_defined?(name, false)
+
+          namespace_module.const_set(
+            name,
+            build_namespace_class(name, declared.uri, declared.prefix.to_s),
+          )
+        end
+      end
+
       def compile_class(klass_def)
         name = klass_def.name.to_s
         @class_defs[name] = klass_def
@@ -220,15 +240,14 @@ module Lutaml
         render_nil_map = Array(def_obj.attributes).to_h do |a|
           [a.name.to_sym, declared_render_nil(a)]
         end.compact
-        unless render_nil_map.empty?
-          compiled_klass.class_eval do
-            @lml_render_nil = render_nil_map
+        # Always defined ({} when nothing was declared) so the mapping
+        # passes can read declared render_nil flags unconditionally.
+        compiled_klass.class_eval do
+          @lml_render_nil = render_nil_map
 
-            class << self
-              attr_reader :lml_render_nil
-            end
+          class << self
+            attr_reader :lml_render_nil
           end
-          apply_render_nil_mappings(compiled_klass, render_nil_map)
         end
 
         name = def_obj.name.to_s
@@ -339,13 +358,20 @@ module Lutaml
         nil
       end
 
-      # Emit KV mappings carrying render_nil for the declared
-      # attributes (yaml/json round-trips honor them)
+      # Emit KV mappings carrying render_nil for classes without a custom
+      # key_value block, keeping every sibling attribute mapped.
       def apply_render_nil_mappings(compiled_klass, render_nil_map)
+        return if render_nil_map.empty?
+
+        attr_names = compiled_klass.attributes.keys
         %i[yaml json].each do |fmt|
           compiled_klass.public_send(fmt) do |mapping|
-            render_nil_map.each do |name, flag|
-              mapping.map name.to_s, to: name, render_nil: flag
+            attr_names.each do |name|
+              if render_nil_map.key?(name)
+                mapping.map name.to_s, to: name, render_nil: render_nil_map[name]
+              else
+                mapping.map name.to_s, to: name
+              end
             end
           end
         end
