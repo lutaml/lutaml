@@ -42,7 +42,7 @@ RSpec.describe "docs/_guides/lml-cross-language.adoc examples" do
   end
 
   it "pins the artifact consumer to the digest the producer prints" do
-    File.write(File.join(directory, "models.rb"),
+    File.binwrite(File.join(directory, "models.rb"),
                ruby.find { |s| s.start_with?("# models.rb") })
     producer = ruby.find { |s| s.include?("manifest.json") && s.include?("puts ") }
     consumer = ruby.find { |s| s.include?("PIN = ") }
@@ -54,7 +54,7 @@ RSpec.describe "docs/_guides/lml-cross-language.adoc examples" do
     _out, err, status = run_ruby(consumer, "consumer_ok.rb")
     expect(status.exitstatus).to eq(0), err
 
-    File.write(File.join(directory, "models.rb"), "# tampered\n")
+    File.binwrite(File.join(directory, "models.rb"), "# tampered\n")
     _out, err, status = run_ruby(consumer, "consumer.rb")
     expect(status.exitstatus).not_to eq(0)
     expect(err).to include("checksum_mismatch")
@@ -70,7 +70,7 @@ RSpec.describe "docs/_guides/lml-cross-language.adoc examples" do
   end
 
   it "runs the lutaml-lml commands against the guide's models.rb" do
-    File.write(File.join(directory, "models.rb"),
+    File.binwrite(File.join(directory, "models.rb"),
                ruby.find { |s| s.start_with?("# models.rb") })
     shell = blocks.find { |lang, _| lang == "shell" }.last
     commands = shell.gsub("\\\n", " ").lines.map(&:strip).reject(&:empty?)
