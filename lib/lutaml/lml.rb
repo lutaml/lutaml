@@ -128,6 +128,8 @@ module Lutaml
     autoload :ViewImport, "lutaml/lml/models/view_import"
     autoload :MappingRule, "lutaml/lml/models/mapping_rule"
     autoload :Namespace, "lutaml/lml/models/namespace"
+    autoload :TransferXmlNamespace, "lutaml/lml/models/namespace"
+    autoload :TransferXmlText, "lutaml/lml/models/namespace"
     autoload :SerializationMapping, "lutaml/lml/models/serialization_mapping"
 
     # Namespaces with their own autoloads

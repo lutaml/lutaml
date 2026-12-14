@@ -408,10 +408,7 @@ RSpec.describe Lutaml::Xml::Transformation do
 
   describe "render options" do
     it "skips default values when render_default is false" do
-      # The option suppresses using-default state: the parse's untouched
-      # attributes. A `.new`-built model materializes its defaults
-      # (#1402), so the parsed instance is the carrier here.
-      model = TransformationSpecModels::ModelWithDefault.from_xml("<Model/>")
+      model = TransformationSpecModels::ModelWithDefault.new
       transformation = TransformationSpecModels::ModelWithDefault.transformation_for(:xml)
 
       xml_element = transformation.transform(model)

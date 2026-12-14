@@ -283,15 +283,66 @@ RSpec.describe "LML XML transfer" do
     expect(graph(transfer(document))).to eq(graph(document))
   end
 
-  it "round-trips every model-definition field in one populated graph" do
+  it "round-trips every LML document field in one populated graph" do
     document = Lutaml::Lml::Document.new(**PopulatedLmlGraph.attributes)
 
     expect(graph(transfer(document))).to eq(graph(document))
   end
 
-  describe "the model-only RS 3001 corpus" do
-    # 11–13 and 19–26 contain instances, including instances on enum values.
-    corpus = Dir[File.expand_path("../../fixtures/rs3001/{0[1-9],10,1[4-8]}_*.lml", __dir__)]
+  it "preserves structured references through XML transfer" do
+    document = parse(<<~LML)
+      lml "1.0"
+      instances Glazes {
+        GlazeFormula "blue" {
+          studio = ref:(Studios.paris)
+        }
+      }
+    LML
+
+    reloaded = transfer(document)
+    attr = reloaded.instances.instances.first.attributes.first
+
+    expect(attr.reference).to be_a(Lutaml::Lml::Reference)
+    expect(attr.reference.path).to eq("Studios.paris")
+    expect(graph(reloaded)).to eq(graph(document))
+  end
+
+  it "preserves serialization mappings, grammar blocks, and reference models" do
+    ref = Lutaml::Lml::Reference.new(path: "Catalog.item")
+    expect(Lutaml::Lml::Reference.from_xml(ref.to_xml).path).to eq("Catalog.item")
+
+    document = parse(<<~LML)
+      lml "1.0"
+      models M {
+        namespace Ns {
+          uri "urn:example:ns"
+          prefix "ns"
+        }
+        class Thing {
+          attribute name, String
+        }
+      }
+      mapping xml Thing {
+        element "thing"
+        namespace Ns
+        map_element "wire" name
+      }
+      grammar ini {
+        source "ini.parg"
+        root main
+        rule section -> Thing
+        put sections "[{name}]\\n"
+      }
+    LML
+
+    reloaded = transfer(document)
+    expect(graph(reloaded)).to eq(graph(document))
+    expect(reloaded.serialization_mappings.first.rules.first.wire).to eq("wire")
+    expect(reloaded.grammars.first.put_templates).to eq("sections" => "[{name}]\n")
+  end
+
+  describe "the full RS 3001 corpus" do
+    corpus = Dir[File.expand_path("../../fixtures/rs3001/*.lml", __dir__)]
     corpus.each do |path|
       it "round-trips #{File.basename(path, '.lml')}" do
         document = parse(File.read(path))

@@ -50,6 +50,9 @@ module Lutaml
         map_element "operation", to: :operations
         map_element "data_type", to: :data_types
         map_element "association", to: :associations
+        map_element "wire_mapping", to: :wire_mappings
+        map_element "derived_field", to: :derived_fields
+        map_element "serialization_mapping", to: :serialization_mappings
       end
 
       def self.entity_type

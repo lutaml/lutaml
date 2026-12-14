@@ -308,7 +308,7 @@ RSpec.describe "LML round-trip properties" do
   end
 
   describe "L5 transfer text identity" do
-    %i[json yaml].each do |format|
+    %i[json yaml xml].each do |format|
       it "preserves canonical text through #{format.to_s.upcase} for generated documents" do
         report_seed
 
@@ -327,9 +327,9 @@ RSpec.describe "LML round-trip properties" do
       end
     end
 
-    it "preserves canonical text through JSON and YAML for every RS 3001 fixture" do
+    it "preserves canonical text through JSON, YAML, and XML for every RS 3001 fixture" do
       corpus = Dir[File.expand_path("../../fixtures/rs3001/*.lml", __dir__)]
-      formats = %i[json yaml]
+      formats = %i[json yaml xml]
 
       expect(corpus).not_to be_empty
       aggregate_failures do

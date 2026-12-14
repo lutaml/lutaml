@@ -16,6 +16,17 @@ module Lutaml
       attribute :namespace_ref, :string
       attribute :mixed_content, :boolean, default: false
       attribute :rules, "Lutaml::Lml::MappingRule", collection: true, default: -> { [] }
+
+      xml do
+        element "serialization_mapping"
+        namespace TransferXmlNamespace
+        map_element "format", to: :format
+        map_element "target", to: :target
+        map_element "element_name", to: :element_name
+        map_element "namespace_ref", to: :namespace_ref
+        map_element "mixed_content", to: :mixed_content
+        map_element "rule", to: :rules
+      end
     end
   end
 end

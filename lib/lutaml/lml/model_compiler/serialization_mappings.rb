@@ -51,23 +51,34 @@ module Lutaml
 
         # Default XML mapping: every attribute an element, except those
         # declared `as :attribute`; an in-class `namespace "uri"` becomes
-        # the class's XML namespace (issue #49).
+        # the class's XML namespace (issue #49). A declared
+        # `render_nil true` renders the nil value as an empty element
+        # (lutaml/lutaml#1616).
         def apply_xml_mapping(klass, root_name)
           attr_names = klass.attributes.keys
           def_obj = @class_defs[root_name]
           roles = xml_roles_of(def_obj)
           ns_class = inline_namespace_class(def_obj)
+          render_nil = render_nil_map_for(klass)
           klass.xml do |mapping|
             mapping.element(root_name)
             mapping.namespace(ns_class) if ns_class
             attr_names.each do |attr_name|
               if roles[attr_name] == "attribute"
                 mapping.map_attribute(attr_name.to_s, to: attr_name)
+              elsif render_nil[attr_name]
+                mapping.map_element(attr_name.to_s, to: attr_name, render_nil: true)
               else
                 mapping.map_element(attr_name.to_s, to: attr_name)
               end
             end
           end
+        end
+
+        # The declared `render_nil` flags on a compiled class (empty when
+        # none were declared; build_compiled_class always defines it).
+        def render_nil_map_for(klass)
+          klass.lml_render_nil || {}
         end
 
         def xml_roles_of(def_obj)
@@ -93,7 +104,11 @@ module Lutaml
             next if @enum_names.include?(name)
 
             custom = serialization_mapping_for(name, "key_value")
-            apply_custom_key_value_mapping(klass, custom) if custom
+            if custom
+              apply_custom_key_value_mapping(klass, custom)
+            else
+              apply_render_nil_mappings(klass, render_nil_map_for(klass))
+            end
           end
         end
 
@@ -112,15 +127,26 @@ module Lutaml
           ns_class = namespace_class_for(mapping.namespace_ref) if mapping.namespace_ref
           rule_ns = mapping.rules.select { |r| r.kind == "namespace" }
             .to_h { |r| [r.field, namespace_class_for(r.field)] }
+          render_nil = render_nil_map_for(klass)
           klass.xml do |m|
             m.element(mapping.element_name) if mapping.element_name
             m.namespace(ns_class) if ns_class
             m.mixed_content if mapping.mixed_content
             mapping.rules.each do |rule|
               case rule.kind
-              when "element" then m.map_element(rule.wire, to: rule.field.to_sym)
+              when "element"
+                if render_nil[rule.field.to_sym]
+                  m.map_element(rule.wire, to: rule.field.to_sym, render_nil: true)
+                else
+                  m.map_element(rule.wire, to: rule.field.to_sym)
+                end
               when "attribute" then m.map_attribute(rule.wire, to: rule.field.to_sym)
-              when "content" then m.map_content(to: rule.field.to_sym)
+              when "content"
+                if render_nil[rule.field.to_sym]
+                  m.map_content(to: rule.field.to_sym, render_nil: true)
+                else
+                  m.map_content(to: rule.field.to_sym)
+                end
               when "namespace" then m.namespace(rule_ns[rule.field])
               end
             end
@@ -128,24 +154,28 @@ module Lutaml
         end
 
         def apply_custom_key_value_mapping(klass, mapping)
-          formats = mapping.format.to_s == "key_value" ? %w[yaml json toml] : [mapping.format.to_s]
-          klass.instance_eval do
-            formats.each do |format|
-              public_send(format) do |m|
-                mapping.rules.each do |rule|
-                  case rule.kind
-                  when "map" then m.map(rule.wire, to: rule.field.to_sym)
-                  when "key" then m.map_key(to_instance: rule.field.to_sym)
-                  when "value"
-                    if rule.mode == "as_attribute"
-                      m.map_value(as_attribute: rule.field.to_sym)
-                    else
-                      m.map_value(to_instance: rule.field.to_sym)
-                    end
-                  end
+          rules = mapping.rules
+          block = lambda do |m|
+            rules.each do |rule|
+              case rule.kind
+              when "map" then m.map(rule.wire, to: rule.field.to_sym)
+              when "key" then m.map_key(to_instance: rule.field.to_sym)
+              when "value"
+                if rule.mode == "as_attribute"
+                  m.map_value(as_attribute: rule.field.to_sym)
+                else
+                  m.map_value(to_instance: rule.field.to_sym)
                 end
               end
             end
+          end
+          if mapping.format.to_s == "key_value"
+            # The family block covers yaml, json, toml and hash in one
+            # registration (lutaml/lutaml#1616); format-specific blocks
+            # still take precedence over it.
+            klass.key_value(&block)
+          else
+            klass.public_send(mapping.format, &block)
           end
         end
 
