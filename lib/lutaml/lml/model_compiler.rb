@@ -153,7 +153,7 @@ module Lutaml
 
           File.open(file) { |input| Lutaml::Lml.parse_document(input) }
         end
-        if multi_file && !@namespace && !documents.empty?
+        if multi_file && !documents.empty? && targets_default_namespace?
           DEFAULT_NAMESPACE_LOCK.synchronize { compile_in_default_namespace(documents) }
         else
           compile_documents(documents)
@@ -161,8 +161,16 @@ module Lutaml
         @compiled
       end
 
+      def targets_default_namespace?
+        return true if !@namespace || @namespace == DEFAULT_NAMESPACE
+
+        Lml.const_defined?(:Generated, false) &&
+          namespace_module.equal?(Lml.const_get(:Generated, false))
+      end
+
       def compile_in_default_namespace(documents)
-        @namespace = DEFAULT_NAMESPACE
+        original_namespace = @namespace
+        @namespace ||= DEFAULT_NAMESPACE
         @generated_constants = []
         compile_documents(documents)
         complete = true
@@ -170,7 +178,8 @@ module Lutaml
         unless complete
           @generated_constants.each { |name| namespace_module.send(:remove_const, name) }
         end
-        @generated_constants = @namespace_module = @namespace = nil
+        @generated_constants = @namespace_module = nil
+        @namespace = original_namespace
       end
 
       def compile_document(doc)

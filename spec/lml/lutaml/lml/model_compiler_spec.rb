@@ -116,6 +116,22 @@ RSpec.describe Lutaml::Lml::ModelCompiler do
           .to raise_error(ArgumentError, /Expected an .lml or .lutaml file/)
       end
 
+      it "rejects directory collisions when the generated namespace is named explicitly" do
+        first = Lutaml::Lml.compile(directory)
+
+        expect { Lutaml::Lml.compile(directory, namespace: described_class::DEFAULT_NAMESPACE) }
+          .to raise_error(ArgumentError, /Lutaml::Lml::Generated::Container: constant already exists/)
+        expect(Lutaml::Lml::Generated::Container).to equal(first["Container"])
+      end
+
+      it "rejects path-array collisions when the generated module is passed explicitly" do
+        first = Lutaml::Lml.compile(paths)
+
+        expect { Lutaml::Lml.compile(paths, namespace: Lutaml::Lml::Generated) }
+          .to raise_error(ArgumentError, /Lutaml::Lml::Generated::Container: constant already exists/)
+        expect(Lutaml::Lml::Generated::Container).to equal(first["Container"])
+      end
+
       it "reports a missing explicit file" do
         expect { compiler.compile([File.join(directory, "missing.lml")]) }
           .to raise_error(Errno::ENOENT)
