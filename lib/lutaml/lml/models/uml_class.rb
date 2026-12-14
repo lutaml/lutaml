@@ -57,6 +57,10 @@ module Lutaml
         map_element "operation", to: :operations
         map_element "data_type", to: :data_types
         map_element "association", to: :associations
+        map_element "wire_mapping", to: :wire_mappings
+        map_element "string_format", to: :string_formats
+        map_element "derived_field", to: :derived_fields
+        map_element "serialization_mapping", to: :serialization_mappings
         map_element "xml_namespace", to: :xml_namespace
         map_element "parent_class", to: :parent_class
       end
@@ -80,6 +84,10 @@ module Lutaml
         map "operations", to: :operations
         map "constraints", to: :constraints
         map "data_types", to: :data_types
+        map "wire_mappings", to: :wire_mappings
+        map "string_formats", to: :string_formats
+        map "derived_fields", to: :derived_fields
+        map "serialization_mappings", to: :serialization_mappings
         # Owner-side defaulting is a parent-context rule ("an
         # association nested under a class defaults its owner to that
         # class"); only a mapping proc can see the containing model.

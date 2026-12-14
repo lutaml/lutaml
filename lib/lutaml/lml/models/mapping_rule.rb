@@ -11,6 +11,15 @@ module Lutaml
       attribute :wire, :string
       attribute :field, :string
       attribute :mode, :string
+
+      xml do
+        element "rule"
+        namespace TransferXmlNamespace
+        map_element "kind", to: :kind
+        map_element "wire", to: :wire
+        map_element "field", to: :field
+        map_element "mode", to: :mode
+      end
     end
   end
 end

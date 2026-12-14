@@ -10,6 +10,14 @@ module Lutaml
       attribute :format, :string
       attribute :wire, :string
       attribute :to, :string
+
+      xml do
+        element "wire_mapping"
+        namespace TransferXmlNamespace
+        map_element "format", to: :format
+        map_element "wire", to: :wire
+        map_element "to", to: :to
+      end
     end
   end
 end

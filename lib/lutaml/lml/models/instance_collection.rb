@@ -13,6 +13,16 @@ module Lutaml
       attribute :imports, "Lutaml::Lml::InstancesImport", collection: true, default: []
       attribute :exports, "Lutaml::Lml::InstancesExport", collection: true, default: []
       attribute :collections, "Lutaml::Lml::Collection", collection: true, default: []
+
+      xml do
+        element "instances"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "instance", to: :instances
+        map_element "import", to: :imports
+        map_element "export", to: :exports
+        map_element "collection", to: :collections
+      end
     end
   end
 end

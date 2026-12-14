@@ -68,6 +68,7 @@ module Lutaml
         }
         map_element "attribute", to: :attributes
         map_element "extended", to: :extended
+        map_element "instance", to: :instances
       end
 
       # A map literal may be wrapped on its own or as an item in a list.

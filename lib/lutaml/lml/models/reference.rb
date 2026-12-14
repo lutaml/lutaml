@@ -11,6 +11,12 @@ module Lutaml
     class Reference < Lutaml::Model::Serializable
       attribute :path, :string
 
+      xml do
+        element "reference"
+        namespace TransferXmlNamespace
+        map_element "path", to: :path
+      end
+
       def segments
         @segments ||= path.to_s.split(".")
       end

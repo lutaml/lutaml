@@ -9,6 +9,13 @@ module Lutaml
     class DerivedField < Lutaml::Model::Serializable
       attribute :name, :string
       attribute :type, :string
+
+      xml do
+        element "derived_field"
+        namespace TransferXmlNamespace
+        map_element "name", to: :name
+        map_element "type", to: :type
+      end
     end
   end
 end
