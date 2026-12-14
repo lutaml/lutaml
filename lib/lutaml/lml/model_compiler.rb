@@ -52,6 +52,10 @@ module Lutaml
       include SerializationMappings
       include StringFormats
 
+      # Warnings for attribute types still undefined after the entire model
+      # set has been compiled. Such attributes retain the :string fallback.
+      attr_reader :diagnostics
+
       def initialize(namespace: nil, artifact_paths: {}, default_artifact: nil)
         @namespace = namespace
         @artifact_paths = artifact_paths
@@ -64,9 +68,16 @@ module Lutaml
         @serialization_mappings = []
         @namespace_classes = {}
         @class_defs = {}
+        @diagnostics = []
       end
 
       def compile(input)
+        return compile_files(input) if input.is_a?(Array)
+
+        if (input.is_a?(String) || input.respond_to?(:to_path)) && File.directory?(input)
+          return compile_files(Dir.glob(File.join(input, "**/*.{lml,lutaml}")))
+        end
+
         doc = Lutaml::Lml.parse_document(input)
         compile_document(doc)
         @compiled
@@ -74,16 +85,7 @@ module Lutaml
 
       def load(path)
         files = File.directory?(path) ? Dir.glob(File.join(path, "*.{lml,lutaml}")) : [path]
-        extensions = %w[.lml .lutaml]
-        documents = files.map do |file|
-          unless extensions.include?(File.extname(file))
-            raise ArgumentError, "Expected an .lml or .lutaml file: #{file}"
-          end
-
-          File.open(file) { |input| Lutaml::Lml.parse_document(input) }
-        end
-        compile_documents(documents)
-        @compiled
+        compile_files(files)
       end
 
       def hydrate(input)
@@ -131,6 +133,19 @@ module Lutaml
       end
 
       private
+
+      def compile_files(files)
+        extensions = %w[.lml .lutaml]
+        documents = files.map do |file|
+          unless extensions.include?(File.extname(file))
+            raise ArgumentError, "Expected an .lml or .lutaml file: #{file}"
+          end
+
+          File.open(file) { |input| Lutaml::Lml.parse_document(input) }
+        end
+        compile_documents(documents)
+        @compiled
+      end
 
       def compile_document(doc)
         compile_documents([doc])
@@ -184,12 +199,17 @@ module Lutaml
       end
 
       def resolve_forward_references
+        @diagnostics.clear
         @forward_refs.each do |class_name, deferred_attrs|
           klass = @compiled[class_name]
           next unless klass
 
           deferred_attrs.each do |attr_name, raw_type, _type, options|
             resolved = resolve_type(raw_type)
+            if resolved == :string
+              @diagnostics << "Undefined type #{raw_type.inspect} for " \
+                              "#{class_name}.#{attr_name}; using :string"
+            end
             klass.attribute attr_name, resolved, **options
           end
         end

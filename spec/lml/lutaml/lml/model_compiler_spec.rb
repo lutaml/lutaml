@@ -3,11 +3,108 @@
 require "spec_helper"
 require_relative "../../lml_spec_setup"
 require "tempfile"
+require "tmpdir"
 
 RSpec.describe Lutaml::Lml::ModelCompiler do
   let(:compiler) { described_class.new }
 
   describe ".compile" do
+    context "with a multi-file model set" do
+      let(:directory) { Dir.mktmpdir("lml-models") }
+      let(:paths) { Dir.glob(File.join(directory, "**/*.{lml,lutaml}")) }
+
+      before do
+        Dir.mkdir(File.join(directory, "types"))
+        File.write(File.join(directory, "a.lml"), <<~LML)
+          class Container {
+            items: Item [0..*]
+            status: Status
+            label: MissingLabel
+            attribute reference { type reference:(Item.id) cardinality 0..1 }
+          }
+        LML
+        File.write(File.join(directory, "types", "b.lutaml"), <<~LML)
+          class Item {
+            owner: Container
+            id: String
+          }
+        LML
+        File.write(File.join(directory, "types", "c.lml"), <<~LML)
+          enum Status {
+            draft
+            final
+          }
+        LML
+        File.write(File.join(directory, "README.txt"), "Not LML")
+      end
+
+      after { FileUtils.remove_entry(directory) }
+
+      it "compiles a directory recursively and ignores unrelated files" do
+        result = compiler.compile(directory)
+
+        expect(result.keys).to contain_exactly("Container", "Item", "Status")
+        expect(result["Container"].attributes[:items].type).to eq(result["Item"])
+        expect(result["Container"].attributes[:items]).to be_collection
+        expect(result["Item"].attributes[:owner].type).to eq(result["Container"])
+        expect(result["Container"].attributes[:status].type).to eq(result["Status"])
+        expect(result["Status"].draft.value).to eq("draft")
+      end
+
+      it "resolves types independently of the path-array order" do
+        [paths, paths.reverse].each do |files|
+          result = described_class.new.compile(files)
+
+          expect(result["Container"].attributes[:items].type).to eq(result["Item"])
+          expect(result["Item"].attributes[:owner].type).to eq(result["Container"])
+          expect(result["Container"].attributes[:status].type).to eq(result["Status"])
+        end
+      end
+
+      it "records only unresolved types after all files are compiled" do
+        result = compiler.compile(paths)
+
+        expect(result["Container"].attributes[:label].type).to eq(Lutaml::Model::Type::String)
+        expect(compiler.diagnostics).to eq([
+                                             'Undefined type "MissingLabel" for Container.label; using :string',
+                                           ])
+      end
+
+      it "gives every class and enum a constant name in the supplied namespace" do
+        stub_const("LmlMultiFileSpec", Module.new)
+        result = Lutaml::Lml.compile(directory, namespace: "LmlMultiFileSpec")
+
+        result.each do |name, klass|
+          expect(klass.name).to eq("LmlMultiFileSpec::#{name}")
+          expect(LmlMultiFileSpec.const_get(name, false)).to equal(klass)
+        end
+      end
+
+      it "keeps separate compilations in separate registries" do
+        first = Lutaml::Lml.compile(paths)
+        second = Lutaml::Lml.compile(paths)
+
+        expect(first["Item"]).not_to equal(second["Item"])
+        expect(first["Container"].attributes[:items].type).to equal(first["Item"])
+        expect(second["Container"].attributes[:items].type).to equal(second["Item"])
+      end
+
+      it "rejects non-LML paths passed explicitly" do
+        expect { compiler.compile([File.join(directory, "README.txt")]) }
+          .to raise_error(ArgumentError, /Expected an .lml or .lutaml file/)
+      end
+
+      it "reports a missing explicit file" do
+        expect { compiler.compile([File.join(directory, "missing.lml")]) }
+          .to raise_error(Errno::ENOENT)
+      end
+
+      it "returns an empty registry for an empty path array" do
+        expect(compiler.compile([])).to eq({})
+        expect(compiler.diagnostics).to be_empty
+      end
+    end
+
     it "compiles LML model definitions into Serializable subclasses" do
       file = Tempfile.new(%w[test .lml])
       file.write("models TestModels {\n  class Widget {\n    attribute name {\n      type String\n      cardinality 1\n    }\n  }\n}")
