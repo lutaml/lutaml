@@ -222,16 +222,9 @@ cards merge.
 | Available as `lutaml-lml export`, `verify` and `import` (`exe/lutaml-lml`).
 |===
 
-Use the current Ruby API to export a supported v1 projection and check that it
-still matches its source class:
-
-[source,ruby]
-----
-document = Lutaml::Model::Lml.export(Example::Node)
-puts document.to_json
-puts document.checksum
-Lutaml::Model::Lml.verify(document)
-----
+`Lml.export` produces a supported v1 projection and `Lml.verify` checks that it
+still matches its source class; runnable examples are in the cross-language
+guide linked below.
 
 This verification resolves the recorded Ruby model and re-exports its current
 declarations. It detects source drift; it does not reconstruct a new class from

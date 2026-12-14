@@ -51,10 +51,22 @@ RSpec.describe "docs/_guides/lml-cross-language.adoc examples" do
 
     expect(consumer).to include(%(PIN = "#{out.strip}"))
 
+    _out, err, status = run_ruby(consumer, "consumer_ok.rb")
+    expect(status.exitstatus).to eq(0), err
+
     File.write(File.join(directory, "models.rb"), "# tampered\n")
     _out, err, status = run_ruby(consumer, "consumer.rb")
     expect(status.exitstatus).not_to eq(0)
     expect(err).to include("checksum_mismatch")
+  end
+
+  it "leaves no unrunnable Ruby example in the contract reference" do
+    reference = File.read(File.join(repo_root, "docs/_references/lml-contract.adoc"))
+    sources = reference.scan(/^\[source,ruby\]\n----\n(.*?)^----$/m).flatten
+
+    sources.each do |source|
+      expect(source).not_to match(/Example::\w+/)
+    end
   end
 
   it "runs the lutaml-lml commands against the guide's models.rb" do
