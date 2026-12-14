@@ -25,6 +25,8 @@ module Lutaml
       # The default generated namespace nests under Lutaml::Lml so
       # compiled constants never collide with top-level constants.
       DEFAULT_NAMESPACE = "Lutaml::Lml::Generated"
+      DEFAULT_NAMESPACE_LOCK = Mutex.new
+      private_constant :DEFAULT_NAMESPACE_LOCK
 
       TYPE_MAP = {
         "String" => :string,
@@ -72,10 +74,11 @@ module Lutaml
       end
 
       def compile(input)
-        return compile_files(input) if input.is_a?(Array)
+        return compile_files(input, multi_file: true) if input.is_a?(Array)
 
         if (input.is_a?(String) || input.respond_to?(:to_path)) && File.directory?(input)
-          return compile_files(Dir.glob(File.join(input, "**/*.{lml,lutaml}")))
+          files = Dir.glob("**/*.{lml,lutaml}", base: input).map { |file| File.join(input, file) }
+          return compile_files(files, multi_file: true)
         end
 
         doc = Lutaml::Lml.parse_document(input)
@@ -134,7 +137,7 @@ module Lutaml
 
       private
 
-      def compile_files(files)
+      def compile_files(files, multi_file: false)
         extensions = %w[.lml .lutaml]
         documents = files.map do |file|
           unless extensions.include?(File.extname(file))
@@ -143,8 +146,24 @@ module Lutaml
 
           File.open(file) { |input| Lutaml::Lml.parse_document(input) }
         end
-        compile_documents(documents)
+        if multi_file && !@namespace && !documents.empty?
+          DEFAULT_NAMESPACE_LOCK.synchronize { compile_in_default_namespace(documents) }
+        else
+          compile_documents(documents)
+        end
         @compiled
+      end
+
+      def compile_in_default_namespace(documents)
+        @namespace = DEFAULT_NAMESPACE
+        @generated_constants = []
+        compile_documents(documents)
+        complete = true
+      ensure
+        unless complete
+          @generated_constants.each { |name| namespace_module.send(:remove_const, name) }
+        end
+        @generated_constants = @namespace_module = @namespace = nil
       end
 
       def compile_document(doc)
@@ -398,10 +417,22 @@ module Lutaml
       end
 
       def register(name, klass)
+        if @namespace
+          register_constant(name, klass)
+        else
+          name_anonymous_class(klass, name)
+        end
         @compiled[name] = klass
-        return name_anonymous_class(klass, name) unless @namespace
+      end
 
-        namespace_module.const_set(name, klass)
+      def register_constant(name, klass)
+        target = namespace_module
+        if @generated_constants && target.const_defined?(name, false)
+          raise ArgumentError, "Cannot compile #{target}::#{name}: constant already exists"
+        end
+
+        target.const_set(name, klass)
+        @generated_constants&.push(name)
       end
 
       # Without a target namespace the class stays anonymous, and

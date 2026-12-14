@@ -58,9 +58,7 @@ RSpec.describe "Glossarist concept-model LML to YAML Schema" do
 
   describe "Concept to YAML Schema" do
     it "compiles Concept and generates a YAML Schema from the whole model" do
-      pending "compile fails while #{GlossaristFixtures::UNPARSEABLE} cannot " \
-              "be parsed (ParsingError: Failed to match ... at line 15 " \
-              "char 37 of the combined source)"
+      pending "LML parser: parse Glossarist TextElementType.lutaml (#1478)"
 
       compiled = Lutaml::Lml.compile(
         GlossaristFixtures.combined_source(GlossaristFixtures.files),
@@ -86,7 +84,10 @@ RSpec.describe "Glossarist concept-model LML to YAML Schema" do
     end
 
     it "compiles the concepts directory with cross-file classes and enums" do
+      stub_const("Lutaml::Lml::Generated", Module.new)
       compiled = Lutaml::Lml.compile(File.join(GlossaristFixtures::ROOT, "concepts"))
+
+      expect(compiled["Concept"]).to equal(Lutaml::Lml::Generated::Concept)
 
       expect(compiled).to include("Concept", "LocalizedConcept", "Designation",
                                  "DetailedDefinition", "ConceptStatus", "GrammarGender")
