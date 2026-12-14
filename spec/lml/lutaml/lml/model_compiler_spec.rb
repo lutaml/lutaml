@@ -9,6 +9,16 @@ RSpec.describe Lutaml::Lml::ModelCompiler do
   let(:compiler) { described_class.new }
 
   describe ".compile" do
+    it "reports a NUL in standalone class source as a parsing error" do
+      expect { Lutaml::Lml.compile("class A {}\0") }
+        .to raise_error(Lutaml::Lml::ParsingError, /Failed to match/)
+    end
+
+    it "reports a NUL in multiline diagram source as a parsing error" do
+      expect { Lutaml::Lml.compile("diagram X {\nclass A { n: String }\n}\0") }
+        .to raise_error(Lutaml::Lml::ParsingError, /Failed to match/)
+    end
+
     context "with a multi-file model set" do
       let(:directory) { Dir.mktmpdir("lml-models") }
       let(:paths) { Dir.glob(File.join(directory, "**/*.{lml,lutaml}")) }

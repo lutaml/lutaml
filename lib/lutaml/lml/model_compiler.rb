@@ -76,7 +76,7 @@ module Lutaml
       def compile(input)
         return compile_files(input, multi_file: true) if input.is_a?(Array)
 
-        if (input.is_a?(String) || input.respond_to?(:to_path)) && File.directory?(input)
+        if directory_input?(input)
           files = Dir.glob("**/*.{lml,lutaml}", base: input).map { |file| File.join(input, file) }
           return compile_files(files, multi_file: true)
         end
@@ -136,6 +136,13 @@ module Lutaml
       end
 
       private
+
+      def directory_input?(input)
+        # Strings can hold source text, including bytes forbidden in paths.
+        return false if input.is_a?(String) && input.include?("\0")
+
+        (input.is_a?(String) || input.respond_to?(:to_path)) && File.directory?(input)
+      end
 
       def compile_files(files, multi_file: false)
         extensions = %w[.lml .lutaml]
