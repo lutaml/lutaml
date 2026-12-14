@@ -248,6 +248,12 @@ RSpec.describe "pure-LML fleet compilation" do
       amendment = namespace::Amendment.new(description: "Approved edition")
 
       expect(amendment.change).to eq("modify")
+    end
+
+    it "renders an explicitly set change value" do
+      amendment = namespace::Amendment.new(description: "Approved edition",
+                                           change: "modify")
+
       expect(amendment.to_xml).to include("<change>modify</change>")
     end
 
@@ -269,7 +275,8 @@ RSpec.describe "pure-LML fleet compilation" do
 
     it "keeps the relation wire on the key_value family, including hash" do
       revision = namespace::Revision.new(
-        relation_type: [namespace::Amendment.new(description: "Related")],
+        relation_type: [namespace::Amendment.new(description: "Related",
+                                                 change: "modify")],
       )
 
       expect(revision.to_hash)
