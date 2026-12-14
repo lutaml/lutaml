@@ -197,8 +197,8 @@ master index is required.
 == Capability status and opt-in entry points
 
 The contract is effective; command availability follows the implementation in
-your installed release. The status below is anchored to issue #1033 base
-`8a8ef040` and must be updated as implementation cards merge.
+your installed release. The status below must be updated as implementation
+cards merge.
 
 |===
 | Surface | Status at the documented base
@@ -206,8 +206,11 @@ your installed release. The status below is anchored to issue #1033 base
 | Ruby v1 model export and source-drift verification
 | Available through `Lutaml::Model::Lml.export` and `.verify`; v1 checksums remain stable.
 
-| Validated v2 documents, graph bundles, manifests, and reconstruction
-| Contract defined; implementation pending.
+| Ruby v2 graph bundle export, import, and materialization verification
+| Available through `Lutaml::Model::Lml.export_bundle`, `.import_bundle` and `.verify_materialization`.
+
+| Artifact manifest verification
+| Available through `Lutaml::Model::Lml::ArtifactVerifier` (see the cross-language guide for an example).
 
 | TypeScript and Rust bundle consumers and generators
 | Contract defined; implementation and package commands pending.
@@ -215,8 +218,8 @@ your installed release. The status below is anchored to issue #1033 base
 | WASM consumers and artifact verification
 | Contract defined; implementation and package commands pending.
 
-| CLI import/export/compile commands
-| Pending; no stable command syntax is published yet.
+| Ruby CLI
+| Available as `lutaml-lml export`, `verify` and `import` (`exe/lutaml-lml`).
 |===
 
 Use the current Ruby API to export a supported v1 projection and check that it
@@ -233,9 +236,24 @@ Lutaml::Model::Lml.verify(document)
 This verification resolves the recorded Ruby model and re-exports its current
 declarations. It detects source drift; it does not reconstruct a new class from
 the document. The portable v2 graph exporter, validator, artifact verifier,
-materializer, mapping compiler, and CLI are separate opt-in capabilities. Their
-commands are pending implementation and will be documented with exact syntax
-when they land. Import must validate first, then materialize models and apply
+materializer, and mapping compiler are separate opt-in capabilities. The Ruby
+bundle APIs and CLI are shipped:
+
+[source,ruby]
+----
+bundle = Lutaml::Model::Lml.export_bundle([LmlCliFixtures::Box, LmlCliFixtures::Item])
+classes = Lutaml::Model::Lml.import_bundle(bundle.to_json, namespace: Generated::Models)
+Lutaml::Model::Lml.verify_materialization(bundle.to_json)
+----
+
+[source,shell]
+----
+lutaml-lml export LmlCliFixtures::Box LmlCliFixtures::Item --require models.rb -o bundle.json
+lutaml-lml verify bundle.json
+lutaml-lml import bundle.json --namespace Generated::Models
+----
+
+The fixture models are those in `spec/lutaml/model/lml/cli_spec.rb`. Import must validate first, then materialize models and apply
 mappings; it must not evaluate document-provided code.
 
 == Target-local behavior and package boundaries
@@ -295,8 +313,9 @@ coradoc M2, this hook lets grammar rules name model identities without embedding
 Ruby constants or runtime code in an LML document. Ruby consumers may prepend an
 external handwritten behavior module to a `Schema::ClassLoader`-generated class;
 the behavior module belongs to the consumer and remains outside the pinned
-artifact. Binding and prepend command/API details are pending until their
-implementation lands.
+artifact. Pass it as `Schema::ClassLoader.load(output, behaviors: { "Entry" =>
+[Greeting] })`; an unknown class name raises `UnknownClassError`. The PARG
+binding hook details are pending until their implementation lands.
 
 Cross-language packages stay standalone: each owns its dependencies, manifest,
 corpus pins, and CI. This keeps the contract usable if packages later move out of
