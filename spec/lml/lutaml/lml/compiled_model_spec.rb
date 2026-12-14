@@ -51,6 +51,57 @@ RSpec.describe Lutaml::Lml::CompiledModel do
       .to raise_error(ArgumentError, /either positionally or with root:/)
   end
 
+  it "carries class and attribute definitions into YAML Schema descriptions" do
+    loaded = Lutaml::Lml.load(<<~LML)
+      class Concept {
+        definition { A unit of knowledge. }
+        name: String {
+          definition {
+            The preferred name.
+            Used as the public label.
+          }
+        }
+        tags: String [0..*] {
+          definition { Labels for discovery. }
+        }
+        status: Status {
+          definition { The publication status. }
+        }
+      }
+      enum Status {
+        draft
+        final
+      }
+    LML
+
+    schema = YAML.safe_load(loaded.to_yaml_schema(root: :Concept))
+    concept = schema.fetch("$defs").fetch("Concept")
+    properties = concept.fetch("properties")
+
+    expect(concept.fetch("description")).to eq("A unit of knowledge.")
+    expect(properties.fetch("name").fetch("description"))
+      .to eq("The preferred name.\nUsed as the public label.")
+    expect(properties.fetch("tags")).to include(
+      "description" => "Labels for discovery.",
+      "type" => "array", "items" => { "type" => "string" }
+    )
+    expect(properties.fetch("status")).to include(
+      "description" => "The publication status.", "$ref" => "#/$defs/Status",
+    )
+  end
+
+  it "carries enum values into the definition referenced by an enum-typed attribute" do
+    schema = YAML.safe_load(model.to_yaml_schema(root: :Concept))
+    status = schema.fetch("$defs").fetch("Concept")
+      .fetch("properties").fetch("status")
+    definition_name = status.fetch("$ref").delete_prefix("#/$defs/")
+    value = schema.fetch("$defs").fetch(definition_name)
+      .fetch("properties").fetch("value")
+
+    expect(value.fetch("enum")).to eq(%w[draft final])
+    expect(value.fetch("type")).to eq(%w[string null])
+  end
+
   it "uses an explicit namespace for single-line source" do
     namespace = Module.new
     loaded = Lutaml::Lml.load("class Concept {}", namespace: namespace)
