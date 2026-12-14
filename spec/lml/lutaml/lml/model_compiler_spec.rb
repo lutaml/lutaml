@@ -14,6 +14,7 @@ RSpec.describe Lutaml::Lml::ModelCompiler do
       let(:paths) { Dir.glob(File.join(directory, "**/*.{lml,lutaml}")) }
 
       before do
+        stub_const("Lutaml::Lml::Generated", Module.new)
         Dir.mkdir(File.join(directory, "types"))
         File.write(File.join(directory, "a.lml"), <<~LML)
           class Container {
@@ -53,7 +54,7 @@ RSpec.describe Lutaml::Lml::ModelCompiler do
 
       it "resolves types independently of the path-array order" do
         [paths, paths.reverse].each do |files|
-          result = described_class.new.compile(files)
+          result = described_class.new(namespace: Module.new).compile(files)
 
           expect(result["Container"].attributes[:items].type).to eq(result["Item"])
           expect(result["Item"].attributes[:owner].type).to eq(result["Container"])
@@ -80,13 +81,24 @@ RSpec.describe Lutaml::Lml::ModelCompiler do
         end
       end
 
-      it "keeps separate compilations in separate registries" do
-        first = Lutaml::Lml.compile(paths)
-        second = Lutaml::Lml.compile(paths)
+      it "registers path-array classes and enums under the default namespace" do
+        result = Lutaml::Lml.compile(paths)
 
-        expect(first["Item"]).not_to equal(second["Item"])
-        expect(first["Container"].attributes[:items].type).to equal(first["Item"])
-        expect(second["Container"].attributes[:items].type).to equal(second["Item"])
+        result.each do |name, klass|
+          expect(klass.name).to eq("Lutaml::Lml::Generated::#{name}")
+          expect(Lutaml::Lml::Generated.const_get(name, false)).to equal(klass)
+        end
+      end
+
+      it "rejects a collision without replacing existing constants or keeping partial registrations" do
+        first = Lutaml::Lml.compile(paths)
+        extra = File.join(directory, "extra.lml")
+        File.write(extra, "class Extra {}")
+
+        expect { Lutaml::Lml.compile([extra, *paths]) }
+          .to raise_error(ArgumentError, /Lutaml::Lml::Generated::Container: constant already exists/)
+        expect(Lutaml::Lml::Generated::Container).to equal(first["Container"])
+        expect(Lutaml::Lml::Generated.const_defined?(:Extra, false)).to be false
       end
 
       it "rejects non-LML paths passed explicitly" do
