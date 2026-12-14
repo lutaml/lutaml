@@ -32,6 +32,8 @@ module Lutaml
     class ImportError < Error; end
     class HydrationError < Error; end
 
+    # Compile source text, an IO, an array of .lml/.lutaml paths, or all
+    # .lml/.lutaml files recursively in a directory into one class registry.
     def self.compile(input, namespace: nil)
       ModelCompiler.new(namespace: namespace).compile(input)
     end
