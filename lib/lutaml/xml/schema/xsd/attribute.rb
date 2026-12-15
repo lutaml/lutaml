@@ -15,6 +15,7 @@ module Lutaml
           attribute :name, :string
           attribute :type, :string
           attribute :form, :string
+          attribute :target_namespace, :string
           attribute :fixed, :string
           attribute :default, :string
           attribute :annotation, :annotation
@@ -31,6 +32,7 @@ module Lutaml
             map_attribute :name, to: :name
             map_attribute :type, to: :type
             map_attribute :form, to: :form
+            map_attribute :targetNamespace, to: :target_namespace
             map_attribute :fixed, to: :fixed
             map_vc_attributes
             map_attribute :default, to: :default
