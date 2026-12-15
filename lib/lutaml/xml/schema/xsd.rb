@@ -32,7 +32,8 @@ module Lutaml
           All Alternative Annotation Any AnyAttribute Appinfo Assert Attribute
           AttributeGroup Choice ComplexContent ComplexType DefaultOpenContent
           Documentation
-          Element Enumeration ExtensionComplexContent ExtensionSimpleContent
+          Element Enumeration ExplicitTimezone ExtensionComplexContent
+          ExtensionSimpleContent
           Field FractionDigits Glob Group Import Include Key Keyref Length List
           MaxExclusive MaxInclusive MaxLength MaxScale MinExclusive MinInclusive
           MinLength MinScale Notation OpenContent Override Pattern Redefine
@@ -77,6 +78,7 @@ module Lutaml
         autoload :Documentation, "#{__dir__}/xsd/documentation"
         autoload :Element, "#{__dir__}/xsd/element"
         autoload :Enumeration, "#{__dir__}/xsd/enumeration"
+        autoload :ExplicitTimezone, "#{__dir__}/xsd/explicit_timezone"
         autoload :ExtensionComplexContent,
                  "#{__dir__}/xsd/extension_complex_content"
         autoload :ExtensionSimpleContent,
