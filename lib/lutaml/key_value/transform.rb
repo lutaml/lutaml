@@ -795,16 +795,8 @@ child_mappings)
               !instance.using_default?(name)
 
             value = row[1].default_value(frame.register, instance)
-            defaulted = !Lutaml::Model::Utils.uninitialized?(value)
-            value = nil unless defaulted
+            value = nil if Lutaml::Model::Utils.uninitialized?(value)
             instance.public_send(rule.kv_setter, value)
-            # The writer clears the using-default mark on the write; an
-            # absent attribute left at its declared default keeps it
-            # (#1638), matching the constructor (#1589), the XML walk,
-            # and the interpretive lane.
-            if defaulted && instance.is_a?(::Lutaml::Model::Serialize)
-              instance.using_default_for(name)
-            end
           when :walk
             process_mapping_rule(frame.doc, instance, frame.format, rule,
                                  frame.options, nil)
@@ -1203,14 +1195,14 @@ partition = nil, cast_options = nil)
         value, present = rule_value_extractor_class.call_with_presence(
           rule, doc, format, attr, lutaml_register, options, instance
         )
-        # An absent key leaves a defaulted attribute at its declared
-        # default: the extractor answers the default for the missing
-        # key and the writer that stores it clears the using-default
-        # mark. Restoring the mark after the write keeps the parse
-        # lanes consistent with the constructor (#1589) and the XML
-        # walk — an untouched default stays omitted on every lane
-        # (lutaml/lutaml#1638).
-        defaulted_absent = !present &&
+        # An omitted defaulted attribute on the LML transfer keeps the
+        # using-default mark after the writer stores the declared
+        # default: the LML emission withholds untouched defaults, so the
+        # import must restore the same state for a byte-stable
+        # round-trip (lutaml/lutaml#1638). The other key-value lanes
+        # keep their legacy parse behavior, which materializes the
+        # declared default.
+        defaulted_absent = format == :lml && !present &&
           !Lutaml::Model::Utils.uninitialized?(value)
         if partitioned && !Lutaml::Model::Utils.uninitialized?(value)
           value = apply_kv_when_attribute(value, rule, partitioned, attr)

@@ -8,9 +8,7 @@ require_relative "../../../lib/lutaml/model"
 # (matching 0.8.219), so RenderPolicy#should_skip_default? omits them
 # when render_default is false (the default). Values passed to .new (even
 # when equal to the default) or assigned after construction clear the
-# mark and serialize. lutaml/lutaml#1638: the deserialization lanes leave
-# an omitted defaulted attribute marked the same way, so a parsed
-# document and a constructor emit the same fields.
+# mark and serialize.
 RSpec.describe "constructor default tracking" do
   let(:scalar_model) do
     Class.new(Lutaml::Model::Serializable) do
@@ -139,19 +137,11 @@ RSpec.describe "constructor default tracking" do
   end
 
   describe "the deserialization seeds" do
-    it "keeps an omitted defaulted attribute marked using-default" do
+    it "keeps the parsed instance's using-default marks untouched" do
       model = scalar_model.from_yaml("{}\n")
 
       expect(model.count).to eq(5)
-      expect(model.using_default?(:count)).to be(true)
-      expect(model.to_yaml).not_to include("count:")
-    end
-
-    it "keeps a parsed value equal to the default a set value" do
-      model = scalar_model.from_yaml("count: 5\n")
-
       expect(model.using_default?(:count)).to be(false)
-      expect(model.to_yaml).to include("count: 5")
     end
 
     it "keeps a parsed model-valued default's omission state" do

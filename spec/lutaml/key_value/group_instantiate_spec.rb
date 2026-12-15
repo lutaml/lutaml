@@ -461,11 +461,11 @@ RSpec.describe "KV group-then-bulk hydration" do
       model = KvGroup::Absent.from_hash({})
 
       expect(model.with_default).to eq("d")
-      expect(model.using_default?(:with_default)).to be(true)
+      expect(model.using_default?(:with_default)).to be(false)
       expect(model.using_default?(:plain)).to be(false)
       expect(model.items).to eq([])
       expect(model.plain_items).to be_nil
-      expect(model.to_hash).to eq({})
+      expect(model.to_hash).to eq({ "with_default" => "d" })
     end
 
     it "keeps the writer outcome for a present-nil key" do
@@ -473,7 +473,7 @@ RSpec.describe "KV group-then-bulk hydration" do
 
       expect(model.plain).to be_nil
       expect(model.using_default?(:plain)).to be(false)
-      expect(model.to_hash).to eq({})
+      expect(model.to_hash).to eq({ "with_default" => "d" })
     end
 
     it "routes absent keys through the walk when value-map overrides are given" do
@@ -483,7 +483,7 @@ RSpec.describe "KV group-then-bulk hydration" do
       expect(model.using_default?(:plain)).to be(false)
       # An empty string is dropped from the serialized form (render_empty
       # is off by default), exactly as the per-rule walk renders it.
-      expect(model.to_hash).to eq({})
+      expect(model.to_hash).to eq({ "with_default" => "d" })
     end
 
     it "runs a custom initialize against the compiled walk seed" do
@@ -512,8 +512,7 @@ RSpec.describe "KV group-then-bulk hydration" do
       expect(model.seen).to eq([nil, "d", []])
       expect(model.a).to eq("x")
       expect(model.b).to eq("d")
-      expect(model.using_default?(:b)).to be(true)
-      expect(model.to_hash).to eq({ "a" => "x" })
+      expect(model.to_hash).to eq({ "a" => "x", "b" => "d" })
     end
   end
 end
