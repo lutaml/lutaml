@@ -795,8 +795,16 @@ child_mappings)
               !instance.using_default?(name)
 
             value = row[1].default_value(frame.register, instance)
-            value = nil if Lutaml::Model::Utils.uninitialized?(value)
+            defaulted = !Lutaml::Model::Utils.uninitialized?(value)
+            value = nil unless defaulted
             instance.public_send(rule.kv_setter, value)
+            # The writer clears the using-default mark on the write; an
+            # absent attribute left at its declared default keeps it
+            # (#1638), matching the constructor (#1589), the XML walk,
+            # and the interpretive lane.
+            if defaulted && instance.is_a?(::Lutaml::Model::Serialize)
+              instance.using_default_for(name)
+            end
           when :walk
             process_mapping_rule(frame.doc, instance, frame.format, rule,
                                  frame.options, nil)
@@ -1192,8 +1200,18 @@ partition = nil, cast_options = nil)
           return
         end
 
-        value = rule_value_extractor_class.call(rule, doc, format, attr,
-                                                lutaml_register, options, instance)
+        value, present = rule_value_extractor_class.call_with_presence(
+          rule, doc, format, attr, lutaml_register, options, instance
+        )
+        # An absent key leaves a defaulted attribute at its declared
+        # default: the extractor answers the default for the missing
+        # key and the writer that stores it clears the using-default
+        # mark. Restoring the mark after the write keeps the parse
+        # lanes consistent with the constructor (#1589) and the XML
+        # walk — an untouched default stays omitted on every lane
+        # (lutaml/lutaml#1638).
+        defaulted_absent = !present &&
+          !Lutaml::Model::Utils.uninitialized?(value)
         if partitioned && !Lutaml::Model::Utils.uninitialized?(value)
           value = apply_kv_when_attribute(value, rule, partitioned, attr)
         end
@@ -1207,8 +1225,10 @@ partition = nil, cast_options = nil)
         end
 
         if kind == :custom
-          return rule.deserialize(instance, value, attributes, model_class,
-                                  options[:context])
+          result = rule.deserialize(instance, value, attributes, model_class,
+                                    options[:context])
+          restore_using_default_for_absent(instance, rule, defaulted_absent)
+          return result
         end
 
         value = rule.transform_value(attr, value, :from, format)
@@ -1248,6 +1268,17 @@ partition = nil, cast_options = nil)
         # setter's cast_value, which must still run.
         rule.deserialize(instance, value, attributes, self,
                          options[:context])
+        restore_using_default_for_absent(instance, rule, defaulted_absent)
+      end
+
+      # Re-marks an attribute the document omitted but whose declared
+      # default the extractor answered: the writer cleared the
+      # using-default mark with the value it stored (lutaml/lutaml#1638).
+      def restore_using_default_for_absent(instance, rule, defaulted_absent)
+        return unless defaulted_absent &&
+          instance.is_a?(::Lutaml::Model::Serialize)
+
+        instance.using_default_for(rule.to)
       end
 
       # Compiled rule plans (TODO.perf/07): for plain scalar rules the

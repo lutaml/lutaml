@@ -16,21 +16,39 @@ module Lutaml
       # (~24k objects per 60 glossarist documents). The class-level call
       # runs the same walk without the throwaway instance. The instance
       # API is kept for compatibility.
-      def self.call(rule, doc, format, attr, register, _options,
-instance_object)
+      def self.call(rule, doc, format, attr, register, options, instance_object)
+        call_with_presence(rule, doc, format, attr, register, options,
+                           instance_object).first
+      end
+
+      # Extraction plus whether the value came from the document. The
+      # default fallback answers the attribute's declared default for a
+      # missing key — the same value an explicit key would yield — and
+      # the caller needs the distinction to keep the using-default mark
+      # on a defaulted attribute the document does not carry
+      # (lutaml/lutaml#1638).
+      def self.call_with_presence(rule, doc, format, attr, register,
+_options, instance_object)
         rule_names = RULE_NAMES_CACHE[rule] ||=
           rule.multiple_mappings? ? rule.name : [rule.name]
 
         rule_names.each do |rule_name|
-          value = rule_value_for(rule, doc, format, attr, register,
-                                 instance_object, rule_name)
-          return value if Utils.initialized?(value)
+          value, present = rule_value_with_presence(rule, doc, format, attr,
+                                                    register, instance_object,
+                                                    rule_name)
+          return [value, present] if Utils.initialized?(value)
         end
 
-        Lutaml::Model::UninitializedClass.instance
+        [Lutaml::Model::UninitializedClass.instance, false]
       end
 
       def self.rule_value_for(rule, doc, format, attr, register,
+instance_object, name)
+        rule_value_with_presence(rule, doc, format, attr, register,
+                                 instance_object, name).first
+      end
+
+      def self.rule_value_with_presence(rule, doc, format, attr, register,
 instance_object, name)
         # When name is nil but document is a hash-like object with a single key matching
         # the attribute name, extract that value. This handles the case where
@@ -40,17 +58,17 @@ instance_object, name)
         if name.nil? && doc.respond_to?(:key?) && doc.respond_to?(:values) && doc.size == 1
           attr_name = rule.to
           if doc.key?(attr_name.to_s) || doc.key?(attr_name.to_sym)
-            return doc.values.first
+            return [doc.values.first, true]
           end
         end
 
-        return doc if name.nil? || rule.root_mapping?
-        return convert_to_format(doc, format) if rule.raw_mapping?
+        return [doc, true] if name.nil? || rule.root_mapping?
+        return [convert_to_format(doc, format), true] if rule.raw_mapping?
         # The hash-key probe runs only on hash-like values (#1228): a
         # plain string for a mapped complex attribute flows through to
         # the type's own cast, it never keys a probe.
         if doc.respond_to?(:key?) && Utils.string_or_symbol_key?(doc, name)
-          return Utils.fetch_str_or_sym(doc, name)
+          return [Utils.fetch_str_or_sym(doc, name), true]
         end
 
         # A scalar document for a complex-typed attribute rides to the
@@ -62,16 +80,16 @@ instance_object, name)
           rescue StandardError
             nil
           end
-          return doc if resolved.is_a?(Class) &&
+          return [doc, true] if resolved.is_a?(Class) &&
             resolved.include?(Lutaml::Model::Serialize)
         end
 
         if attr
           resolved = attr.default_value(register, instance_object)
-          return resolved unless Utils.uninitialized?(resolved)
+          return [resolved, false] unless Utils.uninitialized?(resolved)
         end
 
-        Lutaml::Model::UninitializedClass.instance
+        [Lutaml::Model::UninitializedClass.instance, false]
       end
 
       def self.convert_to_format(doc, format)
