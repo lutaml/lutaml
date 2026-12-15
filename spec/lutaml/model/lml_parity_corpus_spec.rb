@@ -68,14 +68,17 @@ RSpec.describe LmlParityCorpus do
     expect(rows).to all(include("feature_id" => "type.value", "reason" => "unsupported_type"))
   end
 
-  it "emits the declared preferences default as portable YAML" do
+  it "replays the declared preferences default without emitting it" do
     entry = cases.find { |item| item.fetch("id") == "sample-defaults" }
     schema = JSON.parse(File.read(File.join(package, "schema.json")))
     attributes = schema.fetch("models").fetch(entry.fetch("model_id")).fetch("attributes")
     default = attributes.find { |field| field.fetch("name") == "preferences" }.fetch("default").fetch("value")
-    preferences = YAML.safe_load(entry.fetch("expected_output")).fetch("preferences")
-    expect(preferences).to eq(default)
-    expect(preferences).to eq(entry.fetch("expected_data").fetch("preferences"))
+
+    # The imported declaration binds the defaults; the parsed instance
+    # carries them, while the omitted keys stay using-default and the
+    # emission withholds them (lutaml/lutaml#1638).
+    expect(entry.fetch("expected_data").fetch("preferences")).to eq(default)
+    expect(YAML.safe_load(entry.fetch("expected_output"))).to eq({})
   end
 
   it "replays portable hash and stream cases" do
