@@ -7,8 +7,12 @@ models Ini {
   class Section {
     attribute name, String { cardinality 1 }
   }
+  class Comment {
+    attribute text, String { cardinality 0..1 }
+  }
   class IniFile {
     attribute sections, Section { cardinality 0..n }
     attribute settings, Setting { cardinality 0..n }
+    attribute comments, Comment { cardinality 0..n }
   }
 }

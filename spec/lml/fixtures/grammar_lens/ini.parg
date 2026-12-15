@@ -22,6 +22,7 @@ grammar IniBound version "1.0.0" edition 2 {
 
   bindings ini {
     name  -> sections[].name (string)
+    comment -> comments[].text (string)
     key   -> settings[].key (string)
     value -> settings[].value (string)
   }

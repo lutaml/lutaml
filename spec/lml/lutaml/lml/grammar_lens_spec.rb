@@ -22,13 +22,25 @@ INI_CANONICAL_JSON = '{"sections":[{"name":"core"},{"name":"extra"}],' \
                      '{"key":"debug","value":"true"}]}'
 INI_CANONICAL_PUT = "[core]\n[extra]\nname = x\ndebug = true\n"
 INI_CANONICAL_SHA256 = "1ae756ad64921bd8b26a7dbaa237bae4c8a6329b02bb6f86334830f90006b307"
+COMMENTED_INPUT = "; top note\n[core]\nname = x\n# hash note\n"
 
 INI_LENS = Lutaml::Lml::GrammarLens.bind(
   :ini, grammar: File.join(GRAMMAR_LENS_FIXTURES, "ini.parg"), entry: "main",
-        put: { sections: "[{name}]\n", settings: "{key} = {value}\n" }
+        put: { sections: "[{name}]\n", settings: "{key} = {value}\n",
+               comments: "{text}" }
 )
 INI_CLASSES = Lutaml::Lml.compile(
   StringIO.new(File.read(File.join(GRAMMAR_LENS_FIXTURES, "ini.lml"))),
+)
+
+# The complement rung v1 (lutaml/lutaml#1599, rung 6 law 4) binds a
+# dedicated format: other examples re-bind :ini with narrower
+# templates, and the lens registry is global.
+COMPLEMENT_LENS = Lutaml::Lml::GrammarLens.bind(
+  :ini_complement,
+  grammar: File.join(GRAMMAR_LENS_FIXTURES, "ini.parg"), entry: "main",
+  put: { sections: "[{name}]\n", settings: "{key} = {value}\n",
+         comments: "{text}" }
 )
 
 def ini_shape(ini)
@@ -134,6 +146,39 @@ RSpec.describe Lutaml::Lml::GrammarLens do
 
         expect(ini_shape(again)).to eq(ini_shape(doc))
       end
+    end
+  end
+
+  # The complement rung v1 (lutaml/lutaml#1599, rung 6 law 4): the
+  # grammar's comment capture binds as model data, so comments survive
+  # the parse / edit / write / re-parse cycle. V1 anchors are the
+  # writer's template positions (the bound map's flat grouping carries
+  # no original offsets); re-anchoring by node identity is the engine
+  # wire (lutaml/lutaml-rs#36).
+  describe "the complement law (v1: comments as model data)" do
+    def commented_document
+      INI_CLASSES["IniFile"].from_ini_complement(COMMENTED_INPUT)
+    end
+
+    it "carries captured comments as model data" do
+      doc = commented_document
+
+      expect(doc.comments.map(&:text)).to eq(["; top note\n", "# hash note\n"])
+      expect(ini_shape(doc)).to eq([%w[core], [["name", "x"]]])
+    end
+
+    it "keeps comments through the edit / write / re-parse cycle" do
+      doc = commented_document
+      doc.settings.first.value = "y"
+
+      written = doc.to_ini_complement
+      expect(written).to include("; top note")
+      expect(written).to include("# hash note")
+      expect(written).to include("name = y")
+
+      again = INI_CLASSES["IniFile"].from_ini(written)
+      expect(again.comments.map(&:text)).to eq(doc.comments.map(&:text))
+      expect(ini_shape(again)).to eq(ini_shape(doc))
     end
   end
 
