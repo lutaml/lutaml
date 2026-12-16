@@ -1309,13 +1309,18 @@ child_mappings, options)
 
           # Identity fast path (TODO.perf/07): a builtin type with no custom
           # to_<format>/from_<format> behavior emits an already-native value
-          # unchanged — the wrap only re-casts and re-emits it.
+          # unchanged — the wrap only re-casts and re-emits it. A String
+          # subclass is native String content and is emitted as a plain
+          # String (#1646, #1647).
           native = NATIVE_VALUE_CLASS[type]
-          if native && value.instance_of?(native) &&
+          native_value = native &&
+            (value.instance_of?(native) ||
+              (native == ::String && value.is_a?(::String)))
+          if native_value &&
               !::Lutaml::Model::Type::Value
                   .format_type_serializer_for(format, type)&.fetch(:to, nil) &&
               !::Lutaml::Model::Attribute.custom_from_probe?(type)
-            return value
+            return ValueSerializer.identity_scalar_value(value, type)
           end
 
           # Known KV formats resolve without allocating (the instance
