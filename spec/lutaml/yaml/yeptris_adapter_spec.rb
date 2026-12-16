@@ -105,7 +105,7 @@ RSpec.describe Lutaml::Yaml::Adapter::YeptrisAdapter do
 
       it "includes the comma-decimal shapes in the capability probe (#1645)" do
         shape = described_class.dump_parity_shapes.find do |s|
-          s.values.include?("81,2")
+          s.value?("81,2")
         end
         expect(shape).not_to be_nil
         expect(shape.values).to include("0,41", "1,000", "1,5")

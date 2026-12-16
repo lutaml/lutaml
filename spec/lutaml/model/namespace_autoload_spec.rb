@@ -96,7 +96,7 @@ RSpec.describe "string-type resolution with namespace autoload" do
     middle.const_set(:Leaf, leaf)
 
     resolved = Lutaml::Model::Attribute.cast_from_string!(
-      "#{outer_name}::Mid::Leaf"
+      "#{outer_name}::Mid::Leaf",
     )
     expect(resolved).to eq(leaf)
   end
