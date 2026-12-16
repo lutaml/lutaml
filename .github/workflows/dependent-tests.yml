@@ -43,7 +43,13 @@ jobs:
       # the failed-example names, and a deterministic CI-only failure
       # (the glossarist/iev leg, 2026-10-31) cannot be diagnosed from
       # names alone.
-      command: set +e; echo "spec-files=$(find spec -name '*_spec.rb' 2>/dev/null | wc -l)"; echo "lutaml-model-under-test:"; bundle info lutaml-model 2>/dev/null | sed -n '1,4p'; bundle exec rspec > rspec-run.log 2>&1; code=$?; echo "rspec-exit=$code"; tail -25 rspec-run.log; grep -B2 -A14 "Failure/Error" rspec-run.log | head -160; exit $code
+      # A dependent with an rb_sys native extension (unibuf) compiles it
+      # first so its engine-availability example sees the built library
+      # (the dependent checkout has no built extension of its own). If the
+      # compile fails (the Windows runner's toolchain), run the suite in
+      # the repository's supported pure-Ruby mode instead of failing on
+      # the availability probe.
+      command: set +e; echo "spec-files=$(find spec -name '*_spec.rb' 2>/dev/null | wc -l)"; echo "lutaml-model-under-test:"; bundle info lutaml-model 2>/dev/null | sed -n '1,4p'; if test -f Rakefile && grep -q "rb_sys/extensiontask" Rakefile 2>/dev/null; then bundle exec rake compile > compile.log 2>&1; cc=$?; echo "compile-exit=$cc"; tail -40 compile.log; if [ "$cc" -ne 0 ]; then echo "native compile failed; running the pure-Ruby fallback"; export UNIBUF_PURE_RUBY=1; fi; fi; bundle exec rspec > rspec-run.log 2>&1; code=$?; echo "rspec-exit=$code"; tail -25 rspec-run.log; grep -B2 -A14 "Failure/Error" rspec-run.log | head -160; exit $code
       repos-json-file: .github/workflows/dependent-repos.json
       matrix_ruby: '[{"version":"4.0","rubygems":"latest","bundler":"default","experimental":false}]'
       matrix_os: ${{ github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '' }}

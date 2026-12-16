@@ -91,6 +91,16 @@ model_class: nil)
           if plan[:identity_type] &&
               !value.is_a?(::Lutaml::Model::Serialize) &&
               !value.is_a?(::Hash) && !value.is_a?(::Array)
+            # A String subclass under a :string attribute emits as a plain
+            # String scalar: the declared type governs the wire value —
+            # Psych tags a subclass and the JSON custom-type text
+            # resolution reads numeric-looking subclass content as a
+            # number (#1646, #1647).
+            if plan[:identity_string] && value.is_a?(::String) &&
+                !value.instance_of?(::String)
+              return value.to_s
+            end
+
             return value
           end
 
@@ -131,6 +141,12 @@ model_class: nil)
         # on the json-gem lane: their standard adapter generates the
         # document, and the text falls through to it unchanged.
         def resolve_json_data(value)
+          # A String subclass is a Ruby string value, not JSON text: the
+          # custom-type to_json text contract belongs to plain Strings
+          # (lutaml/lutaml#1646).
+          return value.to_s if value.is_a?(::String) &&
+            !value.instance_of?(::String)
+
           case value
           when ::String
             # The native parser is the gem's own runtime dependency, but
@@ -140,11 +156,14 @@ model_class: nil)
             # document had been read yet, and the generator then escaped
             # the text a second time (#1394). Require it before parsing;
             # the stdlib parser backs the native one up, and a non-JSON
-            # text stays a string (the generator quotes it).
+            # text stays a string (the generator quotes it). A platform
+            # whose bundle could not install the optional yeptris gem
+            # raises LoadError (a ScriptError, not a StandardError) —
+            # name it explicitly so the stdlib lane still answers.
             begin
               require "yeptris"
               ::Yeptris::JSON.load(value)
-            rescue ::StandardError
+            rescue ::StandardError, ::LoadError
               begin
                 require "json"
                 ::JSON.parse(value)
@@ -309,18 +328,22 @@ model_class: nil)
 
         def serialize_plan(rule)
           @serialize_plans ||= {}
-          @serialize_plans[rule] ||= {
-            identity_type: identity_fast_type(rule),
-            reference: reference_type?(rule),
-            union: ::Lutaml::Model::Type::Union.rule?(rule),
-            nested: nested_model?(rule),
-            # The custom to_<format> serializer, resolved once per rule:
-            # the default path is pure identity (to_<format> returns the
-            # wrapped .value), so values without a custom serializer skip
-            # the wrap-allocate-cast ceremony entirely, and custom ones
-            # skip the per-value registry lookup.
-            to_fn: custom_to_fn(rule),
-          }
+          @serialize_plans[rule] ||= begin
+            type = identity_fast_type(rule)
+            {
+              identity_type: type,
+              identity_string: type && type <= ::Lutaml::Model::Type::String,
+              reference: reference_type?(rule),
+              union: ::Lutaml::Model::Type::Union.rule?(rule),
+              nested: nested_model?(rule),
+              # The custom to_<format> serializer, resolved once per rule:
+              # the default path is pure identity (to_<format> returns the
+              # wrapped .value), so values without a custom serializer skip
+              # the wrap-allocate-cast ceremony entirely, and custom ones
+              # skip the per-value registry lookup.
+              to_fn: custom_to_fn(rule),
+            }
+          end
         end
 
         def custom_to_fn(rule)

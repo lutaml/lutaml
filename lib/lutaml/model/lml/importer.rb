@@ -159,8 +159,12 @@ module Lutaml
           # Through the configured adapter: the yeptris parse error maps
           # to JSON::ParserError (the rescue's contract), and over-deep
           # documents still refuse — DocumentValidator.validate! enforces
-          # the MAX_DEPTH walk on the parsed tree below.
-          Lutaml::Model::Config.adapter_for(:json).parse(text)
+          # the MAX_DEPTH walk on the parsed tree below. The parser's own
+          # nesting cap is disabled because the stdlib default (100)
+          # would preempt that validator walk with a different error on
+          # the platforms without the engine.
+          Lutaml::Model::Config.adapter_for(:json).parse(text,
+                                                         max_nesting: false)
         rescue JSON::ParserError => e
           raise RejectedError.new(:invalid_document, "bundle", "not valid JSON: #{e.message.lines.first.to_s.strip}",
                                   import: true)

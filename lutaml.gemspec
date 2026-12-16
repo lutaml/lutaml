@@ -30,7 +30,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "canon"
   spec.add_dependency "concurrent-ruby"
   spec.add_dependency "liquid", "~> 5.14"
-  spec.add_dependency "moxml", "~> 0.6.23"
+  spec.add_dependency "moxml", "~> 0.6.55"
   spec.add_dependency "ostruct"
   spec.add_dependency "parsanol", "~> 1.7"
   spec.add_dependency "rubyzip", "~> 3.7"

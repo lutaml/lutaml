@@ -55,6 +55,8 @@ RSpec.describe Lutaml::Model::AdapterResolver, ".adapter_for yeptris native dete
   end
 
   it "falls back to the standard lane when the native engine cannot parse" do
+    skip "optional yeptris engine not resolvable outside the bundle" unless subprocess_yeptris_capable?
+
     poison = <<~RUBY
       require "lutaml/model"
       require "yeptris"

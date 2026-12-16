@@ -29,7 +29,6 @@ gem "rdf-turtle"
 gem "rexml"
 # Native engines stay development-only: every adapter detects and
 # degrades gracefully at runtime (safe requires + prefer-if-available).
-# yeptris ships no Windows prebuilt platform gem.
 # leptris floor: the single capability line for the plan fast path
 # (see Lutaml::Xml::Leptris::MIN_LEPTRIS_VERSION) — child snapshots,
 # exact-URI attribute rows, nested-attribute capture, wildcard rows,
@@ -40,7 +39,7 @@ gem "rexml"
 # engine; consumer runtime support stays at MIN_LEPTRIS_VERSION.
 gem "leptris", ">= 1.9.443.0" # dev floor: RAW op (leptris#1941) capability line plus the XSD targetNamespace enforcement (leptris#2158); MIN_LEPTRIS_VERSION tracks the consumer floor, and the emission lane additionally version-gates namespaced trees to >= 1.9.407.0 (attr ns_prefix deep-copy, leptris#1967/#1968)
 gem "teptris"
-gem "yeptris" unless Gem.win_platform?
+gem "yeptris"
 # TODO: revert rng branch to main when lutaml/rng#32 is merged
 gem "rng", git: "https://github.com/lutaml/rng", branch: "main"
 gem "rspec"

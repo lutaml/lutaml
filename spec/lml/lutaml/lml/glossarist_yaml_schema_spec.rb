@@ -8,14 +8,6 @@ module GlossaristFixtures
     "../../fixtures/real_world/glossarist-concept-model", __dir__
   )
 
-  # Fixture that does not parse today, path under ROOT.
-  UNPARSEABLE = "basic_document/TextElementType.lutaml"
-
-  UNPARSEABLE_ERROR =
-    "Lutaml::Lml::ParsingError: Failed to match ... at line 3 char 37 " \
-    "(the class body is free prose, \"String consisting of Text Elements.\", " \
-    "not LML members)"
-
   def self.files
     Dir.glob("#{ROOT}/**/*.lutaml")
   end
@@ -44,10 +36,6 @@ RSpec.describe "Glossarist concept-model LML to YAML Schema" do
 
     GlossaristFixtures.files.each do |path|
       it "parses #{GlossaristFixtures.name_of(path)}" do
-        if GlossaristFixtures.name_of(path) == GlossaristFixtures::UNPARSEABLE
-          pending GlossaristFixtures::UNPARSEABLE_ERROR
-        end
-
         doc = Lutaml::Lml.parse_document(
           GlossaristFixtures.wrap(File.read(path)),
         )
@@ -58,8 +46,6 @@ RSpec.describe "Glossarist concept-model LML to YAML Schema" do
 
   describe "Concept to YAML Schema" do
     it "compiles Concept and generates a YAML Schema from the whole model" do
-      pending "LML parser: parse Glossarist TextElementType.lutaml (#1478)"
-
       compiled = Lutaml::Lml.compile(
         GlossaristFixtures.combined_source(GlossaristFixtures.files),
       )
@@ -68,14 +54,9 @@ RSpec.describe "Glossarist concept-model LML to YAML Schema" do
       expect(schema).to include("Concept")
     end
 
-    it "compiles Concept and generates a YAML Schema from the parseable files" do
-      # TextElementType contains free prose instead of LML members.
-      parseable = GlossaristFixtures.files.reject do |path|
-        GlossaristFixtures.name_of(path) == GlossaristFixtures::UNPARSEABLE
-      end
-
+    it "compiles Concept and generates a YAML Schema from every fixture" do
       compiled = Lutaml::Lml.compile(
-        GlossaristFixtures.combined_source(parseable),
+        GlossaristFixtures.combined_source(GlossaristFixtures.files),
       )
       expect(compiled).to have_key("Concept")
 
@@ -97,13 +78,10 @@ RSpec.describe "Glossarist concept-model LML to YAML Schema" do
         .to eq(compiled["Concept"])
     end
 
-    it "generates a schema from an array of parseable fixture paths" do
-      # TextElementType contains free prose instead of LML members.
-      paths = GlossaristFixtures.files.reject do |path|
-        GlossaristFixtures.name_of(path) == GlossaristFixtures::UNPARSEABLE
-      end
+    it "generates a schema from an array of fixture paths" do
       stub_const("GlossaristCompiledSpec", Module.new)
-      compiled = Lutaml::Lml.compile(paths, namespace: "GlossaristCompiledSpec")
+      compiled = Lutaml::Lml.compile(GlossaristFixtures.files,
+                                     namespace: "GlossaristCompiledSpec")
       schema = Lutaml::Yaml::Schema::YamlSchema.generate(compiled["Concept"])
 
       expect(schema).to include("%YAML 1.1", "#/$defs/GlossaristCompiledSpec_Concept")

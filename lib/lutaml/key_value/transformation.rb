@@ -162,21 +162,12 @@ register = self.register)
         return nil unless type_class.is_a?(Class) &&
           type_class.include?(Lutaml::Model::Serialize)
 
-        # Prevent infinite recursion for self-referential models
-        compilation_stack = Thread.current[:lutaml_compilation_stack] ||= []
-        return nil if compilation_stack.include?(type_class)
-
-        compilation_stack.push(type_class)
-        begin
-          # Get the mapping for the current format
-          mapping = type_class.mappings_for(format,
-                                            extract_register_id(register))
-
-          # Create a new Transformation instance with the mapping
-          self.class.new(type_class, mapping, format, register)
-        ensure
-          compilation_stack.pop
-        end
+        # Route through the registry: it caches each compiled
+        # transformation once and detects cycles by the same-thread
+        # :building marker, so compiling a cyclic model graph stays
+        # linear instead of re-compiling every child of every parent
+        # (exponential in the number of simple paths).
+        type_class.transformation_for(format, register)
       end
 
       # lutaml-model#88: rules sharing a wire key through when_attribute
@@ -1318,13 +1309,19 @@ child_mappings, options)
 
           # Identity fast path (TODO.perf/07): a builtin type with no custom
           # to_<format>/from_<format> behavior emits an already-native value
-          # unchanged — the wrap only re-casts and re-emits it.
+          # unchanged — the wrap only re-casts and re-emits it. A String
+          # subclass is native String content and is emitted as a plain
+          # String (#1646, #1647).
           native = NATIVE_VALUE_CLASS[type]
-          if native && value.instance_of?(native) &&
+          if native &&
+              (value.instance_of?(native) ||
+                (native == ::String && value.is_a?(::String))) &&
               !::Lutaml::Model::Type::Value
                   .format_type_serializer_for(format, type)&.fetch(:to, nil) &&
               !::Lutaml::Model::Attribute.custom_from_probe?(type)
-            return value
+            return value if native != ::String || value.instance_of?(::String)
+
+            return value.to_s
           end
 
           # Known KV formats resolve without allocating (the instance

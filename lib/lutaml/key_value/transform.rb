@@ -1192,8 +1192,18 @@ partition = nil, cast_options = nil)
           return
         end
 
-        value = rule_value_extractor_class.call(rule, doc, format, attr,
-                                                lutaml_register, options, instance)
+        value, present = rule_value_extractor_class.call_with_presence(
+          rule, doc, format, attr, lutaml_register, options, instance
+        )
+        # An omitted defaulted attribute on the LML transfer keeps the
+        # using-default mark after the writer stores the declared
+        # default: the LML emission withholds untouched defaults, so the
+        # import must restore the same state for a byte-stable
+        # round-trip (lutaml/lutaml#1638). The other key-value lanes
+        # keep their legacy parse behavior, which materializes the
+        # declared default.
+        defaulted_absent = format == :lml && !present &&
+          !Lutaml::Model::Utils.uninitialized?(value)
         if partitioned && !Lutaml::Model::Utils.uninitialized?(value)
           value = apply_kv_when_attribute(value, rule, partitioned, attr)
         end
@@ -1207,8 +1217,10 @@ partition = nil, cast_options = nil)
         end
 
         if kind == :custom
-          return rule.deserialize(instance, value, attributes, model_class,
-                                  options[:context])
+          result = rule.deserialize(instance, value, attributes, model_class,
+                                    options[:context])
+          restore_using_default_for_absent(instance, rule, defaulted_absent)
+          return result
         end
 
         value = rule.transform_value(attr, value, :from, format)
@@ -1248,6 +1260,17 @@ partition = nil, cast_options = nil)
         # setter's cast_value, which must still run.
         rule.deserialize(instance, value, attributes, self,
                          options[:context])
+        restore_using_default_for_absent(instance, rule, defaulted_absent)
+      end
+
+      # Re-marks an attribute the document omitted but whose declared
+      # default the extractor answered: the writer cleared the
+      # using-default mark with the value it stored (lutaml/lutaml#1638).
+      def restore_using_default_for_absent(instance, rule, defaulted_absent)
+        return unless defaulted_absent &&
+          instance.is_a?(::Lutaml::Model::Serialize)
+
+        instance.using_default_for(rule.to)
       end
 
       # Compiled rule plans (TODO.perf/07): for plain scalar rules the

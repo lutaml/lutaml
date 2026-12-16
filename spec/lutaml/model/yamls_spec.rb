@@ -169,7 +169,10 @@ RSpec.describe "Yamls" do
     end
 
     it "skips an invalid document when the active engine raises its own parse error" do
-      skip "yeptris not loadable in this process" unless Lutaml::Model::Utils.safe_load("yeptris", :Yeptris)
+      # On platforms without the gem the spec-support contract fallback
+      # defines Yeptris::JSON only — the engine's own ParseError class is
+      # the engine-present signal.
+      skip "yeptris not loadable in this process" unless defined?(Yeptris::ParseError)
 
       allow(YAML).to receive(:load_stream).and_raise(
         Yeptris::ParseError.new("parse failed: unexpected parser state at line 11, column 26"),
