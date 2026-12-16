@@ -158,11 +158,14 @@ model_class: nil)
             # document had been read yet, and the generator then escaped
             # the text a second time (#1394). Require it before parsing;
             # the stdlib parser backs the native one up, and a non-JSON
-            # text stays a string (the generator quotes it).
+            # text stays a string (the generator quotes it). A platform
+            # whose bundle could not install the optional yeptris gem
+            # raises LoadError (a ScriptError, not a StandardError) —
+            # name it explicitly so the stdlib lane still answers.
             begin
               require "yeptris"
               ::Yeptris::JSON.load(value)
-            rescue ::StandardError
+            rescue ::StandardError, ::LoadError
               begin
                 require "json"
                 ::JSON.parse(value)
