@@ -162,21 +162,12 @@ register = self.register)
         return nil unless type_class.is_a?(Class) &&
           type_class.include?(Lutaml::Model::Serialize)
 
-        # Prevent infinite recursion for self-referential models
-        compilation_stack = Thread.current[:lutaml_compilation_stack] ||= []
-        return nil if compilation_stack.include?(type_class)
-
-        compilation_stack.push(type_class)
-        begin
-          # Get the mapping for the current format
-          mapping = type_class.mappings_for(format,
-                                            extract_register_id(register))
-
-          # Create a new Transformation instance with the mapping
-          self.class.new(type_class, mapping, format, register)
-        ensure
-          compilation_stack.pop
-        end
+        # Route through the registry: it caches each compiled
+        # transformation once and detects cycles by the same-thread
+        # :building marker, so compiling a cyclic model graph stays
+        # linear instead of re-compiling every child of every parent
+        # (exponential in the number of simple paths).
+        type_class.transformation_for(format, register)
       end
 
       # lutaml-model#88: rules sharing a wire key through when_attribute
