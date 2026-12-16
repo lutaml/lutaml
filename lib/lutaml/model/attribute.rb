@@ -183,7 +183,7 @@ module Lutaml
         segments[0..-2].each_with_object(+"") do |segment, accumulator|
           accumulator << "::" unless accumulator.empty?
           accumulator << segment
-          namespace_name = accumulator.freeze
+          namespace_name = accumulator.dup.freeze
 
           @eager_loaded_namespaces_mutex.synchronize do
             next if @eager_loaded_namespaces[namespace_name]

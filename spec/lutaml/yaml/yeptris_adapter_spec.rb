@@ -89,6 +89,7 @@ RSpec.describe Lutaml::Yaml::Adapter::YeptrisAdapter do
           { "deep" => { "deeper" => [{ "x" => "y" }, [4, 5]] } },
           { "multi" => "para one\n\npara two", "dash" => "a - b - c",
             "omitted" => nil },
+          { "a" => "81,2", "b" => "0,41", "c" => "1,000", "d" => "1,5" },
           { "a" => 1, "b" => [1, 2, 3], "c" => { "d" => true } },
         ]
       end
@@ -136,6 +137,14 @@ RSpec.describe Lutaml::Yaml::Adapter::YeptrisAdapter do
       expect(model.name).to eq("John")
       expect(model.roles).to eq(%w[admin dev])
       expect(model_class.from_yaml(model.to_yaml).roles).to eq(%w[admin dev])
+    end
+
+    it "quotes comma-decimal strings so they reload as strings (#1645)" do
+      model = model_class.new(name: "81,2")
+      yaml = model.to_yaml
+
+      expect(yaml).to eq("---\nname: '81,2'\n")
+      expect(model_class.from_yaml(yaml).name).to eq("81,2")
     end
 
     it "surfaces invalid YAML as InvalidFormatError" do

@@ -159,6 +159,10 @@ module Lutaml
             { "deep" => { "deeper" => [{ "x" => "y" }, [4, 5]] } },
             { "multi" => "para one\n\npara two", "dash" => "a - b - c",
               "omitted" => nil },
+            # Psych quotes comma-decimal scalars (INTEGER_LEGACY/FLOAT
+            # comma forms); an engine that leaves them plain fails the
+            # probe and the adapter stays on the standard dump (#1645).
+            { "a" => "81,2", "b" => "0,41", "c" => "1,000", "d" => "1,5" },
             { "a" => 1, "b" => [1, 2, 3], "c" => { "d" => true } },
           ]
         end

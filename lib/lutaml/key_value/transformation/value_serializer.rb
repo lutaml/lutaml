@@ -48,6 +48,18 @@ model_class: nil)
           @lutaml_type_transformations = {}
         end
 
+        # A String subclass held in a :string attribute emits as a plain
+        # String scalar: the declared type governs the wire value. Psych
+        # tags a String subclass (!ruby/string:Subclass) and the JSON
+        # custom-type text resolution reads numeric-looking subclass
+        # content as a JSON number (lutaml/lutaml#1646, #1647).
+        def self.identity_scalar_value(value, type)
+          return value unless type <= ::Lutaml::Model::Type::String
+          return value if value.instance_of?(::String)
+
+          value.is_a?(::String) ? value.to_s : value
+        end
+
         # Serialize a value for an item (handles nested models and primitives).
         #
         # This is the main entry point for value serialization.
@@ -91,7 +103,7 @@ model_class: nil)
           if plan[:identity_type] &&
               !value.is_a?(::Lutaml::Model::Serialize) &&
               !value.is_a?(::Hash) && !value.is_a?(::Array)
-            return value
+            return self.class.identity_scalar_value(value, plan[:identity_type])
           end
 
           # Check for Reference type first - even if value is a Serializable,
@@ -131,6 +143,12 @@ model_class: nil)
         # on the json-gem lane: their standard adapter generates the
         # document, and the text falls through to it unchanged.
         def resolve_json_data(value)
+          # A String subclass is a Ruby string value, not JSON text: the
+          # custom-type to_json text contract belongs to plain Strings
+          # (lutaml/lutaml#1646).
+          return value.to_s if value.is_a?(::String) &&
+            !value.instance_of?(::String)
+
           case value
           when ::String
             # The native parser is the gem's own runtime dependency, but

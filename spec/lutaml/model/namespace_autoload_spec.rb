@@ -83,4 +83,29 @@ RSpec.describe "string-type resolution with namespace autoload" do
       Lutaml::Model::Attribute.cast_from_string!("LutamlAutoloadDoesNotExist::X")
     end.to raise_error(ArgumentError, /Unknown Lutaml::Model::Type/)
   end
+
+  it "walks a three-segment string type without freezing its accumulator" do
+    outer_name = "LutamlAutoloadNested#{SecureRandom.hex(4)}"
+    outer = Object.const_set(outer_name, Module.new)
+    middle = outer.const_set(:Middle, Module.new)
+    leaf = Class.new
+    middle.const_set(:Leaf, leaf)
+
+    expect do
+      Lutaml::Model::Attribute.cast_from_string!("#{outer_name}::Middle::Leaf")
+    end.not_to raise_error
+  end
+
+  it "declares a Collection over a three-segment string type" do
+    outer_name = "LutamlAutoloadCollection#{SecureRandom.hex(4)}"
+    outer = Object.const_set(outer_name, Module.new)
+    middle = outer.const_set(:Middle, Module.new)
+    middle.const_set(:Leaf, Class.new(Lutaml::Model::Serializable))
+
+    collection = Class.new(Lutaml::Model::Collection) do
+      instances :items, "#{outer_name}::Middle::Leaf"
+    end
+
+    expect(collection).to be_a(Class)
+  end
 end
