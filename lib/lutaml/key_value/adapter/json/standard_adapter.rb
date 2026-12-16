@@ -13,8 +13,14 @@ module Lutaml
         class StandardAdapter < Document
           FORMAT_SYMBOL = :json
 
-          def self.parse(json, _options = {})
-            JSON.parse(json)
+          # Honours a caller-passed :max_nesting: the stdlib default caps
+          # nesting at 100, where the yeptris engine parses without a cap,
+          # so the LML importer asks for no cap and lets the validator own
+          # the depth refusal identically on both engines (lutaml#1649).
+          def self.parse(json, options = {})
+            return JSON.parse(json) unless options.key?(:max_nesting)
+
+            JSON.parse(json, max_nesting: options[:max_nesting])
           end
 
           # This adapter hands its payload to the stdlib generator, so a

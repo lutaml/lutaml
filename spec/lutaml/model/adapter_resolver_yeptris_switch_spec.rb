@@ -50,8 +50,11 @@ RSpec.describe "yeptris engine preference" do
     end
   end
 
+  # The spec-support contract fallback defines a Yeptris module on
+  # platforms without the gem (Windows): the const_defined? probe would
+  # read it as present. Ask the adapter — the same probe detection uses.
   def yeptris_engine_available?
-    Lutaml::Model::Utils.safe_load("yeptris", :Yeptris)
+    Lutaml::Yaml::Adapter::YeptrisAdapter.available?
   end
 
   it "prefers yeptris by default when the engine is available" do
