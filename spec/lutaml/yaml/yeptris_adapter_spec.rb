@@ -90,6 +90,9 @@ RSpec.describe Lutaml::Yaml::Adapter::YeptrisAdapter do
           { "multi" => "para one\n\npara two", "dash" => "a - b - c",
             "omitted" => nil },
           { "a" => 1, "b" => [1, 2, 3], "c" => { "d" => true } },
+          # Comma-decimal number-form strings (yeptris-ruby#481,
+          # lutaml-model#1645): a plain "81,2" re-reads as Integer 812.
+          { "a" => "81,2", "b" => "0,41", "c" => "1,000", "d" => "1,5" },
         ]
       end
 
@@ -98,6 +101,14 @@ RSpec.describe Lutaml::Yaml::Adapter::YeptrisAdapter do
           standard = Lutaml::Yaml::Adapter::StandardAdapter.new(shape).to_yaml
           expect(described_class.new(shape).to_yaml).to eq(standard)
         end
+      end
+
+      it "includes the comma-decimal shapes in the capability probe (#1645)" do
+        shape = described_class.dump_parity_shapes.find do |s|
+          s.values.include?("81,2")
+        end
+        expect(shape).not_to be_nil
+        expect(shape.values).to include("0,41", "1,000", "1,5")
       end
 
       it "parses the standard adapter's dumps back identically" do

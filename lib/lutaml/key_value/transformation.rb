@@ -1296,6 +1296,17 @@ child_mappings, options)
           # double-wrapping it re-casts the wrapper (FreeFormHash's
           # cast-side unwrap, mirrored on the emit side).
           value = value.value if value.instance_of?(type)
+          # A String subclass held by a :string-declared attribute is a
+          # Ruby carrier (a parser's positioned string, ...) — the wire
+          # value of the declared type is a plain string scalar. The
+          # standard YAML adapter otherwise tags the subclass
+          # (!ruby/string:<Class>, #1647) and the JSON lane's json-text
+          # resolution reads numeric-looking content as a JSON number
+          # (#1646).
+          if type == ::Lutaml::Model::Type::String &&
+              value.is_a?(::String) && !value.instance_of?(::String)
+            value = value.to_s
+          end
           # Structured data stored on a builtin-scalar-declared
           # attribute (the #1114 tolerance) emits verbatim — wrapping
           # it stringifies (to_s of the hash) and destroys it on the

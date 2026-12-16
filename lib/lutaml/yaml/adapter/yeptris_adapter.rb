@@ -160,6 +160,13 @@ module Lutaml
             { "multi" => "para one\n\npara two", "dash" => "a - b - c",
               "omitted" => nil },
             { "a" => 1, "b" => [1, 2, 3], "c" => { "d" => true } },
+            # Comma-decimal number-form strings (yeptris-ruby#481,
+            # lutaml-model#1645): the YAML 1.1 compat resolver reads a
+            # plain "81,2" as the Integer 812. An emitter that leaves
+            # them plain disagrees with Psych on this shape and the
+            # probe must fail so the adapter falls back to the standard
+            # dump.
+            { "a" => "81,2", "b" => "0,41", "c" => "1,000", "d" => "1,5" },
           ]
         end
       end

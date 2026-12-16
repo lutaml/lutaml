@@ -83,6 +83,15 @@ model_class: nil)
             return resolve_json_data(value.to_json)
           end
 
+          # A String subclass held by a :string-declared attribute is a
+          # Ruby carrier — the wire value of the declared type is a
+          # plain string scalar (the standard YAML adapter otherwise
+          # tags the subclass !ruby/string:<Class>, #1647).
+          if rule.attribute_type == ::Lutaml::Model::Type::String &&
+              value.is_a?(::String) && !value.instance_of?(::String)
+            return value.to_s
+          end
+
           # Compiled serialize plan (TODO.perf/07): the rule-invariant
           # probes — identity-fast builtin scalars, Reference, union,
           # nested-model classification — resolve once per rule; the

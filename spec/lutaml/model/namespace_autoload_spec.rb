@@ -83,4 +83,21 @@ RSpec.describe "string-type resolution with namespace autoload" do
       Lutaml::Model::Attribute.cast_from_string!("LutamlAutoloadDoesNotExist::X")
     end.to raise_error(ArgumentError, /Unknown Lutaml::Model::Type/)
   end
+
+  # lutaml-model#1648: the namespace walk froze the loop accumulator
+  # (`accumulator.freeze`) and then appended to it on the next segment —
+  # any 3+-segment string type reference raised FrozenError: can't modify
+  # frozen String: "A".
+  it "walks a 3+-segment string type reference without freezing the accumulator (#1648)" do
+    outer_name = :"LutamlAutoloadOuter#{SecureRandom.hex(4)}"
+    outer = Object.const_set(outer_name, Module.new)
+    middle = outer.const_set(:Mid, Module.new)
+    leaf = Class.new(Lutaml::Model::Serializable)
+    middle.const_set(:Leaf, leaf)
+
+    resolved = Lutaml::Model::Attribute.cast_from_string!(
+      "#{outer_name}::Mid::Leaf"
+    )
+    expect(resolved).to eq(leaf)
+  end
 end
