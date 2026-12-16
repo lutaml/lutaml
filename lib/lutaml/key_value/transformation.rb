@@ -1313,14 +1313,15 @@ child_mappings, options)
           # subclass is native String content and is emitted as a plain
           # String (#1646, #1647).
           native = NATIVE_VALUE_CLASS[type]
-          native_value = native &&
-            (value.instance_of?(native) ||
-              (native == ::String && value.is_a?(::String)))
-          if native_value &&
+          if native &&
+              (value.instance_of?(native) ||
+                (native == ::String && value.is_a?(::String))) &&
               !::Lutaml::Model::Type::Value
                   .format_type_serializer_for(format, type)&.fetch(:to, nil) &&
               !::Lutaml::Model::Attribute.custom_from_probe?(type)
-            return ValueSerializer.identity_scalar_value(value, type)
+            return value if native != ::String || value.instance_of?(::String)
+
+            return value.to_s
           end
 
           # Known KV formats resolve without allocating (the instance

@@ -48,18 +48,6 @@ model_class: nil)
           @lutaml_type_transformations = {}
         end
 
-        # A String subclass held in a :string attribute emits as a plain
-        # String scalar: the declared type governs the wire value. Psych
-        # tags a String subclass (!ruby/string:Subclass) and the JSON
-        # custom-type text resolution reads numeric-looking subclass
-        # content as a JSON number (lutaml/lutaml#1646, #1647).
-        def self.identity_scalar_value(value, type)
-          return value unless type <= ::Lutaml::Model::Type::String
-          return value if value.instance_of?(::String)
-
-          value.is_a?(::String) ? value.to_s : value
-        end
-
         # Serialize a value for an item (handles nested models and primitives).
         #
         # This is the main entry point for value serialization.
@@ -103,7 +91,17 @@ model_class: nil)
           if plan[:identity_type] &&
               !value.is_a?(::Lutaml::Model::Serialize) &&
               !value.is_a?(::Hash) && !value.is_a?(::Array)
-            return self.class.identity_scalar_value(value, plan[:identity_type])
+            # A String subclass under a :string attribute emits as a plain
+            # String scalar: the declared type governs the wire value —
+            # Psych tags a subclass and the JSON custom-type text
+            # resolution reads numeric-looking subclass content as a
+            # number (#1646, #1647).
+            if plan[:identity_string] && value.is_a?(::String) &&
+                !value.instance_of?(::String)
+              return value.to_s
+            end
+
+            return value
           end
 
           # Check for Reference type first - even if value is a Serializable,
@@ -330,18 +328,22 @@ model_class: nil)
 
         def serialize_plan(rule)
           @serialize_plans ||= {}
-          @serialize_plans[rule] ||= {
-            identity_type: identity_fast_type(rule),
-            reference: reference_type?(rule),
-            union: ::Lutaml::Model::Type::Union.rule?(rule),
-            nested: nested_model?(rule),
-            # The custom to_<format> serializer, resolved once per rule:
-            # the default path is pure identity (to_<format> returns the
-            # wrapped .value), so values without a custom serializer skip
-            # the wrap-allocate-cast ceremony entirely, and custom ones
-            # skip the per-value registry lookup.
-            to_fn: custom_to_fn(rule),
-          }
+          @serialize_plans[rule] ||= begin
+            type = identity_fast_type(rule)
+            {
+              identity_type: type,
+              identity_string: type && type <= ::Lutaml::Model::Type::String,
+              reference: reference_type?(rule),
+              union: ::Lutaml::Model::Type::Union.rule?(rule),
+              nested: nested_model?(rule),
+              # The custom to_<format> serializer, resolved once per rule:
+              # the default path is pure identity (to_<format> returns the
+              # wrapped .value), so values without a custom serializer skip
+              # the wrap-allocate-cast ceremony entirely, and custom ones
+              # skip the per-value registry lookup.
+              to_fn: custom_to_fn(rule),
+            }
+          end
         end
 
         def custom_to_fn(rule)
