@@ -170,6 +170,7 @@ module Lutaml
               @hoisted = {}
               @extra_declarations = []
               @declared = {}
+              @walked = {}.compare_by_identity
               @unspellable = false
               mapping = plan[:mapping]
               # The interpretive writer plans from the BUILT element
@@ -327,7 +328,12 @@ module Lutaml
                              prefixes: hoisted_prefixes)
             end
 
+            # Called again for every element serialized. @forms is final
+            # once built, so a tree already walked can add nothing.
             def collect(tree)
+              return if @walked.key?(tree)
+
+              @walked[tree] = true
               check(tree[:ns])
               (tree[:attributes] || []).each { |a| check(a[:ns]) }
               (tree[:children] || []).each do |row|
