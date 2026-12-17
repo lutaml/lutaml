@@ -590,6 +590,25 @@ Whitespace-only text fragments are automatically skipped by `each_mixed_content`
 This matches typical XML processing behavior where insignificant whitespace is ignored.
 ====
 
+.Keeping XML comments
+
+XML comments are kept in `element_order` and written back by `to_xml`, but
+`each_mixed_content` skips them by default. Pass `comments: true` to also get
+each comment, in document order, as a `Lutaml::Xml::Element` whose `comment?`
+is true and whose `text_content` is the comment text.
+
+[source,ruby]
+----
+para = Paragraph.from_xml("<p>a <!-- note --><b>b</b></p>")
+
+para.each_mixed_content(comments: true).map do |node|
+  next "<!--#{node.text_content}-->" if node.is_a?(Lutaml::Xml::Element)
+
+  node.is_a?(String) ? node : node.to_xml
+end.join
+# => "a <!-- note --><b>b</b>"
+----
+
 [IMPORTANT]
 .`each_mixed_content` is XML-specific
 ====

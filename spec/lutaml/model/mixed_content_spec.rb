@@ -1255,6 +1255,32 @@ RSpec.describe "MixedContent" do
         end
       end
 
+      context "with XML comments in the content" do
+        let(:xml) do
+          "<RootMixedContent>a <!-- note --><bold>b</bold> c</RootMixedContent>"
+        end
+        let(:parsed) { MixedContentSpec::RootMixedContent.from_xml(xml) }
+
+        it "skips comments by default" do
+          expect(parsed.each_mixed_content.to_a).to eq(["a ", "b", " c"])
+        end
+
+        it "yields comments in document order when asked" do
+          items = parsed.each_mixed_content(comments: true).map do |node|
+            node.is_a?(Lutaml::Xml::Element) ? [:comment, node.text_content] : node
+          end
+
+          expect(items).to eq(["a ", [:comment, " note "], "b", " c"])
+        end
+
+        it "marks yielded comment nodes with comment?" do
+          comment = parsed.each_mixed_content(comments: true)
+            .find { |node| node.is_a?(Lutaml::Xml::Element) }
+
+          expect(comment).to be_comment
+        end
+      end
+
       context "with plain content (no mixed, no ordered)" do
         it "returns empty enumerator" do
           parsed = MixedContentSpec::Source.from_xml("<source>plain text</source>")
