@@ -129,14 +129,29 @@ module Lutaml
         #
         # Returns self when called with a block, Enumerator when called without.
         #
+        # XML comments are kept in element_order (and written back by to_xml)
+        # but are skipped here by default. Pass `comments: true` to also yield
+        # each comment, in document order, as its Lutaml::Xml::Element entry
+        # (`comment?` is true and `text_content` holds the comment text).
+        #
         # @example
         #   para.each_mixed_content { |item| puts item.inspect }
         #   # For mixed content => "Hello ", #<Emphasis>, "!"
         #   # For ordered only => #<Item "first">, #<Item "second">
         #
+        # @example Keeping comments
+        #   para.each_mixed_content(comments: true).map do |item|
+        #     next "<!--#{item.text_content}-->" if item.is_a?(Lutaml::Xml::Element)
+        #
+        #     item
+        #   end
+        #
+        # @param comments [Boolean] also yield comment nodes
         # @return [self, Enumerator] self if block given, Enumerator otherwise
-        def each_mixed_content
-          return to_enum(:each_mixed_content) unless block_given?
+        def each_mixed_content(comments: false)
+          unless block_given?
+            return to_enum(:each_mixed_content, comments: comments)
+          end
           # Only iterate for mixed or ordered content
           return unless element_order && (mixed? || ordered?)
 
@@ -193,6 +208,8 @@ module Lutaml
                       val
                     end
               yield(obj) unless obj.nil? || (obj.is_a?(String) && obj.empty?)
+            elsif comments && el.comment?
+              yield(el)
             end
           end
 
