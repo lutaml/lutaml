@@ -60,8 +60,6 @@ module SotaLensLaws
       "A default key-value mapping omits explicitly null values on put.",
     kv_empty_omitted:
       "A default key-value mapping omits empty values on put.",
-    cdata_unread:
-      "A map_content scalar does not read a CDATA node, so the text is empty.",
     content_child_text_array:
       "Child nodes inside map_content flatten into the content text (and may parse as an array).",
     processing_instruction_unreadable:
@@ -492,20 +490,6 @@ module SotaLensLaws
       check_edit_reflected(context, checker)
       check_residue_absent(context, checker)
       check_mapped_preserved(context, checker)
-    end
-
-    def check_cdata_unread(context, checker)
-      checker.check("content text read empty from CDATA") do
-        context.model.respond_to?(:text) &&
-          context.model.text.to_s.empty?
-      end
-      checker.check("CDATA markup is not emitted") do
-        !context.output.to_s.include?("<![CDATA[")
-      end
-      checker.check("reparsed content text is empty") do
-        context.reparsed.respond_to?(:text) &&
-          context.reparsed.text.to_s.empty?
-      end
     end
 
     def check_content_child_text_array(context, checker)
