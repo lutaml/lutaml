@@ -25,6 +25,15 @@ RSpec.describe Lutaml::Model::CachedTypeResolver do
       expect(cache_backend.key?(other_cache_key)).to be false
     end
 
+    it "deletes a single key" do
+      cache_backend.fetch_or_store(cache_key) { :first }
+      cache_backend.fetch_or_store(other_cache_key) { :second }
+
+      cache_backend.delete(cache_key)
+
+      expect(cache_backend.keys).to contain_exactly(other_cache_key)
+    end
+
     it "clears keys for a specific context" do
       cache_backend.fetch_or_store(cache_key) { :first }
       cache_backend.fetch_or_store(other_cache_key) { :second }
@@ -132,21 +141,56 @@ RSpec.describe Lutaml::Model::CachedTypeResolver do
     end
 
     it "caches failed resolutions so a failed lookup is not repeated" do
-      expect do
+      first_error = nil
+      begin
         resolver.resolve(:unknown, context)
-      end.to raise_error(Lutaml::Model::UnknownTypeError)
-
+      rescue Lutaml::Model::UnknownTypeError => e
+        first_error = e
+      end
+      expect(first_error).to be_a(Lutaml::Model::UnknownTypeError)
       expect(resolver.cache_stats[:keys]).to include(%i[test unknown])
 
-      # The cached UnknownTypeError is re-raised while the entry lives.
-      registry.register(:unknown, custom_class)
+      second_error = nil
+      begin
+        resolver.resolve(:unknown, context)
+      rescue Lutaml::Model::UnknownTypeError => e
+        second_error = e
+      end
+      expect(second_error).to equal(first_error)
+    end
+
+    it "retries a cached failure after the type is registered" do
       expect do
         resolver.resolve(:unknown, context)
       end.to raise_error(Lutaml::Model::UnknownTypeError)
 
-      # Clearing the cache drops the cached failure.
-      resolver.clear_all_caches
+      registry.register(:unknown, custom_class)
       expect(resolver.resolve(:unknown, context)).to eq(custom_class)
+    end
+
+    it "retries a cached failure after a Register model registration" do
+      ctx_id = :"late_register_ctx_#{object_id}"
+      register = Lutaml::Model::Register.new(ctx_id, fallback: [])
+      expect do
+        Lutaml::Model::GlobalContext.resolve_type(:late_model, ctx_id)
+      end.to raise_error(Lutaml::Model::UnknownTypeError)
+
+      klass = Class.new(Lutaml::Model::Serializable) do
+        attribute :name, :string
+      end
+      register.register_model(klass, id: :late_model)
+      expect(Lutaml::Model::GlobalContext.resolve_type(:late_model, ctx_id)).to eq(klass)
+    end
+
+    it "retries a cached failure after a Lutaml::Model::Type registration" do
+      type_name = :"late_builtin_#{object_id}"
+      expect do
+        resolver.resolve(type_name, nil)
+      end.to raise_error(Lutaml::Model::UnknownTypeError)
+
+      type_class = Class.new(Lutaml::Model::Type::Value)
+      Lutaml::Model::Type.register(type_name, type_class)
+      expect(resolver.resolve(type_name, nil)).to eq(type_class)
     end
 
     it "returns false from resolvable? for a cached failure" do

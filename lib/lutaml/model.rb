@@ -24,6 +24,7 @@ module Lutaml
     autoload :VERSION, "#{__dir__}/model/version"
     autoload :Type, "#{__dir__}/model/type"
     autoload :TypeRegistry, "#{__dir__}/model/type_registry"
+    autoload :RegistrationEpoch, "#{__dir__}/model/registration_epoch"
     autoload :TypeSubstitution, "#{__dir__}/model/type_substitution"
     autoload :TypeContext, "#{__dir__}/model/type_context"
     autoload :TypeResolver, "#{__dir__}/model/type_resolver"
