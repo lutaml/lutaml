@@ -80,10 +80,25 @@ module Lutaml
         def self.validate(source)
           hash = case source
                  when Bundle then source.to_h
+                 when PlanIR then source.bundle.to_h
                  when ::String then parse(source)
                  else source
                  end
+          if hash.is_a?(::Hash) && hash.key?("plan_ir")
+            validate_plan_ir!(hash)
+            hash = hash["bundle"]
+          end
           DocumentValidator.validate!(hash, kind: :bundle)
+        end
+
+        # A plan IR envelope handed to the bundle importer is validated
+        # through PlanIR first, so a stale or mismatched stamp is refused
+        # with its structured error instead of misread as a bundle.
+        def self.validate_plan_ir!(hash)
+          PlanIR.validate_tree(hash)
+          hash
+        rescue RejectedError => e
+          raise e.as_import
         end
 
         # Rejects an object that repeats a key. The json gem's own

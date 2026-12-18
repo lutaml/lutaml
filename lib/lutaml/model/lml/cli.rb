@@ -6,14 +6,16 @@ require "lutaml/model"
 module Lutaml
   module Model
     module Lml
-      # Command-line entry point for the bundle APIs. Import materializes
-      # classes in this process; it does not generate Ruby source files.
+      # Command-line entry point for the bundle APIs and the LML Ruby
+      # source generator. Import materializes classes in this process;
+      # generate-ruby writes standalone Ruby model files.
       class Cli
         USAGE = <<~TEXT
           Usage: lutaml-lml COMMAND
             export <Const...> --require FILE -o bundle.json
             verify <bundle.json>
             import <bundle.json> --namespace NS
+            generate-ruby <source> --namespace NS -o DIR
         TEXT
 
         def initialize(out: $stdout, err: $stderr)
@@ -28,6 +30,7 @@ module Lutaml
           when "export" then export(args)
           when "verify" then verify(args)
           when "import" then import(args)
+          when "generate-ruby" then generate_ruby(args)
           when "-h", "--help" then @out.puts(USAGE)
           else
             raise OptionParser::InvalidArgument, "expected export, verify or import"
@@ -62,6 +65,24 @@ module Lutaml
         def verify(args)
           OptionParser.new.parse!(args)
           Lml.verify_materialization(read_bundle(args))
+        end
+
+        def generate_ruby(args)
+          namespace = nil
+          output = nil
+          parser = OptionParser.new do |options|
+            options.on("--namespace NS") { |name| namespace = name }
+            options.on("-o", "--output DIR") { |dir| output = dir }
+          end
+          parser.parse!(args)
+          raise OptionParser::MissingArgument, "source" if args.empty?
+          raise OptionParser::InvalidArgument, "expected one source argument" if args.length > 1
+          raise OptionParser::MissingArgument, "--namespace" unless namespace
+          raise OptionParser::MissingArgument, "-o" unless output
+
+          require "lutaml/lml"
+          ::Lutaml::Lml.generate_ruby(args.first, namespace: namespace,
+                                                  out_dir: output)
         end
 
         def import(args)

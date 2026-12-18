@@ -25,10 +25,12 @@ entry point the `lutaml-lml` executable exposes):
 $ lutaml lml export MySchema::Root --require schema.rb -o bundle.json
 $ lutaml lml verify bundle.json
 $ lutaml lml import bundle.json --namespace MySchema
+$ lutaml lml generate-ruby models.lml --namespace MySchema::Models -o lib
 ----
 
-Import materializes classes in the current process; it does not generate
-Ruby source files.
+Import materializes classes in the current process; `generate-ruby` builds the
+standalone Ruby model source files for a namespace (see the LML source
+generation guide).
 
 == Family subcommands
 

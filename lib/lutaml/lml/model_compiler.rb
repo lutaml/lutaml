@@ -58,6 +58,10 @@ module Lutaml
       # set has been compiled. Such attributes retain the :string fallback.
       attr_reader :diagnostics
 
+      # The parsed documents of the most recent compile/load, retained for
+      # source generation.
+      attr_reader :documents
+
       def initialize(namespace: nil, artifact_paths: {}, default_artifact: nil)
         @namespace = namespace
         @artifact_paths = artifact_paths
@@ -187,6 +191,7 @@ module Lutaml
       end
 
       def compile_documents(documents)
+        @documents = documents
         @declared_namespaces = documents.flat_map { |doc| Array(doc.namespaces) }
         @serialization_mappings = documents.flat_map { |doc| Array(doc.serialization_mappings) }
         export_declared_namespace_constants

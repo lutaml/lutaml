@@ -784,6 +784,26 @@ classes = Lutaml::Lml.compile(["models/concept.lml", "models/status.lml"])
 Lutaml::Lml::CompiledModel.new(classes).to_yaml_schema(root: :Concept)
 ----
 
+===== Generating Ruby source files
+
+`Lutaml::Lml.generate_ruby` writes the compiled model declarations as standalone
+Ruby source files rather than constants in the current process:
+
+[source,ruby]
+----
+files = Lutaml::Lml.generate_ruby("models/", namespace: "MyGem::Models",
+                                  out_dir: "lib")
+# lib/my_gem/models.rb               entry point
+# lib/my_gem/models/_lutaml_base.rb  shells and declared xmlns classes
+# lib/my_gem/models/<name>.rb        one file per model
+require files.first
+----
+
+Each file wraps its declarations in the requested module namespace and carries
+the typed attributes, derived fields, XML/key-value mapping blocks, and any
+grammar lens bindings the compiled LML produces. `Lutaml::Lml.from_xsd` is the
+reverse direction for the supported XSD subset; see the schema import guide.
+
 ===== How LML constructs map to the schema
 
 [cols="2,3"]
