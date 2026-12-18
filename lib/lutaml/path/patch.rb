@@ -382,7 +382,7 @@ module Lutaml
       end
 
       def escape_segment(name)
-        name.gsub("::", "\\::").gsub(".", "\\.")
+        name.gsub(/::|\./) { |match| "\\#{match}" }
       end
 
       def order_deletes(operations)
