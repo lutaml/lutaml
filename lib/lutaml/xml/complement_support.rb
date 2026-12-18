@@ -75,7 +75,7 @@ module Lutaml
               end
         explicit = options && options[:complement]
         if own && explicit
-          own.merge(explicit)
+          own.equal?(explicit) ? own : own.merge(explicit)
         else
           explicit || own
         end

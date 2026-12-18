@@ -285,6 +285,15 @@ RSpec.describe "first-class Complement" do
       expect(output).to include("<title>t</title>")
     end
 
+    it "does not duplicate residue when the parsed complement is passed back explicitly" do
+      model, complement = ComplementSpec::Record.from_xml_with_complement(
+        "<record><title>t</title><unknown>u</unknown></record>",
+      )
+
+      output = ComplementSpec::Record.to_xml_with_complement(model, complement)
+      expect(output.scan("<unknown>").length).to eq(1)
+    end
+
     it "merges two complements without mutating either" do
       left = Lutaml::Model::Complement.new(format: :xml)
       left.add_namespace("urn:left", prefix: "l")
