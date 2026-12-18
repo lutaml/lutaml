@@ -414,8 +414,18 @@ RSpec.describe "Incremental projection (delta put)" do
       leaf.name = "changed"
 
       updated = DeltaPutSpec::Node.delta_put(previous, node)
+      expected = node.to_hash
 
-      expect(updated).to eq(node.to_hash)
+      # Walk both deep trees iteratively: deep Hash equality comparison
+      # itself recurses and overflows the Windows VM stack.
+      actual = updated
+      while expected["child"]
+        expect(actual["name"]).to eq(expected["name"])
+        expect(actual["child"]).not_to be_nil
+        actual = actual["child"]
+        expected = expected["child"]
+      end
+      expect(actual["name"]).to eq(expected["name"])
     end
   end
 
