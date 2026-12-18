@@ -336,8 +336,10 @@ module Lutaml
             return false if content_cdata?(plan)
             # Element rows with cdata: true have no native text-op spelling
             # (the engine walk emits plain text); the plan serializer mints
-            # the CDATA node for them.
-            return false if plan.dig(:tree, :flags)&.include?(:cdata)
+            # the CDATA node for them. The plan cdata flag also rides
+            # content rules (their text includes CDATA runs), which emit
+            # as plain text all the same.
+            return false if scalar_cdata_rule?(plan)
 
             if plan[:ordered] && instance.is_a?(::Lutaml::Model::Serialize)
               return false if instance.element_order.nil?
@@ -946,6 +948,12 @@ module Lutaml
           def content_cdata?(plan)
             entry, = content_row_for(plan)
             entry && entry[0]&.cdata
+          end
+
+          def scalar_cdata_rule?(plan)
+            plan[:rows].any? do |(rule, _attr, kind, _sp, _del, _ty)|
+              kind == :scalar && rule&.cdata
+            end
           end
 
           # Cleared slot len of the buffer, reusing the Hash object a

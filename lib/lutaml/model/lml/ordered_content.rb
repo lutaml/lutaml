@@ -456,7 +456,7 @@ module Lutaml
             case entry.node_type
             when :element then visit_element(entry)
             when :text then visit_text(entry)
-            when :cdata then add("kind" => "cdata", "literal" => entry.text_content.to_s)
+            when :cdata then visit_cdata(entry)
             else
               OrderedContent.fail!(:invalid_ordered_content, @descriptor.klass,
                                    "#{MEMBER}: #{entry.node_type} nodes have no token")
@@ -525,13 +525,23 @@ module Lutaml
             # elements is not content.
             return if !@descriptor.mixed? && text.strip.empty?
 
+            visit_content_run("text", text)
+          end
+
+          # A CDATA section is text content, so it takes its content
+          # value slot like a text node.
+          def visit_cdata(entry)
+            visit_content_run("cdata", entry.text_content.to_s)
+          end
+
+          def visit_content_run(kind, text)
             index = @text_index
             @text_index += 1
             if mapped_text?(index, text)
-              add("kind" => "text", "attribute" => @descriptor.content.attribute,
+              add("kind" => kind, "attribute" => @descriptor.content.attribute,
                   "index" => index)
             else
-              add("kind" => "text", "literal" => text)
+              add("kind" => kind, "literal" => text)
             end
           end
 
