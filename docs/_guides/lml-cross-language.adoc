@@ -149,11 +149,10 @@ lutaml-lml export LmlCliFixtures::Box LmlCliFixtures::Item \
   --require models.rb -o bundle.json
 lutaml-lml verify bundle.json
 lutaml-lml import bundle.json --namespace Generated::Models
-lutaml-lml generate-ruby models.lml --namespace Generated::Models -o lib
 ----
 
 `export` requires `--require` and `-o`. `verify` runs `verify_materialization`.
-`import` materializes classes in the current process; `generate-ruby` writes
+`import` materializes classes in the current process. `generate-ruby` (outside the example above) writes
 standalone Ruby model source files (module layout, typed attributes, mappings
 and grammar lenses) from an LML document or loaded model. Successful commands
 print nothing and exit 0; a rejection prints a single line on stderr and exits 1.
