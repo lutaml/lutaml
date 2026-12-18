@@ -41,6 +41,29 @@ under a different constant name while preserving the schema ID.
 }
 ----
 
+=== Plan IR version stamp
+
+`Lutaml::Model::Lml.export_plan` wraps the portable bundle in the binding-target
+plan IR envelope. The envelope carries `"plan_ir": "lml-plan-ir"`, an integer
+`"plan_version"` (currently `1`), the `bundle`, and its `bundle_checksum`.
+Readers validate the stamp before doing anything else: a missing, older, or
+mismatched `plan_version`, a mismatched bundle checksum, or a stale document
+version inside the bundle raises `Lml::RejectedError` with the structured reason
+(`unsupported_version`, `checksum_mismatch`, or `invalid_document`) and a JSON
+pointer location. `Lml.import_bundle` and `Lml.verify_materialization` accept the
+envelope and apply the same refusal, so an older plan shape is never
+misinterpreted.
+
+[source,json]
+----
+{
+  "plan_ir": "lml-plan-ir",
+  "plan_version": 1,
+  "bundle": {"lml_bundle": 1, "roots": [], "models": {}, "value_types": {}, "capabilities": []},
+  "bundle_checksum": "sha256:..."
+}
+----
+
 The example abbreviates attributes and mappings. Graph closure includes model,
 import, reference, and discriminator targets in the effective register context.
 Duplicate IDs with different definitions, dangling references, unknown versions,

@@ -71,6 +71,27 @@ NOTE: There are two XSD-related features in lutaml-model:
 2. *XSD Schema Parsing* - Parse XSD schemas into Ruby objects for inspection
    and manipulation. See the <<xsd-parsing>> section below.
 
+==== XSD to LML
+
+`Lutaml::Lml.from_xsd(schema)` translates an XSD schema document into LML model
+source text. Compiling that LML and generating XSD from the resulting model
+reproduces the source schema for the supported subset (top-level elements with
+inline or named complex types, sequences, occurrence cardinality, builtin/simple
+types, direct attributes, and the target namespace):
+
+[source,ruby]
+----
+lml = Lutaml::Lml.from_xsd(File.read("person.xsd"))
+classes = Lutaml::Lml.compile(lml, namespace: MyModels)
+regenerated = Lutaml::Xml::Schema::XsdSchema.generate(MyModels::Person)
+----
+
+Constructs without an LML representation yet (group references, wildcards,
+simpleContent/complexContent extensions, key/unique constraints, and facet
+restrictions) are skipped rather than mis-emitted. JSON Schema and RELAX NG to
+LML importers are not available yet; the existing Ruby-source importers below
+remain the way to import those formats.
+
 === Adding behavior to generated classes
 
 When loading a `Lutaml::Model::Schema::CompiledOutput`, pass `behaviors:` to

@@ -15,6 +15,7 @@ module Lutaml
       autoload :MappingCompiler, "#{__dir__}/lml/mapping_compiler"
       autoload :Materialization, "#{__dir__}/lml/materialization"
       autoload :OrderedContent, "#{__dir__}/lml/ordered_content"
+      autoload :PlanIR, "#{__dir__}/lml/plan_ir"
       autoload :PortableJson, "#{__dir__}/lml/portable_json"
       autoload :RejectedError, "#{__dir__}/lml/rejected_error"
       autoload :ValueDeclarations, "#{__dir__}/lml/value_declarations"
@@ -80,6 +81,30 @@ module Lutaml
         bindings.reject_unused!
         poly.reject_unused!
         bundle
+      end
+
+      # Export the closed model graph as a version-stamped PlanIR
+      # envelope ready to hand to a binding target. Refuses on the import
+      # side when the plan_version stamp is stale or mismatched.
+      #
+      # @return [Lml::PlanIR]
+      def export_plan(roots, register: nil, provenance: nil, value_declarations: nil,
+                      default_bindings: nil, polymorphic_bindings: nil)
+        PlanIR.export(
+          roots,
+          register: register,
+          provenance: provenance,
+          value_declarations: value_declarations,
+          default_bindings: default_bindings,
+          polymorphic_bindings: polymorphic_bindings,
+        )
+      end
+
+      # Import a version-stamped plan IR into fresh Ruby classes.
+      #
+      # @return [Hash{String=>Class}] model id => generated class
+      def import_plan(source, namespace: nil, type_bindings: {})
+        PlanIR.import(source, namespace: namespace, type_bindings: type_bindings)
       end
 
       # Write a model instance as `portable-exact-json-v1` text, the JSON

@@ -47,7 +47,31 @@ module Lutaml
                 else
                   compiler.load(input)
                 end
-      CompiledModel.new(classes)
+      CompiledModel.new(classes, documents: compiler.documents)
+    end
+
+    # Emit Ruby model source files from an LML document, source text,
+    # file, directory, path array, or loaded model.
+    #
+    #   Lutaml::Lml.generate_ruby(path, namespace: "MyGem::Models", out_dir: "lib")
+    #
+    # With +out_dir:+ returns the absolute paths of the written files;
+    # without it returns a Hash of relative path => source text.
+    def self.generate_ruby(input, namespace:, out_dir: nil)
+      RubySourceGenerator.generate(input, namespace: namespace, out_dir: out_dir)
+    end
+
+    # Translate an XSD schema document into LML model source text.
+    #
+    #   lml = Lutaml::Lml.from_xsd(File.read("schema.xsd"))
+    #   classes = Lutaml::Lml.compile(lml, namespace: "ImportedModels")
+    #
+    # Supported subset: elements with inline or named complexType,
+    # sequences, cardinality, simple types, direct attributes and the
+    # target namespace. Unsupported constructs are skipped (see
+    # Lutaml::Lml::XsdImporter).
+    def self.from_xsd(source, model_name: nil)
+      XsdImporter.import(source, model_name: model_name)
     end
 
     # Entry-point contract:
@@ -85,6 +109,8 @@ module Lutaml
     autoload :ModelCompiler, "lutaml/lml/model_compiler"
     autoload :LoadedModel, "lutaml/lml/loaded_model"
     autoload :CompiledModel, "lutaml/lml/compiled_model"
+    autoload :RubySourceGenerator, "lutaml/lml/ruby_source_generator"
+    autoload :XsdImporter, "lutaml/lml/xsd_importer"
     autoload :ImportResolver, "lutaml/lml/import_resolver"
     autoload :ViewResolver, "lutaml/lml/view_resolver"
     autoload :Validator, "lutaml/lml/validator"
