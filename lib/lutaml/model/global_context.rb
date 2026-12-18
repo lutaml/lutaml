@@ -215,6 +215,7 @@ module Lutaml
         @resolver.clear_all_caches
         Register.clear_resolve_cache
         Transform.clear_cache!
+        Lutaml::Model::Delta.invalidate!
       end
 
       # =====================================================================

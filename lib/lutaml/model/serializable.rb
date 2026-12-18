@@ -16,6 +16,9 @@ module Lutaml
       INSPECT_EXCLUDED_IVARS = %i[
         @lutaml_parent @lutaml_root @lutaml_register @using_default
         @element_order @attribute_order @encoding
+        @__lutaml_delta_armed__ @__lutaml_dirty__
+        @__lutaml_delta_parent__ @__lutaml_delta_parent_attribute__
+        @__lutaml_delta_parent_index__ @__lutaml_delta_epoch__
       ].freeze
 
       # Bounded, Struct-like inspect: scalars by value, collections by

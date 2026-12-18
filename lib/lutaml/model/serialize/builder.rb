@@ -124,6 +124,7 @@ module Lutaml
         def record_mutation(attribute_name, value = nil)
           @__mutated_after_parse__ = true
           propagate_default_mutation!
+          __lutaml_delta_record_mutation!(attribute_name, value) if @__lutaml_dirty__
           return value unless @__order_tracking__
 
           track_order(attribute_name, value, nil)
@@ -146,6 +147,7 @@ module Lutaml
         def record_mutation_collection(attribute_name, value)
           @__mutated_after_parse__ = true
           propagate_default_mutation!
+          __lutaml_delta_record_mutation!(attribute_name, value) if @__lutaml_dirty__
           return value unless @__order_tracking__
           return value if value.nil? || Lutaml::Model::Utils.uninitialized?(value)
 

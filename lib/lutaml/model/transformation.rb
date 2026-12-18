@@ -57,6 +57,23 @@ module Lutaml
               "#{self.class}#transform must be implemented"
       end
 
+      # Incremental projection (SOTA Rung 3): key-value compiled lanes
+      # implement #emit_delta; all other lanes opt out explicitly with a
+      # named clause rather than silently emitting a partial document.
+      def delta_supported?
+        false
+      end
+
+      def delta_opt_out_clause
+        Lutaml::Model::Delta.opt_out_clause_for(format)
+      end
+
+      def emit_delta(_previous_document, _model_instance, _options = {})
+        clause = delta_opt_out_clause
+        Lutaml::Model::Delta.opt_out!(clause)
+        raise Lutaml::Model::DeltaUnsupportedError.new(format, clause)
+      end
+
       # Collect all namespaces used in this transformation
       #
       # This method traverses compiled rules recursively to collect
