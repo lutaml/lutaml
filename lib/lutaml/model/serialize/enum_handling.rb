@@ -66,6 +66,7 @@ module Lutaml
                           end
 
               instance_variable_set(:"@#{enum_name}", enum_vals)
+              __lutaml_delta_mark!(enum_name, :value, nil) if @__lutaml_dirty__
             end
 
             Utils.add_method_if_not_defined(klass, "#{value}!") do
@@ -156,6 +157,7 @@ module Lutaml
             else
               instance_variable_set(ivar, value)
             end
+            __lutaml_delta_mark!(enum_name, :value, nil) if @__lutaml_dirty__
           end
         end
 

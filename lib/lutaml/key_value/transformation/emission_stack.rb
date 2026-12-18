@@ -53,6 +53,10 @@ module Lutaml
         # is refused by name — the recursive emission overflowed the VM
         # stack on it, and a stack would have walked it forever.
         def transform(model_instance, options = {})
+          if model_instance.is_a?(Lutaml::Model::Serialize)
+            Lutaml::Model::Delta.prepare_full_render(model_instance)
+          end
+
           frames = []
           path = nil
           frame = EmissionFrame.new.start(self, model_instance, {}, options)

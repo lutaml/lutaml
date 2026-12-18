@@ -30,7 +30,12 @@ module Lutaml
       # large documents never serialize back and should not pay for
       # hundreds of thousands of pinned order records.
       attr_accessor :element_order_tracking
-      attr_writer :conversion_cache
+
+      def conversion_cache=(store)
+        @conversion_cache = store
+        Lutaml::Model::Delta.invalidate!
+        store
+      end
 
       def initialize
         @default_register = :default
@@ -105,6 +110,7 @@ module Lutaml
         @configured = false
         AdapterResolver.reset!
         AdapterScope.reset!
+        Lutaml::Model::Delta.invalidate!
       end
 
       def to_h

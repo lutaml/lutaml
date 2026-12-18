@@ -18,11 +18,14 @@ module Lutaml
                "#{__dir__}/serialize/transformation_builder"
       autoload :Builder, "#{__dir__}/serialize/builder"
       autoload :TrackingDefaultHash, "#{__dir__}/serialize/tracking_default_hash"
+      autoload :DeltaTracking, "#{__dir__}/serialize/delta_tracking"
+      autoload :DeltaProjection, "#{__dir__}/serialize/delta_tracking"
 
       include ComparableModel
       include Validation
       include Lutaml::Model::Liquefiable
       include Lutaml::Model::Registrable
+      include Serialize::DeltaTracking
 
       # Performance: Pre-computed default value map to avoid per-call allocations
       DEFAULT_VALUE_MAP = {
@@ -52,7 +55,11 @@ module Lutaml
       EMPTY_HASH = {}.freeze
 
       INTERNAL_ATTRIBUTES = %i[@using_default @lutaml_register @lutaml_parent @lutaml_root
-                               @register_records].freeze
+                               @register_records @__lutaml_delta_armed__
+                               @__lutaml_dirty__ @__lutaml_delta_parent__
+                               @__lutaml_delta_parent_attribute__
+                               @__lutaml_delta_parent_index__
+                               @__lutaml_delta_epoch__].freeze
 
       def self.included(base)
         base.extend(ClassMethods)
@@ -70,6 +77,7 @@ module Lutaml
         include Serialize::ConversionCaching
         include Serialize::ValueMapping
         include Serialize::TransformationBuilder
+        include Serialize::DeltaProjection
 
         attr_accessor :choice_attributes, :mappings, :register_records
       end
@@ -387,7 +395,9 @@ module Lutaml
         seen = nil
         current = self
         while (owner = current.__lutaml_default_owner__)
-          owner.value_set_for(current.__lutaml_default_attribute_name__)
+          attribute_name = current.__lutaml_default_attribute_name__
+          owner.value_set_for(attribute_name)
+          owner.__lutaml_delta_mark_default_mutation!(attribute_name)
           (seen ||= []) << current
           current = owner
           break if seen.include?(current)
@@ -779,7 +789,11 @@ module Lutaml
            current.nil? && !instance_variable_defined?(ivar))
         return LAZY_EMPTY_COLLECTION if frozen?
 
-        instance_variable_set(ivar, [])
+        array = []
+        if @__lutaml_delta_armed__
+          Lutaml::Model::Delta.bind_collection(array, self, attribute_name)
+        end
+        instance_variable_set(ivar, array)
       end
 
       # Hand back a reference collection the caller can push onto.

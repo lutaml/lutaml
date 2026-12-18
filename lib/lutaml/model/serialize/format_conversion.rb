@@ -412,9 +412,18 @@ module Lutaml
         def to(format, instance, options = {})
           resolve_serialization_mapping_option(format, options)
 
+          # SOTA Rung 3: a full render of a key-value compiled lane is
+          # the delta baseline — arm dirty tracking and retire stale
+          # dirty entries before the conversion-cache key is computed so
+          # the cached digest is stable across the render.
+          if instance.is_a?(Lutaml::Model::Serialize) &&
+              Lutaml::Model::Delta.supported_format?(format)
+            Lutaml::Model::Delta.prepare_full_render(instance)
+          end
+
           # The rescue sits on the parse block, not the method, so cache
           # store failures propagate instead of becoming InvalidFormatError.
-          with_conversion_cache(:to, format, instance, options) do
+          result = with_conversion_cache(:to, format, instance, options) do
             # Ruby's JSON generator hands #to_json its own JSON::State rather
             # than an options hash. It carries no LutaML options, but it does
             # carry the surrounding indent context, so it is forwarded to the
@@ -444,6 +453,11 @@ module Lutaml
               )
             end
           end
+
+          if instance.is_a?(Lutaml::Model::Serialize)
+            Lutaml::Model::Delta.finish_full_render(instance)
+          end
+          result
         end
 
         # Main's behaviour differs per ADAPTER, not per option, so this follows
@@ -520,8 +534,19 @@ module Lutaml
 
           options[:register] = register
 
+          if instance.is_a?(Lutaml::Model::Serialize) &&
+              Lutaml::Model::Delta.supported_format?(format)
+            Lutaml::Model::Delta.prepare_full_render(instance)
+          end
+
           transformer = Lutaml::Model::Config.transformer_for(format)
-          transformer.model_to_data(self, instance, format, options)
+          result = transformer.model_to_data(self, instance, format, options)
+
+          if instance.is_a?(Lutaml::Model::Serialize)
+            Lutaml::Model::Delta.finish_full_render(instance)
+          end
+
+          result
         end
 
         # Whether the bound Collection class declares key-value mappings

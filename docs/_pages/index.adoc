@@ -22,6 +22,7 @@ Fundamental concepts, configuration, and essential features of Lutaml::Model.
 * link:breaking-changes[Breaking Changes] - Version compatibility
 * link:comparison-with-shale[Comparison with Shale] - Migration guide
 * link:xml-pipeline[The XML pipeline] - Reading and writing lanes, plan opt-outs, and the performance recipe
+* link:../incremental-projection[Incremental projection (delta put)] - Key-value delta emission and dirty-set tracking
 * link:xml-conformance[XML Standards Conformance] - W3C spec compliance status
 * link:troubleshooting[Troubleshooting] - Common issues and solutions
 

@@ -30,10 +30,14 @@ module Lutaml
 
         def []=(key, value)
           super
-          __lutaml_default_owner__&.value_set_for(
-            __lutaml_default_attribute_name__,
-          )
-          __lutaml_default_owner__&.propagate_default_mutation!
+          owner = __lutaml_default_owner__
+          if owner
+            owner.value_set_for(__lutaml_default_attribute_name__)
+            owner.__lutaml_delta_mark_default_hash!(
+              __lutaml_default_attribute_name__,
+            )
+            owner.propagate_default_mutation!
+          end
           value
         end
 
@@ -41,10 +45,14 @@ module Lutaml
 
         def merge!(other)
           super
-          __lutaml_default_owner__&.value_set_for(
-            __lutaml_default_attribute_name__,
-          )
-          __lutaml_default_owner__&.propagate_default_mutation!
+          owner = __lutaml_default_owner__
+          if owner
+            owner.value_set_for(__lutaml_default_attribute_name__)
+            owner.__lutaml_delta_mark_default_hash!(
+              __lutaml_default_attribute_name__,
+            )
+            owner.propagate_default_mutation!
+          end
           self
         end
 
@@ -52,10 +60,14 @@ module Lutaml
 
         def replace(other)
           super
-          __lutaml_default_owner__&.value_set_for(
-            __lutaml_default_attribute_name__,
-          )
-          __lutaml_default_owner__&.propagate_default_mutation!
+          owner = __lutaml_default_owner__
+          if owner
+            owner.value_set_for(__lutaml_default_attribute_name__)
+            owner.__lutaml_delta_mark_default_hash!(
+              __lutaml_default_attribute_name__,
+            )
+            owner.propagate_default_mutation!
+          end
           self
         end
       end

@@ -388,6 +388,9 @@ module Lutaml
           # Clear Transform cache (uses class identity as key)
           Transform.invalidate_for(self, register_id)
 
+          # Retire delta baselines compiled against the retired mappings.
+          Lutaml::Model::Delta.invalidate!
+
           # Clear import resolution guard flags so imports can be re-resolved
           instance_variables.each do |ivar|
             ivar_s = ivar.to_s
