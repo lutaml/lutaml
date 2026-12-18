@@ -410,7 +410,7 @@ module Lutaml
       end
 
       def lml_string(value)
-        escaped = value.to_s.gsub("\\", "\\\\\\\\").gsub('"', '\\"')
+        escaped = value.to_s.gsub(/[\\"]/) { |char| "\\#{char}" }
         %("#{escaped}")
       end
     end
