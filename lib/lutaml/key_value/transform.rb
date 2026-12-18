@@ -13,6 +13,22 @@ module Lutaml
             model_class, lutaml_register
           )
 
+        # Native KV lane (#33): eligible models hydrate through the
+        # lutaml-rs plan executor when the optional extension is loaded
+        # and compatible. The Ruby group/walk lanes remain the permanent
+        # fallback and correctness reference.
+        if !options.key?(:mappings) && data.is_a?(::Hash) &&
+            %i[json yaml toml hash].include?(format)
+          native = Lutaml::Native.hydrate_model(
+            model_class, lutaml_register, data, format, options,
+            mapping_override: @lutaml_mapping_override
+          )
+          unless native.equal?(Lutaml::Native::NOT_HANDLED)
+            root_and_parent_assignment(native, options)
+            return native
+          end
+        end
+
         # TODO.max-perf/37: eligible models hydrate in one pass —
         # collect raw values per rule, recurse into eligible child
         # models, build every instance through the bulk constructor.
@@ -103,6 +119,18 @@ module Lutaml
       end
 
       def model_to_data(instance, format, options = {})
+        # Native KV lane (#33): emit eligible models through the
+        # lutaml-rs plan executor when the extension is loaded/compatible;
+        # anything the plan cannot express rides the Ruby lane.
+        if context.is_a?(Class) && context.include?(Lutaml::Model::Serialize) &&
+            %i[json yaml toml hash].include?(format)
+          native = Lutaml::Native.emit_model(
+            context, lutaml_register, instance, format, options,
+            mapping_override: @lutaml_mapping_override
+          )
+          return native unless native.equal?(Lutaml::Native::NOT_HANDLED)
+        end
+
         # NEW ARCHITECTURE: Use KeyValue::Transformation if available
         # This provides symmetric OOP architecture with XmlDataModel
         if context.is_a?(Class) && context.include?(Lutaml::Model::Serialize)

@@ -143,6 +143,28 @@ module Lutaml
         instance.default_context_id = value
       end
 
+      def native_kv_lane
+        instance.native_kv_lane
+      end
+
+      def native_kv_lane=(value)
+        instance.native_kv_lane = value
+      end
+
+      alias native_lane native_kv_lane
+      alias native_lane= native_kv_lane=
+
+      def native_strict
+        instance.native_strict
+      end
+
+      def native_strict=(value)
+        instance.native_strict = value
+      end
+
+      alias native_fallback_strict native_strict
+      alias native_fallback_strict= native_strict=
+
       # Define dynamic adapter type accessor methods for a format.
       # Called by FormatRegistry.register when a new format is registered.
       #
