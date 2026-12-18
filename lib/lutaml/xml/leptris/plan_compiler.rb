@@ -244,6 +244,9 @@ module Lutaml
             # qualified spelling too (#758). The interpretive matcher
             # owns shared names.
             attr_local_claims = Hash.new { |h, k| h[k] = { ns: 0, plain: 0 } }
+            # The cdata flag makes the descriptor's CONTENT rows emit
+            # CDATA runs as content text (the interpretive content
+            # reader includes them).
             cdata = false
             mixed_content = false
             needs_nodes = false
@@ -334,6 +337,7 @@ module Lutaml
                 return opt_out!(:multi_content) if content_rows(rows) >= 1
 
                 mixed_content = true
+                cdata = true unless rule.cdata
                 compiled << [rule, attr,
                              attr.collection? ? :content : :content_deferred,
                              nil, delegate_ref]

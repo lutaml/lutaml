@@ -253,12 +253,11 @@ module Lutaml
         # EntityReference nodes are text-like and should not trigger Array return.
         # For text + entity without elements, return joined String.
         has_element_children = @root.children.any? do |child|
-          !child.text? && !entity_reference_node?(child) &&
+          !child.text? && !child.cdata? && !entity_reference_node?(child) &&
             !(child.is_a?(Lutaml::Xml::XmlElement) && child.processing_instruction?)
         end
-        return @root.text_children.map(&:text) if has_element_children
-
-        @root.text_children.map(&:text).join
+        runs = @root.text_and_cdata_children.map(&:text)
+        has_element_children ? runs : runs.join
       end
 
       def cdata

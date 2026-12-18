@@ -32,13 +32,13 @@ RSpec.describe Lutaml::Model::Lml::OrderedContent do
           { "kind" => "text", "attribute" => "text", "index" => 0 },
           { "kind" => "element", "attribute" => "em", "index" => 0 },
           { "kind" => "text", "attribute" => "text", "index" => 1 },
-          { "kind" => "cdata", "literal" => "cd" },
-          { "kind" => "text", "attribute" => "text", "index" => 2 },
+          { "kind" => "cdata", "attribute" => "text", "index" => 2 },
+          { "kind" => "text", "attribute" => "text", "index" => 3 },
           { "kind" => "element", "attribute" => "bold", "index" => 0 },
           { "kind" => "element", "attribute" => "em", "index" => 1 },
-          { "kind" => "text", "attribute" => "text", "index" => 3 },
-          { "kind" => "element", "attribute" => "note", "index" => 0 },
           { "kind" => "text", "attribute" => "text", "index" => 4 },
+          { "kind" => "element", "attribute" => "note", "index" => 0 },
+          { "kind" => "text", "attribute" => "text", "index" => 5 },
         ],
       )
     end

@@ -292,6 +292,17 @@ module Lutaml
 
       private
 
+      # Content-rule text value: XML text content includes CDATA
+      # sections. A parsed Document's #text includes them; a nested
+      # element (no Document wrapper) reads them through #content_text.
+      def content_mapping_text(doc)
+        if doc.is_a?(::Lutaml::Xml::Document)
+          doc.text
+        else
+          doc.content_text
+        end
+      end
+
       def apply_xml_mapping(session)
         doc = session.doc
         instance = session.instance
@@ -487,7 +498,7 @@ module Lutaml
                   elsif rule.raw_mapping?
                     scoped_raw_inner_xml(doc, xml_mapping)
                   elsif rule.content_mapping?
-                    rule.cdata ? doc.cdata : doc.text
+                    rule.cdata ? doc.cdata : content_mapping_text(doc)
                   elsif (group = grouped_plain_rules[rule_to]) &&
                       group.size > 1 && attr&.collection?
                     # First rule of a #765 group: match every spelling of

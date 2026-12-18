@@ -336,6 +336,19 @@ module Lutaml
                          end
       end
 
+      # Text content including CDATA sections: XML text content counts
+      # CDATA as text. Same result shape as #text.
+      def content_text
+        return @text if @children.empty?
+        return @computed_content_text if defined?(@computed_content_text)
+
+        @computed_content_text = if content_bearing_children_count > 1
+                                   text_and_cdata_children.map(&:text)
+                                 else
+                                   text_and_cdata_children.map(&:text).join
+                                 end
+      end
+
       def cdata
         return @text if children.empty?
         return cdata_children.map(&:text) if content_bearing_children_count > 1
@@ -349,6 +362,10 @@ module Lutaml
 
       def text_children
         children.select { |child| child.text? && !child.cdata? }
+      end
+
+      def text_and_cdata_children
+        children.select { |child| child.text? || child.cdata? }
       end
 
       # Get child elements (excluding text, strings, and symbols)
