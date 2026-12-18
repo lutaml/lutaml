@@ -1942,9 +1942,7 @@ module SotaLensLaws
           policies[:edit_aware_put] = :empty_omitted
         end
       when :cdata
-        if shape.name == :content
-          policies[:get_put] = :cdata_unread
-        elsif shape.name == :mixed_content
+        if shape.name == :mixed_content
           policies[:edit_aware_put] =
             :mixed_absent_content_edit_unprojected
         end
