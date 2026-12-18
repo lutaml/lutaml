@@ -131,14 +131,30 @@ RSpec.describe Lutaml::Model::CachedTypeResolver do
       end.to raise_error(Lutaml::Model::UnknownTypeError)
     end
 
-    it "caches nil results (unknown types) to avoid repeated lookups" do
-      # First call raises
+    it "caches failed resolutions so a failed lookup is not repeated" do
       expect do
         resolver.resolve(:unknown, context)
       end.to raise_error(Lutaml::Model::UnknownTypeError)
 
-      # But the cache should not store failures - each call delegates
-      # (This is a design choice - we could also cache failures)
+      expect(resolver.cache_stats[:keys]).to include(%i[test unknown])
+
+      # The cached UnknownTypeError is re-raised while the entry lives.
+      registry.register(:unknown, custom_class)
+      expect do
+        resolver.resolve(:unknown, context)
+      end.to raise_error(Lutaml::Model::UnknownTypeError)
+
+      # Clearing the cache drops the cached failure.
+      resolver.clear_all_caches
+      expect(resolver.resolve(:unknown, context)).to eq(custom_class)
+    end
+
+    it "returns false from resolvable? for a cached failure" do
+      expect do
+        resolver.resolve(:unknown, context)
+      end.to raise_error(Lutaml::Model::UnknownTypeError)
+
+      expect(resolver.resolvable?(:unknown, context)).to be false
     end
   end
 

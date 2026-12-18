@@ -52,6 +52,13 @@ module Lutaml
       # Cache backends synchronize storage, but compute outside exclusive cache
       # updates so recursive type resolution can populate related keys.
       #
+      # Failures are cached too: an unresolvable name is looked up again and
+      # again (e.g. the MathML element names the mml gem declares before the
+      # models that register them), and rebuilding the UnknownTypeError —
+      # with its sorted available type names — on every lookup is expensive.
+      # The cached UnknownTypeError is re-raised unchanged. clear_cache /
+      # clear_all_caches drop a cached failure like any other entry.
+      #
       # @param name [Symbol, String, Class] The type name or class to resolve
       # @param context [TypeContext, nil] The resolution context
       # @return [Class] The resolved type class
@@ -59,9 +66,16 @@ module Lutaml
       def resolve(name, context, materialize: true)
         return @delegate.resolve(name, context, materialize: false) unless materialize
 
-        @cache_backend.fetch_or_store(type_cache_key(name, context)) do
-          @delegate.resolve(name, context)
+        cached = @cache_backend.fetch_or_store(type_cache_key(name, context)) do
+          begin
+            @delegate.resolve(name, context)
+          rescue UnknownTypeError => e
+            e
+          end
         end
+        raise cached if cached.is_a?(UnknownTypeError)
+
+        cached
       end
 
       # Check if a type can be resolved, using cache if available.
@@ -70,9 +84,10 @@ module Lutaml
       # @param context [TypeContext, nil] The resolution context
       # @return [Boolean] true if type can be resolved
       def resolvable?(name, context)
-        return true if @cache_backend.key?(type_cache_key(name, context))
-
-        @delegate.resolvable?(name, context)
+        resolve(name, context)
+        true
+      rescue UnknownTypeError
+        false
       end
 
       # Try to resolve a type, returning nil if not found.
