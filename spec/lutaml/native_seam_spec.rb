@@ -1,0 +1,456 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+
+module NativeSeamSpec
+  class Child < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :count, :integer
+
+    key_value do
+      map "label", to: :label
+      map "count", to: :count
+    end
+  end
+
+  class Widget < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :flag, :boolean
+    attribute :ratio, :float
+    attribute :part, Child
+    attribute :parts, Child, collection: true
+    attribute :tags, :string, collection: true
+    attribute :note, :string, default: "d"
+    attribute :nil_rendered, :string
+
+    key_value do
+      map "name", to: :name
+      map "flag", to: :flag
+      map "ratio", to: :ratio
+      map "part", to: :part
+      map "parts", to: :parts
+      map "tags", to: :tags
+      map "note", to: :note
+      map "nil_rendered", to: :nil_rendered, render_nil: :as_nil
+    end
+  end
+
+  class AliasName < Lutaml::Model::Serializable
+    attribute :full_name, :string
+
+    key_value do
+      map "full_name", to: :full_name
+      map "fullName", to: :full_name
+    end
+  end
+
+  class ExtraFields < Lutaml::Model::Serializable
+    attribute :known, :string
+    attribute :extra, :hash
+
+    key_value do
+      map "known", to: :known
+      map_unmapped to: :extra
+    end
+  end
+
+  class Defaults < Lutaml::Model::Serializable
+    attribute :title, :string, default: "t"
+    attribute :size, :integer, default: 7
+    attribute :flag, :boolean, default: true
+    attribute :items, :string, collection: true, initialize_empty: true
+    attribute :computed, :string, default: -> { "p" }
+
+    key_value do
+      map "title", to: :title
+      map "size", to: :size
+      map "flag", to: :flag
+      map "items", to: :items
+      map "computed", to: :computed
+    end
+  end
+
+  class Node < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :child, Node
+    attribute :children, Node, collection: true
+
+    key_value do
+      map "name", to: :name
+      map "child", to: :child
+      map "children", to: :children
+    end
+  end
+
+  class WalkDefault < Lutaml::Model::Serializable
+    attribute :child, Child, default: -> { Child.new(label: "d") }
+    attribute :name, :string
+
+    key_value do
+      map "child", to: :child
+      map "name", to: :name
+    end
+  end
+
+  class CustomInitialize < Lutaml::Model::Serializable
+    attribute :name, :string
+
+    key_value { map "name", to: :name }
+
+    def initialize(**attrs)
+      super
+    end
+  end
+
+  class CustomNew < Lutaml::Model::Serializable
+    attribute :name, :string
+
+    key_value { map "name", to: :name }
+
+    def self.new(**attrs)
+      super
+    end
+  end
+
+  class CustomSerialization < Lutaml::Model::Serializable
+    attribute :name, :string
+
+    key_value do
+      map "name", to: :name, with: { to: :custom_to }
+    end
+
+    def custom_to(_model, doc)
+      doc["name"] = "custom"
+    end
+  end
+
+  class IntegerOnly < Lutaml::Model::Serializable
+    attribute :value, :integer
+
+    key_value { map "value", to: :value }
+  end
+
+  FORMATS = %i[json yaml toml hash].freeze
+
+  def self.attributes_state(model)
+    model.class.attributes(model.lutaml_register).keys.to_h do |name|
+      [name, [model.public_send(name), model.using_default?(name)]]
+    end
+  end
+end
+
+RSpec.describe "Lutaml::Native key-value seam" do
+  around do |example|
+    lane = Lutaml::Model::Config.native_kv_lane
+    strict = Lutaml::Model::Config.native_strict
+    begin
+      example.run
+    ensure
+      Lutaml::Model::Config.native_kv_lane = lane
+      Lutaml::Model::Config.native_strict = strict
+    end
+  end
+
+  before do
+    Lutaml::Model::Config.native_kv_lane = :auto
+    Lutaml::Model::Config.native_strict = false
+  end
+
+  def native_compatible?
+    Lutaml::Native.plan_path_compatible?
+  end
+
+  describe "configuration" do
+    it "defaults to the auto lane with strict containment off" do
+      expect(Lutaml::Model::Config.native_kv_lane).to eq(:auto)
+      expect(Lutaml::Model::Config.native_lane).to eq(:auto)
+      expect(Lutaml::Model::Config.native_strict).to be(false)
+      expect(Lutaml::Model::Config.native_fallback_strict).to be(false)
+    end
+
+    it "accepts the auto, native and pure-Ruby lane preferences" do
+      Lutaml::Model::Config.native_kv_lane = :native
+      expect(Lutaml::Model::Config.native_kv_lane).to eq(:native)
+      Lutaml::Model::Config.native_kv_lane = :ruby
+      expect(Lutaml::Model::Config.native_kv_lane).to eq(:ruby)
+      Lutaml::Model::Config.native_lane = :pure_ruby
+      expect(Lutaml::Model::Config.native_kv_lane).to eq(:ruby)
+      Lutaml::Model::Config.native_kv_lane = :auto
+      expect(Lutaml::Model::Config.native_kv_lane).to eq(:auto)
+    end
+
+    it "rejects unknown lane preferences" do
+      expect { Lutaml::Model::Config.native_kv_lane = :unknown }
+        .to raise_error(ArgumentError, /Unknown native_kv_lane/)
+    end
+
+    it "resets the lane preference and strict flag" do
+      Lutaml::Model::Config.native_kv_lane = :ruby
+      Lutaml::Model::Config.native_strict = true
+      Lutaml::Model::Config.instance.reset!
+      expect(Lutaml::Model::Config.native_kv_lane).to eq(:auto)
+      expect(Lutaml::Model::Config.native_strict).to be(false)
+    end
+
+    it "exposes the capability floor and compatibility probe" do
+      expect(Lutaml::Native::MIN_NATIVE_VERSION).to match(/\A\d+\.\d+\.\d+\z/)
+      expect([true, false].include?(native_compatible?)).to be(true)
+    end
+  end
+
+  describe "plan compiler" do
+    it "builds a plan graph with scalar, model and unmapped rows" do
+      result = Lutaml::Native::PlanBuilder.build(
+        NativeSeamSpec::Widget, :json, :default
+      )
+      expect(result).to be_a(Lutaml::Native::PlanBuilder::Result)
+      plans = result.graph[:plans]
+      expect(plans.keys).to contain_exactly("NativeSeamSpec::Widget@default",
+                                            "NativeSeamSpec::Child@default")
+      widget = plans["NativeSeamSpec::Widget@default"]
+      expect(widget[:plan_version]).to eq(1)
+      expect(widget[:format]).to eq("json")
+      expect(widget[:register]).to eq("default")
+      name_row = widget[:rows].find { |row| row[:wire] == "name" }
+      expect(name_row[:kind]).to eq("scalar")
+      expect(name_row[:type]).to eq("string")
+      expect(name_row[:absent_action]).to eq("set")
+      part_row = widget[:rows].find { |row| row[:wire] == "part" }
+      expect(part_row[:kind]).to eq("model")
+      expect(part_row[:plan]).to eq("NativeSeamSpec::Child@default")
+      nil_row = widget[:rows].find { |row| row[:wire] == "nil_rendered" }
+      expect(nil_row[:render_nil]).to eq("as_nil")
+      note_row = widget[:rows].find { |row| row[:wire] == "note" }
+      expect(note_row[:default]).to eq("d")
+    end
+
+    it "compiles alias rows for one attribute and the unmapped envelope" do
+      alias_result = Lutaml::Native::PlanBuilder.build(
+        NativeSeamSpec::AliasName, :json, :default
+      )
+      wires = alias_result.graph[:plans].values.first[:rows].map { |row| row[:wire] }
+      expect(wires).to eq(%w[full_name fullName])
+
+      extra_result = Lutaml::Native::PlanBuilder.build(
+        NativeSeamSpec::ExtraFields, :json, :default
+      )
+      plan = extra_result.graph[:plans].values.first
+      expect(plan[:unmapped]).to eq(
+        target: "extra", claimed: ["known"],
+      )
+    end
+
+    it "compiles a recursive model as a self-referential plan" do
+      result = Lutaml::Native::PlanBuilder.build(
+        NativeSeamSpec::Node, :hash, :default
+      )
+      plan = result.graph[:plans]["NativeSeamSpec::Node@default"]
+      child_row = plan[:rows].find { |row| row[:wire] == "child" }
+      expect(child_row[:plan]).to eq("NativeSeamSpec::Node@default")
+      expect(result.depth_guard).to be(true)
+    end
+
+    it "refuses custom construction hooks with a named reason" do
+      init_result = Lutaml::Native::PlanBuilder.build(
+        NativeSeamSpec::CustomInitialize, :json, :default
+      )
+      expect(init_result).to be_a(Lutaml::Native::PlanBuilder::BuildFailure)
+      expect(init_result.reason).to include("custom initialize")
+
+      new_result = Lutaml::Native::PlanBuilder.build(
+        NativeSeamSpec::CustomNew, :json, :default
+      )
+      expect(new_result).to be_a(Lutaml::Native::PlanBuilder::BuildFailure)
+      expect(new_result.reason).to include("custom self.new")
+    end
+
+    it "marks a custom serialization rule emission-incompatible" do
+      result = Lutaml::Native::PlanBuilder.build(
+        NativeSeamSpec::CustomSerialization, :json, :default
+      )
+      expect(result).to be_a(Lutaml::Native::PlanBuilder::Result)
+      expect(result.emission_compatible).to be(false)
+      expect(result.emission_reason).to include("custom serialization method")
+    end
+
+    it "routes proc defaults to the interpretive absent action" do
+      result = Lutaml::Native::PlanBuilder.build(
+        NativeSeamSpec::Defaults, :json, :default
+      )
+      rows = result.graph[:plans].values.first[:rows]
+      computed = rows.find { |row| row[:wire] == "computed" }
+      expect(computed[:absent_action]).to eq("walk")
+      items = rows.find { |row| row[:wire] == "items" }
+      expect(items[:empty_collection_default]).to be(true)
+    end
+  end
+
+  describe "pure-Ruby lane" do
+    it "always parses and serializes through the Ruby lane" do
+      Lutaml::Model::Config.native_kv_lane = :ruby
+      Lutaml::Model::Config.native_strict = true
+      model = NativeSeamSpec::CustomInitialize.from_json('{"name":"x"}')
+      expect(model.name).to eq("x")
+      expect(NativeSeamSpec::CustomInitialize.to_json(model)).to eq('{"name":"x"}')
+    end
+  end
+
+  describe "with the native extension loaded" do
+    before do
+      skip "lutaml_rs extension is not available" unless native_compatible?
+    end
+
+    after { Lutaml::Native.clear_cached_plans! }
+
+    def lanes_match?(model_class, input, format: :json)
+      results = %i[ruby auto].to_h do |lane|
+        Lutaml::Model::Config.native_kv_lane = lane
+        model = model_class.public_send(:"from_#{format}", input)
+        outputs = NativeSeamSpec::FORMATS.to_h do |out_format|
+          output = begin
+            model_class.public_send(:"to_#{out_format}", model)
+          rescue StandardError => e
+            "ERR #{e.class}: #{e.message}"
+          end
+          [out_format, output]
+        end
+        [lane, [NativeSeamSpec.attributes_state(model), outputs]]
+      end
+      Lutaml::Model::Config.native_kv_lane = :auto
+      expect(results[:auto]).to eq(results[:ruby])
+      true
+    end
+
+    it "hydrates and emits identical values across formats" do
+      json = JSON.generate(
+        "name" => "w", "flag" => true, "ratio" => 1.5,
+        "part" => { "label" => "p", "count" => 2 },
+        "parts" => [{ "label" => "a" }, { "label" => "b", "count" => 5 }],
+        "tags" => %w[x y]
+      )
+      expect(lanes_match?(NativeSeamSpec::Widget, json)).to be(true)
+    end
+
+    it "matches aliases, render_nil, defaults and unmapped semantics" do
+      expect(lanes_match?(NativeSeamSpec::AliasName, '{"fullName":"A"}'))
+        .to be(true)
+      expect(lanes_match?(NativeSeamSpec::Widget, '{"name":"w"}')).to be(true)
+      expect(lanes_match?(NativeSeamSpec::Defaults, "{}")).to be(true)
+      expect(lanes_match?(NativeSeamSpec::ExtraFields,
+                          '{"known":"k","other":"x","n":5}')).to be(true)
+    end
+
+    it "matches hash-format symbols and child collections" do
+      expect(lanes_match?(
+               NativeSeamSpec::Widget,
+               { "name" => "w", "part" => { "label" => "p" } },
+               format: :hash,
+             )).to be(true)
+      expect(lanes_match?(
+               NativeSeamSpec::Widget,
+               '{"name":"w","part":{"label":"p"},"parts":[]}',
+             )).to be(true)
+    end
+
+    it "keeps strict mode silent and passing on supported shapes" do
+      Lutaml::Model::Config.native_strict = true
+      model = NativeSeamSpec::Widget.from_json(
+        '{"name":"w","part":{"label":"p"}}',
+      )
+      expect(model.part.label).to eq("p")
+      expect(NativeSeamSpec::Widget.to_json(model))
+        .to eq('{"name":"w","part":{"label":"p"},"note":"d","nil_rendered":null}')
+    end
+
+    it "raises in strict mode for unsupported construction shapes" do
+      Lutaml::Model::Config.native_strict = true
+      expect { NativeSeamSpec::CustomInitialize.from_json('{"name":"x"}') }
+        .to raise_error(Lutaml::Native::FallbackError, /custom initialize/)
+      expect { NativeSeamSpec::CustomNew.from_json('{"name":"x"}') }
+        .to raise_error(Lutaml::Native::FallbackError, /custom self\.new/)
+      model = NativeSeamSpec::CustomSerialization.from_json('{"name":"x"}')
+      expect { NativeSeamSpec::CustomSerialization.to_json(model) }
+        .to raise_error(Lutaml::Native::FallbackError, /custom serialization/)
+    end
+
+    it "raises in strict mode when the engine falls back per parse" do
+      Lutaml::Model::Config.native_strict = true
+      expect { NativeSeamSpec::WalkDefault.from_json('{"name":"x"}') }
+        .to raise_error(Lutaml::Native::FallbackError, /native KV fallback/)
+      model = NativeSeamSpec::WalkDefault.from_json(
+        '{"name":"x","child":{"label":"c"}}',
+      )
+      expect(model.child.label).to eq("c")
+    end
+
+    it "warns and falls back when the engine aborts a parse" do
+      model = nil
+      expect do
+        model = NativeSeamSpec::IntegerOnly.from_json('{"value":"1.5e2"}')
+      end.to output(/native KV fallback for NativeSeamSpec::IntegerOnly/)
+        .to_stderr
+      expect(model.value).to eq(150)
+    end
+
+    it "falls back cleanly for construction-hook model classes" do
+      expect(NativeSeamSpec::CustomInitialize.from_json('{"name":"x"}').name)
+        .to eq("x")
+      expect(NativeSeamSpec::CustomNew.from_json('{"name":"x"}').name)
+        .to eq("x")
+      expect(NativeSeamSpec::CustomSerialization.to_json(
+               NativeSeamSpec::CustomSerialization.from_json('{"name":"x"}'),
+             )).to eq('{"name":"custom"}')
+    end
+
+    it "retires cached plans when the context generation changes or clears" do
+      Lutaml::Model::GlobalContext.clear_caches
+      first = Lutaml::Native.plan_for(NativeSeamSpec::Widget, :json, :default)
+      expect(Lutaml::Native.plan_cache_size).to eq(1)
+
+      Lutaml::Model::GlobalContext.clear_caches
+      expect(Lutaml::Native.plan_cache_size).to eq(0)
+
+      second = Lutaml::Native.plan_for(NativeSeamSpec::Widget, :json, :default)
+      expect(second.handle).not_to eq(first.handle)
+
+      Lutaml::Model::GlobalContext.reset!
+      generation = Lutaml::Model::GlobalContext.context_generation
+      third = Lutaml::Native.plan_for(NativeSeamSpec::Widget, :json, :default)
+      expect(third.handle.context_generation).to eq(generation)
+      expect(third.handle).not_to eq(second.handle)
+    end
+
+    it "falls back for documents deeper than the native safe depth" do
+      chain = { "name" => "leaf" }
+      (Lutaml::Native::MAX_NATIVE_DEPTH + 5).times do
+        chain = { "name" => "n", "child" => chain }
+      end
+      model = NativeSeamSpec::Node.from_hash(chain)
+      depth = 0
+      while model.child
+        depth += 1
+        model = model.child
+      end
+      expect(depth).to eq(Lutaml::Native::MAX_NATIVE_DEPTH + 5)
+    end
+  end
+
+  describe "with the native extension unavailable" do
+    before do
+      skip "lutaml_rs extension is loaded" if native_compatible?
+    end
+
+    it "keeps the Ruby lane behavior unchanged in auto mode" do
+      model = NativeSeamSpec::Widget.from_json('{"name":"w"}')
+      expect(model.name).to eq("w")
+      expect(NativeSeamSpec::Widget.to_json(model))
+        .to eq('{"name":"w","note":"d","nil_rendered":null}')
+    end
+
+    it "raises in strict mode because the native lane is unavailable" do
+      Lutaml::Model::Config.native_strict = true
+      expect { NativeSeamSpec::Widget.from_json('{"name":"w"}') }
+        .to raise_error(Lutaml::Native::FallbackError, /unavailable/)
+    end
+  end
+end

@@ -216,6 +216,7 @@ module Lutaml
         Register.clear_resolve_cache
         Transform.clear_cache!
         Lutaml::Model::Delta.invalidate!
+        Lutaml::Native.clear_cached_plans!
       end
 
       # =====================================================================

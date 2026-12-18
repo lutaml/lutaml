@@ -3,6 +3,10 @@
 module Lutaml
   # Autoload top-level modules (outside Model namespace)
   autoload :KeyValue, "#{__dir__}/key_value/format"
+  autoload :Native, "#{__dir__}/native"
+  # Bootstrapping constant: touching it loads the Ruby-side seam even when
+  # the native extension pre-defined `Lutaml::Native` before the gem loaded.
+  autoload :NativeSeam, "#{__dir__}/native"
   autoload :Json, "#{__dir__}/json/format"
   autoload :Yaml, "#{__dir__}/yaml/format"
   autoload :Toml, "#{__dir__}/toml/format"
@@ -290,6 +294,10 @@ require "#{__dir__}/jsonl/format"
 require "#{__dir__}/yamls/format"
 require "#{__dir__}/xml/format"
 require "#{__dir__}/vformat"
+
+# Ensure the Ruby-side native seam is loaded on the main entrypoint even
+# if the extension defined `Lutaml::Native` first.
+Lutaml::NativeSeam
 
 # Optional formats: require "lutaml/jsonld" or "lutaml/turtle" to enable.
 # These are not eagerly loaded because they depend on optional gems

@@ -30,6 +30,33 @@ module Lutaml
       # large documents never serialize back and should not pay for
       # hundreds of thousands of pinned order records.
       attr_accessor :element_order_tracking
+      # Key-value native lane preference (Config-centralized; no environment
+      # variables): :auto (native when the optional lutaml-rs extension is
+      # loaded and compatible), :native (require native; strict raises when
+      # unavailable), or :ruby (explicit pure-Ruby A/B lane).
+      attr_reader :native_kv_lane
+      # Strict fallback containment: turns a native-lane fallback (engine
+      # error or an unsupported plan shape) into a raised
+      # Lutaml::Native::FallbackError. Off by default; CI/test suites opt in.
+      attr_accessor :native_strict
+
+      alias native_lane native_kv_lane
+      alias native_fallback_strict native_strict
+      alias native_fallback_strict= native_strict=
+
+      def native_kv_lane=(value)
+        @native_kv_lane = case value
+                          when :auto, "auto" then :auto
+                          when :native, "native", true then :native
+                          when :ruby, "ruby", :pure_ruby, "pure_ruby", false then :ruby
+                          else
+                            raise ArgumentError,
+                                  "Unknown native_kv_lane: #{value.inspect}. " \
+                                  "Expected :auto, :native, or :ruby."
+                          end
+      end
+
+      alias native_lane= native_kv_lane=
 
       def conversion_cache=(store)
         @conversion_cache = store
@@ -50,6 +77,8 @@ module Lutaml
         # memo-less engines off this lane.
         @xml_plan_ordered_path = true
         @element_order_tracking = true
+        @native_kv_lane = :auto
+        @native_strict = false
       end
 
       def configure
@@ -108,6 +137,8 @@ module Lutaml
         @default_register = :default
         @conversion_cache = nil
         @configured = false
+        @native_kv_lane = :auto
+        @native_strict = false
         AdapterResolver.reset!
         AdapterScope.reset!
         Lutaml::Model::Delta.invalidate!
