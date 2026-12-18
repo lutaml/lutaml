@@ -68,6 +68,10 @@ model_class, register_id)
           use_content_index = content_rule && content_value.is_a?(Array) &&
             content_value.length == text_node_count
 
+          # Consumed residue entries for this serialization (matched by
+          # document-order signature against the complement).
+          residue_consumed = {}
+
           # Iterate through element_order to preserve original sequence
           element_order.each do |object|
             # element_order is a plain accessor, so entries that are not
@@ -79,7 +83,7 @@ model_class, register_id)
               object, root, model_instance, options,
               compiled_rules, mapping, element_indices,
               content_rule, text_node_index, text_node_count,
-              use_content_index
+              use_content_index, residue_consumed
             ) do |action, rule, value, xsi_nil_flag|
               yield(action, rule, value, xsi_nil_flag) if block_given?
             end
@@ -274,9 +278,10 @@ model_class, register_id)
         end
 
         def process_element_order_item(object, root, model_instance, options,
-compiled_rules, _mapping, element_indices,
+compiled_rules, mapping, element_indices,
 content_rule = nil, text_node_index = 0,
-text_node_count = 0, use_content_index = false)
+text_node_count = 0, use_content_index = false,
+residue_consumed = {})
           # For text nodes in mixed content, add them directly to preserve interleaving
           if object.type == "Text"
             return process_text_node(object, root, content_rule,
@@ -290,9 +295,21 @@ text_node_count = 0, use_content_index = false)
             return :comment_node
           end
 
+          # Processing instructions in element_order are residue unless
+          # a processing_instruction_mapping owns the target.
+          if object.node_type == :processing_instruction
+            return process_processing_instruction_item(
+              object, root, mapping
+            )
+          end
+
           # Find the mapping rule for this element
           rule = find_rule_for_element(object, compiled_rules)
-          return nil unless rule
+          unless rule
+            return emit_residue_element(
+              object, root, model_instance, residue_consumed
+            )
+          end
 
           # Check if this rule should be applied based on only/except options
           return nil unless valid_mapping?(rule, options)
@@ -318,6 +335,39 @@ text_node_count = 0, use_content_index = false)
           end
 
           nil
+        end
+
+        # Emit an unmodeled processing instruction from element_order.
+        def process_processing_instruction_item(object, root, mapping)
+          target = object.name.to_s
+          if mapping&.processing_instruction_mappings&.any? do |pi|
+               pi.target.to_s == target
+             end
+            return :processing_instruction_node
+          end
+
+          root.add_child(
+            ::Lutaml::Xml::DataModel::XmlProcessingInstruction.new(
+              target, object.text_content.to_s
+            ),
+          )
+          :processing_instruction_node
+        end
+
+        # Emit an unknown element from the complement's residue bucket.
+        def emit_residue_element(object, root, model_instance, consumed)
+          complement = if model_instance.is_a?(::Lutaml::Model::Complementable)
+                         model_instance.complement
+                       end
+          return nil unless complement
+
+          signature = [:element, object.name.to_s, object.namespace_uri, nil]
+          entry = complement.residue_for_signature(signature, consumed)
+          return nil unless entry
+
+          raw = entry.raw || "<#{object.name}/>"
+          root.add_child(::Lutaml::Xml::DataModel::XmlRawFragment.new(raw))
+          :residue_element
         end
 
         # Process text node from element_order

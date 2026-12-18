@@ -1,0 +1,400 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+require "canon"
+require_relative "../../sota/support/lens_laws"
+
+# SOTA Rung 1 — first-class Complement.
+#
+# One Complement per model instance carries the document's unmodeled
+# residue (unknown children, text/comment/PI residue, namespaces seen
+# and prefix spellings, document-level residue). Parse yields model +
+# complement; put merges them — never replaces — while edits to the
+# model project and programmatic appends/namespace additions survive.
+module ComplementSpec
+  class Record < Lutaml::Model::Serializable
+    attribute :title, :string
+    attribute :tags, :string, collection: true
+
+    xml do
+      element "record"
+      map_element "title", to: :title
+      map_element "tag", to: :tags
+    end
+  end
+
+  class OrderedRecord < Lutaml::Model::Serializable
+    attribute :alpha, :string
+    attribute :items, :string, collection: true
+    attribute :omega, :string
+
+    xml do
+      element "container"
+      ordered
+      map_element "alpha", to: :alpha
+      map_element "item", to: :items
+      map_element "omega", to: :omega
+    end
+  end
+
+  class PrefixedNamespace < Lutaml::Xml::W3c::XmlNamespace
+    uri "urn:complement:prefixed"
+    prefix_default "ex"
+    element_form_default :qualified
+  end
+
+  class PrefixedRecord < Lutaml::Model::Serializable
+    attribute :title, :string
+
+    xml do
+      element "record"
+      namespace PrefixedNamespace
+      map_element "title", to: :title
+    end
+  end
+
+  class OscalNamespace < Lutaml::Xml::W3c::XmlNamespace
+    uri "http://csrc.nist.gov/ns/oscal/1.0"
+    element_form_default :qualified
+  end
+
+  # Minimal OSCAL Catalog view: the uuid attribute is modeled; the
+  # metadata/group/control subtree is unmodeled residue carried by the
+  # complement across the edit + put cycle.
+  class OscalCatalog < Lutaml::Model::Serializable
+    attribute :uuid, :string
+
+    xml do
+      element "catalog"
+      namespace OscalNamespace
+      map_attribute "uuid", to: :uuid
+    end
+  end
+
+  class CustomPropertiesNamespace < Lutaml::Xml::W3c::XmlNamespace
+    uri "http://schemas.openxmlformats.org/officeDocument/2006/custom-properties"
+    element_form_default :qualified
+  end
+
+  class VariantTypesNamespace < Lutaml::Xml::W3c::XmlNamespace
+    uri "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"
+    prefix_default "vt"
+    element_form_default :qualified
+  end
+
+  class VtLpwstr < Lutaml::Model::Serializable
+    attribute :value, :string
+
+    xml do
+      element "lpwstr"
+      namespace VariantTypesNamespace
+      map_content to: :value
+    end
+  end
+
+  class CustomProperty < Lutaml::Model::Serializable
+    attribute :fmtid, :string
+    attribute :pid, :integer
+    attribute :name, :string
+    attribute :lpwstr, VtLpwstr
+
+    xml do
+      element "property"
+      namespace CustomPropertiesNamespace
+      map_attribute "fmtid", to: :fmtid
+      map_attribute "pid", to: :pid
+      map_attribute "name", to: :name
+      map_element "lpwstr", to: :lpwstr
+    end
+  end
+
+  class CustomProperties < Lutaml::Model::Serializable
+    attribute :properties, CustomProperty, collection: true
+
+    xml do
+      element "Properties"
+      namespace CustomPropertiesNamespace
+      map_element "property", to: :properties
+    end
+  end
+
+  class KvDoc < Lutaml::Model::Serializable
+    attribute :name, :string
+
+    key_value do
+      map "name", to: :name
+    end
+  end
+
+  class NestedChild < Lutaml::Model::Serializable
+    attribute :name, :string
+
+    xml do
+      element "child"
+      map_element "name", to: :name
+    end
+  end
+
+  class NestedHolder < Lutaml::Model::Serializable
+    attribute :child, NestedChild
+
+    xml do
+      element "holder"
+      map_element "child", to: :child
+    end
+  end
+
+  def self.canonical?(left, right)
+    return true if left == right
+
+    SotaLensLaws::XmlOracle.new.equivalent?(left, right)
+  rescue StandardError
+    false
+  end
+end
+
+RSpec.describe "first-class Complement" do
+  describe "the parse contract" do
+    it "yields model + complement through the explicit entry point" do
+      model, complement = ComplementSpec::Record.from_xml_with_complement(
+        "<record><title>t</title><unknown>u</unknown></record>",
+      )
+
+      expect(complement).to be_a(Lutaml::Model::Complement)
+      expect(complement).to equal(model.complement)
+      expect(complement.format).to eq(:xml)
+      expect(complement.ordered_entries.map(&:name)).to eq(%w[title unknown])
+      expect(complement.unknown_children.keys).to eq(["unknown"])
+      expect(complement.unknown_children["unknown"].first.raw)
+        .to include("<unknown>u</unknown>")
+    end
+
+    it "gives a clean parse an empty complement with metadata" do
+      model = ComplementSpec::Record.from_xml(
+        "<record><title>t</title><tag>a</tag></record>",
+      )
+
+      expect(model.complement).to be_a(Lutaml::Model::Complement)
+      expect(model.complement.empty?).to be(true)
+      expect(model.complement.entries.map(&:name)).to eq(%w[title tag])
+      expect(model.complement.entries.map(&:modeled)).to all(be(true))
+    end
+
+    it "records namespaces seen and prefix spellings" do
+      model = ComplementSpec::PrefixedRecord.from_xml(
+        '<z:record xmlns:z="urn:complement:prefixed">' \
+        "<z:title>t</z:title></z:record>",
+      )
+
+      expect(model.complement.namespaces.map { |use| [use.uri, use.prefix] })
+        .to include(["urn:complement:prefixed", "z"])
+      expect(model.complement.prefix_spellings["urn:complement:prefixed"])
+        .to include("z")
+    end
+  end
+
+  describe "residue survives parse -> edit -> put" do
+    it "keeps unknown children, comments, PIs, text and document residue" do
+      xml = "<!--outer--><?pi-top data?>" \
+            "<record><!--inner--><title>old</title>" \
+            "<?pi-in body?><unknown a=\"1\"><kid>z</kid></unknown>" \
+            "tail text</record><!--after-->"
+      model = ComplementSpec::Record.from_xml(xml)
+      model.title = "new"
+
+      output = model.to_xml
+      expected = "<!--outer--><?pi-top data?>" \
+                 "<record><!--inner--><title>new</title>" \
+                 "<?pi-in body?><unknown a=\"1\"><kid>z</kid></unknown>" \
+                 "tail text</record><!--after-->"
+
+      expect(ComplementSpec.canonical?(output, expected)).to be(true)
+      expect(model.complement.comments.map(&:text)).to eq(["inner"])
+      expect(model.complement.processing_instructions.map(&:name))
+        .to eq(["pi-in"])
+      expect(model.complement.text_residue.map(&:text)).to eq(["tail text"])
+      expect(model.complement.document_residue.map(&:location))
+        .to eq(%i[before_root before_root after_root])
+    end
+
+    it "re-entangles ordered residue around a programmatic append" do
+      xml = "<!--top--><container><!--c1--><alpha>A</alpha>" \
+            "<unknown>u</unknown><item>i1</item>" \
+            "<omega>O</omega><!--c2--></container>"
+      model = ComplementSpec::OrderedRecord.from_xml(xml)
+      model.items << "i2"
+      model.alpha = "AA"
+
+      output = model.to_xml
+      expect(output).to include("<!--top-->", "<!--c1-->", "<!--c2-->")
+      expect(output).to include("<unknown>u</unknown>")
+      expect(output).to include("<alpha>AA</alpha>")
+      expect(output).to include("<item>i1</item>", "<item>i2</item>")
+      expect(output.index("<item>i1</item>")).to be <
+        output.index("<item>i2</item>")
+
+      reparsed = ComplementSpec::OrderedRecord.from_xml(output)
+      expect(reparsed.items).to eq(%w[i1 i2])
+      expect(ComplementSpec.canonical?(reparsed.to_xml, output)).to be(true)
+    end
+
+    it "keeps a programmatic collection append alongside plain residue" do
+      xml = "<record><title>T</title><unknown>u</unknown>" \
+            "<tag>a</tag></record>"
+      model = ComplementSpec::Record.from_xml(xml)
+      model.tags << "b"
+
+      output = model.to_xml
+      expect(output).to include("<title>T</title>")
+      expect(output).to include("<unknown>u</unknown>")
+      expect(output).to include("<tag>a</tag>", "<tag>b</tag>")
+    end
+
+    it "keeps prefix spellings and programmatic namespace additions" do
+      xml = '<z:record xmlns:z="urn:complement:prefixed">' \
+            "<z:title>old</z:title></z:record>"
+      model = ComplementSpec::PrefixedRecord.from_xml(xml)
+      model.title = "new"
+      model.complement.add_namespace("urn:complement:added", prefix: "nn")
+
+      output = model.to_xml
+      expect(output).to include('xmlns:z="urn:complement:prefixed"')
+      expect(output).to include('xmlns:nn="urn:complement:added"')
+      expect(output).to include("<z:title>new</z:title>")
+
+      reparsed = ComplementSpec::PrefixedRecord.from_xml(output)
+      expect(reparsed.complement.prefix_spellings)
+        .to include("urn:complement:added" => ["nn"])
+      reparsed.title = "again"
+      expect(reparsed.to_xml).to include('xmlns:nn="urn:complement:added"')
+    end
+  end
+
+  describe "put as a merge" do
+    it "merges an explicit complement supplied on put" do
+      model = ComplementSpec::Record.new(title: "t")
+      extra = Lutaml::Model::Complement.new(format: :xml)
+      extra.add_entry(
+        Lutaml::Model::Complement::Entry.new(
+          kind: :comment, text: "explicit", modeled: false,
+        ),
+      )
+
+      output = ComplementSpec::Record.to_xml_with_complement(model, extra)
+      expect(output).to include("<!--explicit-->")
+      expect(output).to include("<title>t</title>")
+    end
+
+    it "merges two complements without mutating either" do
+      left = Lutaml::Model::Complement.new(format: :xml)
+      left.add_namespace("urn:left", prefix: "l")
+      right = Lutaml::Model::Complement.new(format: :xml)
+      right.add_namespace("urn:right", prefix: "r")
+
+      merged = left.merge(right)
+      expect(merged.namespace_additions.map(&:uri))
+        .to eq(%w[urn:left urn:right])
+      expect(left.namespace_additions.map(&:uri)).to eq(["urn:left"])
+      expect(right.namespace_additions.map(&:uri)).to eq(["urn:right"])
+    end
+
+    it "keeps KV unknown fields through parse -> edit -> put" do
+      model = ComplementSpec::KvDoc.from_json('{"name":"old","extra":1}')
+      expect(model.complement.unknown_fields).to eq("extra" => 1)
+
+      model.name = "new"
+      expect(model.to_json).to eq('{"name":"new","extra":1}')
+
+      reparsed = ComplementSpec::KvDoc.from_json(model.to_json)
+      expect(reparsed.complement.unknown_fields).to eq("extra" => 1)
+    end
+
+    it "yields an empty complement from the KV with-complement entry point" do
+      model, complement = ComplementSpec::KvDoc.from_json_with_complement(
+        '{"name":"n"}',
+      )
+
+      expect(model.name).to eq("n")
+      expect(complement).to be_a(Lutaml::Model::Complement)
+      expect(complement.format).to eq(:json)
+      expect(complement.empty?).to be(true)
+    end
+  end
+
+  describe "compiled lane integration" do
+    around do |example|
+      previous = ENV.fetch("PLAN_COMPILE_STATS", nil)
+      ENV["PLAN_COMPILE_STATS"] = "1"
+      Lutaml::Xml::Leptris::PlanCompiler.plan_stats.clear
+      example.run
+    ensure
+      Lutaml::Xml::Leptris::PlanCompiler.plan_stats.clear
+      ENV["PLAN_COMPILE_STATS"] = previous
+    end
+
+    it "names the complement capability clauses on the histogram" do
+      model = ComplementSpec::Record.from_xml(
+        "<!--c--><record><title>t</title><unknown>u</unknown></record>",
+      )
+      model.title = "edited"
+      model.to_xml
+
+      stats = Lutaml::Xml::Leptris::PlanCompiler.plan_stats
+      expect(stats.keys).to include(
+        :complement_unknown_children,
+        :complement_document_residue,
+      )
+    end
+
+    it "records the parse fallback clause for unthreadable nested residue" do
+      ComplementSpec::NestedHolder.from_xml(
+        "<holder><child><name>n</name><nested-unknown>x</nested-unknown>" \
+        "</child></holder>",
+      )
+
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats)
+        .to include(:complement_unknown_children)
+    end
+  end
+
+  describe "corpora round-trip" do
+    it "round-trips the OSCAL basic catalog through parse -> edit -> put" do
+      source = File.read(fixture_path("complement/oscal-basic-catalog.xml"))
+      catalog = ComplementSpec::OscalCatalog.from_xml(source)
+      expect(catalog.uuid).to eq("74c8ba1e-5cd4-4ad1-bbfd-d888e2f6c724")
+
+      catalog.uuid = "00000000-0000-4000-8000-000000000000"
+      output = catalog.to_xml
+      expected = source.sub(
+        "74c8ba1e-5cd4-4ad1-bbfd-d888e2f6c724", catalog.uuid
+      )
+
+      expect(ComplementSpec.canonical?(output, expected)).to be(true)
+      expect(catalog.complement.unknown_children.keys)
+        .to include("metadata", "group")
+    end
+
+    it "round-trips the uniword shared-schemas extract through parse -> edit -> put" do
+      source = File.read(
+        fixture_path("complement/uniword-shared-schemas.xml"),
+      )
+      properties = ComplementSpec::CustomProperties.from_xml(source)
+      expect(properties.properties.map(&:name))
+        .to eq(%w[AssetID ContentTypeId])
+      expect(properties.properties.first.lpwstr.value).to eq("TF10002067")
+
+      properties.properties.first.name = "AssetID-edited"
+      output = properties.to_xml
+      expected = source.sub('name="AssetID"', 'name="AssetID-edited"')
+
+      expect(ComplementSpec.canonical?(output, expected)).to be(true)
+      expect(properties.complement.unknown_children.keys)
+        .to eq(["vendor:extension"])
+      expect(
+        properties.complement.prefix_spellings[
+          "http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes",
+        ],
+      ).to include("vt")
+    end
+  end
+end

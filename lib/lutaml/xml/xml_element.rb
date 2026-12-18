@@ -26,7 +26,8 @@ module Lutaml
 
       attr_reader :children, :attributes, :attribute_order, :namespace_prefix,
                   :namespace_prefix_explicit, :parent_document, :node_type
-      attr_accessor :adapter_node, :processing_instructions
+      attr_accessor :adapter_node, :processing_instructions,
+                    :document_residue
 
       # Cache for order method - invalidated when children change
       attr_writer :order_cache

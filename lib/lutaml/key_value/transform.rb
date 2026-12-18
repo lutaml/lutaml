@@ -69,6 +69,7 @@ module Lutaml
                                partition, cast_options)
         end
         collect_unmapped_keys(data, instance, mappings, rules)
+        ComplementSupport.attach(instance, data, mappings, rules, format)
 
         instance
       end
@@ -168,6 +169,7 @@ module Lutaml
           end
         end
         merge_unmapped_on_serialize(instance, mappings, hash)
+        ComplementSupport.merge_into(instance, hash, options[:complement])
 
         hash.keys == [""] ? hash[""] : hash
       end
@@ -740,6 +742,7 @@ child_mappings)
             instance.public_send(:"#{target}=", merged)
           end
         end
+        ComplementSupport.attach_in_group_frame(frame, instance, frame.rows)
         instance
       end
 
@@ -789,6 +792,7 @@ child_mappings)
           child.lutaml_parent = instance
           child.lutaml_root ||= instance.lutaml_root || instance
         end
+        ComplementSupport.attach_in_group_frame(frame, instance, frame.rows)
         instance
       end
 

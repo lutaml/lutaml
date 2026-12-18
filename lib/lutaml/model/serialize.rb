@@ -23,6 +23,7 @@ module Lutaml
 
       include ComparableModel
       include Validation
+      include Complementable
       include Lutaml::Model::Liquefiable
       include Lutaml::Model::Registrable
       include Serialize::DeltaTracking
@@ -55,7 +56,7 @@ module Lutaml
       EMPTY_HASH = {}.freeze
 
       INTERNAL_ATTRIBUTES = %i[@using_default @lutaml_register @lutaml_parent @lutaml_root
-                               @register_records @__lutaml_delta_armed__
+                               @register_records @complement @__lutaml_delta_armed__
                                @__lutaml_dirty__ @__lutaml_delta_parent__
                                @__lutaml_delta_parent_attribute__
                                @__lutaml_delta_parent_index__
@@ -110,6 +111,19 @@ module Lutaml
         ClassMethods.define_method(:"of_#{format}") do |doc, options = {}|
           of(format, doc, options)
         end
+
+        # Explicit with-complement entry point (SOTA Rung 1): parse
+        # yields both the model and the complement that carries the
+        # document's unmodeled residue. The same complement is also
+        # available on the instance as `model.complement`.
+        ClassMethods.define_method(:"from_#{format}_with_complement") do |data, options = {}|
+          instance = public_send(:"from_#{format}", data, options)
+          complement = if instance.is_a?(Lutaml::Model::Complementable)
+                         instance.complement ||
+                           Lutaml::Model::Complement.new(format: format)
+                       end
+          [instance, complement]
+        end
       end
 
       # lutaml-model#436: multi-document streams. `from_<f>_stream`
@@ -162,6 +176,10 @@ module Lutaml
 
         ClassMethods.define_method(:"as_#{format}") do |instance, options = {}|
           as(format, instance, options)
+        end
+
+        ClassMethods.define_method(:"to_#{format}_with_complement") do |instance, complement, options = {}|
+          to(format, instance, options.merge(complement: complement))
         end
 
         define_method(:"to_#{format}") do |options = {}|

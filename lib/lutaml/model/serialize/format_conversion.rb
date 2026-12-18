@@ -179,6 +179,23 @@ module Lutaml
             # rewrites :prefix to :use_prefix before this gate.
             options.key?(:prefix) || options.key?(:use_prefix)
 
+          # SOTA Rung 1: a complement requiring merge (residue or
+          # namespace additions) cannot ride the compiled emission — it
+          # records the exact complement capability clause and falls to
+          # the interpretive serializer, which merges.
+          if options.key?(:complement)
+            complement = options[:complement]
+            if complement.is_a?(Lutaml::Model::Complement) &&
+                complement.merge_required?
+              record_complement_serialize_clauses(complement)
+              return nil
+            end
+          end
+          if instance.is_a?(Lutaml::Model::Complementable) && instance.complement&.merge_required?
+            record_complement_serialize_clauses(instance.complement)
+            return nil
+          end
+
           # The deferred (:moxml) lane resolves its engine at call
           # time; a pinned lane answers its own engine (#1224).
           adapter = Lutaml::Model::Config.adapter_for(:xml)
@@ -197,6 +214,12 @@ module Lutaml
           Lutaml::Xml::Leptris::PlanSerializer.call(
             instance, plan, nil, pretty: options[:pretty] ? true : false
           )
+        end
+
+        def record_complement_serialize_clauses(complement)
+          return unless defined?(Lutaml::Xml::Leptris::ComplementScanner)
+
+          Lutaml::Xml::Leptris::ComplementScanner.record_complement(complement)
         end
 
         # Whole-document native materialization (Phase 5): compile the
@@ -235,10 +258,19 @@ module Lutaml
           # kwarg spellings vary by engine vintage (strict: landed
           # after 1.9.353, recover: on 1.9.344+), so probe the resolved
           # parse method and pass the strictest spelling it accepts.
-          root = ::Leptris::XML.parse(data.to_s, **leptris_strict_kwargs).root
+          document = ::Leptris::XML.parse(data.to_s, **leptris_strict_kwargs)
+          root = document.root
           return nil if root.nil?
           return nil unless root.name == plan[:tree][:name]
           return nil if Lutaml::Xml::Leptris::PlanHydrator.xsi_nil_below_root?(root)
+
+          report = Lutaml::Xml::Leptris::ComplementScanner.scan(document, plan)
+          if report.residue?
+            Lutaml::Xml::Leptris::ComplementScanner.record_clauses(
+              report.clauses,
+            )
+            return nil
+          end
 
           instance = Lutaml::Xml::Leptris::PlanHydrator.call(self, plan,
                                                              plan[:descriptor].walk(root),
@@ -248,6 +280,9 @@ module Lutaml
                                                                options.fetch(
                                                                  :import_declaration_plan, :eager
                                                                ))
+          Lutaml::Xml::Leptris::ComplementScanner.attach_clean(
+            instance, report.complement
+          )
           record_document_metadata(instance, data, options, adapter)
           instance
         rescue ::Leptris::XML::ParseError => e

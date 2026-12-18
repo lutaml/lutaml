@@ -56,6 +56,21 @@ module Lutaml
         # @return [Array<XmlProcessingInstruction>] Processing instructions before this element
         attr_reader :processing_instructions
 
+        # @return [Hash{String, nil => String}, nil] Namespace declarations
+        #   added programmatically through the model's complement, emitted
+        #   on this element (the root carries them).
+        attr_accessor :complement_namespaces
+
+        # Document-level complement residue outside the root element.
+        # Kept lazy: most trees carry none.
+        def document_children_before
+          @document_children_before ||= []
+        end
+
+        def document_children_after
+          @document_children_after ||= []
+        end
+
         # Initialize a new XML element
         #
         # @param name [String] Element local name
@@ -87,10 +102,12 @@ module Lutaml
         # @raise [TypeError] if child is not a supported type
         def add_child(child)
           unless child.is_a?(XmlElement) || child.is_a?(String) ||
-              child.is_a?(XmlComment) || child.is_a?(XmlRawFragment)
+              child.is_a?(XmlComment) || child.is_a?(XmlRawFragment) ||
+              child.is_a?(XmlProcessingInstruction)
             raise TypeError,
                   "XmlElement#add_child expects XmlElement, String, " \
-                  "XmlComment, or XmlRawFragment, got #{child.class}"
+                  "XmlComment, XmlRawFragment, or XmlProcessingInstruction, " \
+                  "got #{child.class}"
           end
 
           @children << child

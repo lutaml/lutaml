@@ -213,13 +213,19 @@ module Lutaml
           end
         end
 
-        # The unmapped catch-all merges once per model, after its rules.
+        # The unmapped catch-all and the complement residue merge once
+        # per model, after its rules; mapped keys win.
         def emission_extras(frame)
-          return if frame.extras_done || !@unmapped_attribute
+          return if frame.extras_done
 
           frame.extras_done = true
-          extras = frame.instance.public_send(@unmapped_attribute)
-          extras.each { |key, value| frame.target[key] ||= value } if extras.is_a?(::Hash)
+          if @unmapped_attribute
+            extras = frame.instance.public_send(@unmapped_attribute)
+            extras.each { |key, value| frame.target[key] ||= value } if extras.is_a?(::Hash)
+          end
+          ::Lutaml::KeyValue::ComplementSupport.merge_into(
+            frame.instance, frame.target, frame.options[:complement]
+          )
         end
 
         # Whether the rule is a plain nested-model row: the shape whose

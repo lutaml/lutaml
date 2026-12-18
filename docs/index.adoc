@@ -84,6 +84,7 @@ Fundamental concepts, configuration, and essential features.
 
 * link:yamls_sequence.adoc[YAMLS Sequence -- Heterogeneous YAML Stream Support]
 * link:incremental-projection.adoc[Incremental projection (delta put) -- Rung 3]
+* link:complement.adoc[First-class Complement (residue preservation) -- Rung 1]
 
 === link:tutorials/index[Tutorials]
 

@@ -22,6 +22,8 @@ module Lutaml
     # Autoloads for lazy loading - set up BEFORE any requires
     # These must be declared before files that reference these constants
     autoload :Delta, "#{__dir__}/model/delta"
+    autoload :Complement, "#{__dir__}/model/complement"
+    autoload :Complementable, "#{__dir__}/model/complementable"
     autoload :RuntimeCompatibility, "#{__dir__}/model/runtime_compatibility"
     autoload :UninitializedClass, "#{__dir__}/model/uninitialized_class"
     autoload :Errors, "#{__dir__}/model/errors"

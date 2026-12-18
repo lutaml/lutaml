@@ -45,6 +45,8 @@ module Lutaml
           end
       end
 
+      autoload :ComplementScanner,
+               "lutaml/xml/leptris/complement_scanner"
       autoload :NativeEmission, "lutaml/xml/leptris/native_emission"
       autoload :PlanCompiler, "lutaml/xml/leptris/plan_compiler"
       autoload :PlanHydrator, "lutaml/xml/leptris/plan_hydrator"
