@@ -64,7 +64,12 @@ module Lutaml
 
           key = conversion_cache_key(kind, format, payload, options)
           cached = store.get(key)
-          return cached if cacheable_value?(kind, cached)
+          if cacheable_value?(kind, cached)
+            if kind == :to
+              Lutaml::Model::Delta.finish_full_render(source)
+            end
+            return cached
+          end
 
           result = yield
           store.set(key, result) if cacheable_value?(kind, result)

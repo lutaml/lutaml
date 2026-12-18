@@ -1,0 +1,154 @@
+= LutaML Model — Incremental projection (delta put)
+:doctype: book
+
+== Overview
+
+Incremental projection (SOTA Rung 3) avoids re-serializing a whole
+document after a mutation. A full key-value render arms per-instance
+dirty-set tracking; subsequent writes record which attributes changed.
+`delta_put` re-renders only the affected subtrees and splices them into
+the previous emitted document tree, producing a document value-identical
+to a full emission of the same end state.
+
+The supported lanes are the compiled key-value formats: Hash, JSON, YAML
+and TOML. Other lanes (notably XML) opt out explicitly; see
+<<opt-outs-and-fallbacks>>.
+
+== Quick start
+
+[source,ruby]
+----
+class Entry < Lutaml::Model::Serializable
+  attribute :name, :string
+  attribute :value, :integer
+
+  key_value do
+    map "name", to: :name
+    map "value", to: :value
+  end
+end
+
+class Doc < Lutaml::Model::Serializable
+  attribute :id, :string
+  attribute :entries, Entry, collection: true
+
+  key_value do
+    map "id", to: :id
+    map "entries", to: :entries
+  end
+end
+
+doc = Doc.new(id: "d1", entries: [Entry.new(name: "a", value: 1)])
+
+# A full render establishes the baseline and arms dirty tracking.
+previous = doc.to_hash
+
+doc.entries[0].value = 2
+updated = Doc.delta_put(previous, doc)
+updated == doc.to_hash # => true
+
+# The same API works for serialized JSON/YAML/TOML documents.
+json = doc.to_json
+doc.id = "d2"
+Doc.delta_put(json, doc, format: :json) == doc.to_json # => true
+----
+
+`Model.delta_put(previous_document, instance, format: :hash, **options)`
+returns the same shape as its input:
+
+* a `Hash` document tree in -> a spliced `Hash` document tree out;
+* a JSON/YAML/TOML string in -> the rendered updated document string out;
+* a `Lutaml::Model::Delta::Snapshot` in (from
+  `Model.delta_snapshot(instance, format:, **options)` /
+  `instance.delta_snapshot(...)`) -> the updated document;
+* `nil` in -> a full render.
+
+`instance.delta_put(previous_document, format: :hash, **options)` is the
+instance-level convenience form. `Lutaml::KeyValue::Transformation#emit_delta(previous_tree, instance, options)`
+exposes the document-tree splice directly.
+
+== Dirty-set tracking
+
+Every model instance carries two plain ivars once armed for delta
+tracking: an armed flag and a plain `Array` of
+`[attribute_name, kind, index]` entries.
+There is no per-mutation WeakMap and no tracking state on an unarmed
+instance.
+
+|===
+| Entry kind | Meaning
+
+| `:value` | the attribute value itself changed (write, replacement, collection
+structural mutation, or mutable-default write)
+| `:child` | a singular nested model owned by the attribute changed
+| `:item`  | a collection item at `index` changed
+|===
+
+Inspect state with:
+
+[source,ruby]
+----
+doc.lutaml_dirty?           # => true/false
+doc.lutaml_dirty_entries    # => [[:entries, :item, 1], ...]
+doc.dirty_attributes        # => [:entries, ...]
+doc.clear_lutaml_dirty!     # explicit clear
+----
+
+Compiled writers feed the dirty set through the existing mutation entry
+points (`record_mutation` / `record_mutation_collection`). Nested model
+parent links make a deep mutation propagate up to the root as the owning
+attribute/index. Model collection Arrays are extended in place (preserving
+their identity) so `<<`, `push`, `[]=`, `delete`, `replace` and the other
+mutating faces mark the attribute. `using_default?` and value-set marks
+are unchanged.
+
+* A full render (`to_hash`, `to_json`, `to_yaml`, `to_toml`, `as_*`)
+  clears dirty entries and establishes a new baseline.
+* A delta put does not clear the dirty set; accumulated edits can be
+  projected repeatedly against the same baseline. A full render is the
+  explicit reset.
+* Parsing/building a model does not allocate tracking state; batch paths
+  pay only one nil-ivar check per writer call.
+
+== Opt-outs and fallbacks
+
+Lanes outside the key-value compiled lanes name their unsupported
+capability with an explicit clause and never silently emit a partial
+document.
+
+* `Model.delta_put(..., format: :xml)` (and any format not in Hash, JSON,
+  YAML, TOML) raises `Lutaml::Model::DeltaUnsupportedError` whose message
+  and `#clause` name the clause
+  (`:xml_lane_not_compiled_for_delta`, `:jsonl_stream_lane_not_compiled_for_delta`, ...).
+* `Transformation#emit_delta` on the base/XML transformation raises the
+  same error; `Transformation#delta_supported?` answers whether a lane is
+  covered.
+* Key-value models using mapping shapes the incremental splicer cannot
+  reproduce exactly — custom methods, raw mappings, delegates,
+  root/keyed collections, `when_attribute` partitions, or a
+  `map_unmapped` catch-all — fall back to a full emission and record the
+  clause (`:custom_method`, `:raw_mapping`, `:delegate`,
+  `:root_mappings`, `:keyed_collection`, `:when_attribute_partition`,
+  `:unmapped_attribute`) in `Lutaml::Model::Delta.opt_out_stats`.
+
+== Conversion cache invalidation
+
+`Model.delta_put` validates that the baseline document was emitted
+against the current cache/transform generation. Clearing caches or
+invalidating compiled mappings (`GlobalContext.clear_caches`,
+`Model.clear_cache`, `Config.reset!`) advances the delta epoch; a stale
+previous document then falls back to a full emission (recorded as
+`:delta_baseline_invalidated`) instead of being spliced.
+
+Full renders on conversion-cached classes arm/clear the baseline before
+the cache key is computed, so cached output keys and delta state stay
+consistent across repeated serialization and mutation.
+
+== Cost
+
+`bench/bench_delta_put.rb` measures a leaf edit projected through delta
+put against a full `to_hash` emission on a synthetic key-value corpus.
+On a 2,000-entry document a leaf edit allocates well under 5% of the
+objects of a full put; `spec/lutaml/model/delta_put_spec.rb` asserts the
+allocation-ratio guard in CI-budget time, along with accumulated-edit and
+per-format value parity.

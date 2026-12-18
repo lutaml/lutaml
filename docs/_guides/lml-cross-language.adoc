@@ -152,9 +152,10 @@ lutaml-lml import bundle.json --namespace Generated::Models
 ----
 
 `export` requires `--require` and `-o`. `verify` runs `verify_materialization`.
-`import` materializes classes in the current process; it does not write Ruby
-source files. Successful commands print nothing and exit 0; a rejection prints
-a single line on stderr and exits 1.
+`import` materializes classes in the current process. `generate-ruby` (outside the example above) writes
+standalone Ruby model source files (module layout, typed attributes, mappings
+and grammar lenses) from an LML document or loaded model. Successful commands
+print nothing and exit 0; a rejection prints a single line on stderr and exits 1.
 
 The standalone TypeScript, Rust, and WASM package commands are **PENDING**.
 The contract names the operations, but their invocation syntax is not shipped. Do not copy a pending command into a build or
@@ -172,6 +173,14 @@ release script as if it were usable.
 | Portable document
 | v2 model documents in a v1 bundle; explicit opt-in exact codecs
 | Available as `Lml.export_bundle` and `Lml.import_bundle`.
+
+| Plan IR
+| Envelope `plan_ir: "lml-plan-ir"`, `plan_version: 1` over a portable bundle, with a bundle checksum; missing, stale, or mismatched stamps are refused with `unsupported_version`/`checksum_mismatch`
+| Available as `Lml.export_plan`, `Lml.import_plan`, and `Lml::PlanIR`; `import_bundle` also refuses a stale envelope.
+
+| Ruby source files
+| Generated module layout, class/enum definitions, XML/key-value mappings and grammar lens bindings
+| Available as `Lutaml::Lml.generate_ruby` and `lutaml-lml generate-ruby`.
 
 | Artifact
 | Manifest v1, schema v2, pinned generator, target, capability and file digests

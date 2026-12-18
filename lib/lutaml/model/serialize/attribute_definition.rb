@@ -427,6 +427,7 @@ module Lutaml
 
               resolved_reference = resolve_reference_key(casted_value)
               instance_variable_set(:"@#{name}", resolved_reference)
+              __lutaml_delta_mark!(name, :value, nil) if @__lutaml_dirty__
             end
           end
         end

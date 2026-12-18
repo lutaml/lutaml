@@ -16635,6 +16635,37 @@ is created automatically on first use. Assign
 See link:docs/conversion_caching.adoc[Conversion caching] for activation
 rules, backend configuration, cache-key semantics, and limitations.
 
+[[incremental-projection]]
+== Incremental projection (delta put)
+
+Key-value models (Hash, JSON, YAML, TOML) track which attributes changed
+after a full render and can project only the affected subtrees into the
+previous emitted document:
+
+[source,ruby]
+----
+doc = Doc.new(id: "d1", entries: [Entry.new(name: "a", value: 1)])
+previous = doc.to_hash
+
+doc.entries[0].value = 2
+updated = Doc.delta_put(previous, doc) # spliced; == doc.to_hash
+
+json = doc.to_json
+doc.id = "d2"
+Doc.delta_put(json, doc, format: :json) # => doc.to_json
+----
+
+A full render clears the per-instance dirty set. Formats outside the
+key-value compiled lanes opt out explicitly: `delta_put` raises
+`Lutaml::Model::DeltaUnsupportedError` naming the clause for XML and other
+unsupported lanes, and key-value models with custom methods, raw mappings,
+delegates, keyed/root collections, `when_attribute` partitions or an
+unmapped catch-all fall back to a full emission with a recorded clause.
+
+See link:docs/incremental-projection.adoc[Incremental projection] for the
+API, dirty-entry kinds, opt-out clauses, cache invalidation semantics, and
+the delta-put benchmark.
+
 [[vobject]]
 == Serialization: vObject (vCard, iCalendar)
 

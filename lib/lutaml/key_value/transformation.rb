@@ -73,7 +73,9 @@ module Lutaml
       autoload :CollectionSerializer,
                "#{__dir__}/transformation/collection_serializer"
       autoload :EmissionStack, "#{__dir__}/transformation/emission_stack"
+      autoload :DeltaEmission, "#{__dir__}/transformation/delta_emission"
       include EmissionStack
+      include DeltaEmission
 
       # Initialize serializers before calling super
       # This must happen before super calls freeze

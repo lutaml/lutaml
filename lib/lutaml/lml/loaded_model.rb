@@ -4,10 +4,11 @@ module Lutaml
   module Lml
     # The compiled class registry returned by Lutaml::Lml.load.
     class LoadedModel
-      attr_reader :classes
+      attr_reader :classes, :documents
 
-      def initialize(classes)
+      def initialize(classes, documents: nil)
         @classes = classes
+        @documents = documents
       end
 
       def [](name)

@@ -17,6 +17,7 @@ module Lutaml
   module Model
     # Autoloads for lazy loading - set up BEFORE any requires
     # These must be declared before files that reference these constants
+    autoload :Delta, "#{__dir__}/model/delta"
     autoload :RuntimeCompatibility, "#{__dir__}/model/runtime_compatibility"
     autoload :UninitializedClass, "#{__dir__}/model/uninitialized_class"
     autoload :Errors, "#{__dir__}/model/errors"
@@ -169,6 +170,8 @@ module Lutaml
              "#{__dir__}/model/error/unsupported_version_error"
     autoload :UnknownMappingError,
              "#{__dir__}/model/error/unknown_mapping_error"
+    autoload :DeltaUnsupportedError,
+             "#{__dir__}/model/error/delta_unsupported_error"
     autoload :InvalidChoiceRangeError,
              "#{__dir__}/model/error/invalid_choice_range_error"
     autoload :UnknownSequenceMappingError,

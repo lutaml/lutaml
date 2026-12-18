@@ -1,0 +1,899 @@
+= LutaML Path
+:source-highlighter: highlight.js
+:toc: macro
+
+image:https://github.com/lutaml/lutaml-path/workflows/build/badge.svg["Build Status", link="https://github.com/lutaml/lutaml-path/actions?workflow=build"]
+image:https://img.shields.io/gem/v/lutaml-path.svg["Gem Version", link="https://rubygems.org/gems/lutaml-path"]
+
+toc::[]
+
+== Introduction
+
+"`LutaML Path`" is a query language for LutaML Models. It allows for referencing
+and locating elements within information models defined using the LutaML Model
+system.
+
+There are two types of LutaML Path syntaxes that share a common syntax:
+
+* Model definition query (e.g. LutaML Model and UML definitions) (see <<lutaml-path-models>>)
+* Instance data query (information model instances) (see <<lutaml-path-instance>>)
+
+
+== Common syntax
+
+=== General
+
+The LutaML path syntax is designed to be concise and expressive. It supports
+both absolute and relative paths, wildcards, and pattern matching.
+
+The path syntax is inspired by the Object Constraint Language (OCL) and extends
+beyond it to provide a mechanism for uniquely identifying model elements within
+the LutaML Model hierarchy.
+
+LutaML Path fully supports Unicode characters in package and element names.
+
+
+=== Expression
+
+==== General
+
+An expression can be a single element, a hierarchy, or a pattern.
+
+The path syntax supports the following features:
+
+* Wildcard matching
+* Pattern matching
+* Path segments with a regular expression-like syntax
+
+In LutaML Models, models are typically referred using TitleCase and attributes
+in snake_case.
+
+
+
+==== Wildcard matching
+
+Wildcard characters are used to match multiple elements.
+
+The path syntax supports the following wildcards:
+
+Wildcard match character `*`::
+matches any sequence of characters. When used as double asterisks `**`, it
+matches any nested depth of the hierarchy.
++
+[example]
+====
+[source]
+----
+# Wildcard matching
+## Matches any class starting with "Base"
+Base*
+
+## Matches any class ending with "Model"
+*Model
+
+## Matches any class starting with "Base" in the "Core" package
+Core::Base*
+
+## Matches any class ending with "Model" in the "Core" package
+Core::*Model
+
+## Matches any class in the "Core" package
+Core::*
+----
+====
+
+Any match character `?`::
+matches any single character
++
+[example]
+====
+[source]
+----
+# Single character matching
+## Matches any class starting with "Bas" and one more character, such as "Base"
+Bas?
+
+## Matches any class ending with "Model" and one more character, such as "BaseModel"
+*Model?
+----
+====
+
+
+==== Pattern matching
+
+The path syntax supports several kinds of patterns. These patterns are used to
+match elements based on specific criteria. The patterns are similar to regular
+expressions but are more concise and easier to read.
+
+The path syntax is case-sensitive and follows the source model's character
+cases.
+
+Set match expression `[` character expression `]`::
+The delimiters of `[` and `]` are used to define a set of characters. The set
+can contain any characters, including Unicode characters.
+
+Character match expression `[abc]`:::
+matches any character in the set.
+
+Negative match expression `[!...]`:::
+matches any character not in the set.
+
+Range match expression `[a-z]`:::
+The `-` character is used to define a range of characters. It
+matches any character in the range according to Unicode code points.
+
+Alternatives match expression `{expression1,expression2}`::
+matches any of the comma-separated patterns
+
+[example]
+====
+[source]
+----
+# Pattern matching
+## Matches any class ending with "ase", such as "Base", "Case" but not "Vase"
+[BC]ase
+
+## Matches any class starting with "Base" or "Case"
+{Base,Case}
+
+## Matches any class starting with "Base" or "Case" and ending with "Radius"
+{Base,Case}*Radius
+
+# Range matching
+## Matches any class of "Vase" and "vase"
+[Vv]ase
+
+# Negative matching
+## Matches any class ending with "ase" but not "Vase" and "Case"
+[!CV]ase
+
+# Unicode matching
+## Matches any class starting with "建物"
+建物*
+
+## Matches exactly "ドア" or "窓"
+{ドア,窓}
+----
+====
+
+
+
+=== Path
+
+==== General
+
+A path is a sequence of path segments separated by hierarchy separators.
+
+A path segment is a single element or a pattern that matches a single element.
+
+----
+  ╔════════════════╗
+  ║      Path      ║
+  ║   (segments)   ║
+  ╚════╦══════╦════╝
+       │      │
+       ▼      ▼
+  ╔════════════════╗
+  ║  Path Segment  ║
+  ╚═══════╦════════╝
+          │
+          ▼
+  ╔════════════════╗
+  ║   Expression   ║
+  ╚════════════════╝
+----
+
+
+==== Hierarchy separators
+
+The hierarchy separators are used to separate path segments within a path:
+
+`::`:: for model definitions
+`.`:: for attributes and instance data.
+
+The separators can be escaped with a backslash inside an expression.
+Single colons (`:`) are not used as separators and behave as part of the
+segment.
+
+[example]
+====
+[source]
+----
+# Referencing the "Rectangle::Shape" object
+::Rectangle\::Shape
+
+# Accessing the "width.length" attribute of the "Rectangle" object
+::Rectangle.width\.length
+----
+====
+
+The leading hierarchy separator, indicating absolute paths, cannot be escaped.
+
+[example]
+====
+[source]
+----
+\::Rectangle::Shape # This is invalid
+
+\.width.length # This is invalid
+----
+====
+
+
+
+==== Absolute and relative paths
+
+The path syntax supports both absolute and relative paths:
+
+* Absolute paths start with `::` and begin at the model root
+* Relative paths start without `::` and are resolved from the current context
+
+The target element type may be a class, property, operation, or any other model
+element.
+
+The separator can be escaped with a backslash: `\::`, if the package name
+contains a double colon.
+
+[example]
+====
+[source]
+----
+# Absolute path
+## Locates a model called "Rectangle" in the "Shapes" package at root
+::Shapes::Rectangle
+
+## Locates an attribute called "width" in the "Rectangle" class at root
+::Shapes::Rectangle.width
+
+## Locates a model called "図形" in the "Geometry" package at root
+::Geometry::図形
+
+## Locates an attribute called "高" in the "図形" class
+::Geometry::図形.高
+
+# Relative path
+## Locates a model called "Rectangle" in the current package
+Shapes::Rectangle
+
+## Locates an attribute called "width" in the current class
+Shapes::Rectangle.width
+
+## Locates a model called "図形" under the "Geometry" model in the current model
+Geometry::図形
+
+## Locates an attribute called "高" in the "図形" model
+Geometry::図形.高
+----
+====
+
+
+
+[[lutaml-path-models]]
+== LutaML path for model definitions
+
+=== Overview
+
+The LutaML path for model definition query syntax ("LutaML model path") is used
+to reference elements within model definitions. These paths are used to locate
+classes, properties, operations, and other model elements within the model
+hierarchy.
+
+While the LutaML path syntax is designed to work with LutaML Models, it can also
+be used with UML models.
+
+It implements a path notation similar to the Object Constraint Language
+(OCL) to locate UML model elements across package hierarchies.
+
+// This gem is specifically designed to work with OMG UML models and supports
+// referencing any UML element including packages, classes, interfaces, properties,
+// and operations.
+
+The UML element path specification extends the OCL 2.4 specification to provide
+a mechanism for uniquely identifying model elements (classes, interfaces,
+enumerations, etc.) within the UML package hierarchy. It provides both relative
+and absolute path references.
+
+
+=== Hierarchical paths
+
+An element path can be specified in these forms:
+
+* Single element: `ElementName`
+* Relative path: `Package1::Package2::ElementName`
+* Absolute path: `::Package1::Package2::ElementName`
+
+The absolute path variant starts with `::` to indicate the path begins at the model root.
+
+[source]
+----
+# Japanese package and class names
+建物::窓::ガラス
+::建築モデル::建物::窓
+
+# Mixed language names
+building::窓::Window
+geometry::図形::円
+
+# Patterns with Unicode
+建物::部品*
+*部::Base*
+----
+
+=== Path segment patterns
+
+Path segment wildcards can be used to match package hierarchy.
+
+* Single segment: `Package1::*::Element` matches Element in any subpackage of Package1
+* Multiple segments: `Package1::**::Element` matches Element in Package1 or any nested depth
+
+[source]
+----
+# Wildcard matching
+Package1::*::Element
+Package1::**::Element
+----
+
+
+=== Resolution rules
+
+* Single element name or pattern matches in any package
+* Relative paths are resolved from current context
+* Absolute paths are resolved from model root
+* Path segments must match patterns exactly
+* Empty segments are invalid
+* Multiple matches are allowed with wildcards/patterns
+* Without wildcards/patterns, first match is used for multiple matches
+
+
+[[lutaml-path-instance]]
+== LutaML path for instance data
+
+=== Overview
+
+The LutaML path for instance data query syntax ("LutaML instance path") is used
+to navigate and query data within model instances. These paths are used to
+access attributes, filter data, and navigate complex structures within model
+instances.
+
+Model instances are instances of data that conform to a model definition.
+
+The LutaML model data syntax uses dot notation and filters to navigate and query
+data within model instances.
+
+Model instances can be queried using path expressions to access attributes,
+filter data, and navigate complex structures.
+
+Model are typically referred using TitleCase and attributes in snake_case.
+
+An instance path expression when resolved provides two types of return values:
+
+* A single element (e.g. attribute value)
+* A collection of elements (e.g. filtered data)
+
+
+=== Hierarchical paths
+
+An instance path can be specified in these forms:
+
+* Collection of model instances: `{model_path}`
+* Attribute: `{class_path}.{attribute}`
+
+[example]
+====
+[source]
+----
+# Simple attribute access
+obj.title
+obj.edition.number
+----
+====
+
+=== Wildcard matching
+
+Wildcard symbols can be used to match characters in the path.
+
+These include:
+
+* path segments
+* attribute names
+* attribute values in conditions
+
+[example]
+====
+[source]
+----
+# Wildcard matching path segments
+obj.*.docidentifier[type!='ISBN']
+
+# Wildcard matching attribute names
+obj.contributor.*[type='author']
+
+# Wildcard in path segments
+## Matches all contributors with the name 'ISO'
+## e.g. matches obj.contributor.publisher.organization.name('ISO')
+obj.contributor.**[name='ISO']
+
+# Wildcard usage in conditions
+## Matches all authors from standards organizations
+obj.contributor[role.type='author' && organization.type='stand*']
+----
+====
+
+
+
+=== Filtering
+
+==== General
+
+Filters can be applied to model instances to query data based on specific
+criteria. Filters are enclosed in square brackets `[]` and can contain
+conditions.
+
+A filter "condition" is a comparison expression that evaluates to a boolean value.
+
+Syntax:
+
+[source]
+----
+attribute[condition]
+----
+
+The result of a filter is a collection of elements that match the condition.
+
+
+==== Conditions
+
+Conditions are used to filter data based on specific criteria.
+
+A filter "condition" is a comparison expression that evaluates to a boolean value.
+
+Conditions can include:
+
+* Value comparison: `property='value'`
+* Multiple conditions: `condition1 && condition2`
+* List membership: `property in ('value1', 'value2')`
+* Logical operators: `condition1 && (condition2 || condition3)`
+* Negation: `!condition`
+* Existence: `exists`
+
+Logical operators that can conjoin conditions:
+
+* Comparison: `=`, `!=`, `>`, `<`, `>=`, `<=`
+* Logical: `&&`, `||`, `!`
+* List membership: `in`
+
+Operator precedence, from tightest to loosest: `!`, then the comparison,
+membership and existence predicates (`=`, `!=`, `>`, `<`, `>=`, `<=`, `in`,
+`exists`), then `&&`, then `||`. Use parentheses to override it.
+
+So `a in ('x','y') && b = 'z'` groups as `(a in ('x','y')) && (b = 'z')`, and
+`a = 'x' || b = 'y' && c = 'z'` groups as `(a = 'x') || ((b = 'y') && (c = 'z'))`.
+
+`and` is accepted as an alias for `&&`.
+
+Comparison values are single-quoted strings (`'author'`) or bare numbers
+(`30`). Use `\'` for a literal quote inside a value.
+
+Within a segment, `[` opens a filter only when all three hold:
+
+. it is not the segment's first character;
+. the bracket group ends the segment; and
+. its body contains a condition operator.
+
+Otherwise `[` is an ordinary wildcard character set. So `Class[A-Z]` remains a
+pattern because its body has no operator, and `[exists]` remains a pattern
+because its `[` is the segment's first character, while `contributor[exists]`
+is a filter.
+
+
+[example]
+====
+[source]
+----
+# Condition for attribute value
+obj.contributor[role.type='publisher']
+# => Returns all contributors with role type 'publisher'
+
+# Multiple conditions
+obj.contributor[role.type='author' && organization.type='standards']
+# => Returns all authors from standards organizations
+
+# List membership
+obj.docidentifier[type in ('ISBN','ISSN','DOI')]
+# => Returns all document identifiers of type ISBN, ISSN, or DOI
+
+# Existence
+obj.contributor[exists]
+# => Returns all contributors
+
+# Negation
+obj.docidentifier[type!='ISBN']
+# => Returns all document identifiers not of type ISBN
+
+# Complex conditions
+obj.contributor[role.type='author' && organization.type='standards']
+# => Returns all authors from standards organizations
+----
+====
+
+==== Applying filters
+
+Filters are applied to model instances to query data based on specific criteria.
+
+Filters are enclosed in square brackets `[]` and can contain conditions.
+
+[example]
+====
+[source]
+----
+# Filter by date type
+## Steps:
+## 1. The first portion of the path navigates to the date element
+## 2. The filter condition is applied to the type attribute
+obj.date[type='updated']
+
+# Filter by document identifier type
+## Steps:
+## 1. The first portion of the path navigates to the docidentifier element
+## 2. The filter condition is applied to the type attribute
+obj.docidentifier[type!='ISBN']
+----
+====
+
+Filters can be chained to navigate complex structures and query data based on
+specific criteria.
+
+[example]
+====
+[source]
+----
+# Nested navigation with filtering
+## Filter by role type
+## Steps:
+## 1. The first portion of the path navigates to the contributor element
+## 2. The filter condition is applied to the role type attribute
+## 3. The last portion of the path navigates to the organization name attribute
+obj.contributor[role.type='publisher'].organization.name
+
+# Filter by multiple conditions
+## Filter by role type and organization type
+## Steps:
+## 1. The first portion of the path navigates to the contributor element
+## 2. The filter conditions are applied to the role type and organization type attributes
+## 3. The last portion of the path navigates to the organization name attribute
+obj.contributor[role.type='author' && organization.type='standards'].organization.name
+
+# Hierarchical filtering (nested conditions)
+## Filter by role type and organization type
+## Steps:
+## 1. The first portion of the path navigates to the contributor element
+## 2. The filter conditions are applied to the role type and organization type attributes
+## 3. The path navigates to the organization name attribute
+## 4. The filter condition is applied to the organization name attribute
+obj.contributor[role.type='author' && organization.type='standards'].organization[organization.name in ('ISO','IEC')].name
+----
+====
+
+==== Path expressions
+
+Path expressions are used to navigate through model attributes and filter data
+based on specific criteria.
+
+The path expressions are evaluated against the current model context.
+
+[example]
+====
+[source]
+----
+# Navigate through model attributes
+contributor.role.type
+organization.name
+
+# Filter by attribute values
+contributor[role.type = 'publisher'].organization.name
+date[type = 'updated']
+docidentifier[type != 'ISBN']
+
+# Multiple conditions
+contributor[role.type = 'author' and organization.type = 'standards']
+----
+====
+
+=== Resolution rules
+
+* Single element name or pattern matches in any package
+* Relative paths are resolved from current context
+* Absolute paths are resolved from model root
+* Path segments must match patterns exactly
+* Empty segments are invalid
+* Multiple matches are allowed with wildcards/patterns
+* Without wildcards/patterns, first match is used for multiple matches
+
+
+
+== Ruby API
+
+=== Introduction
+
+The LutaML Path gem provides a simple API for parsing and matching paths.
+
+Instance data paths can be resolved against model instances with
+`Lutaml::Path.resolve`, compiled into reusable lenses, viewed and edited with
+`Lutaml::Path.view` / `model.at`, and diffed into patches. See
+<<path-editing>> for the read/write loop.
+
+=== How to install
+
+[source,ruby]
+----
+gem install lutaml-path
+----
+
+Or add this line to your application's Gemfile:
+
+[source,ruby]
+----
+gem 'lutaml-path'
+----
+
+=== Basic usage
+
+The LutaML Path gem provides a simple API for parsing and matching paths.
+
+The path syntax follows UML namespace conventions using `::` as a separator:
+
+[source,ruby]
+----
+require 'lutaml/path'
+
+# Model definition path
+## Simple element reference
+path = Lutaml::Path.parse("Package::Class")
+
+## Absolute path (starts from root namespace)
+path = Lutaml::Path.parse("::Root::Package::Class")
+
+## Path with wildcards
+path = Lutaml::Path.parse("Package::*::BaseClass*")
+----
+
+[source,ruby]
+----
+# Model instance data path
+## Parse model data path
+path = Lutaml::Path.parse("obj.contributor.organization.name")
+
+## Parse model data path with filter
+path = Lutaml::Path.parse("obj.contributor[role.type='publisher']")
+----
+
+=== Working with patterns
+
+[example]
+====
+[source,ruby]
+----
+# Model location matching
+# Match any class starting with "Base"
+path = Lutaml::Path.parse("Base*")
+
+# Match specific character patterns
+path = Lutaml::Path.parse("Package::[A-Z]*::Interface")
+
+# Match multiple alternatives
+path = Lutaml::Path.parse("model::{Abstract,Base}Class")
+----
+====
+
+// TODO: enable
+// [source,ruby]
+// ----
+// # Model data matching
+// path = Lutaml::Path.parse("contributor[role.type='publisher']")
+// path.match?(data)  # Matches against model instance data
+// ----
+
+=== How to match paths
+
+The parsed path can be used to match against actual element paths:
+
+[source,ruby]
+----
+path = Lutaml::Path.parse("model::*::BaseClass")
+
+path.match?(["model", "core", "BaseClass"])     # => true
+path.match?(["model", "BaseClass"])             # => false
+path.match?(["other", "core", "BaseClass"])     # => false
+----
+
+== Understanding absolute and relative paths
+
+* Absolute paths (starting with `::`) must match the entire element path
+* Relative paths can match elements at any depth
+
+[source,ruby]
+----
+absolute = Lutaml::Path.parse("::model::Class")
+relative = Lutaml::Path.parse("model::Class")
+
+absolute.match?(["model", "Class"])           # => true
+absolute.match?(["root", "model", "Class"])   # => false
+
+relative.match?(["model", "Class"])           # => true
+relative.match?(["root", "model", "Class"])   # => true
+----
+
+
+== Matching paths with escaped colons
+
+When matching paths with escaped colons, the escaped sequences are treated as
+part of the segment name:
+
+[source,ruby]
+----
+path = Lutaml::Path.parse("model::std\\::string")
+
+path.match?(["model", "std::string"])     # => true
+path.match?(["model", "std", "string"])   # => false
+----
+
+=== Examples of UML element references
+
+[source,ruby]
+----
+# Reference a class in a package
+"model::shapes::Rectangle"
+
+# Reference an operation on a class
+"model::shapes::Rectangle::area"
+
+# Reference a property in a nested class
+"model::university::Student::Address::street"
+
+# Find all classes implementing an interface
+"model::*::IShape"
+
+# Match any stereotype application
+"model::profiles::UMLProfile::*Stereotype"
+----
+
+These paths can be used to locate elements across UML model hierarchies, making
+it easier to reference and work with model elements programmatically.
+
+[[path-editing]]
+== Path-addressed editing and patches
+
+=== Resolving instance data paths
+
+`Lutaml::Path.resolve(root, path)` resolves an instance path against a
+lutaml-model Serializable instance, a plain Hash, or collections thereof.
+Filters, wildcard segments, and deep wildcards are supported. The root may be
+passed directly or a parsed `InstancePath` may be reused:
+
+[source,ruby]
+----
+require 'lutaml/model'
+require 'lutaml/path'
+
+document = Document.from_json(json_text)
+
+Lutaml::Path.resolve(document, "title")
+Lutaml::Path.resolve(document, "contributor[role.type='publisher'].organization.name")
+Lutaml::Path.resolve(document, "contributor.**[name='ISO']")
+
+path = Lutaml::Path.parse_instance("contributor.role.type")
+Lutaml::Path.resolve(document, path)
+----
+
+=== Compiling paths to lenses
+
+`Lutaml::Path.compile(path)` parses a path once and returns a frozen,
+reusable `Lutaml::Path::Lens`. A lens addresses a single location and can
+read, replace, delete, insert into a collection, or shallow-merge at that
+address:
+
+[source,ruby]
+----
+lens = Lutaml::Path.compile("items.0.name")
+
+lens.get(document)                 # => "Widget"
+lens.put(document, "Renamed")      # replace or create at the address
+lens.delete(document)              # remove the addressed value
+
+items = Lutaml::Path.compile("items")
+items.append(document, new_item)   # append to the collection at "items"
+items.insert(document, new_item, at: 0)
+items.merge(document, { "label" => "x" })
+----
+
+Numeric path segments address collection indices (`items.0.name`), named
+segments address model attributes and hash keys (`meta.owner`), and literal
+dots in keys are escaped (`meta.a\.b`). Concrete writes may create a missing
+final hash key or append at the end of an array, but never auto-vivify missing
+intermediate containers. Paths containing filters, patterns, or wildcards must
+match exactly one node; zero or multiple matches raise
+`Lutaml::Path::MissingPathError` or `Lutaml::Path::AmbiguousPathError`.
+Unsupported mutations raise `Lutaml::Path::WriteError`. A compiled lens
+contains no evaluated code; it is data and can be reused across roots.
+
+=== Views
+
+`Lutaml::Path.view(model, path)` returns a `Lutaml::Path::View`, and
+lutaml-model Serializable instances also respond to `model.at(path)`:
+
+[source,ruby]
+----
+view = document.at("items.0.name")
+view.value          # => "Widget"
+view.value = "New"  # edits document.items[0].name in place
+view.set("New")     # same as value=
+
+document.at("title").delete                   # deletes attribute (sets nil)
+document.at("meta.owner").delete              # removes hash key
+document.at("items.1").delete                 # removes array element
+removed = document.at("items").delete_at(1)   # removes indexed element
+
+document.at("items").append(item)             # append to collection
+document.at("items").insert(item, at: 0)      # insert at index
+document.at("items").insert(0, item)          # Array#insert-style form
+document.at("items").insert_at(0, item)       # named form
+document.at("items").delete(1)                # remove indexed element
+document.at("items.0").merge("qty" => 3)      # shallow merge
+
+document.at("items.0").at("name").value       # projected subview
+Lutaml::Path.view(plain_hash, "meta.owner")
+Lutaml::Path.view(plain_array, "0.name")
+----
+
+Views are bound to their source object: mutations apply to the underlying
+lutaml-model Serializable, Hash, or Array, so re-serializing produces the same
+result as the equivalent direct edit. A view accepts a path string, a parsed
+path, or a compiled `Lens`. Model attributes keep their model types (hash
+values assigned to typed model slots are cast), hash keys preserve existing
+symbol/string style when reused, and collection views operate only on arrays.
+
+=== Diff to patch
+
+`Lutaml::Path.patch(left, right)` builds a `Lutaml::Path::Patch` that turns
+`left` into `right`. ComparableModel models are diffed through their
+StructuralDiff entries; plain data uses the structural differ. Patches are
+sequences of compiled path-addressed `put` and `delete` operations and can be
+applied in place or serialized:
+
+[source,ruby]
+----
+patch = Lutaml::Path.patch(document_a, document_b)
+
+result = patch.apply(document_a)      # mutates and returns document_a
+Lutaml::Path.apply(document_a, patch) # same through the module API
+Lutaml::Path.apply(document_a, patch.to_h)
+
+hash = patch.to_h
+# {"version" => 1,
+#  "operations" => [{"op" => "put", "path" => "title", "value" => "New"}, ...]}
+
+Lutaml::Path::Patch.from_h(hash)
+Lutaml::Path::Patch.from_json(patch.to_json)
+patch.to_json
+
+patch.compose(another_patch)          # apply this patch, then another
+patch + another_patch
+
+Lutaml::Path::Patch.from_entries(document_a.diff(document_b))
+----
+
+Operations use `put` for add/replace and `delete` for removal, including
+nested attributes, collection indices, hash keys, added/removed collection
+elements, and nested model values. Patch values serialize to JSON-compatible
+data; symbols, dates/times, non-string-keyed hashes, and lutaml-model
+Serializable values are tagged so a patch round-trips its semantics through
+`to_h`/`from_h` and `to_json`/`from_json`. Malformed patch data raises
+`Lutaml::Path::PatchError`.
+
+== License
+
+Copyright Ribose.
+
+The `lutaml-path` gem is available as open source under the terms of the MIT
+License.
+
