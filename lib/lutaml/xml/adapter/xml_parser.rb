@@ -26,6 +26,7 @@ module Lutaml
           root = parsed_element_class.new(root_element)
           doc_pis = extract_document_processing_instructions(parsed)
           root.processing_instructions = doc_pis unless doc_pis.empty?
+          root.document_residue = extract_document_residue(parsed)
           new(root, parse_encoding, **parse_document_options(raw_xml))
         end
 
@@ -70,6 +71,40 @@ module Lutaml
             doctype: extract_doctype_from_xml(xml),
             xml_declaration: DeclarationHandler.extract_xml_declaration(xml),
           }
+        end
+
+        # Document-level residue outside the root element (SOTA Rung 1):
+        # comments, processing instructions and non-whitespace text
+        # before or after the root, carried on the root element so the
+        # model's complement can re-emit them on put.
+        def extract_document_residue(moxml_doc)
+          residue = []
+          seen_root = false
+          moxml_doc.children.each do |child|
+            if child.is_a?(Moxml::Element) && !seen_root
+              seen_root = true
+              next
+            end
+            entry = document_residue_entry(child, seen_root)
+            residue << entry if entry
+          end
+          residue.empty? ? nil : residue
+        end
+
+        def document_residue_entry(child, seen_root)
+          location = seen_root ? :after_root : :before_root
+          case child
+          when Moxml::Comment
+            { kind: :comment, text: child.content.to_s, location: location }
+          when Moxml::ProcessingInstruction
+            { kind: :processing_instruction, name: child.target.to_s,
+              text: child.content.to_s.sub(/\A\s+/, ""), location: location }
+          when Moxml::Text
+            text = child.content.to_s
+            return nil if text.strip.empty?
+
+            { kind: :text, text: text, location: location }
+          end
         end
 
         def raise_empty_document_error(parse_errors = nil)

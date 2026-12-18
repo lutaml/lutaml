@@ -141,6 +141,42 @@ module Lutaml
           target.add_child(@doc.create_comment(comment_text.to_s))
         end
 
+        # Document-level complement residue (SOTA Rung 1): comments,
+        # processing instructions and text outside the root element.
+        # `before_root: true` places the node before the root (or in
+        # document order before it is created); otherwise after the root.
+        def add_document_comment(content, before_root: false)
+          append_document_node(@doc.create_comment(content.to_s),
+                               before_root: before_root)
+        end
+
+        def add_document_processing_instruction(target, content,
+                                                before_root: false)
+          append_document_node(
+            @doc.create_processing_instruction(target.to_s, content.to_s),
+            before_root: before_root,
+          )
+        end
+
+        def add_document_text(content, before_root: false)
+          append_document_node(@doc.create_text(content.to_s),
+                               before_root: before_root)
+        end
+
+        def append_document_node(node, before_root:)
+          root_node = @doc.root
+          if root_node
+            if before_root
+              root_node.add_previous_sibling(node)
+            else
+              root_node.add_next_sibling(node)
+            end
+          else
+            @doc.add_child(node)
+          end
+          node
+        end
+
         def add_processing_instruction(target, content)
           pi = @doc.create_processing_instruction(target.to_s, content.to_s)
           if current_element.is_a?(Moxml::Document)

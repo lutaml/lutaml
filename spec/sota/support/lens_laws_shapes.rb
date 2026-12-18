@@ -1721,7 +1721,7 @@ module SotaLensLaws
           ShapeEdits.method(:wildcard),
           wildcard_attribute: :others,
           sample_features: ->(model) do
-            Array(model.others).empty? ? [:model_sample] : [:wildcard_capture]
+            Array(model.others).empty? ? [:model_sample] : [:wildcard_sample]
           end
         ),
         build_shape(
@@ -1873,6 +1873,10 @@ module SotaLensLaws
     def register_xml_shape(registry, shape)
       features = shape.documents.flat_map(&:features).uniq
       features << :model_sample
+      shape.model_samples(1).each do |model|
+        features.concat(shape.sample_features(model))
+      end
+      features.uniq!
       features.each do |feature|
         any_policies = xml_policies(shape, feature)
         any_policies.each do |law, clause|
@@ -1896,41 +1900,26 @@ module SotaLensLaws
       policies = {}
       case feature
       when :comment_outer
-        policies[:get_put] = :comment_dropped
-        policies[:complement_stability] = :comment_dropped
+        nil
       when :comment_inside
-        case shape.name
-        when :ordered, :mixed_content, :wildcard
-          nil
-        when :content
+        if shape.name == :content
           policies[:get_put] = :content_child_text_array
           policies[:complement_stability] = :content_child_text_array
-        else
-          policies[:get_put] = :comment_dropped
-          policies[:complement_stability] = :comment_dropped
         end
       when :pi_outer
-        policies[:get_put] = :processing_instruction_dropped
-        policies[:complement_stability] = :processing_instruction_dropped
+        nil
       when :pi_inside
+        # Mapped PI target inside the root: the mapping owns it.
         policies[:get_put] = :processing_instruction_dropped
         policies[:complement_stability] = :processing_instruction_dropped
       when :unknown_inside
-        if shape.name == :wildcard
-          nil
-        elsif shape.name == :content
+        if shape.name == :content
           policies.merge!(get_put: :content_child_text_array,
                           put_get: :content_child_text_array,
                           complement_stability: :content_child_text_array)
-        else
-          policies[:get_put] = :unmodeled_element_dropped
-          policies[:complement_stability] = :unmodeled_element_dropped
         end
       when :mixed_text
-        unless shape.name == :ordered
-          policies[:get_put] = :mixed_text_dropped
-          policies[:complement_stability] = :mixed_text_dropped
-        end
+        nil
       when :reordered
         policies[:get_put] = :element_order_normalized
       when :interleaved
@@ -1947,10 +1936,12 @@ module SotaLensLaws
             :mixed_absent_content_edit_unprojected
         end
       when :wildcard_capture
-        policies.merge!(get_put: :wildcard_capture_only,
-                        put_get: :wildcard_capture_only,
-                        edit_aware_put: :wildcard_capture_only,
-                        complement_stability: :wildcard_capture_only)
+        nil
+      when :wildcard_sample
+        # The catch-all attribute is parse-only: a constructed model's
+        # dynamic children are not emitted by the mapping.
+        policies[:put_get] = :wildcard_capture_only
+        policies[:edit_aware_put] = :wildcard_capture_only
       when :when_unmatched
         policies[:get_put] = :when_attribute_unmatched_dropped
         policies[:complement_stability] = :when_attribute_unmatched_dropped
@@ -1975,32 +1966,17 @@ module SotaLensLaws
           policies[engine] = { put_get: :content_child_text_array }
         end
       when %i[wildcard comment_inside]
-        policies[:leptris] = {
-          get_put: :comment_dropped,
-          complement_stability: :comment_dropped,
-        }
-        %i[nokogiri ox rexml].each do |engine|
-          policies[engine] = {
-            get_put: :wildcard_capture_only,
-            put_get: :wildcard_capture_only,
-            edit_aware_put: :wildcard_capture_only,
-            complement_stability: :wildcard_capture_only,
-          }
-        end
+        nil
       when %i[singular_tolerance singular_duplicate]
         policies[:leptris] = {
           get_put: :singular_overflow_first_wins,
           complement_stability: :singular_overflow_first_wins,
         }
       when %i[processing_instruction pi_top]
-        policies[:ox] = {
-          get_put: :processing_instruction_dropped,
-          complement_stability: :processing_instruction_dropped,
-        }
+        nil
       when %i[processing_instruction model_sample]
         policies[:ox] = {
           put_get: :processing_instruction_unreadable,
-          put_put: :processing_instruction_unreadable,
           edit_aware_put: :processing_instruction_unreadable,
         }
       end
@@ -2025,8 +2001,7 @@ module SotaLensLaws
       when :omitted_keys
         policies[:get_put] = :absent_materialized
       when :unmodeled_key
-        policies[:get_put] = :unmodeled_key_dropped
-        policies[:complement_stability] = :unmodeled_key_dropped
+        nil
       when :kv_null
         policies[:get_put] = :kv_null_omitted
       when :kv_empty

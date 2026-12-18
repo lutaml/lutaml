@@ -139,6 +139,7 @@ module Lutaml
              "#{__dir__}/nested_collection_attribute"
     autoload :CollectionConsolidation, "#{__dir__}/collection_consolidation"
     autoload :ModelTransform, "#{__dir__}/model_transform"
+    autoload :ComplementSupport, "#{__dir__}/complement_support"
     autoload :ParseSession, "#{__dir__}/parse_session"
     autoload :TypeNamespaceResolver, "#{__dir__}/type_namespace_resolver"
     autoload :NamespaceNeeds, "#{__dir__}/namespace_needs"

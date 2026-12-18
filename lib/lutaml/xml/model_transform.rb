@@ -168,7 +168,22 @@ module Lutaml
         if instance_is_serialize
           instance.clear_mutated_after_parse!
         end
+        attach_complement(instance, data, options, child_register)
         parsed
+      end
+
+      # SOTA Rung 1: attach the first-class complement carrying this
+      # element's unmodeled residue (unknown children, text/comment/PI
+      # residue, namespaces seen and prefix spellings).
+      def attach_complement(instance, data, options, register)
+        mapping = options[:mappings] ||
+          begin
+            mappings_for(:xml, register)
+          rescue StandardError
+            nil
+          end
+        ::Lutaml::Xml::ComplementSupport.attach(instance, data, mapping,
+                                                register, options)
       end
 
       # Build a DeclarationPlan from the parsed element tree's namespace declarations.

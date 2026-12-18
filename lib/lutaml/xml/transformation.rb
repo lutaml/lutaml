@@ -104,6 +104,13 @@ module Lutaml
         # The wildcard attribute family emits after the mapped attributes
         apply_all_attributes_mappings(root, model_instance, mapping)
 
+        # SOTA Rung 1: merge the model's complement (unmodeled residue)
+        # into the tree. Put is a merge, never a replacement.
+        Lutaml::Xml::ComplementSupport.merge(
+          root, model_instance, mapping, options,
+          ordered_walk: use_element_order
+        )
+
         root
       end
 

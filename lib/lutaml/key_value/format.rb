@@ -14,6 +14,7 @@ module Lutaml
     autoload :Transform, "#{__dir__}/transform"
     autoload :Transformation, "#{__dir__}/transformation"
     autoload :TransformationBuilder, "#{__dir__}/transformation_builder"
+    autoload :ComplementSupport, "#{__dir__}/complement_support"
     autoload :Adapter, "#{__dir__}/adapter"
   end
 end

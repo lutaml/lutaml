@@ -230,6 +230,14 @@ module Lutaml
             attributes[attr_name] = attr.value.to_s
           end
 
+          if element.is_a?(Lutaml::Xml::DataModel::XmlElement) &&
+              element.complement_namespaces
+            element.complement_namespaces.each do |ns_prefix, uri|
+              xmlns_name = ns_prefix ? "xmlns:#{ns_prefix}" : "xmlns"
+              attributes[xmlns_name] = uri
+            end
+          end
+
           # Determine element name with namespace prefix
           tag_name = element.name
 
@@ -343,6 +351,9 @@ module Lutaml
                                     xml_mapping: xml_mapping)
                 when Lutaml::Xml::DataModel::XmlComment
                   inner_xml.add_comment(child.content)
+                when Lutaml::Xml::DataModel::XmlProcessingInstruction
+                  inner_xml.add_processing_instruction(child.target,
+                                                       child.content)
                 when Lutaml::Xml::DataModel::XmlRawFragment
                   inner_xml.add_xml_fragment(inner_xml, child.content)
                 when String

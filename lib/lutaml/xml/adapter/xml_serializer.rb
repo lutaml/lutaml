@@ -10,6 +10,7 @@ module Lutaml
       # `to_xml` entry point and supporting methods for rendering
       # XmlElement structures with namespace declaration plans.
       module XmlSerializer
+        PROLOG_RESIDUE_KINDS = %i[comment processing_instruction].freeze
         # Add text content to XML builder
         #
         # @param xml [Builder] the XML builder
@@ -88,7 +89,7 @@ module Lutaml
           end
 
           builder = Builder::Base.build(
-            builder_options.merge(engine: self.class.engine_name),
+            builder_options.merge(engine: builder_engine),
           ) do |xml|
             if root.is_a?(self.class.parsed_element_class)
               root.build_xml(xml)
@@ -98,6 +99,39 @@ module Lutaml
           end
 
           builder.to_xml
+        end
+
+        # moxml's Leptris engine has no document-level comment/PI
+        # prolog entry (leptris/leptris#1032); when the model's
+        # complement carries prolog residue, build the output with a
+        # document-model-capable engine so the residue survives.
+        def builder_engine
+          engine = self.class.engine_name
+          return engine unless engine == :leptris
+          return :nokogiri if prolog_complement_residue?(root)
+
+          engine
+        rescue LoadError
+          engine
+        end
+
+        def prolog_complement_residue?(value)
+          if value.is_a?(Lutaml::Xml::DataModel::XmlElement)
+            kinds = [Lutaml::Xml::DataModel::XmlComment,
+                     Lutaml::Xml::DataModel::XmlProcessingInstruction]
+            return value.document_children_before.any? do |node|
+              kinds.any? { |klass| node.is_a?(klass) }
+            end
+          end
+          return false unless value.is_a?(Lutaml::Model::Complementable)
+
+          complement = value.complement
+          return false if complement.nil?
+
+          complement.document_residue.any? do |entry|
+            entry.location == :before_root &&
+              PROLOG_RESIDUE_KINDS.include?(entry.kind)
+          end
         end
 
         def build_serializable_xml(xml, options)
@@ -121,8 +155,11 @@ module Lutaml
         # @param options [Hash] serialization options
         def build_xml_element_with_plan(builder, xml_element, plan,
     options = {})
-          # Add processing instructions before the root element
           if xml_element.is_a?(Lutaml::Xml::DataModel::XmlElement)
+            emit_document_complement_nodes(
+              builder, xml_element.document_children_before, before_root: true
+            )
+            # Add processing instructions before the root element
             xml_element.processing_instructions.each do |pi|
               builder.add_processing_instruction(pi.target, pi.content)
             end
@@ -130,6 +167,28 @@ module Lutaml
 
           build_plan_node(builder, xml_element, plan.root_node, plan: plan,
                                                                 options: options)
+
+          if xml_element.is_a?(Lutaml::Xml::DataModel::XmlElement)
+            emit_document_complement_nodes(
+              builder, xml_element.document_children_after, before_root: false
+            )
+          end
+        end
+
+        def emit_document_complement_nodes(builder, nodes, before_root:)
+          nodes.each do |node|
+            case node
+            when Lutaml::Xml::DataModel::XmlComment
+              builder.add_document_comment(node.content,
+                                           before_root: before_root)
+            when Lutaml::Xml::DataModel::XmlProcessingInstruction
+              builder.add_document_processing_instruction(
+                node.target, node.content, before_root: before_root
+              )
+            when String
+              builder.add_document_text(node, before_root: before_root)
+            end
+          end
         end
 
         private
@@ -266,6 +325,14 @@ module Lutaml
             attributes[attr_node.qualified_name] = xml_attr.value.to_s
           end
 
+          if xml_element.is_a?(Lutaml::Xml::DataModel::XmlElement) &&
+              xml_element.complement_namespaces
+            xml_element.complement_namespaces.each do |prefix, uri|
+              xmlns_name = prefix ? "xmlns:#{prefix}" : "xmlns"
+              attributes[xmlns_name] = uri
+            end
+          end
+
           if xml_element.is_a?(Lutaml::Xml::DataModel::XmlElement) && xml_element.xsi_nil
             attributes["xsi:nil"] = "true"
             declare_xsi_prefix(xml)
@@ -313,6 +380,9 @@ module Lutaml
                 previous_child_had_xmlns_blank ||= child_node.needs_xmlns_blank
               when Lutaml::Xml::DataModel::XmlComment
                 xml.add_comment(xml_child.content)
+              when Lutaml::Xml::DataModel::XmlProcessingInstruction
+                xml.add_processing_instruction(xml_child.target,
+                                               xml_child.content)
               when Lutaml::Xml::DataModel::XmlRawFragment
                 xml.add_xml_fragment(xml, xml_child.content)
               when String

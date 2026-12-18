@@ -22,6 +22,12 @@ module Lutaml
             return nil unless root && root.name == plan[:tree][:name]
             return nil if PlanHydrator.xsi_nil_below_root?(root)
 
+            report = ComplementScanner.scan(document, plan)
+            if report.residue?
+              ComplementScanner.record_clauses(report.clauses)
+              return nil
+            end
+
             instance = PlanHydrator.call(model_class, plan,
                                          plan[:descriptor].walk(root),
                                          node: root,
@@ -30,6 +36,7 @@ module Lutaml
                                            options.fetch(
                                              :import_declaration_plan, :eager
                                            ))
+            ComplementScanner.attach_clean(instance, report.complement)
             # The same document metadata from_xml's fast path records —
             # a PlanWalk-parsed root carries the declaration, doctype and
             # encoding a round trip replays, exactly as a from_xml root

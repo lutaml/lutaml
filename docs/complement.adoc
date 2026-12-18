@@ -1,0 +1,76 @@
+= LutaML Model — First-class Complement (residue preservation)
+:doctype: book
+
+== Overview
+
+Every parsed XML model instance carries a
+`Lutaml::Model::Complement` (SOTA Rung 1). The complement holds the
+document's *unmodeled residue* — the part outside the declared
+mappings:
+
+* ordered entries in source document order (`entries` /
+  `ordered_entries`),
+* namespaces seen as URI/prefix pairs (`namespaces`) and the prefix
+  spellings actually used (`prefix_spellings`),
+* unknown child elements, bucketed by qualified name
+  (`unknown_children`),
+* text, comment and processing-instruction residue (`text_residue`,
+  `comments`, `processing_instructions`),
+* document-level residue outside the root element
+  (`document_residue`).
+
+Parse yields the model and its complement; serialize merges them — put
+is a merge, never a replacement. Model edits project while the residue
+re-entangles around them, so unknown children, comments, processing
+instructions, programmatic appends and namespace additions survive a
+parse -> edit -> put cycle.
+
+== API
+
+[source,ruby]
+----
+model = Catalog.from_xml(xml)
+
+model.complement                    # => Lutaml::Model::Complement
+model.complement.unknown_children   # => { "unknown" => [#<Entry>] }
+model.complement.comments           # => [#<Entry>]
+model.complement.namespaces         # => [#<NamespaceUse uri=... prefix=...>]
+
+# Explicit with-complement entry point (same complement):
+model, complement = Catalog.from_xml_with_complement(xml)
+
+# Edits and additions ride the merge:
+model.uuid = "new-uuid"
+complement.add_namespace("urn:example:added", prefix: "ex")
+model.to_xml
+
+# Put with an explicit complement merges both complements:
+Catalog.to_xml_with_complement(model, complement)
+model.to_xml(complement: complement)
+----
+
+On the key-value lanes, unmodeled document keys are carried as
+`complement.unknown_fields` and merged back on put (mapped keys win);
+a mapping that declares `map_unmapped` keeps its declared catch-all
+attribute.
+
+`Complement#empty?` is true when a document had no residue;
+`Complement#merge_required?` tells the serialization lanes whether a
+merge is needed. Clean documents still carry the complement metadata
+(namespaces, prefix spellings, ordered entries) without forcing a
+merge.
+
+== Compiled lane opt-outs
+
+The interpretive XML lane threads the complement directly. The leptris
+compiled lane threads root-level residue into the complement attached
+to the hydrated root; residue it cannot attach (nested unmodeled nodes)
+and prefix spellings the plan emission would canonicalize record the
+exact capability clause and hand the document to the interpretive
+lane. The opt-out histogram (`PLAN_COMPILE_STATS=1`,
+`Lutaml::Xml::Leptris::PlanCompiler.plan_stats`) names the complement
+clauses: `:complement_unknown_children`, `:complement_comments`,
+`:complement_processing_instructions`, `:complement_text_residue`,
+`:complement_document_residue`, `:complement_namespace_additions`,
+`:complement_nested_residue`, `:complement_prefix_spelling`.
+No residue is dropped silently.
