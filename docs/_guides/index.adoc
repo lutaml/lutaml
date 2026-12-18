@@ -62,6 +62,7 @@ See link:../references/rdf-namespaces[RDF Namespaces] for namespace classes,
 * link:../ooxml-examples[OOXML Examples] - Real-world Office Open XML
 * link:../consolidation-mapping[Consolidation Mapping] - Group sibling elements into structured models
 * link:../document-validation[Document Validation] - Document-level validation with rules, profiles, and remediation
+* link:../lutaml-path[LutaML Path] - Path-addressed views, updates, and diff-to-patch
 
 == By task
 
