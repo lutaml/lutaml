@@ -27,6 +27,10 @@ module Lutaml
           @store.key?(cache_key)
         end
 
+        def delete(cache_key)
+          @store.delete(cache_key)
+        end
+
         def clear_context(context_id)
           @store.each_key do |key|
             # Non-Array keys are the bare, nil-context form (see

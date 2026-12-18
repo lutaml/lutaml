@@ -48,6 +48,8 @@ module Lutaml
       #   registry.register(:divergence, -> { Mml::V3::Divergence })
       def register(name, klass)
         @types[name.to_sym] = klass
+        RegistrationEpoch.bump!(name)
+        klass
       end
 
       # Look up a type class by name. If the type was registered as a Proc

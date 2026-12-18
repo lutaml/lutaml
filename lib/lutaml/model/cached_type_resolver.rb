@@ -33,6 +33,11 @@ module Lutaml
       # @return [Object] The delegate resolver (typically TypeResolver)
       attr_reader :delegate, :cache_backend
 
+      # A negative resolution entry. Carries the name's registration epoch at
+      # failure time so a later registration of the same name retries the
+      # lookup instead of re-raising a stale failure.
+      CachedFailure = Struct.new(:error, :epoch)
+
       def self.default_cache_backend
         ConcurrentMapCache.new
       end
@@ -56,8 +61,9 @@ module Lutaml
       # again (e.g. the MathML element names the mml gem declares before the
       # models that register them), and rebuilding the UnknownTypeError —
       # with its sorted available type names — on every lookup is expensive.
-      # The cached UnknownTypeError is re-raised unchanged. clear_cache /
-      # clear_all_caches drop a cached failure like any other entry.
+      # A cached failure is retried when the name's registration epoch changes
+      # (a type or model is registered under that name), and clear_cache /
+      # clear_all_caches drop it like any other entry.
       #
       # @param name [Symbol, String, Class] The type name or class to resolve
       # @param context [TypeContext, nil] The resolution context
@@ -66,14 +72,19 @@ module Lutaml
       def resolve(name, context, materialize: true)
         return @delegate.resolve(name, context, materialize: false) unless materialize
 
-        cached = @cache_backend.fetch_or_store(type_cache_key(name, context)) do
-          begin
-            @delegate.resolve(name, context)
-          rescue UnknownTypeError => e
-            e
-          end
+        key = type_cache_key(name, context)
+        cached = @cache_backend.fetch_or_store(key) do
+          compute_resolution(name, context)
         end
-        raise cached if cached.is_a?(UnknownTypeError)
+        if cached.is_a?(CachedFailure)
+          raise cached.error if cached.epoch == registration_epoch(name)
+
+          @cache_backend.delete(key)
+          cached = @cache_backend.fetch_or_store(key) do
+            compute_resolution(name, context)
+          end
+          raise cached.error if cached.is_a?(CachedFailure)
+        end
 
         cached
       end
@@ -129,6 +140,18 @@ module Lutaml
       end
 
       private
+
+      def compute_resolution(name, context)
+        @delegate.resolve(name, context)
+      rescue UnknownTypeError => e
+        CachedFailure.new(e, registration_epoch(name))
+      end
+
+      def registration_epoch(name)
+        return 0 if name.is_a?(Class)
+
+        RegistrationEpoch.current(name)
+      end
 
       # Composite cache key: `[context_id, name]` when a context is present,
       # otherwise the bare name (Symbol or Class). The bare form avoids one

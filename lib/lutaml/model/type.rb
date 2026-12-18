@@ -154,6 +154,8 @@ module Lutaml
 
           @registry ||= {}
           @registry[type_name.to_sym] = type_class
+          Lutaml::Model::RegistrationEpoch.bump!(type_name) if defined?(Lutaml::Model::RegistrationEpoch)
+          type_class
         end
 
         # Look up a type class by name.
