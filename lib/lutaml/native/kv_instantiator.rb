@@ -17,8 +17,20 @@ module Lutaml
     #
     # Classes with custom construction hooks are refused by the plan
     # builder, so this instantiator only sees standard classes.
+    #
+    # The traversal uses explicit heap stacks so documents up to
+    # `Lutaml::Native::MAX_NATIVE_DEPTH` levels do not consume Ruby VM
+    # stack frames.
     class KvInstantiator
       class ShapeMismatch < StandardError; end
+
+      Request = ::Struct.new(:node, :input_hash, :register, :raw_document, keyword_init: true)
+      Op = ::Struct.new(:kind, :symbol, :value, :items, :collection, keyword_init: true)
+      Pending = ::Struct.new(:op, :position, :results, keyword_init: true)
+      Frame = ::Struct.new(
+        :node, :input_hash, :instance, :children, :applied, :ops, :op_index,
+        :pending, :raw_document, keyword_init: true
+      )
 
       def self.instantiate(entry, hydrated, format:, document: nil)
         new(entry, format).instantiate(
@@ -33,13 +45,35 @@ module Lutaml
       end
 
       def instantiate(node, hash, instance_register, raw_document: nil)
+        stack = [build_frame(node, hash, instance_register, raw_document)]
+        result = nil
+        until stack.empty?
+          frame = stack.last
+          request = next_step(frame)
+          if request == :done
+            stack.pop
+            result = finalize_frame(frame)
+            receive_child(stack.last, result) if stack.last
+          else
+            stack << build_frame(
+              request.node, request.input_hash, request.register,
+              request.raw_document
+            )
+          end
+        end
+        result
+      end
+
+      private
+
+      def build_frame(node, hash, instance_register, raw_document)
         raise ShapeMismatch, "hydrated node must be a Hash" unless hash.is_a?(::Hash)
 
         klass = node.model_class
         present = present_wires(raw_document)
         instance = klass.allocate_for_walk(instance_register)
-        children = []
         applied = {}
+        ops = []
 
         node.rows.each do |row|
           next if row.kind == :unmapped
@@ -67,22 +101,156 @@ module Lutaml
             next
           end
 
-          built = build_row_value(row, value, children, raw_document)
-          instance.public_send(:"#{symbol}=", built)
+          build_ops(row, symbol, value, raw_document).each { |op| ops << op }
         end
 
-        apply_unmapped(node, instance, hash, raw_document, applied)
-
-        children.each do |child|
-          next if child.frozen?
-
-          child.lutaml_parent = instance
-          child.lutaml_root ||= instance.lutaml_root || instance
-        end
-        instance
+        Frame.new(
+          node: node, input_hash: hash, instance: instance, children: [],
+          applied: applied, ops: ops, op_index: 0, pending: nil,
+          raw_document: raw_document
+        )
       end
 
-      private
+      def build_ops(row, symbol, value, raw_document)
+        case row.kind
+        when :scalar
+          [Op.new(kind: :assign, symbol: symbol, value: value)]
+        when :model
+          build_model_ops(row, symbol, value, raw_document)
+        when :child_map
+          build_child_map_ops(row, symbol, value, raw_document)
+        else
+          raise ShapeMismatch, "unknown row kind #{row.kind.inspect}"
+        end
+      end
+
+      def build_model_ops(row, symbol, value, raw_document)
+        return [Op.new(kind: :assign, symbol: symbol, value: nil)] if value.nil?
+
+        raw_value = wire_value(raw_document, row.wire)
+        if row.collection
+          items = value.is_a?(::Array) ? value : [value]
+          raw_items = if raw_value.is_a?(::Array)
+                        raw_value
+                      elsif raw_value.nil?
+                        []
+                      else
+                        [raw_value]
+                      end
+          requests = items.each_with_index.map do |item, index|
+            item.nil? ? nil : child_request(row, item, raw_items[index])
+          end
+          [Op.new(kind: :children, symbol: symbol, items: requests, collection: true)]
+        else
+          [Op.new(
+            kind: :children, symbol: symbol,
+            items: [child_request(row, value, raw_value)], collection: false
+          )]
+        end
+      end
+
+      def build_child_map_ops(row, symbol, value, raw_document)
+        return [Op.new(kind: :assign, symbol: symbol, value: nil)] if value.nil?
+
+        items = value.is_a?(::Array) ? value : [value]
+        raw_map = wire_value(raw_document, row.wire)
+        entries = raw_map.is_a?(::Hash) ? raw_map.to_a : []
+        keys_only_active = row.keys_only && raw_map.is_a?(::Hash) &&
+          raw_map.values.all?(::Hash)
+        requests = items.each_with_index.map do |item, index|
+          next nil if item.nil?
+
+          key, child_value = entries[index]
+          raw_child = build_child_map_raw_document(
+            row, key, child_value, keys_only_active
+          )
+          child_request(row, item, raw_child)
+        end
+        [Op.new(kind: :children, symbol: symbol, items: requests, collection: true)]
+      end
+
+      def child_request(row, value, raw_document)
+        raise ShapeMismatch, "model child must be a Hash" unless value.is_a?(::Hash)
+
+        child_node = @entry.nodes.fetch(row.child_plan_id)
+        register = row.child_instance_register || child_node.register
+        Request.new(
+          node: child_node, input_hash: value, register: register,
+          raw_document: raw_document
+        )
+      end
+
+      def next_step(frame)
+        while frame.op_index < frame.ops.length
+          op = frame.ops[frame.op_index]
+          if op.kind == :assign
+            frame.instance.public_send(:"#{op.symbol}=", op.value)
+            frame.op_index += 1
+            next
+          end
+
+          frame.pending ||= Pending.new(op: op, position: 0, results: [])
+          pending = frame.pending
+          if pending.position < op.items.length
+            item = op.items[pending.position]
+            if item.nil?
+              pending.results << nil
+              pending.position += 1
+              next
+            end
+            return item
+          end
+
+          value = if op.collection
+                    pending.results
+                  else
+                    pending.results.first
+                  end
+          frame.instance.public_send(:"#{op.symbol}=", value)
+          frame.pending = nil
+          frame.op_index += 1
+        end
+        :done
+      end
+
+      def receive_child(frame, child)
+        frame.children << child
+        frame.pending.results << child
+        frame.pending.position += 1
+      end
+
+      def finalize_frame(frame)
+        apply_unmapped(
+          frame.node, frame.instance, frame.input_hash, frame.raw_document,
+          frame.applied
+        )
+        attach_complement(frame)
+        frame.children.each do |child|
+          next if child.frozen?
+
+          child.lutaml_parent = frame.instance
+          child.lutaml_root ||= frame.instance.lutaml_root || frame.instance
+        end
+        frame.instance
+      end
+
+      def attach_complement(frame)
+        return if frame.node.unmapped
+        return unless frame.raw_document.is_a?(::Hash)
+        return unless frame.instance.is_a?(::Lutaml::Model::Complementable)
+
+        claimed = {}
+        frame.node.rows.each do |row|
+          next if row.kind == :unmapped
+
+          claimed[row.wire.to_s] = true if row.wire
+          names = row.rule.name
+          Array(names).each { |name| claimed[name.to_s] = true }
+        end
+        ::Lutaml::KeyValue::ComplementSupport.assign_unknown_fields(
+          frame.instance, frame.raw_document, claimed, @format
+        )
+      end
 
       def present_wires(raw_document)
         return nil unless raw_document.is_a?(::Hash)
@@ -105,55 +273,6 @@ module Lutaml
         return true if document.key?(wire)
 
         document.key?(wire.to_sym)
-      end
-
-      def build_row_value(row, value, children, raw_document)
-        case row.kind
-        when :scalar
-          value
-        when :model
-          if value.nil?
-            nil
-          else
-            raw_value = wire_value(raw_document, row.wire)
-            if row.collection
-              items = value.is_a?(::Array) ? value : [value]
-              raw_items = if raw_value.is_a?(::Array)
-                            raw_value
-                          elsif raw_value.nil?
-                            []
-                          else
-                            [raw_value]
-                          end
-              items.each_with_index.map do |item, index|
-                item.nil? ? nil : build_child(row, item, children, raw_items[index])
-              end
-            else
-              build_child(row, value, children, raw_value)
-            end
-          end
-        when :child_map
-          if value.nil?
-            nil
-          else
-            items = value.is_a?(::Array) ? value : [value]
-            raw_map = wire_value(raw_document, row.wire)
-            entries = raw_map.is_a?(::Hash) ? raw_map.to_a : []
-            keys_only_active = row.keys_only && raw_map.is_a?(::Hash) &&
-              raw_map.values.all?(::Hash)
-            items.each_with_index.map do |item, index|
-              next nil if item.nil?
-
-              key, child_value = entries[index]
-              raw_child = build_child_map_raw_document(
-                row, key, child_value, keys_only_active
-              )
-              build_child(row, item, children, raw_child)
-            end
-          end
-        else
-          raise ShapeMismatch, "unknown row kind #{row.kind.inspect}"
-        end
       end
 
       def build_child_map_raw_document(row, key, child_value, keys_only_active)
@@ -179,16 +298,6 @@ module Lutaml
 
           wire_value(current, part)
         end
-      end
-
-      def build_child(row, value, children, raw_document)
-        raise ShapeMismatch, "model child must be a Hash" unless value.is_a?(::Hash)
-
-        child_node = @entry.nodes.fetch(row.child_plan_id)
-        register = row.child_instance_register || child_node.register
-        child = instantiate(child_node, value, register, raw_document: raw_document)
-        children << child
-        child
       end
 
       def apply_unmapped(node, instance, hash, raw_document, applied)

@@ -1,0 +1,188 @@
+= Native key-value lane and the lutaml-rs extension
+
+Status:: Active implementation record for lutaml/lutaml-rs issues #71, #76, and the companion contract in #78.
+Ruby seam:: `lib/lutaml/native.rb`, `lib/lutaml/native/{plan_builder,kv_instantiator,kv_emitter}.rb`, and `lib/lutaml/model/{config,configuration}.rb`.
+Extension:: `ext/ruby` in lutaml/lutaml-rs (`lutaml-rs` Ruby gem, precompiled platform gems, and `Lutaml::Native`).
+
+== Installation, upgrade, and rollback
+
+The `lutaml` gem has no hard dependency on the native extension. Install the
+optional `lutaml-rs` gem from its published platform gem (or source fallback):
+
+[source,sh]
+----
+gem install lutaml-rs
+----
+
+When `require "lutaml_rs"` succeeds, `Lutaml::Native` advertises the capability
+atoms from `Lutaml::Native.capabilities` and the key-value lane uses the Rust
+plan executor automatically (no environment variables). When the extension is
+absent, below `MIN_NATIVE_VERSION`, or a plan shape is ineligible, the permanent
+pure-Ruby lane executes and a structured warning is emitted unless strict mode
+is enabled.
+
+Rollback is configuration-only:
+
+[source,ruby]
+----
+Lutaml::Model::Config.native_kv_lane = :ruby   # never use the native lane
+Lutaml::Model::Config.native_strict = false    # warn + fall back (default)
+----
+
+Uninstalling `lutaml-rs` (or running against a Ruby without the extension) also
+returns the process to the pure-Ruby lane with no configuration change.
+
+== Configuration
+
+[cols="1,1,3",options="header"]
+|===
+| Setting
+| Values
+| Meaning
+
+| `Config.native_kv_lane`
+| `:auto` (default), `:native`, `:ruby`
+| `:auto` uses the native lane when the extension is compatible and the
+compiled plan is eligible. `:native` requires the extension and raises in
+strict mode when unavailable. `:ruby` forces the pure-Ruby lane. Aliases:
+`native_lane`, `:pure_ruby`/`false` map to `:ruby`.
+
+| `Config.native_strict`
+| `true` / `false` (default)
+| Raises `Lutaml::Native::FallbackError` instead of warning and falling back
+for unsupported shapes, engine errors, or an unavailable extension. Alias:
+`native_fallback_strict`.
+|===
+
+No environment variable participates in lane selection.
+
+== Companion contract
+
+`Lutaml::Native.contract_version` returns `Lutaml::Native::CONTRACT_VERSION`
+(currently 1), `Lutaml::Native.plan_path_compatible?` probes the loaded engine,
+and `Lutaml::Native.capability?(atom)` reports whether an engine atom such as
+`:kv_hydrate` is advertised. `Lutaml::Native.native_capabilities` returns the
+loaded list without raising when the extension is absent, so companion gems
+never need a hard native dependency.
+
+== Capability matrix
+
+[cols="1.4,1,2.4",options="header"]
+|===
+| Surface
+| Status
+| Evidence and limits
+
+| Extension probe and version floor
+| native
+| `Lutaml::Native.plan_path_compatible?` requires `:kv_hydrate` and `:kv_emit`
+capabilities and `Lutaml::Native.version >= MIN_NATIVE_VERSION` (0.1.0).
+The extension reports `:lml_parse`, `:grammar_lens`, `:constrained_decoding`,
+and `:canonical_equivalence` when built with those optional features; the Ruby
+seam claims only what the loaded extension advertises.
+
+| Plan compilation from Ruby model classes
+| parity
+| Key-value models compile through the compiled `kv_group_plan` rows into the
+versioned plan graph: scalar (`string`, `integer`, `positive_integer`,
+`non_negative_integer`, `float`, `boolean`, `symbol`, temporal builtins, `hash`),
+model collections, child maps, unmapped keys, aliases, absent/default actions,
+`render_nil`, `render_empty`, and value maps. Custom construction hooks
+(`initialize`, `self.new`) refuse with a named reason; custom serialization
+methods mark plans emission-incompatible and fall back by name.
+
+| Native hydration
+| parity
+| `hydrate_kv` returns exact neutral values; `KvInstantiator` rebuilds real
+model instances through `allocate_for_walk` and writers, preserving
+`using_default?` marks, parent/root wiring, frozen-child rules, unmapped
+extras, and index-based child_map documents. Traversal uses explicit heap
+stacks up to `MAX_NATIVE_DEPTH = 20_000`.
+
+| Native emission
+| parity
+| `KvEmitter` projects instances to attribute hashes and converts emitted wire
+values back to Ruby types (Integer/Float/Symbol, temporal casts, format-specific
+spellings, symbols, hash scalars). Traversal is iterative to 20,000 levels.
+Aliases emit at the first declared key; empty nested models follow the Ruby
+pruning rules.
+
+| Explicit shapes refused to the Ruby lane
+| named fallback
+| Proc defaults (`absent_action = walk`) require the interpretive walk; custom
+serialization methods report `custom serialization method`; custom
+`initialize` / `self.new` report `custom initialize` / `custom self.new`;
+non-eligible mapping rows or runtime value-map overrides fall back to the Ruby
+lane with the plan builder's named reason. Strict mode raises
+`FallbackError`; auto mode warns and uses the Ruby lane.
+
+| Depth guard
+| parity
+| Recursive/hash plans compute a Ruby document-depth check; documents deeper
+than `MAX_NATIVE_DEPTH` fall back to the Ruby frame-stack lanes. Documents at
+or below 20,000 levels hydrate and emit on the native lane without Ruby VM
+stack growth.
+
+| GC, threads, and error classes
+| parity
+| The extension roots conversion intermediates in Ruby arrays, tests
+`GC.stress`/`GC.compact`, 5,000-level chains and concurrent threads. Error
+classes match the Ruby lane: `JSON::GeneratorError` for non-finite/invalid
+UTF-8, `ArgumentError` for malformed input/bad plan, `CyclicModelError` for
+cycles, and `UnsupportedPlanShapeError` for refused shapes.
+|===
+
+== Extension distribution and CHECKSUMS
+
+`ext/ruby` builds standalone against the published `lutaml-rs` Rust crate and
+bundles its fixtures. `native-gems.yml` builds five platform gems
+(`arm64-darwin`, `x86_64-darwin`, `x86_64-linux`, `aarch64-linux`,
+`x64-mingw-ucrt`) plus the source gem, writes per-platform SHA-256 checksums,
+assembles a combined `CHECKSUMS` manifest, and publishes through RubyGems OIDC
+trusted publishing. The gem version is the owner-selected version in
+`ext/ruby/lutaml-rs.gemspec`.
+
+== Companion gems
+
+Companion gems consume the engine through this seam (`Lutaml::Native` /
+`Lutaml::Model::Config`), portable declarations, the plan wire, and LML
+source; they do not depend on native extension internals or add native
+dependencies to their gemspecs. See the proposal and per-gem issues linked from
+lutaml/lutaml-rs#78.
+
+== Named fallback matrix
+
+[cols="1.4,1.4,2",options="header"]
+|===
+| Reason
+| Trigger
+| Behavior
+
+| `not a key-value format`
+| Plan requested for XML or another non-KV format
+| Auto: Ruby lane; strict: `FallbackError`
+
+| `model is not eligible for the compiled key-value lane`
+| Mapping uses rows outside the compiled KV lane
+| Auto: Ruby lane; strict: `FallbackError`
+
+| `custom initialize` / `custom self.new`
+| Model class overrides construction hooks
+| Auto: Ruby lane; strict: `FallbackError`
+
+| `custom serialization method`
+| Rule uses `with: { to:/from: }` hooks
+| Emission falls back by name; auto warns
+
+| `requires the interpretive walk`
+| Proc default / computed absent action
+| Auto: Ruby lane; strict: `FallbackError`
+
+| `document nesting exceeds the native safe depth 20000`
+| Document depth > `MAX_NATIVE_DEPTH`
+| Ruby lane (unbounded explicit frame stacks)
+
+| engine error during hydrate/emit
+| Extension raises an error
+| Auto: warn + Ruby lane; strict: `FallbackError`
+|===

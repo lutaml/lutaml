@@ -196,6 +196,12 @@ RSpec.describe "Lutaml::Native key-value seam" do
       expect(Lutaml::Native::MIN_NATIVE_VERSION).to match(/\A\d+\.\d+\.\d+\z/)
       expect([true, false].include?(native_compatible?)).to be(true)
     end
+
+    it "exposes the companion contract version and capability probe" do
+      expect(Lutaml::Native.contract_version).to eq(1)
+      expect(Lutaml::Native.capability?(:kv_hydrate)).to be(native_compatible?)
+      expect(Lutaml::Native.capability?(:not_a_real_atom)).to be(false)
+    end
   end
 
   describe "plan compiler" do
@@ -432,6 +438,26 @@ RSpec.describe "Lutaml::Native key-value seam" do
         model = model.child
       end
       expect(depth).to eq(Lutaml::Native::MAX_NATIVE_DEPTH + 5)
+    end
+
+    it "hydrates and emits chains at the native safe depth without recursion" do
+      chain = { "name" => "leaf" }
+      Lutaml::Native::MAX_NATIVE_DEPTH.times do |index|
+        chain = { "name" => "n#{index}", "child" => chain }
+      end
+      Lutaml::Model::Config.native_kv_lane = :native
+      Lutaml::Model::Config.native_strict = true
+      model = NativeSeamSpec::Node.from_hash(chain)
+      emitted = NativeSeamSpec::Node.to_hash(model)
+      depth = 0
+      while model.child
+        depth += 1
+        model = model.child
+      end
+      expect(depth).to eq(Lutaml::Native::MAX_NATIVE_DEPTH)
+      expect(model.name).to eq("leaf")
+      expect(emitted["name"]).to eq("n#{Lutaml::Native::MAX_NATIVE_DEPTH - 1}")
+      expect(emitted["child"]).to be_a(Hash)
     end
   end
 

@@ -19,6 +19,9 @@ module Lutaml
     # Plan wire version this seam emits (matches the extension crate).
     PLAN_VERSION = 1
 
+    # Companion contract version for shared helpers and capability atoms.
+    CONTRACT_VERSION = 1
+
     # Sentinel returned by the seam when the Ruby lane should run.
     NOT_HANDLED = Object.new.freeze
 
@@ -26,7 +29,7 @@ module Lutaml
     # extension: the binding's Ruby-value conversion recurses per level,
     # and the Ruby lanes own unbounded depth on their explicit frame
     # stacks. Documents deeper than this fall back to the Ruby lane.
-    MAX_NATIVE_DEPTH = 256
+    MAX_NATIVE_DEPTH = 20_000
 
     # Raised by strict mode when the native lane would fall back to Ruby.
     fallback_base = if const_defined?(:Error, false)
@@ -74,6 +77,16 @@ module Lutaml
         return [] unless extension_singleton_methods.include?(:capabilities)
 
         capabilities
+      end
+
+      # Version of the companion-gem contract exposed by this seam.
+      def contract_version
+        CONTRACT_VERSION
+      end
+
+      # Whether the loaded engine advertises a named capability atom.
+      def capability?(name)
+        native_capabilities.include?(name.to_sym)
       end
 
       # --- Plan compilation and registration cache ------------------------
@@ -235,7 +248,16 @@ mapping_override: nil)
         end
 
         begin
-          KvEmitter.convert_wire(entry, emitted, format: format.to_sym)
+          converted = KvEmitter.convert_wire(entry, emitted, format: format.to_sym)
+          KvEmitter.merge_complements(
+            entry, converted, instance, format: format.to_sym
+          )
+          if options[:complement].is_a?(::Lutaml::Model::Complement)
+            ::Lutaml::KeyValue::ComplementSupport.merge_into(
+              instance, converted, options[:complement]
+            )
+          end
+          converted
         rescue KvEmitter::Unrepresentable, KvEmitter::ShapeMismatch => e
           ineligible_fallback(
             model_class,
