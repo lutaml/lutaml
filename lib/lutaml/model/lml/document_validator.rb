@@ -75,7 +75,7 @@ module Lutaml
         # change shows up.
         RESERVED_ATTRIBUTE_NAMES = %w[
           __id__ __lutaml_default_attribute_name__ __lutaml_default_owner__
-          __send__ attribute_order class doctype element_order encoding
+          __send__ attribute_order class complement doctype element_order encoding
           extract_register_id import_declaration_plan initialize
           initialize_clone initialize_copy initialize_dup lutaml_register
           pending_plan_root_element prepare_instance_format_options
