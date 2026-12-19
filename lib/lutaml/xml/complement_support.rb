@@ -96,6 +96,12 @@ module Lutaml
 
         collect_namespaces(complement, element)
 
+        # A raw-mapped element (`map_all`) owns its content: the raw
+        # capture is the element's inner XML minus the claimed children
+        # (lutaml-model#223). Capturing residue here as well would emit
+        # the text runs and unmapped children twice on put.
+        return complement if raw_mapping
+
         # A plain content-mapped element owns its text runs and
         # flattens any child nodes into them (documented
         # content_child_text_array behavior); its residue is not

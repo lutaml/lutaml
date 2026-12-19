@@ -37,6 +37,17 @@ module ComplementSpec
     end
   end
 
+  # `map_all` owns the element's content: its raw capture is the inner XML
+  # minus the claimed children, so no text residue may be captured for it.
+  class RawContentRecord < Lutaml::Model::Serializable
+    attribute :all_content, :string
+
+    xml do
+      element "record"
+      map_all to: :all_content
+    end
+  end
+
   class PrefixedNamespace < Lutaml::Xml::W3c::XmlNamespace
     uri "urn:complement:prefixed"
     prefix_default "ex"
@@ -190,6 +201,14 @@ RSpec.describe "first-class Complement" do
         .to include(["urn:complement:prefixed", "z"])
       expect(model.complement.prefix_spellings["urn:complement:prefixed"])
         .to include("z")
+    end
+
+    it "captures no text residue under a map_all element" do
+      model = ComplementSpec::RawContentRecord.from_xml("<record>hello</record>")
+
+      expect(model.all_content).to eq("hello")
+      expect(model.complement.text_residue).to be_empty
+      expect(model.to_xml).to eq("<record>hello</record>")
     end
   end
 
