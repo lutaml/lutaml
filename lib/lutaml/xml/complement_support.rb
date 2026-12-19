@@ -96,11 +96,13 @@ module Lutaml
 
         collect_namespaces(complement, element)
 
-        # A plain content-mapped element owns its text runs and
-        # flattens any child nodes into them (documented
-        # content_child_text_array behavior); its residue is not
-        # captured here. A mixed-content model keeps its residue.
-        return complement if content_rule && !mapping&.mixed_content?
+        # A content-mapped element owns its text runs and flattens any
+        # child nodes into them (documented content_child_text_array
+        # behavior); a map_all element owns its whole inner content as
+        # raw. Neither residue is captured here, or put would emit the
+        # modelled content twice. A mixed-content model keeps its residue.
+        return complement if (content_rule || raw_mapping) &&
+          !mapping&.mixed_content?
 
         element.children.each do |child|
           next unless child.is_a?(XmlElement)

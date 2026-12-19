@@ -23,6 +23,15 @@ module ComplementSpec
     end
   end
 
+  class MarkedUpText < Lutaml::Model::Serializable
+    attribute :content, :string
+
+    xml do
+      element "formattedref"
+      map_all to: :content
+    end
+  end
+
   class OrderedRecord < Lutaml::Model::Serializable
     attribute :alpha, :string
     attribute :items, :string, collection: true
@@ -178,6 +187,17 @@ RSpec.describe "first-class Complement" do
       expect(model.complement.empty?).to be(true)
       expect(model.complement.entries.map(&:name)).to eq(%w[title tag])
       expect(model.complement.entries.map(&:modeled)).to all(be(true))
+    end
+
+    it "does not capture a map_all element's content as text residue" do
+      model = ComplementSpec::MarkedUpText.from_xml(
+        "<formattedref>ISO 123:1985</formattedref>",
+      )
+
+      expect(model.content).to eq("ISO 123:1985")
+      expect(model.to_xml).to eq(
+        "<formattedref>ISO 123:1985</formattedref>",
+      )
     end
 
     it "records namespaces seen and prefix spellings" do
