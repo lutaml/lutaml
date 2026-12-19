@@ -305,6 +305,7 @@ module Lutaml
         end
         wire[:empty_collection_default] = true if empty_collection_default
         wire[:render_nil] = render_nil unless render_nil == "omit"
+        wire[:render_empty] = render_empty.to_s unless render_empty == :omitted
 
         meta = Row.new(
           kind: :scalar,
@@ -358,6 +359,7 @@ module Lutaml
         end
 
         render_nil = render_nil_for(rule)
+        render_empty = render_empty_for(rule)
         wire = {
           kind: "model",
           wire: rule.name.to_s,
@@ -370,6 +372,7 @@ module Lutaml
         wire[:child_register] = child_register_id if child_register_id
         wire[:empty_collection_default] = true if empty_collection_default
         wire[:render_nil] = render_nil unless render_nil == "omit"
+        wire[:render_empty] = render_empty.to_s unless render_empty == :omitted
 
         meta = Row.new(
           kind: :model,
@@ -380,7 +383,7 @@ module Lutaml
           type_class: child_type,
           collection: collection,
           render_nil: render_nil,
-          render_empty: render_empty_for(rule),
+          render_empty: render_empty,
           absent_action: absent_action,
           empty_collection_default: empty_collection_default,
           child_class: child_type,
@@ -425,6 +428,7 @@ module Lutaml
         paths = normalize_child_map_paths(child_plan.paths)
         keys_only = child_plan.keys_only
         render_nil = render_nil_for(rule)
+        render_empty = render_empty_for(rule)
 
         wire = {
           kind: "child_map",
@@ -440,6 +444,7 @@ module Lutaml
           absent_action: absent_action.to_s,
         }
         wire[:render_nil] = render_nil unless render_nil == "omit"
+        wire[:render_empty] = render_empty.to_s unless render_empty == :omitted
 
         meta = Row.new(
           kind: :child_map,
@@ -450,7 +455,7 @@ module Lutaml
           type_class: child_class,
           collection: true,
           render_nil: render_nil,
-          render_empty: render_empty_for(rule),
+          render_empty: render_empty,
           absent_action: absent_action,
           child_class: child_class,
           child_plan_id: child_plan_id,
