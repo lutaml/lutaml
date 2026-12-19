@@ -287,6 +287,7 @@ module Lutaml
         # graph.
         def arm_graph(instance, seen = nil)
           return instance unless instance.is_a?(Lutaml::Model::Serialize)
+          return instance if instance.frozen?
 
           seen ||= {}.compare_by_identity
           stack = [[instance, nil, nil, nil]]
@@ -294,6 +295,8 @@ module Lutaml
             value, owner, attribute, index = stack.pop
             case value
             when Lutaml::Model::Serialize
+              next if value.frozen?
+
               value.__lutaml_delta_wire!(owner, attribute, index) if owner
               next if seen[value]
 
@@ -339,6 +342,8 @@ module Lutaml
               stack.pop
             case current
             when Lutaml::Model::Serialize
+              next if current.frozen?
+
               current.__lutaml_delta_wire!(
                 current_owner, current_attribute, current_index
               )
@@ -445,6 +450,7 @@ module Lutaml
         # accumulated dirty entries (the render is a new baseline).
         def prepare_full_render(instance)
           return unless instance.is_a?(Lutaml::Model::Serialize)
+          return if instance.frozen?
 
           arm_graph(instance) unless instance.__lutaml_delta_armed?
           clear_graph(instance) if instance.__lutaml_delta_dirty?
@@ -457,6 +463,7 @@ module Lutaml
         # epoch; keep the graph armed for subsequent mutations.
         def finish_full_render(instance)
           return unless instance.is_a?(Lutaml::Model::Serialize)
+          return if instance.frozen?
           return unless instance.__lutaml_delta_armed?
 
           instance.__lutaml_delta_mark_baseline_epoch!
