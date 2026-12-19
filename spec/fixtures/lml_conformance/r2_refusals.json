@@ -188,6 +188,16 @@
     }
   },
   {
+    "name": "reserved_complement",
+    "kind": "document",
+    "input": "{\"lml\":2,\"model\":\"A\",\"register\":\"default\",\"attributes\":[{\"name\":\"ok\",\"type\":{\"kind\":\"builtin\",\"name\":\"string\"}},{\"name\":\"complement\",\"type\":{\"kind\":\"builtin\",\"name\":\"string\"}}]}",
+    "expect": {
+      "reason": "reserved_member",
+      "location": "/attributes/1/name",
+      "detail": "attribute name complement breaks Serializable (reserved attribute name)"
+    }
+  },
+  {
     "name": "reserved_doctype",
     "kind": "document",
     "input": "{\"lml\":2,\"model\":\"A\",\"register\":\"default\",\"attributes\":[{\"name\":\"ok\",\"type\":{\"kind\":\"builtin\",\"name\":\"string\"}},{\"name\":\"doctype\",\"type\":{\"kind\":\"builtin\",\"name\":\"string\"}}]}",
