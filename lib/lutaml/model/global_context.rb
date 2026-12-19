@@ -217,6 +217,8 @@ module Lutaml
         Transform.clear_cache!
         Lutaml::Model::Delta.invalidate!
         Lutaml::Native.clear_cached_plans!
+        Lutaml::Xml::Leptris::PlanCompiler.invalidate_all! if
+          defined?(Lutaml::Xml::Leptris::PlanCompiler)
       end
 
       # =====================================================================

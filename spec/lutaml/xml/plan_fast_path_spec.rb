@@ -114,6 +114,56 @@ RSpec.describe "XML plan fast path" do
     expect(Lutaml::Xml::Leptris::PlanCompiler.compile(parameter, :default)).to be_nil
   end
 
+  it "rebuilds compiled plans when the type-context generation changes" do
+    klass = Class.new(Lutaml::Model::Serializable) do
+      attribute :id, :integer
+      attribute :name, :string
+
+      xml do
+        element "item"
+        map_attribute "id", to: :id
+        map_element "name", to: :name
+      end
+    end
+    stub_const("PlanFastPath::ContextGenerationItem", klass)
+
+    first = Lutaml::Xml::Leptris::PlanCompiler.compile(klass, :default)
+    expect(Lutaml::Xml::Leptris::PlanCompiler.compile(klass, :default))
+      .to be(first)
+
+    # Replacing a context bumps the generation; the cached plan must not
+    # survive a context rebuild (#1720).
+    context_id = :plan_fast_path_generation_probe
+    Lutaml::Model::GlobalContext.create_context(
+      id: context_id,
+      registry: Lutaml::Model::TypeRegistry.new,
+      fallback_to: [:default],
+    )
+    begin
+      rebuilt = Lutaml::Xml::Leptris::PlanCompiler.compile(klass, :default)
+      expect(rebuilt).not_to be(first)
+      expect(rebuilt[:tree][:attributes]).to eq(first[:tree][:attributes])
+    ensure
+      Lutaml::Model::GlobalContext.unregister_context(context_id)
+    end
+  end
+
+  it "drops compiled plans with GlobalContext.clear_caches" do
+    klass = Class.new(Lutaml::Model::Serializable) do
+      attribute :name, :string
+      xml do
+        element "item"
+        map_element "name", to: :name
+      end
+    end
+    stub_const("PlanFastPath::ClearCacheItem", klass)
+
+    first = Lutaml::Xml::Leptris::PlanCompiler.compile(klass, :default)
+    Lutaml::Model::GlobalContext.clear_caches
+    second = Lutaml::Xml::Leptris::PlanCompiler.compile(klass, :default)
+    expect(second).not_to be(first)
+  end
+
   it "is on by default and can be disabled" do
     expect(Lutaml::Model::Configuration.new.xml_plan_fast_path).to be(true)
 

@@ -111,6 +111,17 @@ module Lutaml
             nil
           end
 
+          # Drop every compiled plan. Called when the global type
+          # context registry changes: a context rebuilt under the same
+          # id resolves the same model's attribute types differently
+          # while attribute/rule counts stay equal (#1720).
+          def invalidate_all!
+            PLAN_CACHE.clear
+            PLAN_SIGNATURES.clear
+            COMPILE_KEYS.clear
+            nil
+          end
+
           def compile(model_class, register)
             # Version gate: below MIN_LEPTRIS_VERSION (the single
             # capability floor) gems take the interpretive path via
@@ -130,21 +141,31 @@ module Lutaml
 
             key = (COMPILE_KEYS[model_class] ||= {})[register] ||=
               [model_class, register]
-            # The signature pair is compared elementwise against the
-            # class's current shape (attribute count, rule count) —
-            # plan_signature builds it, the hot hit path reads the two
-            # counts and compares without minting the Array.
+            # The signature is compared elementwise against the class's
+            # current shape (attribute count, rule count) plus the
+            # mapping object, mapping revision and type-context
+            # generation — a rebuilt context can change attribute type
+            # resolution while the two counts stay equal (#1720).
             signature = PLAN_SIGNATURES[key]
+            mapping = model_class.mappings_for(:xml, register)
             if PLAN_CACHE.key?(key)
-              return PLAN_CACHE[key] if signature &&
-                signature[0] == model_class.attributes(register).size &&
-                signature[1] ==
-                  model_class.mappings_for(:xml, register)&.mappings(register)&.size
+              if signature &&
+                  signature[0] == model_class.attributes(register).size &&
+                  signature[1] == mapping&.mappings(register)&.size
+                return PLAN_CACHE[key] if signature[2].equal?(mapping) &&
+                  signature[3] == mapping&.rule_records_version &&
+                  signature[4] ==
+                    Lutaml::Model::GlobalContext.context_generation
 
-              # The class changed under its compiled plan (the XMI
-              # extension loader re-runs the xml DSL on a defined class):
-              # a late-bound class belongs to the interpretive pipeline.
-              return opt_out!(:class_changed)
+                PLAN_CACHE.delete(key)
+                PLAN_SIGNATURES.delete(key)
+              else
+                # The class changed under its compiled plan (the XMI
+                # extension loader re-runs the xml DSL on a defined
+                # class): a late-bound class belongs to the interpretive
+                # pipeline.
+                return opt_out!(:class_changed)
+              end
             end
 
             # Cycle guard: a self-referential model (JATS sec-in-sec) must
@@ -186,7 +207,10 @@ module Lutaml
 
             mapping = model_class.mappings_for(:xml, register)
             [model_class.attributes(register).size,
-             mapping&.mappings(register)&.size]
+             mapping&.mappings(register)&.size,
+             mapping,
+             mapping&.rule_records_version,
+             Lutaml::Model::GlobalContext.context_generation]
           end
 
           private
