@@ -114,10 +114,11 @@ RSpec.describe "key-value catch-all mapping (map_unmapped)" do
     )
   end
 
-  it "keeps the drop behavior when no catch-all is declared" do
+  it "keeps an undeclared key in the complement when no catch-all is declared" do
     model = MapUnmappedPlain.from_json('{"type":"object","x-lost":1}')
 
-    expect(model.to_json).not_to include("x-lost")
+    expect(model.complement.unknown_fields).to eq("x-lost" => 1)
+    expect(model.to_json).to include("x-lost")
   end
 
   it "collects per instance in nested models" do

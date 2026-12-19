@@ -20,6 +20,15 @@ RSpec.describe "SOTA lens laws machinery" do
     end.to_xml
   end
 
+  def reordered_document
+    SotaLensLaws::XmlBuild.build do
+      element("record", { "id" => "id-1" }) do
+        element("note") { text("Note") }
+        element("title") { text("Title") }
+      end
+    end.to_xml
+  end
+
   def ordered_comment_document
     SotaLensLaws::XmlBuild.build do
       element("container") do
@@ -277,24 +286,28 @@ RSpec.describe "SOTA lens laws machinery" do
     it "fails the law without an opt-out and runs the fallback with one" do
       engine = available_xml_engine
       skip "no XML engine available" unless engine
+      # Complement preserves comments, so a comment document no longer
+      # violates get_put; output in mapping order rather than the document
+      # order still does.
       shape = custom_shape(
-        :machinery_plain, SotaLensLaws::PlainDoc, comment_document,
-        [:comment_inside], edit: SotaLensLaws::ShapeEdits.method(:plain)
+        :machinery_plain, SotaLensLaws::PlainDoc, reordered_document,
+        [:element_order], edit: SotaLensLaws::ShapeEdits.method(:plain)
       )
 
       violated = runner.run_xml(engine, [shape], laws: [:get_put])
       expect(violated.failure_count).to be_positive
 
       entry = registry.opt_out!(
-        shape: :machinery_plain, law: :get_put, feature: :comment_inside,
-        clause: :comment_dropped, rationale: "comments are not modeled"
+        shape: :machinery_plain, law: :get_put, feature: :element_order,
+        clause: :element_order_normalized,
+        rationale: "mapping order, not document order"
       )
       opted = runner.run_xml(engine, [shape], laws: [:get_put])
       expect(opted.failures).to be_empty
       expect(opted.opted_out).to eq(1)
       expect(opted.asserted).to eq(0)
       expect(registry.hits.fetch(entry.key)).to eq(1)
-      expect(registry.exercised_clauses).to include(:comment_dropped)
+      expect(registry.exercised_clauses).to include(:element_order_normalized)
     end
 
     it "fails when the documented fallback assertion does not hold" do
