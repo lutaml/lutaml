@@ -207,6 +207,24 @@ RSpec.describe "Incremental projection (delta put)" do
 
       expect(doc.using_default?(:status)).to be(false)
     end
+
+    it "serializes a frozen instance and a graph with frozen children" do
+      frozen_root = DeltaPutSpec.sample_doc.freeze
+      expect(frozen_root.to_hash["id"]).to eq("d1")
+
+      graph = DeltaPutSpec.sample_doc
+      graph.meta.freeze
+      expect(graph.to_hash["meta"]["value"]).to eq("meta")
+    end
+
+    it "hashes a frozen instance to build a new model from it" do
+      frozen = DeltaPutSpec::Leaf.new(value: "base", score: 1).freeze
+      offsets = frozen.to_hash.transform_keys(&:to_sym)
+
+      built = DeltaPutSpec::Leaf.new(**offsets, score: 2)
+
+      expect(built.score).to eq(2)
+    end
   end
 
   describe "delta parity" do
