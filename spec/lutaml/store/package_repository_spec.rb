@@ -9,7 +9,7 @@ require "tmpdir"
 # beside the workspace (TODO.relaton-cloud-store/fixtures) or be pointed at
 # explicitly; the suite is explicit about where they come from either way.
 FIXTURE_ROOT = ENV["RELATON_CLOUD_FIXTURES"] ||
-               File.expand_path("../../../../TODO.relaton-cloud-store/fixtures", __dir__)
+  File.expand_path("../../../../TODO.relaton-cloud-store/fixtures", __dir__)
 
 RSpec.describe Lutaml::Store::Manifest do
   it "parses the conformance fixture" do
@@ -26,7 +26,7 @@ RSpec.describe Lutaml::Store::Manifest do
   it "round-trips through YAML" do
     manifest = described_class.build(
       [described_class::Entry.new(key: "k", digest: "sha256:beef")],
-      generated: Time.at(0).utc
+      generated: Time.at(0).utc,
     )
     expect(described_class.parse(manifest.to_yaml, format: :yaml).keys).to eq(["k"])
   end
@@ -62,12 +62,12 @@ RSpec.describe Lutaml::Store::Mirror do
                                   entries: [{ key: "k", digest: "sha256:dead" }])
     routes = {
       "collections/c/manifest" => { status_code: 200, headers: {}, body: manifest_body },
-      "collections/c/entries/k" => { status_code: 200, headers: {}, body: "tampered" }
+      "collections/c/entries/k" => { status_code: 200, headers: {}, body: "tampered" },
     }
     bad_origin = Lutaml::Store::Source.for(
       :rest, base_url: "https://x.test", collection: "c",
              transport: lambda do |uri, _h|
-               routes.fetch(uri.path.sub(%r{\A/}, "")) { { status_code: 404, headers: {}, body: "" } }
+               routes.fetch(uri.path.delete_prefix("/")) { { status_code: 404, headers: {}, body: "" } }
              end
     )
     expect { described_class.pull(bad_origin, into: into) }
@@ -148,12 +148,12 @@ RSpec.describe Lutaml::Store::Repository do
     origin = Lutaml::Store::Source.for(
       :rest, base_url: "https://x.test", collection: "c",
              transport: lambda do |uri, _h|
-               path = uri.path.sub(%r{\A/}, "")
+               path = uri.path.delete_prefix("/")
                if path.end_with?("/manifest")
                  { status_code: 200, headers: {},
                    body: JSON.generate(version: 1, count: 1,
                                        entries: [{ key: "k", location: "entries/k",
-                                                   digest: "sha256:#{Digest::SHA256.hexdigest("bytes")}" }]) }
+                                                   digest: "sha256:#{Digest::SHA256.hexdigest('bytes')}" }]) }
                else
                  { status_code: 200, headers: {}, body: "bytes" }
                end

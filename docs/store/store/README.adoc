@@ -1,15 +1,14 @@
 = Lutaml::Store
 
-https://github.com/lutaml/lutaml-store[image:https://img.shields.io/github/stars/lutaml/lutaml-store.svg?style=social[GitHub Stars]]
-https://github.com/lutaml/lutaml-store[image:https://img.shields.io/github/forks/lutaml/lutaml-store.svg?style=social[GitHub Forks]]
-image:https://img.shields.io/github/license/lutaml/lutaml-store.svg[License]
-image:https://img.shields.io/github/actions/workflow_status/lutaml/lutaml-store/rake.yml?branch=main[Build Status]
-image:https://img.shields.io/gem/v/lutaml-store.svg[RubyGems Version]
+image:https://img.shields.io/github/license/lutaml/lutaml.svg[License]
+image:https://img.shields.io/github/actions/workflow_status/lutaml/lutaml/rake.yml?branch=main[Build Status]
+image:https://img.shields.io/gem/v/lutaml.svg[RubyGems Version]
 
 == Purpose
 
-Lutaml::Store provides a store-centric database-style API for
-link:https://github.com/lutaml/lutaml-model[Lutaml::Model] objects with model
+Lutaml::Store ships inside the link:https://github.com/lutaml/lutaml[lutaml]
+gem. It provides a store-centric database-style API for
+link:https://github.com/lutaml/lutaml[Lutaml::Model] objects with model
 registry, polymorphic support, composite relationships, and multiple storage
 backends.
 
@@ -92,7 +91,7 @@ Add this line to your application's Gemfile:
 
 [source,ruby]
 ----
-gem 'lutaml-store'
+gem 'lutaml'
 ----
 
 And then execute:
@@ -106,10 +105,12 @@ Or install it yourself as:
 
 [source,sh]
 ----
-$ gem install lutaml-store
+$ gem install lutaml
 ----
 
-For SQLite backend support, also add:
+`Lutaml::Store` is built into that gem; require `lutaml`, or
+`require 'lutaml/store'` for direct loads. For SQLite backend support, also
+add:
 
 [source,ruby]
 ----

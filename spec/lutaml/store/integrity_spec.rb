@@ -76,7 +76,7 @@ RSpec.describe Lutaml::Store::Integrity do
       {
         checksum: Digest::SHA256.hexdigest(test_data),
         algorithm: "sha256",
-        size: test_data.bytesize
+        size: test_data.bytesize,
       }
     end
 
@@ -150,7 +150,7 @@ RSpec.describe Lutaml::Store::Integrity do
     end
 
     it "returns true for binary data" do
-      binary_data = "\xFF\xFE\xFD".dup.force_encoding("ASCII-8BIT")
+      binary_data = (+"\xFF\xFE\xFD").force_encoding("ASCII-8BIT")
       expect(described_class.valid_data?(binary_data)).to be true
     end
   end

@@ -60,15 +60,15 @@ module Lutaml
       def validate!
         # Check if key field exists on model
         unless @model_class.method_defined?(@key_field) ||
-               @model_class.private_method_defined?(@key_field)
+            @model_class.private_method_defined?(@key_field)
           raise ConfigurationError,
                 "Key field '#{@key_field}' does not exist on #{@model_class}"
         end
 
         # Check if polymorphic class key exists when specified
         if polymorphic? &&
-           !@model_class.method_defined?(@polymorphic_class_key) &&
-           !@model_class.private_method_defined?(@polymorphic_class_key)
+            !@model_class.method_defined?(@polymorphic_class_key) &&
+            !@model_class.private_method_defined?(@polymorphic_class_key)
           raise ConfigurationError,
                 "Polymorphic class key '#{@polymorphic_class_key}' does not exist on #{@model_class}"
         end

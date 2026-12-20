@@ -6,10 +6,11 @@ layout: ../layouts/Docs.astro
 
 ## Installation
 
-Add this line to your application's Gemfile:
+`Lutaml::Store` is included in the `lutaml` gem. Add this line to your
+application's Gemfile:
 
 ```ruby
-gem 'lutaml-store'
+gem 'lutaml'
 ```
 
 And then execute:
@@ -21,10 +22,12 @@ $ bundle install
 Or install it yourself as:
 
 ```sh
-$ gem install lutaml-store
+$ gem install lutaml
 ```
 
-For SQLite backend support, also add:
+Require `lutaml`; the store is available at `Lutaml::Store` (and via
+`require 'lutaml/store'` for direct loads). For SQLite backend support, also
+add:
 
 ```ruby
 gem 'sqlite3'

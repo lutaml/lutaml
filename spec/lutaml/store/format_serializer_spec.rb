@@ -86,7 +86,7 @@ RSpec.describe Lutaml::Store::FormatSerializer do
     it "works as a custom serializer for DatabaseStore" do
       store = Lutaml::Store.new(
         adapter: :memory,
-        models: [{ model: FmtSerTestModel, key: :id, serializer: serializer }]
+        models: [{ model: FmtSerTestModel, key: :id, serializer: serializer }],
       )
 
       store.save(model)
@@ -98,12 +98,12 @@ RSpec.describe Lutaml::Store::FormatSerializer do
     it "preserves data through update" do
       store = Lutaml::Store.new(
         adapter: :memory,
-        models: [{ model: FmtSerTestModel, key: :id, serializer: serializer }]
+        models: [{ model: FmtSerTestModel, key: :id, serializer: serializer }],
       )
 
       store.save(model)
       store.update(model: FmtSerTestModel, id: "m1", attributes: [
-                     { key: :name, value: "Updated" }
+                     { key: :name, value: "Updated" },
                    ])
 
       loaded = store.fetch(model: FmtSerTestModel, id: "m1")

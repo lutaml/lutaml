@@ -20,11 +20,10 @@ RSpec.describe "mirror hydration at load" do
     File.write(File.join(dir, "items", "b.yaml"), "---\nid: b\nname: Beta\n")
     dir
   end
-
-  after { FileUtils.remove_entry(dir) }
-
   let(:store) { Lutaml::Store::PackageStore.load(definition, dir) }
   let(:adapter) { store.db.store.adapter }
+
+  after { FileUtils.remove_entry(dir) }
 
   it "registers the parsed models without a backend write" do
     expect(adapter.mirror_count).to eq(2)
@@ -81,7 +80,7 @@ RSpec.describe "mirror hydration at load" do
 
   it "writes the package back through save" do
     out = File.join(dir, "..", "mirror-out-#{Process.pid}")
-    FileUtils.remove_entry(out) if Dir.exist?(out)
+    FileUtils.rm_rf(out)
 
     store.save(out)
 

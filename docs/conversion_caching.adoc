@@ -11,23 +11,15 @@ processing when the same content is converted repeatedly:
 - *Serialization* (`to_xml`, `to_json`, ...): repeated serialization of an
   unchanged instance returns the cached output string.
 
-Caching is opt-in twice over: a model class declares it, and the application
-provides a storage backend (the
-link:https://github.com/lutaml/lutaml-store[lutaml-store] gem, or any
-compatible object). Without both, nothing changes — classes that do not opt
-in are never cached, and `cache_conversions` without a backend is a no-op.
+Caching is opt-in: a model class declares it with `cache_conversions`.
+`Lutaml::Store` ships in the `lutaml` gem, so the first conversion call on an
+opted-in class lazily creates the default memory-backed store. Classes that
+do not opt in are never cached; assign `false` to disable caching globally.
 
 == Quick start
 
-Add the backend gem to your application's `Gemfile` (lutaml-model itself does
-not depend on it):
-
-[source,ruby]
-----
-gem "lutaml-store"
-----
-
-Require it, and declare caching on the models that need it:
+Declare caching on the models that need it (`Lutaml::Store` is bundled with
+`lutaml`, so no extra Gemfile entry is needed):
 
 [source,ruby]
 ----
@@ -55,9 +47,9 @@ invoice.to_xml # serialized once
 invoice.to_xml # served from the cache
 ----
 
-That is all: when `Lutaml::Store` is loaded, the first conversion call on an
-opted-in class lazily creates a default memory-backed
-`Lutaml::Store::BasicStore` and caching is active from then on.
+That is all: the first conversion call on an opted-in class lazily creates a
+default memory-backed `Lutaml::Store::BasicStore` and caching is active from
+then on.
 
 == Activation rules
 
@@ -66,8 +58,7 @@ opted-in class lazily creates a default memory-backed
 | Class declares `cache_conversions` | Backend available | Result
 
 | no  | —                              | never cached
-| yes | no store loaded or assigned    | no-op (works as without caching)
-| yes | lutaml-store loaded            | cached via auto-created memory `BasicStore`
+| yes | default (store bundled)         | cached via auto-created memory `BasicStore`
 | yes | store assigned via config      | cached via that store
 | any | `Config.conversion_cache = false` | caching disabled globally
 |===
@@ -98,7 +89,7 @@ Lutaml::Model::Config.configure do |config|
   )
 end
 
-# Disable caching entirely (even with lutaml-store loaded):
+# Disable caching entirely (even with the bundled store):
 Lutaml::Model::Config.conversion_cache = false
 
 # Return to auto-detection:

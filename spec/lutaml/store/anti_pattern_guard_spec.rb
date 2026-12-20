@@ -5,7 +5,7 @@ require "spec_helper"
 # Enforces code quality rules from CLAUDE.md global instructions.
 # These specs MUST pass — any failure means an anti-pattern was introduced.
 RSpec.describe "Anti-pattern guard" do
-  lib_dir = File.expand_path("../../../lib", __dir__)
+  lib_dir = File.expand_path("../../../lib/lutaml/store", __dir__)
   rb_files = Dir.glob(File.join(lib_dir, "**", "*.rb"))
 
   rb_files.each do |path|

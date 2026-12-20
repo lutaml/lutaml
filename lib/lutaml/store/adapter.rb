@@ -12,7 +12,7 @@ module Lutaml
       @registry = {
         memory: "Memory",
         filesystem: "FileSystem",
-        sqlite: "Sqlite"
+        sqlite: "Sqlite",
       }
 
       def self.resolve(type, options = {})

@@ -13,7 +13,7 @@ RSpec.describe Lutaml::Store::BasicStore do
     it "creates a store with configuration hash" do
       config = {
         "adapter" => { "type" => "memory" },
-        "cache" => { "enabled" => false }
+        "cache" => { "enabled" => false },
       }
       store = described_class.new(config)
       expect(store.cache).to be_nil
@@ -71,7 +71,7 @@ RSpec.describe Lutaml::Store::BasicStore do
     let(:config) do
       {
         "adapter" => { "type" => "memory" },
-        "cache" => { "enabled" => true, "max_size" => 10 }
+        "cache" => { "enabled" => true, "max_size" => 10 },
       }
     end
     let(:store) { described_class.new(config) }
@@ -125,7 +125,7 @@ RSpec.describe Lutaml::Store::BasicStore do
     let(:config) do
       {
         "adapter" => { "type" => "memory" },
-        "monitoring" => { "enabled" => true }
+        "monitoring" => { "enabled" => true },
       }
     end
     let(:store) { described_class.new(config) }
@@ -163,7 +163,7 @@ RSpec.describe Lutaml::Store::BasicStore do
     end
 
     after do
-      File.delete(config_file) if File.exist?(config_file)
+      FileUtils.rm_f(config_file)
     end
 
     it "loads configuration from YAML file" do

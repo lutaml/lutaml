@@ -158,7 +158,7 @@ RSpec.describe Lutaml::Store::Source::Rest do
 
   def rest(routes)
     described_class.new(base_url: base, collection: "ietf", transport: lambda do |uri, _h|
-      path = uri.path.sub(%r{\A/}, "")
+      path = uri.path.delete_prefix("/")
       routes.fetch(path) { { status_code: 404, headers: {}, body: "" } }
     end)
   end
@@ -166,7 +166,7 @@ RSpec.describe Lutaml::Store::Source::Rest do
   it "reads entries through the contract paths" do
     routes = {
       "collections/ietf/entries/RFC+7231" =>
-        { status_code: 200, headers: {}, body: "id: RFC7231\n" }
+        { status_code: 200, headers: {}, body: "id: RFC7231\n" },
     }
     expect(rest(routes).read("RFC 7231")).to eq("id: RFC7231\n")
   end
@@ -178,7 +178,7 @@ RSpec.describe Lutaml::Store::Source::Rest do
         body: JSON.generate({ version: 1, count: 1,
                               entries: [{ key: "RFC 7231",
                                           digest: "sha256:abc" }] })
-      }
+      },
     }
     src = rest(routes)
     expect(src.keys).to eq(["RFC 7231"])
@@ -197,7 +197,7 @@ RSpec.describe Lutaml::Store::Source::Rest do
     routes = {
       "collections/ietf/shards/12" => {
         status_code: 200, headers: {}, body: JSON.generate({ keys: %w[rfc7231 rfc3986] })
-      }
+      },
     }
     expect(rest(routes).shard(12)).to eq(%w[rfc7231 rfc3986])
   end
@@ -207,7 +207,7 @@ RSpec.describe Lutaml::Store::Source::Rest do
       "collections" => {
         status_code: 200, headers: {},
         body: JSON.generate({ collections: [{ name: "ietf", count: 2 }] })
-      }
+      },
     }
     expect(rest(routes).collections).to eq([{ "name" => "ietf", "count" => 2 }])
   end

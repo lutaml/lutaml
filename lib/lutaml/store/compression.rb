@@ -22,7 +22,7 @@ module Lutaml
           compress_zstd(data, level)
         else
           raise ArgumentError,
-                "Unsupported compression algorithm: #{algorithm}. Supported: #{SUPPORTED_ALGORITHMS.join(", ")}"
+                "Unsupported compression algorithm: #{algorithm}. Supported: #{SUPPORTED_ALGORITHMS.join(', ')}"
         end
       end
 
@@ -40,7 +40,7 @@ module Lutaml
           decompress_zstd(data)
         else
           raise ArgumentError,
-                "Unsupported compression algorithm: #{algorithm}. Supported: #{SUPPORTED_ALGORITHMS.join(", ")}"
+                "Unsupported compression algorithm: #{algorithm}. Supported: #{SUPPORTED_ALGORITHMS.join(', ')}"
         end
       end
 

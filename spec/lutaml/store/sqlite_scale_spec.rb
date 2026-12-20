@@ -12,10 +12,9 @@ RSpec.describe "Lutaml::Store::Adapter::SQLite scale" do
   before(:all) do
     require "sqlite3"
   end
+
   let(:db_path) { File.join(Dir.mktmpdir, "scale.db") }
   let(:adapter) { Lutaml::Store::Adapter.resolve(:sqlite, path: db_path) }
-
-  after {}
 
   context "bulk write and read at 10_000 keys" do
     let(:scale) { 10_000 }

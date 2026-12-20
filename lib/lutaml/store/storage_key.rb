@@ -21,7 +21,7 @@ module Lutaml
         sep = str.index(/(?<!:):(?!:)/)
         return new("", str) unless sep
 
-        new(str[0...sep], str[sep + 1..])
+        new(str[0...sep], str[(sep + 1)..])
       end
 
       def eql?(other)

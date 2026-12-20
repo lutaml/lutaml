@@ -41,7 +41,7 @@ module Lutaml
             created_at: @created_at.iso8601(6),
             ttl: @ttl,
             expires_at: expires_at&.iso8601(6),
-            metadata: @metadata
+            metadata: @metadata,
           }
         end
 
@@ -50,7 +50,7 @@ module Lutaml
             hash[:value],
             ttl: hash[:ttl],
             metadata: hash[:metadata] || {},
-            created_at: Time.parse(hash[:created_at])
+            created_at: Time.parse(hash[:created_at]),
           )
         end
       end
@@ -199,7 +199,7 @@ module Lutaml
           expired_entries: expired_keys,
           max_size: @max_size,
           default_ttl: @default_ttl,
-          last_cleanup: @last_cleanup
+          last_cleanup: @last_cleanup,
         }
       end
 

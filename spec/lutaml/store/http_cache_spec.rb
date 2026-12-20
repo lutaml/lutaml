@@ -9,7 +9,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       adapter_type: "memory",
       default_ttl: 3600,
       respect_http_headers: true,
-      enable_conditional_requests: true
+      enable_conditional_requests: true,
     }
   end
 
@@ -41,7 +41,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       {
         status_code: 200,
         headers: { "content-type" => "application/json", "cache-control" => "max-age=3600" },
-        body: '{"test": "data"}'
+        body: '{"test": "data"}',
       }
     end
 
@@ -99,7 +99,7 @@ RSpec.describe Lutaml::Store::HttpCache do
         {
           status_code: 200,
           headers: { "etag" => '"abc123"', "cache-control" => "max-age=1" },
-          body: "original data"
+          body: "original data",
         }
       end
 
@@ -133,7 +133,7 @@ RSpec.describe Lutaml::Store::HttpCache do
         new_response = {
           status_code: 200,
           headers: { "etag" => '"def456"' },
-          body: "new data"
+          body: "new data",
         }
 
         result = http_cache.fetch(method, url, headers) do |request_headers|
@@ -150,7 +150,7 @@ RSpec.describe Lutaml::Store::HttpCache do
         {
           status_code: 404,
           headers: {},
-          body: "Not Found"
+          body: "Not Found",
         }
       end
 
@@ -173,7 +173,7 @@ RSpec.describe Lutaml::Store::HttpCache do
         no_store_response = {
           status_code: 200,
           headers: { "cache-control" => "no-store" },
-          body: "sensitive data"
+          body: "sensitive data",
         }
 
         result1 = http_cache.fetch(method, url, headers) { no_store_response }
@@ -199,7 +199,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       {
         status_code: 200,
         headers: { "content-type" => "application/json" },
-        body: '{"test": "data"}'
+        body: '{"test": "data"}',
       }
     end
 
@@ -221,7 +221,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       stale_response = {
         status_code: 200,
         headers: { "cache-control" => "max-age=1" },
-        body: "data"
+        body: "data",
       }
 
       # Cache a response
@@ -244,7 +244,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       {
         status_code: 200,
         headers: { "content-type" => "application/json" },
-        body: '{"test": "data"}'
+        body: '{"test": "data"}',
       }
     end
 
@@ -261,7 +261,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       error_response = {
         status_code: 404,
         headers: {},
-        body: "Not Found"
+        body: "Not Found",
       }
 
       result = http_cache.set(method, url, headers, error_response)
@@ -281,7 +281,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       {
         status_code: 200,
         headers: { "content-type" => "application/json" },
-        body: '{"test": "data"}'
+        body: '{"test": "data"}',
       }
     end
 
@@ -331,8 +331,8 @@ RSpec.describe Lutaml::Store::HttpCache do
           default_ttl: 3600,
           max_entries: 10_000,
           respect_http_headers: true,
-          enable_conditional_requests: true
-        )
+          enable_conditional_requests: true,
+        ),
       )
     end
   end
@@ -346,13 +346,13 @@ RSpec.describe Lutaml::Store::HttpCache do
       vary_response = {
         status_code: 200,
         headers: { "vary" => "Accept-Encoding", "content-type" => "application/json" },
-        body: '{"compressed": false}'
+        body: '{"compressed": false}',
       }
 
       gzip_response = {
         status_code: 200,
         headers: { "vary" => "Accept-Encoding", "content-type" => "application/json" },
-        body: '{"compressed": true}'
+        body: '{"compressed": true}',
       }
 
       # Cache response for no encoding
@@ -381,7 +381,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       no_cache_response = {
         status_code: 200,
         headers: { "cache-control" => "no-cache", "etag" => '"nc1"' },
-        body: "no-cache data"
+        body: "no-cache data",
       }
 
       http_cache.fetch(method, url, headers) { no_cache_response }
@@ -400,7 +400,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       response = {
         status_code: 200,
         headers: { "cache-control" => "max-age=1, must-revalidate", "etag" => '"mr1"' },
-        body: "revalidate data"
+        body: "revalidate data",
       }
 
       http_cache.fetch(method, url, headers) { response }
@@ -420,7 +420,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       malformed_response = {
         status_code: 200,
         headers: { "cache-control" => "invalid-directive", "expires" => "not-a-date" },
-        body: "malformed data"
+        body: "malformed data",
       }
 
       result = http_cache.fetch(method, url, headers) { malformed_response }
@@ -439,7 +439,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       {
         status_code: 200,
         headers: { "cache-control" => "max-age=3600" },
-        body: "fs data"
+        body: "fs data",
       }
     end
 
@@ -448,7 +448,7 @@ RSpec.describe Lutaml::Store::HttpCache do
         fs_cache = described_class.new(
           adapter_type: "filesystem",
           default_ttl: 3600,
-          adapter_options: { path: tmpdir }
+          adapter_options: { path: tmpdir },
         )
 
         fs_cache.set(method, "http://example.com/fs-test", headers, response_data)
@@ -470,7 +470,7 @@ RSpec.describe Lutaml::Store::HttpCache do
       {
         status_code: 200,
         headers: {},
-        body: "data"
+        body: "data",
       }
     end
 
@@ -491,7 +491,7 @@ RSpec.describe Lutaml::Store::HttpCache do
         {
           adapter_type: "memory",
           default_ttl: 3600,
-          ignore_query_params: %w[timestamp nonce]
+          ignore_query_params: %w[timestamp nonce],
         }
       end
 

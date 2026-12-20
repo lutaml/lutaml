@@ -13,10 +13,6 @@ gem "canon" # , path: "../canon"
 gem "json-ld"
 gem "json_schemer", "~> 2.5.0", group: :test
 gem "liquid", "~> 5"
-# lutaml-store depends on lutaml-model, so it can never be a gemspec dependency.
-# 0.2.4 relaxes rubyzip to >= 2.3, < 4 (lutaml/lutaml-store#5), co-resolving
-# with lutaml-model's rubyzip ~> 3.4 CVE floor.
-gem "lutaml-store", "~> 0.2.4"
 gem "multi_json"
 gem "nokogiri"
 gem "oj"
@@ -27,6 +23,7 @@ gem "rake"
 gem "rantly", "~> 2.0"
 gem "rdf-turtle"
 gem "rexml"
+gem "sqlite3"
 # Native engines stay development-only: every adapter detects and
 # degrades gracefully at runtime (safe requires + prefer-if-available).
 # leptris floor: the single capability line for the plan fast path

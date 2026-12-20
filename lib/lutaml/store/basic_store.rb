@@ -153,7 +153,7 @@ module Lutaml
           adapter: @adapter.class.name,
           size: size,
           cache_enabled: !@cache.nil?,
-          monitoring_enabled: !@monitor.nil?
+          monitoring_enabled: !@monitor.nil?,
         }
 
         base_stats[:adapter_stats] = @adapter.stats
@@ -192,7 +192,7 @@ module Lutaml
       def create_cache
         Cache.new(
           max_size: @config.cache_max_size,
-          ttl: @config.cache_ttl
+          ttl: @config.cache_ttl,
         )
       end
 

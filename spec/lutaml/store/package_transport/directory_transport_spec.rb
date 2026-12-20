@@ -6,8 +6,6 @@ require "support/simple_test_model"
 RSpec.describe Lutaml::Store::PackageTransport::DirectoryTransport do
   let(:transport) { described_class.new }
   let(:tmpdir) { Dir.mktmpdir }
-  after { FileUtils.rm_rf(tmpdir) }
-
   let(:definition) do
     Lutaml::Store::PackageDefinition.new(
       name: :test, metadata_model: SimpleTestModel,
@@ -19,6 +17,8 @@ RSpec.describe Lutaml::Store::PackageTransport::DirectoryTransport do
       pkg.asset("images", type: :directory)
     end
   end
+
+  after { FileUtils.rm_rf(tmpdir) }
 
   describe "round-trip: write then read" do
     it "preserves models, metadata, and assets" do

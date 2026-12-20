@@ -6,11 +6,11 @@ RSpec.describe Lutaml::Store::CacheStore do
   let(:config) do
     {
       adapter: {
-        type: :memory
+        type: :memory,
       },
       default_ttl: 60,
       max_size: 100,
-      cleanup_interval: 10
+      cleanup_interval: 10,
     }
   end
   let(:cache) { described_class.new(config) }

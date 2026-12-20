@@ -71,7 +71,7 @@ module Lutaml
             size: @data.size,
             max_size: @max_size,
             ttl: @ttl,
-            keys: @data.keys
+            keys: @data.keys,
           }
         end
       end

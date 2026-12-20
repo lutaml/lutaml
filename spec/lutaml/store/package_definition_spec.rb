@@ -9,7 +9,7 @@ RSpec.describe Lutaml::Store::PackageDefinition do
     described_class.new(
       name: :test,
       metadata_model: SimpleTestModel,
-      metadata_file: "meta.yaml"
+      metadata_file: "meta.yaml",
     ) do |pkg|
       pkg.model(model: YamlsTestModel, dir: "items",
                 layout: :separate, key: :id, default_format: :yamls)

@@ -51,7 +51,7 @@ module Lutaml
               key: key,
               digest: digest,
               op: operation,
-              generation: generation || generation_of(list)
+              generation: generation || generation_of(list),
             )
             write_entry(entry)
             entry
@@ -70,7 +70,7 @@ module Lutaml
             entry = JournalEntry.new(
               seq: (list.last&.seq || 0) + 1,
               op: "generation",
-              generation: next_generation
+              generation: next_generation,
             )
             write_entry(entry)
             entry
@@ -88,7 +88,7 @@ module Lutaml
 
           lines = ::File.readlines(@path, chomp: true)
           lines.reject { |line| line.strip.empty? }
-               .map { |line| JournalEntry.from_json(line) }
+            .map { |line| JournalEntry.from_json(line) }
         end
 
         def generation_of(list)

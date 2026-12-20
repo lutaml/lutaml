@@ -53,7 +53,7 @@ module Lutaml
         end
 
         def bulk_get(keys)
-          keys.each_with_object({}) { |k, h| h[k] = get(k) }
+          keys.to_h { |k| [k, get(k)] }
         end
 
         def bulk_set(key_value_pairs)
@@ -61,7 +61,7 @@ module Lutaml
         end
 
         def bulk_delete(keys)
-          keys.each_with_object({}) { |k, h| h[k] = delete(k) }
+          keys.to_h { |k| [k, delete(k)] }
         end
 
         # ── Query operations ──

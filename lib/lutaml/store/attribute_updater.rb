@@ -33,10 +33,10 @@ module Lutaml
 
       # Update model with block
       def update_with_block(model, &block)
-        return model unless block_given?
+        return model unless block
 
         updated_model = model.dup
-        block.call(updated_model)
+        yield(updated_model)
 
         composite_models = @registry.find_composite_models(updated_model)
         @composite_handler.process_composite_models(updated_model) unless composite_models.empty?
@@ -102,19 +102,19 @@ module Lutaml
           if part.match?(/\A\d+\z/)
             unless current.is_a?(Array)
               raise InvalidKeyError,
-                    "Expected array at #{parts[0..index - 1].join(".")}, got #{current.class}"
+                    "Expected array at #{parts[0..(index - 1)].join('.')}, got #{current.class}"
             end
 
             index_val = part.to_i
             if index_val >= current.length
               raise InvalidKeyError,
-                    "Array index #{index_val} out of bounds for #{parts[0..index - 1].join(".")}"
+                    "Array index #{index_val} out of bounds for #{parts[0..(index - 1)].join('.')}"
             end
 
             current = current[index_val]
           else
             unless current.is_a?(Lutaml::Model::Serializable) || current.public_methods.include?(part.to_sym)
-              raise InvalidKeyError, "No method #{part} on #{current.class} at #{parts[0..index - 1].join(".")}"
+              raise InvalidKeyError, "No method #{part} on #{current.class} at #{parts[0..(index - 1)].join('.')}"
             end
 
             current = current.public_send(part)
@@ -153,7 +153,7 @@ module Lutaml
 
         @registry.registered_models.each do |registered_class|
           next unless registered_class > model.class
-          next unless registered_class.instance_methods.include?("#{attr_name}=".to_sym)
+          next unless registered_class.method_defined?(:"#{attr_name}=")
 
           subclass_registration = @registry.registration_for(registered_class)
           next unless subclass_registration.key_field == registration.key_field

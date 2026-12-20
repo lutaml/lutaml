@@ -24,7 +24,7 @@ RSpec.describe Lutaml::Store::Query do
   let(:store) do
     Lutaml::Store.new(
       adapter: :memory,
-      models: [{ model: QueryTestModels::Item, key: :id }]
+      models: [{ model: QueryTestModels::Item, key: :id }],
     )
   end
 
@@ -34,7 +34,7 @@ RSpec.describe Lutaml::Store::Query do
       QueryTestModels::Item.new(id: "2", name: "Beta", status: "draft", year: 2021, score: 92.5),
       QueryTestModels::Item.new(id: "3", name: "Gamma", status: "published", year: 2023, score: 78.0),
       QueryTestModels::Item.new(id: "4", name: "Delta", status: "archived", year: 2019, score: 95.0),
-      QueryTestModels::Item.new(id: "5", name: "Epsilon", status: "published", year: 2024, score: 88.0)
+      QueryTestModels::Item.new(id: "5", name: "Epsilon", status: "published", year: 2024, score: 88.0),
     ]
   end
 
@@ -63,17 +63,17 @@ RSpec.describe Lutaml::Store::Query do
 
     it "chains multiple where clauses (AND)" do
       results = store.query(QueryTestModels::Item)
-                     .where(status: "published")
-                     .where(year: 2023..2024)
-                     .to_a
+        .where(status: "published")
+        .where(year: 2023..2024)
+        .to_a
       expect(results.size).to eq(2)
       expect(results.map(&:name)).to contain_exactly("Gamma", "Epsilon")
     end
 
     it "accepts explicit Predicate objects" do
       results = store.query(QueryTestModels::Item)
-                     .where(Lutaml::Store::Predicate.gt(:year, 2021))
-                     .to_a
+        .where(Lutaml::Store::Predicate.gt(:year, 2021))
+        .to_a
       expect(results.size).to eq(2)
       expect(results.map(&:name)).to contain_exactly("Gamma", "Epsilon")
     end
@@ -87,17 +87,17 @@ RSpec.describe Lutaml::Store::Query do
   describe "#not" do
     it "negates conditions" do
       results = store.query(QueryTestModels::Item)
-                     .where(status: "published")
-                     .not(year: 2020..2022)
-                     .to_a
+        .where(status: "published")
+        .not(year: 2020..2022)
+        .to_a
       expect(results.size).to eq(2)
       expect(results.map(&:name)).to contain_exactly("Gamma", "Epsilon")
     end
 
     it "negates equality" do
       results = store.query(QueryTestModels::Item)
-                     .not(status: "published")
-                     .to_a
+        .not(status: "published")
+        .to_a
       expect(results.size).to eq(2)
       expect(results.map(&:name)).to contain_exactly("Beta", "Delta")
     end
@@ -265,7 +265,7 @@ RSpec.describe Lutaml::Store::Query do
 
       it "plucks multiple fields" do
         pairs = store.query(QueryTestModels::Item).where(status: "published")
-                     .order(:name).pluck(:name, :year)
+          .order(:name).pluck(:name, :year)
         expect(pairs).to eq([["Alpha", 2020], ["Epsilon", 2024], ["Gamma", 2023]])
       end
     end
@@ -329,7 +329,7 @@ RSpec.describe Lutaml::Store::Query do
     describe "#all" do
       it "returns Query" do
         results = store.all(model: QueryTestModels::Item)
-        expect(results).to be_an_instance_of(Lutaml::Store::Query)
+        expect(results).to be_an_instance_of(described_class)
         expect(results.to_a.size).to eq(5)
       end
     end

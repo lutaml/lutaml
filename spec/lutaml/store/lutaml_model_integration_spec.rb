@@ -82,7 +82,7 @@ RSpec.describe "Lutaml::Store with Lutaml::Model::Serializable integration" do
       updated = store.update(
         model: IntegrationTestModels::TestDocument,
         id: "doc1",
-        attributes: { title: "Updated Title" }
+        attributes: { title: "Updated Title" },
       )
       expect(updated.title).to eq("Updated Title")
       expect(updated.content).to eq("This is a test")
@@ -132,7 +132,7 @@ RSpec.describe "Lutaml::Store with Lutaml::Model::Serializable integration" do
       [
         IntegrationTestModels::TestAuthor.new(name: "Alice Johnson", email: "alice@example.com", bio: "Fiction writer"),
         IntegrationTestModels::TestAuthor.new(name: "Bob Wilson", email: "bob@example.com", bio: "Technical writer"),
-        IntegrationTestModels::TestAuthor.new(name: "Carol Davis", email: "carol@example.com", bio: "Science writer")
+        IntegrationTestModels::TestAuthor.new(name: "Carol Davis", email: "carol@example.com", bio: "Science writer"),
       ]
     end
 
@@ -207,17 +207,17 @@ RSpec.describe "Lutaml::Store with Lutaml::Model::Serializable integration" do
 
   describe "file I/O round-trip" do
     let(:tmpdir) { Dir.mktmpdir }
-    after { FileUtils.rm_rf(tmpdir) }
-
     let(:store) { Lutaml::Store.new(adapter: :memory, models: [book_model]) }
     let(:books) do
       [
         IntegrationTestModels::TestBook.new(isbn: "978-0123456789", title: "Ruby Programming", author: "Jane Smith",
                                             published_year: 2023, genre: "Programming"),
         IntegrationTestModels::TestBook.new(isbn: "978-9876543210", title: "Go Programming", author: "Bob Jones",
-                                            published_year: 2024, genre: "Programming")
+                                            published_year: 2024, genre: "Programming"),
       ]
     end
+
+    after { FileUtils.rm_rf(tmpdir) }
 
     it "round-trips through YAML separate layout" do
       store.save_all(books, path: tmpdir, format: :yaml, layout: :separate)
@@ -242,15 +242,15 @@ RSpec.describe "Lutaml::Store with Lutaml::Model::Serializable integration" do
 
   describe "import_all workflow" do
     let(:tmpdir) { Dir.mktmpdir }
-    after { FileUtils.rm_rf(tmpdir) }
-
     let(:store) { Lutaml::Store.new(adapter: :memory, models: [doc_model]) }
     let(:documents) do
       [
         IntegrationTestModels::TestDocument.new(id: "doc1", title: "First Document", content: "Content 1"),
-        IntegrationTestModels::TestDocument.new(id: "doc2", title: "Second Document", content: "Content 2")
+        IntegrationTestModels::TestDocument.new(id: "doc2", title: "Second Document", content: "Content 2"),
       ]
     end
+
+    after { FileUtils.rm_rf(tmpdir) }
 
     it "loads from directory and makes models queryable" do
       store.save_all(documents, path: tmpdir, format: :yaml, layout: :separate)

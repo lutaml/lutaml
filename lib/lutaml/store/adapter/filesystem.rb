@@ -193,7 +193,7 @@ module Lutaml
           {
             total_keys: all_keys.size,
             corrupted_keys: corrupted_keys,
-            integrity_ok: corrupted_keys.empty?
+            integrity_ok: corrupted_keys.empty?,
           }
         end
 
@@ -215,7 +215,7 @@ module Lutaml
           super.merge(
             root_path: @root_path,
             extension: @extension,
-            disk_usage: calculate_disk_usage
+            disk_usage: calculate_disk_usage,
           )
         end
 
@@ -224,7 +224,7 @@ module Lutaml
         def setup_directory_structure
           return unless @create_directories
 
-          FileUtils.mkdir_p(@root_path) unless Dir.exist?(@root_path)
+          FileUtils.mkdir_p(@root_path)
         end
 
         # ── Locking ──
@@ -329,8 +329,8 @@ module Lutaml
 
         def remove_entry(file_path)
           metadata_path = metadata_path_for(file_path)
-          File.delete(file_path) if File.exist?(file_path)
-          File.delete(metadata_path) if File.exist?(metadata_path)
+          FileUtils.rm_f(file_path)
+          FileUtils.rm_f(metadata_path)
           cleanup_empty_directories(File.dirname(file_path))
         end
 

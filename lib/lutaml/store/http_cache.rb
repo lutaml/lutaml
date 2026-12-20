@@ -13,13 +13,13 @@ module Lutaml
           conditional_requests: 0,
           not_modified_responses: 0,
           entries_stored: 0,
-          entries_evicted: 0
+          entries_evicted: 0,
         }
       end
 
       # Main cache interface - fetch with block for cache miss
       def fetch(method, url, headers = {}, &block)
-        raise ArgumentError, "Block required for cache miss handling" unless block_given?
+        raise ArgumentError, "Block required for cache miss handling" unless block
 
         # Generate cache key considering vary headers
         vary_headers = extract_request_vary_headers(headers)
@@ -27,7 +27,7 @@ module Lutaml
           method,
           url,
           vary_headers,
-          @config.ignore_query_params
+          @config.ignore_query_params,
         )
 
         prefixed_key = @config.cache_key_for(cache_key)
@@ -58,7 +58,7 @@ module Lutaml
           method,
           url,
           vary_headers,
-          @config.ignore_query_params
+          @config.ignore_query_params,
         )
 
         prefixed_key = @config.cache_key_for(cache_key)
@@ -80,7 +80,7 @@ module Lutaml
           method,
           url,
           vary_headers,
-          @config.ignore_query_params
+          @config.ignore_query_params,
         )
 
         prefixed_key = @config.cache_key_for(cache_key)
@@ -94,7 +94,7 @@ module Lutaml
           method,
           url,
           vary_headers,
-          @config.ignore_query_params
+          @config.ignore_query_params,
         )
 
         prefixed_key = @config.cache_key_for(cache_key)
@@ -131,8 +131,8 @@ module Lutaml
             default_ttl: @config.default_ttl,
             max_entries: @config.max_entries,
             respect_http_headers: @config.respect_http_headers,
-            enable_conditional_requests: @config.enable_conditional_requests
-          }
+            enable_conditional_requests: @config.enable_conditional_requests,
+          },
         }
       end
 
@@ -245,7 +245,7 @@ module Lutaml
           expires_at: expires_at,
           max_age: cache_control["max-age"],
           cache_control: cache_control,
-          vary_headers: vary_headers
+          vary_headers: vary_headers,
         )
       end
 
@@ -253,7 +253,7 @@ module Lutaml
         {
           status_code: entry.status_code,
           headers: entry.response_headers,
-          body: entry.response_body
+          body: entry.response_body,
         }
       end
 

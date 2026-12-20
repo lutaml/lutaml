@@ -11,8 +11,8 @@ RSpec.describe Lutaml::Store::Format::Yamls do
       header: YamlsTestHeader.new(id: "test-1", name: "Test"),
       parts: [
         YamlsTestPart.new(label: "a", value: "1"),
-        YamlsTestPart.new(label: "b", value: "2")
-      ]
+        YamlsTestPart.new(label: "b", value: "2"),
+      ],
     )
   end
 
@@ -69,7 +69,7 @@ RSpec.describe Lutaml::Store::Format::Yamls do
     it "separates models with newline to prevent data corruption" do
       model2 = YamlsTestModel.new(
         header: YamlsTestHeader.new(id: "test-2", name: "Second"),
-        parts: [YamlsTestPart.new(label: "c", value: "3")]
+        parts: [YamlsTestPart.new(label: "c", value: "3")],
       )
       result = fmt.serialize_many([model, model2])
       # Each model's stream ends before the next one starts

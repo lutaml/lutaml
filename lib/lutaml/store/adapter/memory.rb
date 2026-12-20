@@ -59,8 +59,8 @@ module Lutaml
         def bulk_get(keys)
           cleanup_expired_if_needed
           snap = snapshot
-          keys.each_with_object({}) do |k, h|
-            h[k] = snap[k]
+          keys.to_h do |k|
+            [k, snap[k]]
           end
         end
 
@@ -276,7 +276,7 @@ module Lutaml
             size: snap.size,
             max_entries: @max_entries,
             ttl_enabled: @ttl_enabled,
-            expired_keys: @ttl_enabled ? count_expired_keys : 0
+            expired_keys: @ttl_enabled ? count_expired_keys : 0,
           )
         end
 
@@ -314,7 +314,7 @@ module Lutaml
         # never evicts.
         def evict_oldest_if_needed(incoming_key)
           return if @max_entries.nil? || @data.key?(incoming_key) ||
-                    @data.size < @max_entries
+            @data.size < @max_entries
 
           oldest = @data.each_key.first
           @data.delete(oldest)

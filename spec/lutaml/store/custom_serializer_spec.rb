@@ -34,8 +34,8 @@ RSpec.describe Lutaml::Store, "custom serializer" do
     store = described_class.new(
       adapter: :memory,
       models: [
-        { model: TestCustomModel, key: :identifier, serializer: custom_serializer }
-      ]
+        { model: TestCustomModel, key: :identifier, serializer: custom_serializer },
+      ],
     )
 
     model = TestCustomModel.new
@@ -54,8 +54,8 @@ RSpec.describe Lutaml::Store, "custom serializer" do
     store = described_class.new(
       adapter: :memory,
       models: [
-        { model: TestCustomModel, key: :identifier, serializer: custom_serializer }
-      ]
+        { model: TestCustomModel, key: :identifier, serializer: custom_serializer },
+      ],
     )
 
     3.times do |i|
@@ -74,8 +74,8 @@ RSpec.describe Lutaml::Store, "custom serializer" do
     store = described_class.new(
       adapter: :memory,
       models: [
-        { model: TestCustomModel, key: :identifier, serializer: custom_serializer }
-      ]
+        { model: TestCustomModel, key: :identifier, serializer: custom_serializer },
+      ],
     )
 
     model = TestCustomModel.new
@@ -86,7 +86,7 @@ RSpec.describe Lutaml::Store, "custom serializer" do
     updated = store.update(
       model: TestCustomModel,
       identifier: "xyz",
-      attributes: { "value" => "updated" }
+      attributes: { "value" => "updated" },
     )
     expect(updated.value).to eq("updated")
   end
@@ -94,7 +94,7 @@ RSpec.describe Lutaml::Store, "custom serializer" do
   it "falls back to default serialization when no custom serializer" do
     store = described_class.new(
       adapter: :memory,
-      models: [{ model: TestCustomModel, key: :identifier }]
+      models: [{ model: TestCustomModel, key: :identifier }],
     )
 
     model = TestCustomModel.new

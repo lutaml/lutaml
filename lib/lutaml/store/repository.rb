@@ -161,14 +161,14 @@ module Lutaml
         updated = Manifest.build(entries, shards: manifest.shards)
         ::File.write(
           ::File.join(@cache.package_root, "manifest.json"),
-          JSON.pretty_generate(updated.to_hash)
+          JSON.pretty_generate(updated.to_hash),
         )
       end
 
       def format_for(key)
         fmt = Format.for_extension(::File.extname(key.to_s))
         fmt ||= @source.options[:default_format] &&
-                Format.resolve(@source.options[:default_format])
+          Format.resolve(@source.options[:default_format])
         fmt || raise(ConfigurationError,
                      "cannot determine the format of #{key.inspect}: pass default_format:")
       end

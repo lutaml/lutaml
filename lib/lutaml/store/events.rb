@@ -34,7 +34,7 @@ module Lutaml
         event_data = {
           event: event,
           timestamp: Time.now,
-          **data
+          **data,
         }
 
         if @async

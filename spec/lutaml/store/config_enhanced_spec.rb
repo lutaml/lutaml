@@ -4,6 +4,8 @@ require "spec_helper"
 
 RSpec.describe Lutaml::Store::Config do
   describe "enhanced configuration features" do
+    subject { described_class.new(**enhanced_config) }
+
     let(:enhanced_config) do
       {
         adapter_type: :memory,
@@ -11,27 +13,25 @@ RSpec.describe Lutaml::Store::Config do
         cache: {
           enabled: true,
           max_size: 500,
-          ttl: 3600
+          ttl: 3600,
         },
         monitoring: {
-          enabled: true
+          enabled: true,
         },
         events: {
-          async: true
+          async: true,
         },
         serialization: {
           formats: %w[marshal json yaml],
-          validate_on_write: true
+          validate_on_write: true,
         },
         compression: {
           enabled: true,
           algorithm: "gzip",
-          level: 9
-        }
+          level: 9,
+        },
       }
     end
-
-    subject { described_class.new(**enhanced_config) }
 
     describe "serialization configuration" do
       it "provides access to serialization formats" do

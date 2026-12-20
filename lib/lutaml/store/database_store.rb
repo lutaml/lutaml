@@ -54,7 +54,7 @@ module Lutaml
         current_model = fetch(model: model, **key_params)
         raise ModelNotRegisteredError, "Model not found" unless current_model
 
-        updated_model = if block_given?
+        updated_model = if block
                           @attribute_updater.update_with_block(current_model, &block)
                         elsif attributes
                           if attributes.is_a?(Hash)
@@ -265,7 +265,7 @@ module Lutaml
         base_stats.merge(
           models_registered: @registry.count,
           registered_models: @registry.registered_models.map(&:name),
-          total_models: total_model_count
+          total_models: total_model_count,
         )
       end
 
@@ -478,18 +478,18 @@ module Lutaml
 
       def find_polymorphic_data(model, key_value)
         candidates = @store.keys
-                           .filter_map do |key|
-                             parsed = StorageKey.parse(key.to_s)
-                             next unless parsed.key_value == key_value.to_s
+          .filter_map do |key|
+            parsed = StorageKey.parse(key.to_s)
+            next unless parsed.key_value == key_value.to_s
 
-                             data = @store.get(key)
-                             next unless data&.key?("_class")
+            data = @store.get(key)
+            next unless data&.key?("_class")
 
-                             stored_class = Object.const_get(data["_class"])
-                             next unless stored_class <= model
+            stored_class = Object.const_get(data["_class"])
+            next unless stored_class <= model
 
-                             { key: key, data: data, klass: stored_class }
-                           end
+            { key: key, data: data, klass: stored_class }
+          end
 
         candidates.max_by { |c| polymorphic_depth(c[:klass], model) }&.dig(:data)
       end
@@ -560,7 +560,7 @@ module Lutaml
       def load_separate(dir, model_class, fmt)
         models = []
         glob = File.join(dir, fmt.glob_pattern)
-        Dir.glob(glob).sort.each do |file_path|
+        Dir.glob(glob).each do |file_path|
           next unless File.file?(file_path)
 
           raw = read_file(file_path, fmt)
@@ -580,7 +580,7 @@ module Lutaml
       def load_grouped(dir, model_class, fmt)
         models = []
         glob = File.join(dir, fmt.glob_pattern)
-        Dir.glob(glob).sort.each do |file_path|
+        Dir.glob(glob).each do |file_path|
           next unless File.file?(file_path)
 
           raw = read_file(file_path, fmt)

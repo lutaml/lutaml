@@ -35,8 +35,13 @@ RSpec/EmptyExampleGroup:
 
 # emits_nothing_extra carries the expectations for these examples.
 RSpec/NoExpectationExample:
+  inherit_mode:
+    merge:
+      - Exclude
   AllowedPatterns:
     - '^emits_nothing_extra'
+  Exclude:
+    - 'spec/lutaml/store/**/*'
 
 RSpec/NamedSubject:
   inherit_mode:
@@ -44,7 +49,75 @@ RSpec/NamedSubject:
       - Exclude
   Exclude:
     - 'spec/lutaml/turtle/transform_spec.rb'
+    - 'spec/lutaml/store/**/*'
 
 RSpec/ContextMethod:
   Exclude:
     - 'spec/lutaml/jsonld/transform_spec.rb'
+
+# The store subtree merged from lutaml-store (lutaml/lutaml#1728) keeps its
+# own house style for the cops below — excluded here rather than rewriting
+# the merged code, like the per-file todo entries.
+Lint/EmptyBlock:
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+Lint/NonAtomicFileOperation:
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+Lint/UselessConstantScoping:
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+Naming/MethodParameterName:
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+Naming/PredicateMethod:
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+Naming/VariableNumber:
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+Performance/CollectionLiteralInLoop:
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+Performance/MapMethodChain:
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+RSpec/BeforeAfterAll:
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/DescribeMethod:
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/IndexedLet:
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/InstanceVariable:
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/LeakyLocalVariable:
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/MultipleDescribes:
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/RepeatedExampleGroupDescription:
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+Security/MarshalLoad:
+  Exclude:
+    - 'lib/lutaml/store/**/*'

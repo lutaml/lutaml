@@ -44,7 +44,7 @@ RSpec.describe Lutaml::Store::ModelSerializer do
         "_class" => "ModelSerializerTestModels::SerialBook",
         "isbn" => "978-123",
         "title" => "Test Book",
-        "author" => "Author"
+        "author" => "Author",
       }
 
       result = serializer.deserialize(data, ModelSerializerTestModels::SerialBook)
@@ -59,7 +59,7 @@ RSpec.describe Lutaml::Store::ModelSerializer do
         "_class" => "ModelSerializerTestModels::SerialEbook",
         "isbn" => "978-456",
         "title" => "Digital",
-        "format" => "epub"
+        "format" => "epub",
       }
 
       result = serializer.deserialize(data, ModelSerializerTestModels::SerialBook)
@@ -71,7 +71,7 @@ RSpec.describe Lutaml::Store::ModelSerializer do
     it "rejects incompatible polymorphic types" do
       data = {
         "_class" => "ModelSerializerTestModels::SerialBook",
-        "isbn" => "978-123"
+        "isbn" => "978-123",
       }
 
       expect do
@@ -106,7 +106,7 @@ RSpec.describe Lutaml::Store::ModelSerializer do
         "_class" => "ModelSerializerTestModels::SerialBook",
         "_composite_models" => { "studio" => { "storage_key" => "key1" } },
         "isbn" => "978-123",
-        "title" => "Test"
+        "title" => "Test",
       }
 
       result = serializer.deserialize(data, ModelSerializerTestModels::SerialBook)

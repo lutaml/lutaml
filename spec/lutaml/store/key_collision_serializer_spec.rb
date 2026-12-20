@@ -29,7 +29,7 @@ class CollisionSerializer < Lutaml::Store::ModelSerializer
     {
       "_yaml" => model.to_yaml,
       "_id" => model.id,
-      "_code" => model.code
+      "_code" => model.code,
     }
   end
 
@@ -48,8 +48,8 @@ RSpec.describe "Custom serializer with key collision workaround" do
       models: [{
         model: CollisionItem,
         key: :id,
-        serializer: CollisionSerializer.new
-      }]
+        serializer: CollisionSerializer.new,
+      }],
     )
   end
 

@@ -8,7 +8,7 @@ module Lutaml
           operations: Hash.new(0),
           errors: Hash.new(0),
           access_times: {},
-          total_access_count: 0
+          total_access_count: 0,
         }
         @mutex = Mutex.new
         @start_time = Time.now
@@ -55,7 +55,7 @@ module Lutaml
             operations: @stats[:operations].dup,
             errors: @stats[:errors].dup,
             performance: calculate_performance_stats,
-            error_rate: calculate_error_rate
+            error_rate: calculate_error_rate,
           }
         end
       end
@@ -69,7 +69,7 @@ module Lutaml
             count: @stats[:operations][operation],
             errors: @stats[:errors][operation],
             error_rate: calculate_operation_error_rate(operation),
-            performance: calculate_operation_performance(operation)
+            performance: calculate_operation_performance(operation),
           }
         end
       end
@@ -121,7 +121,7 @@ module Lutaml
             avg: times.sum / times.size,
             min: times.min,
             max: times.max,
-            count: times.size
+            count: times.size,
           }
         end
 
@@ -154,7 +154,7 @@ module Lutaml
           avg: times.sum / times.size,
           min: times.min,
           max: times.max,
-          count: times.size
+          count: times.size,
         }
       end
 
@@ -183,8 +183,8 @@ module Lutaml
 
         performance.map do |op, stats|
           "  #{op}: avg=#{(stats[:avg] * 1000).round(2)}ms, " \
-          "min=#{(stats[:min] * 1000).round(2)}ms, " \
-          "max=#{(stats[:max] * 1000).round(2)}ms"
+            "min=#{(stats[:min] * 1000).round(2)}ms, " \
+            "max=#{(stats[:max] * 1000).round(2)}ms"
         end.join("\n")
       end
     end

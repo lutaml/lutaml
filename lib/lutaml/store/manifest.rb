@@ -61,7 +61,7 @@ module Lutaml
           generated: (generated || Time.now.utc).iso8601,
           count: entries.size,
           shards: shards,
-          entries: entries
+          entries: entries,
         )
       end
 
