@@ -39,6 +39,13 @@ module Lutaml
       # error or an unsupported plan shape) into a raised
       # Lutaml::Native::FallbackError. Off by default; CI/test suites opt in.
       attr_accessor :native_strict
+      # Minimum document complexity for the native KV lane in :auto mode.
+      # Small documents stay on the Ruby lane (the fixed seam cost exceeds
+      # the native savings there); `:native` and strict mode bypass the gate.
+      attr_accessor :native_kv_min_nodes
+      # Minimum raw JSON source size (bytes) for the native raw-JSON
+      # hydration fast path in :auto mode.
+      attr_accessor :native_kv_min_bytes
 
       alias native_lane native_kv_lane
       alias native_fallback_strict native_strict
@@ -79,6 +86,8 @@ module Lutaml
         @element_order_tracking = true
         @native_kv_lane = :auto
         @native_strict = false
+        @native_kv_min_nodes = 16
+        @native_kv_min_bytes = 512
       end
 
       def configure
@@ -139,6 +148,8 @@ module Lutaml
         @configured = false
         @native_kv_lane = :auto
         @native_strict = false
+        @native_kv_min_nodes = 16
+        @native_kv_min_bytes = 512
         AdapterResolver.reset!
         AdapterScope.reset!
         Lutaml::Model::Delta.invalidate!

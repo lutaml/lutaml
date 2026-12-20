@@ -53,6 +53,13 @@ namespace :performance do
   desc "Run all local downstream benchmarks (xmi, sts, mml, uniword)"
   task all_local: %i[xmi sts mml uniword]
 
+  desc "Fused native KV lane A/B benchmark gate (requires lutaml-rs)"
+  task :native_kv do
+    script = "#{BENCH_DIR}/bench_native_kv.rb"
+    success = system(Gem.ruby, "-Ilib", script)
+    raise "Benchmark failed: #{script}" unless success
+  end
+
   desc "Run NISO JATS downstream benchmark"
   task :niso do
     run_bench("#{BENCH_DIR}/bench_niso.rb")

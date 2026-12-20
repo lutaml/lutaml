@@ -1,6 +1,6 @@
 = Native key-value lane and the lutaml-rs extension
 
-Status:: Active implementation record for lutaml/lutaml-rs issues #71, #76, and the companion contract in #78.
+Status:: Active implementation record for lutaml/lutaml-rs issues #71, #76, #78 and the fused KV lane work (#1733–#1736).
 Ruby seam:: `lib/lutaml/native.rb`, `lib/lutaml/native/{plan_builder,kv_instantiator,kv_emitter}.rb`, and `lib/lutaml/model/{config,configuration}.rb`.
 Extension:: `ext/ruby` in lutaml/lutaml-rs (`lutaml-rs` Ruby gem, precompiled platform gems, and `Lutaml::Native`).
 
@@ -52,6 +52,18 @@ strict mode when unavailable. `:ruby` forces the pure-Ruby lane. Aliases:
 | Raises `Lutaml::Native::FallbackError` instead of warning and falling back
 for unsupported shapes, engine errors, or an unavailable extension. Alias:
 `native_fallback_strict`.
+
+| `Config.native_kv_min_nodes`
+| Integer (default `16`)
+| Small-document size gate for `:auto` mode: documents/model trees below this
+node count stay on the Ruby lane, where the fixed seam cost is not paid.
+`:native` and `native_strict` bypass the gate. Set to `0` to disable.
+
+| `Config.native_kv_min_bytes`
+| Integer (default `512`)
+| Raw-JSON byte threshold for the native raw-JSON hydration fast path in
+`:auto` mode. Documents below this size stay on the Ruby adapter lane.
+`native_strict` and `:native` bypass the gate. Set to `0` to disable.
 |===
 
 No environment variable participates in lane selection.
@@ -93,19 +105,24 @@ methods mark plans emission-incompatible and fall back by name.
 
 | Native hydration
 | parity
-| `hydrate_kv` returns exact neutral values; `KvInstantiator` rebuilds real
-model instances through `allocate_for_walk` and writers, preserving
+| With the `:kv_fused` capability, `hydrate_kv(handle, data, ModelClass)`
+constructs real Ruby model instances directly inside the extension (no
+intermediate attribute-keyed Hash tree): `allocate_for_walk`/writer seam,
 `using_default?` marks, parent/root wiring, frozen-child rules, unmapped
-extras, and index-based child_map documents. Traversal uses explicit heap
-stacks up to `MAX_NATIVE_DEPTH = 20_000`.
+extras, implicit complement attach, and per-class dispatch caches.
+Raw JSON strings are parsed and hydrated without a Ruby adapter round trip.
+Plans with child-map rows keep the legacy `KvInstantiator` path. Traversal
+uses explicit heap stacks up to `MAX_NATIVE_DEPTH = 20_000`.
 
 | Native emission
 | parity
-| `KvEmitter` projects instances to attribute hashes and converts emitted wire
-values back to Ruby types (Integer/Float/Symbol, temporal casts, format-specific
-spellings, symbols, hash scalars). Traversal is iterative to 20,000 levels.
-Aliases emit at the first declared key; empty nested models follow the Ruby
-pruning rules.
+| `emit_model_wire` reads instance attributes directly inside the extension
+and converts the emitted wire to Ruby-typed values in Rust (Integer/Float,
+Symbols, temporal casts, format spellings, hash scalars, complement merge,
+empty child pruning) with frozen-key sharing; `emit_model_json` returns exact
+JSON text with the same typing, skipping both the intermediate Hash and the
+Ruby JSON adapter. The legacy `KvEmitter` path remains for child-map plans and
+older extensions. Traversal is iterative to 20,000 levels.
 
 | Explicit shapes refused to the Ruby lane
 | named fallback
@@ -118,10 +135,19 @@ lane with the plan builder's named reason. Strict mode raises
 
 | Depth guard
 | parity
-| Recursive/hash plans compute a Ruby document-depth check; documents deeper
-than `MAX_NATIVE_DEPTH` fall back to the Ruby frame-stack lanes. Documents at
-or below 20,000 levels hydrate and emit on the native lane without Ruby VM
-stack growth.
+| Fused plans traverse documents/models on explicit heap stacks (including
+deep model chains) without a Ruby whole-document pre-scan; legacy child-map
+plans keep the Ruby depth check that falls back above `MAX_NATIVE_DEPTH`.
+Documents at or below 20,000 levels hydrate and emit on the native lane
+without Ruby VM stack growth.
+
+| Small documents and size gate
+| parity
+| `:auto` non-strict mode keeps tiny documents on the Ruby lane
+(`native_kv_min_nodes`, `native_kv_min_bytes`) so fixed seam overhead never
+regresses small inputs; `:native` and `native_strict` always exercise the
+native path. Large-document CPU and allocation gates are recorded in
+`bench/bench_native_kv.rb` (native/ruby ratios and byte digests).
 
 | GC, threads, and error classes
 | parity
@@ -135,12 +161,14 @@ cycles, and `UnsupportedPlanShapeError` for refused shapes.
 == Extension distribution and CHECKSUMS
 
 `ext/ruby` builds standalone against the published `lutaml-rs` Rust crate and
-bundles its fixtures. `native-gems.yml` builds five platform gems
-(`arm64-darwin`, `x86_64-darwin`, `x86_64-linux`, `aarch64-linux`,
-`x64-mingw-ucrt`) plus the source gem, writes per-platform SHA-256 checksums,
-assembles a combined `CHECKSUMS` manifest, and publishes through RubyGems OIDC
-trusted publishing. The gem version is the owner-selected version in
-`ext/ruby/lutaml-rs.gemspec`.
+bundles its fixtures. `native-gems.yml` builds the full precompiled platform
+matrix (`aarch64-linux`, `aarch64-linux-musl`, `arm-linux`, `arm-linux-musl`,
+`x86_64-linux`, `x86_64-linux-musl`, `arm64-darwin`, `x86_64-darwin`,
+`x64-mingw-ucrt`, `aarch64-mingw-ucrt`), the lib-only `x64-mingw32` stub, and
+the source gem; smoke jobs verify installed gems on real runners, writes
+per-platform SHA-512 checksums into a combined `CHECKSUMS` manifest, and
+publishes through RubyGems OIDC trusted publishing. The gem version is the
+owner-selected version in `ext/ruby/lutaml-rs.gemspec`.
 
 == Companion gems
 
