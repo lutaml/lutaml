@@ -5,7 +5,7 @@ title: Architecture
 
 # Architecture
 
-lutaml-store is a Ruby gem providing a **store-centric, database-style API** for persisting LutaML Model objects across multiple storage backends. It is deliberately split into two layers: a high-level typed store for application code, and a composable low-level toolkit (adapters, formats, sources) underneath.
+`Lutaml::Store` is built into the `lutaml` gem and provides a **store-centric, database-style API** for persisting LutaML Model objects across multiple storage backends. It is deliberately split into two layers: a high-level typed store for application code, and a composable low-level toolkit (adapters, formats, sources) underneath.
 
 ## Two-layer store design
 

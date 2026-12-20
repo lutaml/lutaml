@@ -291,7 +291,7 @@ After running this demo, consider:
 2. **Modifying Sample Data** - Add your own contact records
 3. **Implementing New Features** - Add search, sorting, or filtering
 4. **Performance Testing** - Benchmark different storage backends
-5. **Integration** - Use lutaml-store in your own applications
+5. **Integration** - Use Lutaml::Store in your own applications
 
 == Resources
 
