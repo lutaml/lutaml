@@ -548,6 +548,14 @@ module Lutaml
           instance
         end
 
+        # Fast walk allocation for host bindings that have already verified
+        # the class takes the standard allocate + walk-state path.
+        def allocate_for_walk_fast(register_id)
+          instance = allocate
+          instance.walk_init_fast(register_id)
+          instance
+        end
+
         # True when the class does not use Serializable's standard
         # initializer — its initialize is constructor contract, not
         # optional setup, and the compiled walk seed would skip it.

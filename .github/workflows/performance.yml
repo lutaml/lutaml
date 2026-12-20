@@ -38,6 +38,33 @@ jobs:
 
       - name: Run performance benchmarks
         run: bundle exec rake performance:compare
+  native-kv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: false
+
+      - name: Configure bundler
+        run: |
+          mkdir -p .bundle
+          echo "---" > .bundle/config
+          echo 'BUNDLE_BUILD__RUBY___LL: "--with-cflags=-std=gnu17"' >> .bundle/config
+
+      - name: Install dependencies
+        run: bundle install
+
+      - name: Install the published native extension
+        run: gem install lutaml-rs --no-document
+
+      - name: Run the fused native KV benchmark gate
+        run: bundle exec rake performance:native_kv
+
   # TODO.max-perf/36: YJIT moves exactly the interpretive paths the
   # model layer still runs. Sequential off/on probes on one runner give
   # a directly comparable pair per commit - a measurement leg, not a

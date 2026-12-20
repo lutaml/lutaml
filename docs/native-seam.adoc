@@ -147,7 +147,8 @@ without Ruby VM stack growth.
 (`native_kv_min_nodes`, `native_kv_min_bytes`) so fixed seam overhead never
 regresses small inputs; `:native` and `native_strict` always exercise the
 native path. Large-document CPU and allocation gates are recorded in
-`bench/bench_native_kv.rb` (native/ruby ratios and byte digests).
+`bench/bench_native_kv.rb` (native/ruby ratios and byte digests) and enforced
+by the `native-kv` job in the performance workflow.
 
 | GC, threads, and error classes
 | parity
