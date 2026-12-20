@@ -165,3 +165,78 @@ Lutaml::Model::Config.toml_adapter_type = :teptris
   stay `String`. Parse failures raise `Teptris::ParseError` with line
   and column, wrapped as `InvalidFormatError` like the other TOML
   adapters.
+
+== Precompiled platform gems
+
+Every Rust-engine Ruby gem publishes a precompiled platform gem for the
+full supported matrix, so `bundle install` / `gem install` never selects
+the source gem and compiles the extension on a user's machine
+(lutaml/lutaml#1730). The release convention, following the
+parsanol/unibuf protocol:
+
+* the platform matrix comes from `oxidize-rb/actions/fetch-ci-data@v1`
+  over the Ruby 3.2-4.0 support window (`x64-mingw32` excluded: Ruby >=
+  3.2 never shipped a legacy-MinGW build); each platform gem is built by
+  `oxidize-rb/actions/cross-gem@v1.5.0` in rake-compiler-dock
+  containers, with `RUSTFLAGS=-C target-feature=-crt-static` for the
+  musl targets;
+* smoke-install jobs on real runners (Linux x86_64 and arm64, macOS
+  arm64 and x86_64, Windows x64 and arm64) install the built gem and
+  load the native module without a Rust toolchain;
+* a lib-only `x64-mingw32` stub completes the platform set for
+  resolvers (it installs with no native extension; the extension is
+  optional and its absence falls back cleanly);
+* the publish step verifies a SHA-256 `CHECKSUMS` manifest and pushes
+  idempotently, skipping platform gems already on RubyGems.
+
+The standard native platform set (11 platforms plus the `ruby` source
+gem) is: `aarch64-linux`, `aarch64-linux-musl`, `aarch64-mingw-ucrt`,
+`arm-linux`, `arm-linux-musl`, `arm64-darwin`, `x64-mingw-ucrt`,
+`x64-mingw32` (stub), `x86_64-darwin`, `x86_64-linux`,
+`x86_64-linux-musl`.
+
+Platform coverage audit (RubyGems, 2026-12-20):
+
+|===
+| Gem | Latest version | Platforms on RubyGems
+
+| parsanol
+| 1.8.18.2
+| 11 native + ruby
+
+| unibuf
+| 0.1.7
+| 11 native + ruby
+
+| fontist
+| 3.0.56
+| 11 native + ruby
+
+| fontisan
+| 0.4.61
+| 11 native + ruby + java
+
+| extract_ttc
+| 0.3.9
+| 11 native + ruby
+
+| leptris
+| 1.10.5.0
+| 13 native + ruby (incl. ppc64le, s390x musl)
+
+| yeptris
+| 0.6.114.0
+| 14 native + ruby (incl. riscv64, s390x)
+
+| teptris
+| 0.3.38.0
+| 14 native + ruby (incl. s390x)
+
+| expressir
+| 2.5.29
+| 11 native + ruby
+
+| lutaml-rs
+| 0.1.3
+| 11 native + ruby
+|===
