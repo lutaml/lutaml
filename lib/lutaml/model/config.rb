@@ -165,6 +165,22 @@ module Lutaml
       alias native_fallback_strict native_strict
       alias native_fallback_strict= native_strict=
 
+      def native_kv_min_nodes
+        instance.native_kv_min_nodes
+      end
+
+      def native_kv_min_nodes=(value)
+        instance.native_kv_min_nodes = value
+      end
+
+      def native_kv_min_bytes
+        instance.native_kv_min_bytes
+      end
+
+      def native_kv_min_bytes=(value)
+        instance.native_kv_min_bytes = value
+      end
+
       # Define dynamic adapter type accessor methods for a format.
       # Called by FormatRegistry.register when a new format is registered.
       #

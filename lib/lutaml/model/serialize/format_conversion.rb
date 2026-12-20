@@ -131,6 +131,7 @@ module Lutaml
                 next fast if fast
               end
 
+              adapter_override = options[:adapter]
               adapter = resolve_adapter(format, options.delete(:adapter))
 
               raise Lutaml::Model::FormatAdapterNotSpecifiedError.new(format) if adapter.nil?
@@ -144,6 +145,13 @@ module Lutaml
               # Recursively resolve child model imports
               # This ensures the entire model tree is finalized before parsing
               ensure_child_imports_resolved!(register)
+
+              if format == :json && adapter_override.nil? && data.is_a?(::String)
+                native = Lutaml::Native.hydrate_json_source(
+                  self, register, data, options
+                )
+                next native unless native.equal?(Lutaml::Native::NOT_HANDLED)
+              end
 
               doc = adapter.parse(data, options)
               send("of_#{format}", doc, options)
@@ -470,6 +478,16 @@ module Lutaml
             Instrumentation.instrument(:to, model: name, format: format) do
               adapter_override = options.delete(:adapter)
               options[:_adapter_override] = true if adapter_override
+              if format == :json && generator_state.nil? &&
+                  adapter_override.nil? &&
+                  instance.is_a?(Lutaml::Model::Serialize)
+                native_register = instance.lutaml_register ||
+                  Lutaml::Model::Config.default_register
+                fast = Lutaml::Native.emit_json_source(
+                  self, native_register, instance, options
+                )
+                next fast unless fast.equal?(Lutaml::Native::NOT_HANDLED)
+              end
               if format == :xml && Lutaml::Model::Config.instance.xml_plan_fast_path
                 fast = xml_plan_fast_serialize(instance, options)
                 next fast if fast

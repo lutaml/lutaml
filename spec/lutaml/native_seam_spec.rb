@@ -143,11 +143,15 @@ RSpec.describe "Lutaml::Native key-value seam" do
   around do |example|
     lane = Lutaml::Model::Config.native_kv_lane
     strict = Lutaml::Model::Config.native_strict
+    min_nodes = Lutaml::Model::Config.native_kv_min_nodes
+    min_bytes = Lutaml::Model::Config.native_kv_min_bytes
     begin
       example.run
     ensure
       Lutaml::Model::Config.native_kv_lane = lane
       Lutaml::Model::Config.native_strict = strict
+      Lutaml::Model::Config.native_kv_min_nodes = min_nodes
+      Lutaml::Model::Config.native_kv_min_bytes = min_bytes
     end
   end
 
@@ -166,6 +170,8 @@ RSpec.describe "Lutaml::Native key-value seam" do
       expect(Lutaml::Model::Config.native_lane).to eq(:auto)
       expect(Lutaml::Model::Config.native_strict).to be(false)
       expect(Lutaml::Model::Config.native_fallback_strict).to be(false)
+      expect(Lutaml::Model::Config.native_kv_min_nodes).to eq(16)
+      expect(Lutaml::Model::Config.native_kv_min_bytes).to eq(512)
     end
 
     it "accepts the auto, native and pure-Ruby lane preferences" do
@@ -187,9 +193,13 @@ RSpec.describe "Lutaml::Native key-value seam" do
     it "resets the lane preference and strict flag" do
       Lutaml::Model::Config.native_kv_lane = :ruby
       Lutaml::Model::Config.native_strict = true
+      Lutaml::Model::Config.native_kv_min_nodes = 1
+      Lutaml::Model::Config.native_kv_min_bytes = 1
       Lutaml::Model::Config.instance.reset!
       expect(Lutaml::Model::Config.native_kv_lane).to eq(:auto)
       expect(Lutaml::Model::Config.native_strict).to be(false)
+      expect(Lutaml::Model::Config.native_kv_min_nodes).to eq(16)
+      expect(Lutaml::Model::Config.native_kv_min_bytes).to eq(512)
     end
 
     it "exposes the capability floor and compatibility probe" do
@@ -304,6 +314,9 @@ RSpec.describe "Lutaml::Native key-value seam" do
   describe "with the native extension loaded" do
     before do
       skip "lutaml_rs extension is not available" unless native_compatible?
+
+      Lutaml::Model::Config.native_kv_min_nodes = 0
+      Lutaml::Model::Config.native_kv_min_bytes = 0
     end
 
     after { Lutaml::Native.clear_cached_plans! }
@@ -358,6 +371,82 @@ RSpec.describe "Lutaml::Native key-value seam" do
              )).to be(true)
     end
 
+    it "preserves implicit complement residue across formats and nesting" do
+      json = '{"name":"w","extra":1,"part":{"label":"p","kid_extra":2}}'
+      expect(lanes_match?(NativeSeamSpec::Widget, json)).to be(true)
+
+      states = %i[ruby auto].map do |lane|
+        Lutaml::Model::Config.native_kv_lane = lane
+        model = NativeSeamSpec::Widget.from_json(json)
+        [
+          model.complement.unknown_fields,
+          model.part.complement.unknown_fields,
+          model.to_json,
+          NativeSeamSpec::Widget.to_json(model),
+        ]
+      end
+      expect(states[0]).to eq(states[1])
+    end
+
+    it "keeps strict mode on the native lane for complement residue" do
+      Lutaml::Model::Config.native_strict = true
+      json = '{"name":"w","extra":1,"part":{"label":"p","kid_extra":2}}'
+
+      native = NativeSeamSpec::Widget.from_json(json)
+      Lutaml::Model::Config.native_kv_lane = :ruby
+      ruby = NativeSeamSpec::Widget.from_json(json)
+
+      expect(native.to_json).to eq(ruby.to_json)
+      expect(native.complement.unknown_fields).to eq(ruby.complement.unknown_fields)
+      expect(native.part.complement.unknown_fields)
+        .to eq(ruby.part.complement.unknown_fields)
+    end
+
+    it "matches an explicit complement option on both lanes" do
+      json = '{"name":"w","part":{"label":"p"}}'
+      outputs = %i[ruby auto].map do |lane|
+        Lutaml::Model::Config.native_kv_lane = lane
+        model = NativeSeamSpec::Widget.from_json(json)
+        complement = Lutaml::Model::Complement.new(format: :json)
+          .add_unknown_field("extra", 1)
+        [
+          NativeSeamSpec::Widget.to_json_with_complement(model, complement),
+          NativeSeamSpec::Widget.to_hash_with_complement(model, complement),
+        ]
+      end
+      expect(outputs[0]).to eq(outputs[1])
+      expect(outputs[0][0]).to include('"extra":1')
+    end
+
+    it "keeps tiny documents on the Ruby lane in auto mode by default" do
+      Lutaml::Model::Config.native_kv_min_nodes = 16
+      Lutaml::Model::Config.native_kv_min_bytes = 512
+      model = nil
+      expect do
+        model = NativeSeamSpec::IntegerOnly.from_json('{"value":"1.5e2"}')
+      end.not_to output.to_stderr
+      expect(model.value).to eq(150)
+    end
+
+    it "lets strict mode bypass the small-document size gate" do
+      Lutaml::Model::Config.native_kv_min_nodes = 16
+      Lutaml::Model::Config.native_kv_min_bytes = 512
+      Lutaml::Model::Config.native_strict = true
+      expect do
+        NativeSeamSpec::IntegerOnly.from_json('{"value":"1.5e2"}')
+      end.to raise_error(Lutaml::Native::FallbackError, /native KV fallback/)
+    end
+
+    it "honours configured size-gate thresholds" do
+      Lutaml::Model::Config.native_kv_min_nodes = 0
+      Lutaml::Model::Config.native_kv_min_bytes = 0
+      expect(Lutaml::Model::Config.native_kv_min_nodes).to eq(0)
+      expect do
+        NativeSeamSpec::IntegerOnly.from_json('{"value":"1.5e2"}')
+      end.to output(/native KV fallback for NativeSeamSpec::IntegerOnly/)
+        .to_stderr
+    end
+
     it "keeps strict mode silent and passing on supported shapes" do
       Lutaml::Model::Config.native_strict = true
       model = NativeSeamSpec::Widget.from_json(
@@ -390,6 +479,7 @@ RSpec.describe "Lutaml::Native key-value seam" do
     end
 
     it "warns and falls back when the engine aborts a parse" do
+      Lutaml::Model::Config.native_kv_lane = :native
       model = nil
       expect do
         model = NativeSeamSpec::IntegerOnly.from_json('{"value":"1.5e2"}')

@@ -39,7 +39,7 @@ module Lutaml
                     end
     class FallbackError < fallback_base; end
 
-    PlanEntry = ::Struct.new(:handle, :result, keyword_init: true)
+    PlanEntry = ::Struct.new(:handle, :result, :fusible, keyword_init: true)
     PlanFailure = ::Struct.new(:kind, :reason, keyword_init: true)
 
     autoload :PlanBuilder, "#{__dir__}/native/plan_builder"
@@ -95,36 +95,49 @@ module Lutaml
       def plan_for(model_class, format, register)
         generation = Lutaml::Model::GlobalContext.context_generation
         sync_generation!(generation)
+        if @plan_last_entry && @plan_last_generation == generation &&
+            @plan_last_model.equal?(model_class) &&
+            @plan_last_format == format &&
+            @plan_last_register == register
+          return @plan_last_entry
+        end
 
         key = [model_class, format, register, generation]
-        cached = plan_entries[key]
-        return cached if cached
-
-        built = PlanBuilder.build(model_class, format, register)
-        if built.is_a?(PlanBuilder::BuildFailure)
-          return plan_entries[key] = PlanFailure.new(
-            kind: :ineligible, reason: built.reason,
-          )
+        entry = plan_entries[key]
+        unless entry
+          built = PlanBuilder.build(model_class, format, register)
+          entry = if built.is_a?(PlanBuilder::BuildFailure)
+                    PlanFailure.new(kind: :ineligible, reason: built.reason)
+                  else
+                    begin
+                      handle = register_plan(
+                        built.model_id,
+                        format.to_s,
+                        register_string(register),
+                        generation,
+                        built.graph,
+                      )
+                      PlanEntry.new(
+                        handle: handle,
+                        result: built,
+                        fusible: fusible_plan?(built),
+                      )
+                    rescue StandardError => e
+                      PlanFailure.new(
+                        kind: :engine,
+                        reason: "plan registration failed: #{e.class}: #{e.message}",
+                      )
+                    end
+                  end
+          plan_entries[key] = entry
         end
 
-        begin
-          handle = register_plan(
-            built.model_id,
-            format.to_s,
-            register_string(register),
-            generation,
-            built.graph,
-          )
-        rescue StandardError => e
-          failure = PlanFailure.new(
-            kind: :engine,
-            reason: "plan registration failed: #{e.class}: #{e.message}",
-          )
-          plan_entries[key] = failure
-          return failure
-        end
-
-        plan_entries[key] = PlanEntry.new(handle: handle, result: built)
+        @plan_last_generation = generation
+        @plan_last_model = model_class
+        @plan_last_format = format
+        @plan_last_register = register
+        @plan_last_entry = entry
+        entry
       end
 
       # Drop every cached Ruby plan entry and clear the extension's plan
@@ -132,6 +145,8 @@ module Lutaml
       # context generation changes.
       def clear_cached_plans!
         @plan_entries = {}
+        @plan_last_entry = nil
+        @small_emit_gate_cache = nil
         if @extension_loaded && extension_singleton_methods.include?(:clear_plans)
           begin
             clear_plans
@@ -174,6 +189,16 @@ mapping_override: nil)
         end
 
         entry = plan.result
+        if plan.fusible && fused_kv_lane?
+          return NOT_HANDLED if small_hydrate_document?(data)
+
+          begin
+            return hydrate_kv(plan.handle, data, model_class)
+          rescue StandardError => e
+            return engine_fallback(model_class, format, e)
+          end
+        end
+
         if entry.depth_guard && document_too_deep?(data)
           return ineligible_fallback(
             model_class,
@@ -192,6 +217,42 @@ mapping_override: nil)
           )
         rescue StandardError => e
           engine_fallback(model_class, format, e)
+        end
+      end
+
+      # Hydrate a raw JSON document through the fused native path without
+      # the Ruby adapter materializing an intermediate Hash. Returns the
+      # model instance or NOT_HANDLED when the standard path should run.
+      def hydrate_json_source(model_class, register, data, options = {})
+        lane = configured_lane
+        return NOT_HANDLED if lane == :ruby
+
+        unless plan_path_compatible?
+          raise_unavailable! if configured_strict?
+          return NOT_HANDLED
+        end
+
+        return NOT_HANDLED unless data.is_a?(::String)
+        return NOT_HANDLED unless options.is_a?(::Hash)
+        return NOT_HANDLED if options.key?(:mappings) || options.key?(:mapping)
+        return NOT_HANDLED if options.key?(:adapter) ||
+          options.key?(:_adapter_override)
+        return NOT_HANDLED if runtime_value_map_override?(options)
+        return NOT_HANDLED unless serialize_model_class?(model_class)
+
+        plan = plan_for(model_class, :json, register)
+        if plan.is_a?(PlanFailure)
+          return ineligible_fallback(model_class, :json, plan)
+        end
+
+        return NOT_HANDLED unless plan.fusible && fused_kv_lane?
+        return NOT_HANDLED if small_hydrate_source?(data)
+
+        begin
+          hydrate_kv(plan.handle, data, model_class)
+        rescue StandardError => e
+          engine_fallback(model_class, :json, e) if configured_strict?
+          NOT_HANDLED
         end
       end
 
@@ -231,6 +292,28 @@ mapping_override: nil)
           )
         end
 
+        if plan.fusible && fused_kv_lane?
+          return NOT_HANDLED if small_emit_model?(entry, instance)
+
+          begin
+            explicit = if options[:complement].is_a?(::Lutaml::Model::Complement)
+                         options[:complement].unknown_fields
+                       end
+            converted = if explicit
+                          emit_model_wire(
+                            plan.handle, instance, format.to_sym, explicit
+                          )
+                        else
+                          emit_model_wire(
+                            plan.handle, instance, format.to_sym
+                          )
+                        end
+          rescue StandardError => e
+            return engine_fallback(model_class, format, e)
+          end
+          return converted
+        end
+
         begin
           attributes = KvEmitter.attribute_hash(entry, instance, format: format.to_sym)
         rescue KvEmitter::Unrepresentable, KvEmitter::ShapeMismatch => e
@@ -266,6 +349,51 @@ mapping_override: nil)
           )
         rescue StandardError => e
           engine_fallback(model_class, format, e)
+        end
+      end
+
+      # Emit a model instance straight to JSON text through the fused native
+      # path, bypassing both the intermediate Ruby wire Hash and the Ruby
+      # JSON adapter. Returns NOT_HANDLED when the standard path should run.
+      def emit_json_source(model_class, register, instance, options = {})
+        lane = configured_lane
+        return NOT_HANDLED if lane == :ruby
+
+        unless plan_path_compatible?
+          raise_unavailable! if configured_strict?
+          return NOT_HANDLED
+        end
+
+        return NOT_HANDLED unless options.is_a?(::Hash)
+        return NOT_HANDLED if unsupported_emit_options?(options)
+        return NOT_HANDLED unless (options.keys - [:register]).empty?
+        return NOT_HANDLED unless serialize_model_class?(model_class)
+        return NOT_HANDLED unless instance.instance_of?(model_class)
+
+        plan = plan_for(model_class, :json, register)
+        if plan.is_a?(PlanFailure)
+          return ineligible_fallback(model_class, :json, plan)
+        end
+
+        entry = plan.result
+        unless entry.emission_compatible
+          return ineligible_fallback(
+            model_class,
+            :json,
+            PlanFailure.new(
+              kind: :ineligible,
+              reason: entry.emission_reason || "plan is not emission-compatible",
+            ),
+          )
+        end
+        return NOT_HANDLED unless plan.fusible && fused_kv_lane?
+        return NOT_HANDLED if small_emit_model?(entry, instance)
+
+        begin
+          emit_model_json(plan.handle, instance, :json)
+        rescue StandardError => e
+          engine_fallback(model_class, :json, e) if configured_strict?
+          NOT_HANDLED
         end
       end
 
@@ -339,6 +467,111 @@ mapping_override: nil)
 
       def configured_strict?
         Lutaml::Model::Config.native_strict
+      end
+
+      def fused_kv_lane?
+        return @fused_kv_lane if defined?(@fused_kv_lane)
+
+        @fused_kv_lane = plan_path_compatible? &&
+          capability?(:kv_fused) &&
+          extension_singleton_methods.include?(:emit_model_wire) &&
+          extension_singleton_methods.include?(:emit_model_json)
+      end
+
+      def fusible_plan?(built)
+        built.nodes.each_value.none? do |node|
+          node.rows.any? { |row| row.kind == :child_map }
+        end
+      end
+
+      def size_gate_active?
+        configured_lane == :auto && !configured_strict?
+      end
+
+      def small_hydrate_source?(data)
+        return false unless size_gate_active?
+
+        limit = Lutaml::Model::Config.native_kv_min_bytes
+        limit&.positive? && data.bytesize < limit
+      end
+
+      def small_hydrate_document?(data)
+        return false unless size_gate_active?
+
+        limit = Lutaml::Model::Config.native_kv_min_nodes
+        return false unless limit&.positive?
+
+        count = 0
+        stack = [data]
+        until stack.empty?
+          node = stack.pop
+          if node.is_a?(::Hash)
+            count += node.size
+            return false if count >= limit
+
+            node.each_value do |child|
+              stack << child if child.is_a?(::Hash) || child.is_a?(::Array)
+            end
+          elsif node.is_a?(::Array)
+            count += 1
+            return false if count >= limit
+
+            node.each do |child|
+              stack << child if child.is_a?(::Hash) || child.is_a?(::Array)
+            end
+          end
+        end
+        true
+      end
+
+      def small_emit_model?(entry, instance)
+        return false unless size_gate_active?
+
+        limit = Lutaml::Model::Config.native_kv_min_nodes
+        return false unless limit&.positive?
+
+        cache_key = instance.object_id
+        cached = @small_emit_gate_cache
+        if cached && cached[0] == cache_key &&
+            cached[1].equal?(entry.root_node) && cached[2] == limit
+          return cached[3]
+        end
+
+        count = 0
+        stack = [[entry.root_node, instance]]
+        until stack.empty?
+          node, object = stack.pop
+          count += 1
+          if count >= limit
+            @small_emit_gate_cache = [cache_key, entry.root_node, limit, false]
+            return false
+          end
+
+          node.rows.each do |row|
+            next unless row.kind == :model
+
+            child_node = entry.nodes.fetch(row.child_plan_id)
+            value = object.public_send(row.attribute)
+            next if value.nil?
+
+            if row.collection
+              items = value.is_a?(::Array) ? value : [value]
+              count += items.length
+              if count >= limit
+                @small_emit_gate_cache = [cache_key, entry.root_node, limit, false]
+                return false
+              end
+
+              items.each do |child|
+                stack << [child_node, child] unless child.nil?
+              end
+            else
+              stack << [child_node, value]
+            end
+          end
+        end
+        @small_emit_gate_cache = [cache_key, entry.root_node, limit, true]
+        true
       end
 
       def serialize_model_class?(model_class)
