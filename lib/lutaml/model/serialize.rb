@@ -287,6 +287,11 @@ module Lutaml
       # per-attribute determine_value walk on every parsed instance.
       def init_walk_state(register)
         register_id = self.class.extract_register_id(register)
+        walk_init_fast(register_id)
+      end
+
+      # Walk-state initialization for an already-resolved register id.
+      def walk_init_fast(register_id)
         @lutaml_register = register_id
         public_send(self.class.walk_state_defaults_name!(register_id))
         define_singleton_attribute_methods

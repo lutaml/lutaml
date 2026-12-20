@@ -262,10 +262,10 @@ module NativeKvBench
 
     # Tiny document gate: auto mode must not be slower than the Ruby lane.
     tiny_object = MODEL.from_json(tiny)
-    tiny_ruby = measure_with_output(:ruby, 50, strict: false) { MODEL.to_json(tiny_object) }
+    tiny_ruby = measure_with_output(:ruby, 200, strict: false) { MODEL.to_json(tiny_object) }
     Lutaml::Model::Config.native_kv_min_nodes = 16
     Lutaml::Model::Config.native_kv_min_bytes = 512
-    tiny_auto = measure_with_output(:auto, 50, strict: false) { MODEL.to_json(tiny_object) }
+    tiny_auto = measure_with_output(:auto, 200, strict: false) { MODEL.to_json(tiny_object) }
     ratio = tiny_auto[0] / tiny_ruby[0]
     printf(
       "%<label>-10s ruby %<ruby>7.3fms | auto %<auto>7.3fms | ratio %<ratio>5.2fx\n",
@@ -275,8 +275,8 @@ module NativeKvBench
     failures << "tiny-json: auto #{ratio.round(2)}x slower than ruby" if ratio > 1.05
 
     # One-schema case: from_json must not fall below parity.
-    one_cpu, = measure_with_output(:auto, 20) { MODEL.from_json(one_schema) }
-    one_ruby, = measure_with_output(:ruby, 20) { MODEL.from_json(one_schema) }
+    one_cpu, = measure_with_output(:auto, 50) { MODEL.from_json(one_schema) }
+    one_ruby, = measure_with_output(:ruby, 50) { MODEL.from_json(one_schema) }
     ratio = one_cpu / one_ruby
     printf(
       "%<label>-10s ruby %<ruby>7.3fms | auto %<auto>7.3fms | ratio %<ratio>5.2fx\n",

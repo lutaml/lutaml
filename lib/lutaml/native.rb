@@ -226,13 +226,18 @@ mapping_override: nil)
       def hydrate_json_source(model_class, register, data, options = {})
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
+        return NOT_HANDLED unless data.is_a?(::String)
+
+        if lane == :auto && !Lutaml::Model::Config.native_strict
+          limit = Lutaml::Model::Config.native_kv_min_bytes
+          return NOT_HANDLED if limit&.positive? && data.bytesize < limit
+        end
 
         unless plan_path_compatible?
           raise_unavailable! if configured_strict?
           return NOT_HANDLED
         end
 
-        return NOT_HANDLED unless data.is_a?(::String)
         return NOT_HANDLED unless options.is_a?(::Hash)
         return NOT_HANDLED if options.key?(:mappings) || options.key?(:mapping)
         return NOT_HANDLED if options.key?(:adapter) ||
@@ -246,7 +251,6 @@ mapping_override: nil)
         end
 
         return NOT_HANDLED unless plan.fusible && fused_kv_lane?
-        return NOT_HANDLED if small_hydrate_source?(data)
 
         begin
           hydrate_kv(plan.handle, data, model_class)
@@ -264,6 +268,17 @@ mapping_override: nil)
 mapping_override: nil)
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
+        if lane == :auto && mapping_override.nil? &&
+            options.is_a?(::Hash) &&
+            (options.empty? || (options.size == 1 && options.key?(:register))) &&
+            !Lutaml::Model::Config.native_strict
+          limit = Lutaml::Model::Config.native_kv_min_nodes
+          cached = @small_emit_gate_cache
+          if cached && cached[0] == instance.object_id &&
+              cached[1].equal?(model_class) && cached[2] == limit && cached[3]
+            return NOT_HANDLED
+          end
+        end
 
         unless plan_path_compatible?
           raise_unavailable! if configured_strict?
@@ -293,7 +308,7 @@ mapping_override: nil)
         end
 
         if plan.fusible && fused_kv_lane?
-          return NOT_HANDLED if small_emit_model?(entry, instance)
+          return NOT_HANDLED if small_emit_model?(entry, instance, model_class)
 
           begin
             explicit = if options[:complement].is_a?(::Lutaml::Model::Complement)
@@ -358,6 +373,16 @@ mapping_override: nil)
       def emit_json_source(model_class, register, instance, options = {})
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
+        if lane == :auto && options.is_a?(::Hash) &&
+            (options.empty? || (options.size == 1 && options.key?(:register))) &&
+            !Lutaml::Model::Config.native_strict
+          limit = Lutaml::Model::Config.native_kv_min_nodes
+          cached = @small_emit_gate_cache
+          if cached && cached[0] == instance.object_id &&
+              cached[1].equal?(model_class) && cached[2] == limit && cached[3]
+            return NOT_HANDLED
+          end
+        end
 
         unless plan_path_compatible?
           raise_unavailable! if configured_strict?
@@ -365,8 +390,10 @@ mapping_override: nil)
         end
 
         return NOT_HANDLED unless options.is_a?(::Hash)
-        return NOT_HANDLED if unsupported_emit_options?(options)
-        return NOT_HANDLED unless (options.keys - [:register]).empty?
+        unless options.empty?
+          return NOT_HANDLED if unsupported_emit_options?(options)
+          return NOT_HANDLED unless options.size == 1 && options.key?(:register)
+        end
         return NOT_HANDLED unless serialize_model_class?(model_class)
         return NOT_HANDLED unless instance.instance_of?(model_class)
 
@@ -387,7 +414,7 @@ mapping_override: nil)
           )
         end
         return NOT_HANDLED unless plan.fusible && fused_kv_lane?
-        return NOT_HANDLED if small_emit_model?(entry, instance)
+        return NOT_HANDLED if small_emit_model?(entry, instance, model_class)
 
         begin
           emit_model_json(plan.handle, instance, :json)
@@ -524,7 +551,7 @@ mapping_override: nil)
         true
       end
 
-      def small_emit_model?(entry, instance)
+      def small_emit_model?(entry, instance, model_class = instance.class)
         return false unless size_gate_active?
 
         limit = Lutaml::Model::Config.native_kv_min_nodes
@@ -532,8 +559,8 @@ mapping_override: nil)
 
         cache_key = instance.object_id
         cached = @small_emit_gate_cache
-        if cached && cached[0] == cache_key &&
-            cached[1].equal?(entry.root_node) && cached[2] == limit
+        if cached && cached[0] == cache_key && cached[1].equal?(model_class) &&
+            cached[2] == limit
           return cached[3]
         end
 
@@ -543,7 +570,7 @@ mapping_override: nil)
           node, object = stack.pop
           count += 1
           if count >= limit
-            @small_emit_gate_cache = [cache_key, entry.root_node, limit, false]
+            @small_emit_gate_cache = [cache_key, model_class, limit, false]
             return false
           end
 
@@ -558,7 +585,7 @@ mapping_override: nil)
               items = value.is_a?(::Array) ? value : [value]
               count += items.length
               if count >= limit
-                @small_emit_gate_cache = [cache_key, entry.root_node, limit, false]
+                @small_emit_gate_cache = [cache_key, model_class, limit, false]
                 return false
               end
 
@@ -570,7 +597,7 @@ mapping_override: nil)
             end
           end
         end
-        @small_emit_gate_cache = [cache_key, entry.root_node, limit, true]
+        @small_emit_gate_cache = [cache_key, model_class, limit, true]
         true
       end
 
