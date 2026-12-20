@@ -34,7 +34,7 @@ module Lutaml
             entry = zip.find_entry(inner)
             raise NotFoundError, "no entry #{key.inspect} in #{::File.basename(@path)}" unless entry
 
-            entry.get_input_stream.read
+            entry.get_input_stream(&:read)
           end
         end
 
@@ -43,7 +43,7 @@ module Lutaml
             entry = zip.find_entry("manifest.json")
             raise NotFoundError, "no manifest.json in #{::File.basename(@path)}" unless entry
 
-            entry.get_input_stream.read
+            entry.get_input_stream(&:read)
           end
         end
       end
