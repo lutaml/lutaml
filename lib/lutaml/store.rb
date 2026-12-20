@@ -45,6 +45,7 @@ module Lutaml
     autoload :HttpHeaderProcessor, "lutaml/store/http_header_processor"
     autoload :Manifest, "lutaml/store/manifest"
     autoload :Mirror, "lutaml/store/mirror"
+    autoload :Protocol, "lutaml/store/protocol"
     autoload :Repository, "lutaml/store/repository"
     autoload :Source, "lutaml/store/source"
 

@@ -95,6 +95,15 @@ RSpec.describe Lutaml::Store::Source::Zip do
     expect { described_class.new(path: "/nonexistent/pkg.zip") }
       .to raise_error(Lutaml::Store::ConfigurationError)
   end
+
+  it "closes the entry stream after a read (lutaml-store#37)" do
+    GC.start
+    before = ObjectSpace.each_object(IO).count { |io| !io.closed? }
+    source.read("RFC 7231")
+    source.read("RFC 7231")
+    after = ObjectSpace.each_object(IO).count { |io| !io.closed? }
+    expect(after).to eq(before)
+  end
 end
 
 RSpec.describe Lutaml::Store::Source::Https do

@@ -613,6 +613,88 @@ Supports `no-store`, `no-cache`, `must-revalidate`, `max-age`, ETag-based
 conditional requests, query parameter normalization, and filesystem/sqlite
 adapters for persistent cache storage.
 
+== Store protocol
+
+`Lutaml::Store::Protocol` is the store protocol shared by the local store and
+any remote adapter: revision stamps, conditional operations, tombstones,
+generation epochs and a journal wire format that Ruby and TypeScript read and
+write the same way (lutaml/lutaml-store#35).
+
+[source,ruby]
+----
+store = Lutaml::Store::Protocol::Store.new(
+  adapter: Lutaml::Store::Adapter.resolve(:filesystem, path: "store"),
+  journal: Lutaml::Store::Protocol::Journal.new(path: "store/journal.ndjson"),
+)
+
+rev = store.put("RFC 8446", "id: RFC8446\n")  # => Revision(digest, revision)
+rev.digest   # "sha256:…" — the canonical digest of the value
+rev.revision # 1 — increments on every put or delete for the key
+store.revision("RFC 8446") # the key's current Revision
+
+store.get("RFC 8446", if_changed: rev.digest)  # nil (unchanged)
+store.put_if_unchanged("RFC 8446", "updated", rev.digest) # => next Revision
+store.put_if_unchanged("RFC 8446", "x", rev.digest)       # raises ConflictError
+
+store.delete("RFC 8446")          # journals a tombstone
+store.bump_generation!            # journals a generation marker; epoch + 1
+store.journal_entries(since: 1)   # ordered JournalEntry records
+----
+
+*Revision stamps.* Every put records `(digest, revision)`: the digest is over
+the value's canonical serialization (`Protocol.digest`: the value's bytes for
+a String, a sorted-key JSON document for a Hash, Array or LutaML model's
+`to_hash`), and the revision is the key's 1-based counter. A custom digest
+basis can be passed as `digest:` to `Protocol::Store.new`.
+
+*Conditional operations.* `get(key, if_changed: digest)` answers nil when the
+stored digest equals the caller's; `put_if_unchanged(key, value, digest)`
+writes only while the stored digest is `digest` (nil meaning the key must not
+exist) and raises `Lutaml::Store::Protocol::ConflictError` otherwise.
+
+*Tombstones and generations.* A delete journals an `op: "delete"` record
+rather than leaving a silent absence. A generation bump journals a
+`generation` marker; every record carries the epoch it was written in. A
+reader that sees a different generation adopts the corrected generation
+wholesale and reconciles ghosts instead of merging records across epochs.
+
+*Journal wire format.* NDJSON, one JSON object per line, keys in this order:
+
+|===
+| Field | Type | Meaning
+
+| `seq` | integer | 1-based, strictly increasing
+| `key` | string \| null | the record key (null on a generation marker)
+| `digest` | string \| null | `sha256:<hex>`; null on a tombstone or marker
+| `op` | string | `put` \| `delete` \| `generation`
+| `generation` | integer | the epoch the record belongs to
+|===
+
+[source,json]
+----
+{"seq":1,"key":"RFC 8446","digest":"sha256:…","op":"put","generation":1}
+{"seq":2,"key":"RFC 8446","digest":null,"op":"delete","generation":2}
+----
+
+*Remote-adapter contract.* `Lutaml::Store::Protocol::RemoteAdapter` is the
+abstract interface any remote store endpoint satisfies — the same operations
+as the local store, with the HTTP mapping:
+
+|===
+| Operation | HTTP
+
+| `get(key)` | `GET` → 200 body \| 404
+| `get(key, if_changed: d)` | `GET` `If-None-Match: d` → 304 ⇒ nil
+| `put(key, value)` | `PUT` → 200/201
+| `put_if_unchanged(key, value, d)` | `PUT` `If-Match: d` (or `If-None-Match: *` when d is nil) → 412 ⇒ `ConflictError`
+| `delete(key)` | `DELETE` → 204 \| 404
+| `digest(key)` | `HEAD` → `ETag` (the digest)
+| `journal(since: seq)` | `GET journal?since=seq` → NDJSON lines
+| `generation` | the journal's generation marker
+|===
+
+Transports carry no semantics: the adapter symmetry is the contract.
+
 == CacheStore
 
 `CacheStore` extends `BasicStore` with TTL-aware caching and LRU eviction:
