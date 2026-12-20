@@ -268,6 +268,7 @@ mapping_override: nil)
 mapping_override: nil)
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
+
         if lane == :auto && mapping_override.nil? &&
             options.is_a?(::Hash) &&
             (options.empty? || (options.size == 1 && options.key?(:register))) &&
@@ -373,6 +374,7 @@ mapping_override: nil)
       def emit_json_source(model_class, register, instance, options = {})
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
+
         if lane == :auto && options.is_a?(::Hash) &&
             (options.empty? || (options.size == 1 && options.key?(:register))) &&
             !Lutaml::Model::Config.native_strict
@@ -390,6 +392,7 @@ mapping_override: nil)
         end
 
         return NOT_HANDLED unless options.is_a?(::Hash)
+
         unless options.empty?
           return NOT_HANDLED if unsupported_emit_options?(options)
           return NOT_HANDLED unless options.size == 1 && options.key?(:register)
