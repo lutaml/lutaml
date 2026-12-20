@@ -11,7 +11,6 @@ module Lutaml
     class PolymorphicUpdateError < Error; end
     class CompositeModelError < Error; end
 
-    autoload :VERSION, "lutaml/store/version"
     autoload :JSON, "lutaml/store/json"
     autoload :YamlBackend, "lutaml/store/yaml_backend"
     autoload :Config, "lutaml/store/config"
