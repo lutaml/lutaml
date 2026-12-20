@@ -2,7 +2,7 @@
 
 RSpec.describe Lutaml::Store do
   it "has a version number" do
-    expect(Lutaml::Store::VERSION).not_to be nil
+    expect(Lutaml::Store::VERSION).not_to be_nil
   end
 
   it "provides access to Store and DatabaseStore classes" do
@@ -12,9 +12,9 @@ RSpec.describe Lutaml::Store do
 
   it "returns a DatabaseStore from .new" do
     test_model = Struct.new(:id, :name)
-    store = Lutaml::Store.new(
+    store = described_class.new(
       adapter: :memory,
-      models: [{ model: test_model, key: :id }]
+      models: [{ model: test_model, key: :id }],
     )
     expect(store).to be_a(Lutaml::Store::DatabaseStore)
   end

@@ -68,7 +68,7 @@ module Lutaml
         if uri.query
           params = URI.decode_www_form(uri.query)
           # Filter out ignored parameters
-          params = params.reject { |key, _| ignore_params.include?(key) }
+          params = params.reject { |pair| ignore_params.include?(pair[0]) }
           params = params.sort
           uri.query = params.empty? ? nil : URI.encode_www_form(params)
         end
