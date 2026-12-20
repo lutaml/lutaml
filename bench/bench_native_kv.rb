@@ -201,7 +201,7 @@ module NativeKvBench
   def measure_with_output(lane, iterations, strict: true)
     Lutaml::Model::Config.native_kv_lane = lane
     Lutaml::Model::Config.native_strict = strict
-    yield
+    5.times { yield }
     GC.start
     cpu = []
     allocs = []
@@ -262,10 +262,10 @@ module NativeKvBench
 
     # Tiny document gate: auto mode must not be slower than the Ruby lane.
     tiny_object = MODEL.from_json(tiny)
-    tiny_ruby = measure_with_output(:ruby, 200, strict: false) { MODEL.to_json(tiny_object) }
+    tiny_ruby = measure_with_output(:ruby, 500, strict: false) { MODEL.to_json(tiny_object) }
     Lutaml::Model::Config.native_kv_min_nodes = 16
     Lutaml::Model::Config.native_kv_min_bytes = 512
-    tiny_auto = measure_with_output(:auto, 200, strict: false) { MODEL.to_json(tiny_object) }
+    tiny_auto = measure_with_output(:auto, 500, strict: false) { MODEL.to_json(tiny_object) }
     ratio = tiny_auto[0] / tiny_ruby[0]
     printf(
       "%<label>-10s ruby %<ruby>7.3fms | auto %<auto>7.3fms | ratio %<ratio>5.2fx\n",
