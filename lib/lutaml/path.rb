@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "parsanol"
-require_relative "path/version"
 require_relative "path/errors"
 require_relative "path/parser"
 require_relative "path/transformer"

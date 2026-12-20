@@ -46,7 +46,6 @@ module Lutaml
         # Autoload all XSD model files (lazy loading)
         autoload :VcConditionalAttributes,
                  "#{__dir__}/xsd/vc_conditional_attributes"
-        autoload :VERSION, "#{__dir__}/xsd/version"
         autoload :Error, "#{__dir__}/xsd/errors"
         autoload :SchemaValidator, "#{__dir__}/xsd/schema_validator"
         autoload :FileValidationResult, "#{__dir__}/xsd/file_validation_result"

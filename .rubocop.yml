@@ -10,6 +10,9 @@ plugins:
 AllCops:
   TargetRubyVersion: 3.0
   NewCops: enable
+  inherit_mode:
+    merge:
+      - Exclude
   Exclude:
     - 'vendor/**/*'
     - 'tmp/**/*'
@@ -18,6 +21,7 @@ AllCops:
     - '**/*.sh'
     - 'niso-jats/**/*'
     - 'sts-ruby/**/*'
+    - 'docs/store/**/*'
 
 Style/OneClassPerFile:
   inherit_mode:
@@ -35,8 +39,13 @@ RSpec/EmptyExampleGroup:
 
 # emits_nothing_extra carries the expectations for these examples.
 RSpec/NoExpectationExample:
+  inherit_mode:
+    merge:
+      - Exclude
   AllowedPatterns:
     - '^emits_nothing_extra'
+  Exclude:
+    - 'spec/lutaml/store/**/*'
 
 RSpec/NamedSubject:
   inherit_mode:
@@ -44,7 +53,126 @@ RSpec/NamedSubject:
       - Exclude
   Exclude:
     - 'spec/lutaml/turtle/transform_spec.rb'
+    - 'spec/lutaml/store/**/*'
 
 RSpec/ContextMethod:
+  inherit_mode:
+    merge:
+      - Exclude
   Exclude:
     - 'spec/lutaml/jsonld/transform_spec.rb'
+
+# The store subtree merged from lutaml-store (lutaml/lutaml#1728) keeps its
+# own house style for the cops below — excluded here rather than rewriting
+# the merged code, like the per-file todo entries.
+Lint/EmptyBlock:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+Lint/NonAtomicFileOperation:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+Lint/UselessConstantScoping:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+Naming/MethodParameterName:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+Naming/PredicateMethod:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+Naming/VariableNumber:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+Performance/CollectionLiteralInLoop:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+Performance/MapMethodChain:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'lib/lutaml/store/**/*'
+
+RSpec/BeforeAfterAll:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/DescribeMethod:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/IndexedLet:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/InstanceVariable:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/LeakyLocalVariable:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/MultipleDescribes:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+RSpec/RepeatedExampleGroupDescription:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'spec/lutaml/store/**/*'
+
+Security/MarshalLoad:
+  inherit_mode:
+    merge:
+      - Exclude
+  Exclude:
+    - 'lib/lutaml/store/**/*'
