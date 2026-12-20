@@ -99,7 +99,14 @@ module Lutaml
           effective_ttl = ttl == :default ? @default_ttl : ttl
           entry = CacheEntry.new(value, ttl: effective_ttl, metadata: metadata)
 
-          serialized_entry = serialize_entry(entry)
+          # Values the JSON backend cannot encode (such as arbitrary model
+          # instances) are skipped instead of failing the cache caller.
+          begin
+            serialized_entry = serialize_entry(entry)
+          rescue JSON::GeneratorError
+            return nil
+          end
+
           @adapter.set(key, serialized_entry)
 
           @access_times[key] = Time.now

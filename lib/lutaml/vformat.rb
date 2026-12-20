@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "model"
+require_relative "model" unless defined?(Lutaml::Model)
 
 module Lutaml
   # Content-line serialization shared by vCard and iCalendar. Models declare
