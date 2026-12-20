@@ -133,7 +133,7 @@ module Lutaml
               revisions[entry.key] += 1
               @state[entry.key] = Revision.new(
                 digest: entry.put? ? entry.digest : nil,
-                revision: revisions[entry.key]
+                revision: revisions[entry.key],
               )
             end
           end

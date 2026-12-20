@@ -6,8 +6,6 @@ require "zip"
 
 RSpec.describe Lutaml::Store::PackageTransport::ZipTransport do
   let(:tmpdir) { Dir.mktmpdir }
-  after { FileUtils.rm_rf(tmpdir) }
-
   let(:definition) do
     Lutaml::Store::PackageDefinition.new(
       name: :test, metadata_model: SimpleTestModel, metadata_file: "meta.yaml",
@@ -18,6 +16,8 @@ RSpec.describe Lutaml::Store::PackageTransport::ZipTransport do
       pkg.asset("data.bin", type: :file)
     end
   end
+
+  after { FileUtils.rm_rf(tmpdir) }
 
   describe "round-trip through ZIP" do
     it "preserves models, metadata, and assets" do

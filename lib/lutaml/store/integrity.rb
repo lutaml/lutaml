@@ -43,7 +43,7 @@ module Lutaml
           algorithm: algorithm,
           size: string_data.bytesize,
           created_at: Time.now.utc.iso8601,
-          version: "1.0"
+          version: "1.0",
         }
       end
 

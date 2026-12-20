@@ -19,8 +19,8 @@ module Lutaml
           missing = (self.class::OPTIONS - options.keys)
           unless missing.empty?
             raise ConfigurationError,
-                  "#{self.class.name.split("::").last.downcase} source requires: " \
-                  "#{missing.map(&:inspect).join(", ")}"
+                  "#{self.class.name.split('::').last.downcase} source requires: " \
+                  "#{missing.map(&:inspect).join(', ')}"
           end
           configure
         end
@@ -123,7 +123,7 @@ module Lutaml
           fmt = Format.for_extension(::File.extname(path_for(key).to_s))
           fmt ||= Format.for_extension(::File.extname(key.to_s))
           fmt ||= @options[:default_format] &&
-                  Format.resolve(@options[:default_format])
+            Format.resolve(@options[:default_format])
           fmt || raise(ConfigurationError,
                        "cannot determine the format of #{key.inspect}: pass default_format:")
         end

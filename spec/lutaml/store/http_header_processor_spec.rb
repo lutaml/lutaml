@@ -8,7 +8,7 @@ RSpec.describe Lutaml::Store::HttpHeaderProcessor do
       result = described_class.parse_cache_control("no-cache, no-store")
       expect(result).to eq({
                              "no-cache" => true,
-                             "no-store" => true
+                             "no-store" => true,
                            })
     end
 
@@ -16,7 +16,7 @@ RSpec.describe Lutaml::Store::HttpHeaderProcessor do
       result = described_class.parse_cache_control("max-age=3600, s-maxage=7200")
       expect(result).to eq({
                              "max-age" => 3600,
-                             "s-maxage" => 7200
+                             "s-maxage" => 7200,
                            })
     end
 
@@ -24,7 +24,7 @@ RSpec.describe Lutaml::Store::HttpHeaderProcessor do
       result = described_class.parse_cache_control('max-age="3600", custom="value"')
       expect(result).to eq({
                              "max-age" => 3600,
-                             "custom" => "value"
+                             "custom" => "value",
                            })
     end
 
@@ -119,7 +119,7 @@ RSpec.describe Lutaml::Store::HttpHeaderProcessor do
         "GET",
         "http://example.com/api?timestamp=123&data=value",
         {},
-        ["timestamp"]
+        ["timestamp"],
       )
       expect(result).to eq("GET:http://example.com/api?data=value")
     end
@@ -155,7 +155,7 @@ RSpec.describe Lutaml::Store::HttpHeaderProcessor do
       {
         "Accept-Encoding" => "gzip, deflate",
         "Accept-Language" => "en-US,en;q=0.9",
-        "User-Agent" => "Mozilla/5.0"
+        "User-Agent" => "Mozilla/5.0",
       }
     end
 
@@ -165,7 +165,7 @@ RSpec.describe Lutaml::Store::HttpHeaderProcessor do
 
       expect(result).to eq({
                              "accept-encoding" => "gzip, deflate",
-                             "accept-language" => "en-US,en;q=0.9"
+                             "accept-language" => "en-US,en;q=0.9",
                            })
     end
 
@@ -174,7 +174,7 @@ RSpec.describe Lutaml::Store::HttpHeaderProcessor do
       result = described_class.extract_vary_headers(request_headers, vary_names)
 
       expect(result).to eq({
-                             "accept-encoding" => "gzip, deflate"
+                             "accept-encoding" => "gzip, deflate",
                            })
     end
 
@@ -209,7 +209,7 @@ RSpec.describe Lutaml::Store::HttpHeaderProcessor do
     let(:cache_entry) do
       Lutaml::Store::HttpCacheEntry.new(
         etag: '"abc123"',
-        last_modified: Time.parse("2023-01-01 12:00:00 UTC")
+        last_modified: Time.parse("2023-01-01 12:00:00 UTC"),
       )
     end
 

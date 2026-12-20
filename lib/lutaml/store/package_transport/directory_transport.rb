@@ -88,7 +88,7 @@ module Lutaml
           fmt = resolve_format(fmt_name)
           glob = File.join(dir, fmt.glob_pattern)
 
-          Dir.glob(glob).sort.each do |file_path|
+          Dir.glob(glob).each do |file_path|
             next unless File.file?(file_path)
 
             raw = read_file(file_path, fmt)
@@ -179,15 +179,15 @@ module Lutaml
             File.binwrite(file_path, content)
           when :directory
             package_store.asset_paths
-                         .select { |p| p.start_with?("#{entry.path}/") }
-                         .each do |asset_path|
-                           content = package_store.asset(asset_path)
-                           next unless content
+              .select { |p| p.start_with?("#{entry.path}/") }
+              .each do |asset_path|
+                content = package_store.asset(asset_path)
+                next unless content
 
-                           file_path = File.join(base_path, asset_path)
-                           FileUtils.mkdir_p(File.dirname(file_path))
-                           File.binwrite(file_path, content)
-                         end
+                file_path = File.join(base_path, asset_path)
+                FileUtils.mkdir_p(File.dirname(file_path))
+                File.binwrite(file_path, content)
+              end
           end
         end
       end

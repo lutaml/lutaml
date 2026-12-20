@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe "Anti-pattern regression prevention" do
-  let(:lib_dir) { File.expand_path("../../lib/lutaml/store", __dir__) }
+  let(:lib_dir) { File.expand_path("../../../lib/lutaml/store", __dir__) }
 
   def ruby_files
     Dir.glob(File.join(lib_dir, "**", "*.rb"))

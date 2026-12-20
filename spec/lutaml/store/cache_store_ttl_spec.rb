@@ -10,28 +10,28 @@ RSpec.describe Lutaml::Store::CacheStore do
     {
       adapter: { type: :memory },
       default_ttl: 3600,
-      max_size: 100
+      max_size: 100,
     }
   end
 
   it "returns a value within the TTL window" do
-    store = Lutaml::Store::CacheStore.new(config)
+    store = described_class.new(config)
     store.set("k", "v", ttl: 3600)
     expect(store.get("k")).to eq("v")
   end
 
   it "returns nil after the TTL has elapsed" do
-    store = Lutaml::Store::CacheStore.new(config)
+    store = described_class.new(config)
     store.set("expired", "v", ttl: 0)
     expect(store.get("expired")).to be_nil
   end
 
   it "returns nil for a key that was never set" do
-    expect(Lutaml::Store::CacheStore.new(config).get("nope")).to be_nil
+    expect(described_class.new(config).get("nope")).to be_nil
   end
 
   it "persists TTL entries across set/get on the same instance" do
-    store = Lutaml::Store::CacheStore.new(config)
+    store = described_class.new(config)
     store.set("a", "1", ttl: 3600)
     store.set("b", "2", ttl: 3600)
     expect(store.get("a")).to eq("1")
@@ -39,7 +39,7 @@ RSpec.describe Lutaml::Store::CacheStore do
   end
 
   it "treats no explicit TTL as using the default TTL (not never-expiring)" do
-    store = Lutaml::Store::CacheStore.new(config)
+    store = described_class.new(config)
     store.set("defaulted", "value")
     expect(store.get("defaulted")).to eq("value")
   end
@@ -50,7 +50,7 @@ RSpec.describe Lutaml::Store::CacheStore do
     {
       adapter: { type: :filesystem, options: { path: dir } },
       default_ttl: 3600,
-      max_size: 100
+      max_size: 100,
     }
   end
 
@@ -105,8 +105,8 @@ RSpec.describe Lutaml::Store::CacheStore do
 
   describe "zero and nil TTL" do
     it "nil TTL never expires" do
-      store = Lutaml::Store::CacheStore.new(
-        adapter: { type: :memory }, max_size: 100
+      store = described_class.new(
+        adapter: { type: :memory }, max_size: 100,
       )
       store.set("k", "v", ttl: nil)
       expect(store.ttl("k")).to be_nil

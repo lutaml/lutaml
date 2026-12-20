@@ -9,21 +9,21 @@ RSpec.describe Lutaml::Store::Predicate do
     it "creates Equal for scalar values" do
       preds = described_class.build_from_hash(status: "published")
       expect(preds).to contain_exactly(
-        an_instance_of(described_class::Equal)
+        an_instance_of(described_class::Equal),
       )
     end
 
     it "creates Between for Range values" do
       preds = described_class.build_from_hash(year: 2020..2024)
       expect(preds).to contain_exactly(
-        an_instance_of(described_class::Between)
+        an_instance_of(described_class::Between),
       )
     end
 
     it "creates In for Array values" do
       preds = described_class.build_from_hash(status: %w[draft published])
       expect(preds).to contain_exactly(
-        an_instance_of(described_class::In)
+        an_instance_of(described_class::In),
       )
     end
   end

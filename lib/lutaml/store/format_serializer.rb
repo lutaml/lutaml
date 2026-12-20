@@ -23,7 +23,7 @@ module Lutaml
       def serialize(model)
         {
           DATA_KEY => @format.serialize(model),
-          CLASS_KEY => model.class.name
+          CLASS_KEY => model.class.name,
         }
       end
 

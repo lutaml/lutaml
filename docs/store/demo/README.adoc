@@ -4,7 +4,7 @@
 
 == Overview
 
-This demo showcases the capabilities of `lutaml-store` using vCard (Virtual Contact File) models. It demonstrates how to store, retrieve, and manage contact information using different storage backends and advanced features like caching, compression, and data integrity.
+This demo showcases the capabilities of `Lutaml::Store` (included in the `lutaml` gem) using vCard (Virtual Contact File) models. It demonstrates how to store, retrieve, and manage contact information using different storage backends and advanced features like caching, compression, and data integrity.
 
 == Features Demonstrated
 
@@ -86,7 +86,7 @@ The demo creates 10 diverse contact records representing different professions a
 
 === Prerequisites
 
-Ensure you have the lutaml-store gem and its dependencies installed:
+Ensure you have the `lutaml` gem and its dependencies installed:
 
 [source,bash]
 ----

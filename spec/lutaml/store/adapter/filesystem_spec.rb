@@ -44,7 +44,7 @@ RSpec.describe Lutaml::Store::Adapter::FileSystem do
     end
 
     it "round-trips keys too long for a file name" do
-      long_key = "ISO/#{"x" * 300}"
+      long_key = "ISO/#{'x' * 300}"
       adapter.set(long_key, "long")
 
       expect(adapter.get(long_key)).to eq("long")
@@ -155,7 +155,7 @@ RSpec.describe Lutaml::Store::Adapter::FileSystem do
       stop = false
       errors = Queue.new
       writer = Thread.new do
-        500.times { |i| adapter.set("k", "value-#{i}" * (i % 7 + 1)) }
+        500.times { |i| adapter.set("k", "value-#{i}" * ((i % 7) + 1)) }
         stop = true
       end
       readers = Array.new(3) do
@@ -235,6 +235,7 @@ RSpec.describe Lutaml::Store::Adapter::FileSystem do
       expect(File.mtime(file_path)).to eq(stamp)
       expect(adapter.get("k")).to eq({ "v" => 1 })
     end
+
     it "rewrites when the value changes" do
       adapter.set("k", { "v" => 1 })
       file_path = data_files.first
@@ -245,6 +246,7 @@ RSpec.describe Lutaml::Store::Adapter::FileSystem do
       expect(adapter.get("k")).to eq({ "v" => 2 })
     end
   end
+
   describe "metadata cache" do
     it "serves values written by another adapter instance on the same root" do
       adapter.set("k", "stored as string")
@@ -253,6 +255,7 @@ RSpec.describe Lutaml::Store::Adapter::FileSystem do
       expect(adapter.get("k")).to eq({ "now" => "object" })
       other.close
     end
+
     it "serves string values written by another adapter instance" do
       adapter.set("k", { "now" => "object" })
       other = described_class.new(path: root)

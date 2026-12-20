@@ -71,7 +71,7 @@ RSpec.describe Lutaml::Store::Protocol do
     it "stamps each put with the digest and the next revision" do
       first = store.put("k", "a")
       expect(first).to have_attributes(
-        digest: Lutaml::Store::Protocol.digest("a"), revision: 1
+        digest: Lutaml::Store::Protocol.digest("a"), revision: 1,
       )
       second = store.put("k", "b")
       expect(second.revision).to eq(2)
@@ -126,15 +126,15 @@ RSpec.describe Lutaml::Store::Protocol do
       Dir.mktmpdir do |dir|
         path = File.join(dir, "journal.ndjson")
         fs = Lutaml::Store::Adapter.resolve(:filesystem, path: File.join(dir, "data"))
-        first = Lutaml::Store::Protocol::Store.new(
-          adapter: fs, journal: Lutaml::Store::Protocol::Journal.new(path: path)
+        first = described_class.new(
+          adapter: fs, journal: Lutaml::Store::Protocol::Journal.new(path: path),
         )
         first.put("k", "a")
         first.put("k2", "b")
         first.bump_generation!
 
-        reopened = Lutaml::Store::Protocol::Store.new(
-          adapter: fs, journal: Lutaml::Store::Protocol::Journal.new(path: path)
+        reopened = described_class.new(
+          adapter: fs, journal: Lutaml::Store::Protocol::Journal.new(path: path),
         )
         expect(reopened.generation).to eq(2)
         expect(reopened.revision("k").revision).to eq(1)

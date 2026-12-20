@@ -67,7 +67,7 @@ module Lutaml
       # ── Terminal methods (execute the query) ──
 
       def to_a
-        @to_a_result ||= @store.execute_query(self)
+        @to_a ||= @store.execute_query(self)
       end
 
       def each(&block)
@@ -159,7 +159,7 @@ module Lutaml
       end
 
       def average(field)
-        values = to_a.map { |m| m.public_send(field) }.compact
+        values = to_a.filter_map { |m| m.public_send(field) }
         return 0.0 if values.empty?
 
         values.sum.to_f / values.size
@@ -210,11 +210,11 @@ module Lutaml
 
       def inspect
         parts = [@model_class.to_s]
-        parts << "WHERE #{@predicates.map(&:inspect).join(" AND ")}" if @predicates.any?
-        parts << "ORDER BY #{@orders.map { |o| "#{o.field} #{o.direction}" }.join(", ")}" if @orders.any?
+        parts << "WHERE #{@predicates.map(&:inspect).join(' AND ')}" if @predicates.any?
+        parts << "ORDER BY #{@orders.map { |o| "#{o.field} #{o.direction}" }.join(', ')}" if @orders.any?
         parts << "LIMIT #{@limit_value}" if @limit_value
         parts << "OFFSET #{@offset_value}" if @offset_value
-        "#<Query #{parts.join(" ")}>"
+        "#<Query #{parts.join(' ')}>"
       end
 
       private
@@ -226,7 +226,7 @@ module Lutaml
           predicates: overrides.fetch(:predicates, @predicates),
           orders: overrides.fetch(:orders, @orders),
           limit_value: overrides.fetch(:limit_value, @limit_value),
-          offset_value: overrides.fetch(:offset_value, @offset_value)
+          offset_value: overrides.fetch(:offset_value, @offset_value),
         )
       end
 

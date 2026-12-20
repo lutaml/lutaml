@@ -10,7 +10,7 @@ module Lutaml
                   :compression_algorithm, :compression_level, :serialization_formats,
                   :validate_on_write
 
-      # rubocop:disable Metrics/ParameterLists
+      # rubocop:disable-next Metrics/ParameterLists
       def initialize(adapter_type: :memory, adapter_options: {},
                      cache: {}, monitoring: {}, events: {},
                      compression: {}, serialization: {}, adapter: nil, **)
@@ -38,7 +38,6 @@ module Lutaml
         @serialization_formats = serialization_config.fetch(:formats, %w[marshal hash json yaml xml toml])
         @validate_on_write = serialization_config.fetch(:validate_on_write, false)
       end
-      # rubocop:enable Metrics/ParameterLists
 
       def self.from_file(file_path)
         config_data = parse_yaml(File.read(file_path, encoding: "utf-8"))
@@ -100,7 +99,7 @@ module Lutaml
           monitoring: { enabled: @monitoring_enabled },
           events: { async: @async_events },
           compression: { enabled: @compression_enabled, algorithm: @compression_algorithm, level: @compression_level },
-          serialization: { formats: @serialization_formats, validate_on_write: @validate_on_write }
+          serialization: { formats: @serialization_formats, validate_on_write: @validate_on_write },
         }
       end
 
@@ -115,7 +114,7 @@ module Lutaml
             monitoring: symbolized[:monitoring] || {},
             events: symbolized[:events] || {},
             compression: symbolized[:compression] || {},
-            serialization: symbolized[:serialization] || {}
+            serialization: symbolized[:serialization] || {},
           )
         end
 
@@ -162,7 +161,7 @@ module Lutaml
         unless valid_adapters.include?(@adapter_type)
           raise ConfigurationError,
                 "Invalid adapter type: #{@adapter_type}. " \
-                "Valid types: #{valid_adapters.join(", ")}"
+                "Valid types: #{valid_adapters.join(', ')}"
         end
 
         case @adapter_type

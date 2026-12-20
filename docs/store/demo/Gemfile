@@ -3,7 +3,7 @@
 source "https://rubygems.org"
 
 # Core dependencies
-gem "lutaml-store", path: ".."
+gem "lutaml", path: "../../.."
 
 # Demo enhancement gems
 gem "paint", "~> 2.3" # For colored terminal output

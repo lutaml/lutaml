@@ -22,7 +22,7 @@ module Lutaml
       def to_adapter_config
         base_config = {
           type: adapter_type.to_sym,
-          **adapter_options.transform_keys(&:to_sym)
+          **adapter_options.transform_keys(&:to_sym),
         }
 
         # Add compression if enabled

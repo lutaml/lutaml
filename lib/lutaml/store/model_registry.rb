@@ -120,7 +120,7 @@ module Lutaml
         composite_models[attr_path] = {
           model: model_instance,
           registration: registration,
-          key_value: key_value.to_s
+          key_value: key_value.to_s,
         }
       end
     end

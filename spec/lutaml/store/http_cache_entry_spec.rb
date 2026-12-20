@@ -18,7 +18,7 @@ RSpec.describe Lutaml::Store::HttpCacheEntry do
       expires_at: Time.now + 1800, # 30 minutes from now
       max_age: 3600,
       cache_control: { "max-age" => 3600 },
-      vary_headers: ["accept-encoding"]
+      vary_headers: ["accept-encoding"],
     )
   end
 

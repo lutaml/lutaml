@@ -15,22 +15,21 @@ end
 
 RSpec.describe "Lutaml::Store import workflow" do
   let(:tmpdir) { Dir.mktmpdir }
-  after { FileUtils.rm_rf(tmpdir) }
-
   let(:store) do
     Lutaml::Store.new(
       adapter: :memory,
-      models: [{ model: ImportTestItem, key: :name, dir: "items" }]
+      models: [{ model: ImportTestItem, key: :name, dir: "items" }],
     )
   end
-
   let(:items) do
     [
       ImportTestItem.new(name: "alpha", category: "primary"),
       ImportTestItem.new(name: "beta", category: "secondary"),
-      ImportTestItem.new(name: "gamma", category: "primary")
+      ImportTestItem.new(name: "gamma", category: "primary"),
     ]
   end
+
+  after { FileUtils.rm_rf(tmpdir) }
 
   describe "#import_all" do
     before do
@@ -40,7 +39,7 @@ RSpec.describe "Lutaml::Store import workflow" do
     it "loads from directory and stores into key-value backend" do
       fresh_store = Lutaml::Store.new(
         adapter: :memory,
-        models: [{ model: ImportTestItem, key: :name, dir: "items" }]
+        models: [{ model: ImportTestItem, key: :name, dir: "items" }],
       )
 
       loaded = fresh_store.import_all(ImportTestItem, path: tmpdir, format: :yaml, layout: :separate)
@@ -56,7 +55,7 @@ RSpec.describe "Lutaml::Store import workflow" do
     it "supports where queries after import" do
       fresh_store = Lutaml::Store.new(
         adapter: :memory,
-        models: [{ model: ImportTestItem, key: :name, dir: "items" }]
+        models: [{ model: ImportTestItem, key: :name, dir: "items" }],
       )
 
       fresh_store.import_all(ImportTestItem, path: tmpdir, format: :yaml, layout: :separate)
@@ -69,7 +68,7 @@ RSpec.describe "Lutaml::Store import workflow" do
     it "supports count after import" do
       fresh_store = Lutaml::Store.new(
         adapter: :memory,
-        models: [{ model: ImportTestItem, key: :name, dir: "items" }]
+        models: [{ model: ImportTestItem, key: :name, dir: "items" }],
       )
 
       fresh_store.import_all(ImportTestItem, path: tmpdir, format: :yaml, layout: :separate)
@@ -79,7 +78,7 @@ RSpec.describe "Lutaml::Store import workflow" do
     it "supports exists? after import" do
       fresh_store = Lutaml::Store.new(
         adapter: :memory,
-        models: [{ model: ImportTestItem, key: :name, dir: "items" }]
+        models: [{ model: ImportTestItem, key: :name, dir: "items" }],
       )
 
       fresh_store.import_all(ImportTestItem, path: tmpdir, format: :yaml, layout: :separate)

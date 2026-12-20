@@ -9,7 +9,7 @@ module Lutaml
 
       TRANSPORTS = {
         directory: "DirectoryTransport",
-        zip: "ZipTransport"
+        zip: "ZipTransport",
       }.freeze
 
       def self.resolve(transport)

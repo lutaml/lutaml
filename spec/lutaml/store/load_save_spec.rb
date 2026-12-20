@@ -16,22 +16,21 @@ end
 
 RSpec.describe "Lutaml::Store load_all / save_all" do
   let(:tmpdir) { Dir.mktmpdir }
-  after { FileUtils.rm_rf(tmpdir) }
-
   let(:store) do
     Lutaml::Store.new(
       adapter: :memory,
-      models: [{ model: TestItem, key: :name, dir: "items" }]
+      models: [{ model: TestItem, key: :name, dir: "items" }],
     )
   end
-
   let(:items) do
     [
       TestItem.new(name: "alpha", value: "first"),
       TestItem.new(name: "beta", value: "second"),
-      TestItem.new(name: "gamma", value: "third")
+      TestItem.new(name: "gamma", value: "third"),
     ]
   end
+
+  after { FileUtils.rm_rf(tmpdir) }
 
   describe "#save_all with :yaml format" do
     it "writes YAML files to the model directory" do
@@ -40,7 +39,7 @@ RSpec.describe "Lutaml::Store load_all / save_all" do
       items_dir = File.join(tmpdir, "items")
       expect(Dir.exist?(items_dir)).to be true
 
-      files = Dir.glob(File.join(items_dir, "*.yaml")).sort
+      files = Dir.glob(File.join(items_dir, "*.yaml"))
       expect(files.size).to eq(3)
 
       content = File.read(files.first, encoding: "utf-8")
@@ -68,7 +67,7 @@ RSpec.describe "Lutaml::Store load_all / save_all" do
       store.save_all(items, path: tmpdir, format: :yaml, layout: :grouped)
 
       items_dir = File.join(tmpdir, "items")
-      files = Dir.glob(File.join(items_dir, "*.yaml")).sort
+      files = Dir.glob(File.join(items_dir, "*.yaml"))
       expect(files.size).to eq(3)
     end
   end
@@ -78,7 +77,7 @@ RSpec.describe "Lutaml::Store load_all / save_all" do
       store.save_all(items, path: tmpdir, format: :json, layout: :separate)
 
       items_dir = File.join(tmpdir, "items")
-      files = Dir.glob(File.join(items_dir, "*.json")).sort
+      files = Dir.glob(File.join(items_dir, "*.json"))
       expect(files.size).to eq(3)
 
       content = File.read(files.first, encoding: "utf-8")

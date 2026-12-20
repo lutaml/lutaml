@@ -44,7 +44,7 @@ module Lutaml
 
           execute_statement(
             "INSERT OR REPLACE INTO #{@table_name} (key, value, is_json, updated_at) VALUES (?, ?, ?, ?)",
-            [key, serialized_value, is_string ? 0 : 1, Time.now.to_f]
+            [key, serialized_value, is_string ? 0 : 1, Time.now.to_f],
           )
           value
         end
@@ -103,7 +103,7 @@ module Lutaml
             db_path: @db_path,
             table_name: @table_name,
             database_size: calculate_database_size,
-            schema_version: get_schema_version
+            schema_version: get_schema_version,
           )
         end
 
@@ -114,7 +114,7 @@ module Lutaml
               serialized_value = is_string ? value : JSON.generate(value)
               execute_statement(
                 "INSERT OR REPLACE INTO #{@table_name} (key, value, is_json, updated_at) VALUES (?, ?, ?, ?)",
-                [key, serialized_value, is_string ? 0 : 1, Time.now.to_f]
+                [key, serialized_value, is_string ? 0 : 1, Time.now.to_f],
               )
             end
           end
@@ -164,7 +164,7 @@ module Lutaml
           end
 
           sql = "SELECT key, value, is_json FROM #{@table_name}"
-          sql += " WHERE #{conditions.join(" AND ")}" unless conditions.empty?
+          sql += " WHERE #{conditions.join(' AND ')}" unless conditions.empty?
           sql += " ORDER BY key ASC"
           sql += " LIMIT ?"
           params << limit
@@ -254,7 +254,7 @@ module Lutaml
           conditions, params = build_conditions(query)
 
           sql = "SELECT key, value, is_json FROM #{@table_name}"
-          sql += " WHERE #{conditions.join(" AND ")}" unless conditions.empty?
+          sql += " WHERE #{conditions.join(' AND ')}" unless conditions.empty?
           sql += build_order_clause(query.orders)
           sql += build_limit_offset(query.limit_value, query.offset_value, params)
 
@@ -265,7 +265,7 @@ module Lutaml
           conditions, params = build_conditions(query)
 
           sql = "SELECT COUNT(*) FROM #{@table_name}"
-          sql += " WHERE #{conditions.join(" AND ")}" unless conditions.empty?
+          sql += " WHERE #{conditions.join(' AND ')}" unless conditions.empty?
 
           [sql, params]
         end
@@ -291,7 +291,7 @@ module Lutaml
           Predicate::GreaterThan => ">",
           Predicate::LessThan => "<",
           Predicate::GreaterThanOrEqual => ">=",
-          Predicate::LessThanOrEqual => "<="
+          Predicate::LessThanOrEqual => "<=",
         }.freeze
 
         def translate_predicate(pred)
@@ -340,7 +340,7 @@ module Lutaml
             dir = o.direction == :desc ? "DESC" : "ASC"
             "json_extract(value, '$.#{o.field}') #{dir} NULLS LAST"
           end
-          " ORDER BY #{clauses.join(", ")}"
+          " ORDER BY #{clauses.join(', ')}"
         end
 
         def build_limit_offset(limit, offset, params)

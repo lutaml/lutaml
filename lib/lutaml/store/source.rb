@@ -23,7 +23,7 @@ module Lutaml
         directory: "Directory",
         zip: "Zip",
         https: "Https",
-        rest: "Rest"
+        rest: "Rest",
       }.freeze
 
       class << self

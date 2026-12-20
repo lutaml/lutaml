@@ -16,7 +16,7 @@ module Lutaml
           @store.adapter.register_mirror(
             MirrorRef.new(storage_key: storage_key,
                           model_class_name: model.class.name,
-                          reader: -> { model })
+                          reader: -> { model }),
           )
           model
         end

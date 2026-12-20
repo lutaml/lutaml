@@ -71,7 +71,7 @@ module Lutaml
           require "zip"
           FileUtils.mkdir_p(::File.dirname(to))
           ::Zip::File.open(to, create: true) do |zip|
-            Dir["#{package_dir}/**/*"].sort.each do |path|
+            Dir["#{package_dir}/**/*"].each do |path|
               next if ::File.directory?(path)
 
               zip.add(path.delete_prefix("#{package_dir}/"), path)

@@ -7,6 +7,7 @@ RSpec.describe Lutaml::Store::Adapter::Sqlite do
   subject(:adapter) { described_class.new(path: db_path) }
 
   let(:db_path) { File.join(tmpdir, "store.db") }
+  let(:tmpdir) { @tmpdir }
 
   # Windows refuses to remove a directory that holds an open file, so
   # every database handle opened in an example is closed before
@@ -19,8 +20,6 @@ RSpec.describe Lutaml::Store::Adapter::Sqlite do
       @reopened&.close
     end
   end
-
-  let(:tmpdir) { @tmpdir }
 
   describe "#get and #all" do
     it "returns the same decoded value for get and all" do
@@ -86,6 +85,7 @@ RSpec.describe Lutaml::Store::Adapter::Sqlite, "bulk writes" do
   subject(:adapter) { described_class.new(path: db_path) }
 
   let(:db_path) { File.join(tmpdir, "bulk.db") }
+  let(:tmpdir) { @tmpdir }
 
   around do |example|
     Dir.mktmpdir do |dir|
@@ -95,13 +95,11 @@ RSpec.describe Lutaml::Store::Adapter::Sqlite, "bulk writes" do
     end
   end
 
-  let(:tmpdir) { @tmpdir }
-
   it "keeps the string/object distinction across bulk_set" do
     adapter.bulk_set(
       "jsonish" => '{"looks": "like json"}',
       "obj" => { "real" => "object" },
-      "plain" => "plain text"
+      "plain" => "plain text",
     )
 
     expect(adapter.get("jsonish")).to eq '{"looks": "like json"}'

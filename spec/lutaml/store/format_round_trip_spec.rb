@@ -20,7 +20,7 @@ RSpec.describe "Format handler round-trips" do
   let(:items) do
     [
       FormatTestItem.new(name: "alpha", value: "first", count: 1),
-      FormatTestItem.new(name: "beta", value: "second", count: 2)
+      FormatTestItem.new(name: "beta", value: "second", count: 2),
     ]
   end
 
@@ -129,7 +129,7 @@ RSpec.describe "Format handler round-trips" do
     let(:xml_items) do
       [
         XmlFormatTestItem.new(name: "alpha", value: "first", count: 1),
-        XmlFormatTestItem.new(name: "beta", value: "second", count: 2)
+        XmlFormatTestItem.new(name: "beta", value: "second", count: 2),
       ]
     end
 

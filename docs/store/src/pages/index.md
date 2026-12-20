@@ -4,7 +4,7 @@ layout: ../layouts/Docs.astro
 
 # Lutaml::Store
 
-Store-centric database-style API for [Lutaml::Model](https://github.com/lutaml/lutaml-model) objects, with model registry, polymorphic support, composite relationships, and multiple storage backends.
+Store-centric database-style API for [Lutaml::Model](https://github.com/lutaml/lutaml) objects, with model registry, polymorphic support, composite relationships, and multiple storage backends. `Lutaml::Store` is built into the `lutaml` gem.
 
 It also provides **read-only Sources** for working with data repositories that live outside your process — GitHub Pages, any static host, a REST API, a local package directory, or a `.zip` distribution — through one facade that never guesses which layer answered.
 
@@ -23,11 +23,14 @@ It also provides **read-only Sources** for working with data repositories that l
 
 ## Installation
 
+`Lutaml::Store` ships inside the `lutaml` gem:
+
 ```ruby
-gem "lutaml-store"
+gem "lutaml"
 ```
 
-For SQLite backend support, also add:
+Require `lutaml`, or `require "lutaml/store"` for direct loads. For SQLite
+backend support, also add:
 
 ```ruby
 gem "sqlite3"

@@ -4,6 +4,7 @@ require "spec_helper"
 
 RSpec.describe Lutaml::Store::Format::Xml do
   let(:fmt) { Lutaml::Store::Format.resolve(:xml) }
+  let(:model) { XmlTestModel.new(id: "x1", name: "Test Item") }
 
   before do
     xml_class = Class.new(Lutaml::Model::Serializable) do
@@ -18,8 +19,6 @@ RSpec.describe Lutaml::Store::Format::Xml do
     end
     stub_const("XmlTestModel", xml_class)
   end
-
-  let(:model) { XmlTestModel.new(id: "x1", name: "Test Item") }
 
   describe "format metadata" do
     it "has .xml extension" do
@@ -49,7 +48,7 @@ RSpec.describe Lutaml::Store::Format::Xml do
       [
         XmlTestModel.new(id: "x1", name: "First"),
         XmlTestModel.new(id: "x2", name: "Second"),
-        XmlTestModel.new(id: "x3", name: "Third")
+        XmlTestModel.new(id: "x3", name: "Third"),
       ]
     end
 
@@ -73,7 +72,7 @@ RSpec.describe Lutaml::Store::Format::Xml do
       Lutaml::Store::PackageDefinition.new(
         name: "xml_test",
         metadata_model: nil,
-        metadata_file: nil
+        metadata_file: nil,
       ) do |pkg|
         pkg.model(model: XmlTestModel, key: :id, dir: "items", default_format: :xml)
       end

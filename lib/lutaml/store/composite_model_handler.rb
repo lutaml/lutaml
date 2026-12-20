@@ -27,7 +27,7 @@ module Lutaml
           stored_composites[attr_path] = Reference.new(
             storage_key: storage_key.to_s,
             model_class: nested_model.class.name,
-            key_value: composite_info[:key_value]
+            key_value: composite_info[:key_value],
           )
         end
 

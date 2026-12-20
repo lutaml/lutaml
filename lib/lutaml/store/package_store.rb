@@ -10,7 +10,7 @@ module Lutaml
         @definition = definition
         @db = DatabaseStore.new(
           adapter: :memory,
-          models: definition.database_store_models
+          models: definition.database_store_models,
         )
         @assets = {}
         @metadata = nil
@@ -114,13 +114,12 @@ module Lutaml
 
       def stats
         model_stats = definition.model_classes
-                                .map { |mc| [mc.name, model_count(mc)] }
-                                .to_h
+          .to_h { |mc| [mc.name, model_count(mc)] }
         {
           package: definition.name,
           models: model_stats,
           assets: @assets.size,
-          metadata: @metadata ? true : false
+          metadata: @metadata ? true : false,
         }
       end
 
@@ -129,9 +128,8 @@ module Lutaml
       def resolve_formats(global_format, per_model_formats)
         if global_format
           definition.model_entries
-                    .map { |e| [e.model, global_format] }
-                    .to_h
-                    .merge(per_model_formats)
+            .to_h { |e| [e.model, global_format] }
+            .merge(per_model_formats)
         else
           per_model_formats
         end

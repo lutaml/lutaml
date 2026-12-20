@@ -21,7 +21,7 @@ module Lutaml
         json: "Json",
         jsonl: "Jsonl",
         marshal: "MarshalFormat",
-        xml: "Xml"
+        xml: "Xml",
       }.freeze
 
       def self.resolve(format)
@@ -45,7 +45,7 @@ module Lutaml
       end
 
       def self.for_extension(ext)
-        extension_map[ext] || extension_map[".#{ext.to_s.sub(/\A\./, "")}"]
+        extension_map[ext] || extension_map[".#{ext.to_s.delete_prefix('.')}"]
       end
 
       private_class_method def self.extension_map

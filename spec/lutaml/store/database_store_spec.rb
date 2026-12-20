@@ -29,7 +29,7 @@ RSpec.describe Lutaml::Store::DatabaseStore do
     [
       { model: DatabaseStoreTestModels::TestPotteryClass, key: :class_id, composites: [:studio] },
       { model: DatabaseStoreTestModels::TestStudio, key: :studio_key, polymorphic_class_key: :_class },
-      { model: DatabaseStoreTestModels::TestCeramicStudio, key: :studio_key, polymorphic_class_key: :_class }
+      { model: DatabaseStoreTestModels::TestCeramicStudio, key: :studio_key, polymorphic_class_key: :_class },
     ]
   end
 
@@ -54,7 +54,7 @@ RSpec.describe Lutaml::Store::DatabaseStore do
       DatabaseStoreTestModels::TestPotteryClass.new(
         class_id: "pottery_101",
         description: "Basic pottery",
-        studio: studio
+        studio: studio,
       )
     end
 
@@ -74,7 +74,7 @@ RSpec.describe Lutaml::Store::DatabaseStore do
       ceramic_studio = DatabaseStoreTestModels::TestCeramicStudio.new(
         studio_key: "ceramic_studio",
         name: "Ceramic Studio",
-        clay_type: "Porcelain"
+        clay_type: "Porcelain",
       )
 
       store.save(ceramic_studio)
@@ -96,7 +96,7 @@ RSpec.describe Lutaml::Store::DatabaseStore do
       DatabaseStoreTestModels::TestPotteryClass.new(
         class_id: "pottery_101",
         description: "Basic pottery",
-        studio: studio
+        studio: studio,
       )
     end
 
@@ -118,7 +118,7 @@ RSpec.describe Lutaml::Store::DatabaseStore do
       updated = store.update(
         model: DatabaseStoreTestModels::TestPotteryClass,
         class_id: "pottery_101",
-        attributes: { "studio.location" => "Downtown" }
+        attributes: { "studio.location" => "Downtown" },
       )
 
       expect(updated.studio.location).to eq("Downtown")
@@ -134,7 +134,7 @@ RSpec.describe Lutaml::Store::DatabaseStore do
       DatabaseStoreTestModels::TestPotteryClass.new(
         class_id: "pottery_101",
         description: "Basic pottery",
-        studio: studio
+        studio: studio,
       )
     end
 
@@ -164,14 +164,14 @@ RSpec.describe Lutaml::Store::DatabaseStore do
       DatabaseStoreTestModels::TestPotteryClass.new(
         class_id: "pottery_101",
         description: "Basic pottery",
-        studio: studio1
+        studio: studio1,
       )
     end
     let(:pottery2) do
       DatabaseStoreTestModels::TestPotteryClass.new(
         class_id: "pottery_201",
         description: "Advanced pottery",
-        studio: studio2
+        studio: studio2,
       )
     end
 
@@ -193,14 +193,14 @@ RSpec.describe Lutaml::Store::DatabaseStore do
       DatabaseStoreTestModels::TestPotteryClass.new(
         class_id: "pottery_101",
         description: "Basic pottery",
-        studio: studio1
+        studio: studio1,
       )
     end
     let(:pottery2) do
       DatabaseStoreTestModels::TestPotteryClass.new(
         class_id: "pottery_201",
         description: "Advanced pottery",
-        studio: studio2
+        studio: studio2,
       )
     end
 
@@ -221,7 +221,7 @@ RSpec.describe Lutaml::Store::DatabaseStore do
       DatabaseStoreTestModels::TestPotteryClass.new(
         class_id: "pottery_101",
         description: "Basic pottery",
-        studio: studio
+        studio: studio,
       )
     end
 
@@ -243,14 +243,14 @@ RSpec.describe Lutaml::Store::DatabaseStore do
       DatabaseStoreTestModels::TestPotteryClass.new(
         class_id: "pottery_101",
         description: "Basic pottery",
-        studio: studio1
+        studio: studio1,
       )
     end
     let(:pottery2) do
       DatabaseStoreTestModels::TestPotteryClass.new(
         class_id: "pottery_201",
         description: "Advanced pottery",
-        studio: studio2
+        studio: studio2,
       )
     end
 
@@ -272,7 +272,7 @@ RSpec.describe Lutaml::Store::DatabaseStore do
       expect(stats[:registered_models]).to include(
         "DatabaseStoreTestModels::TestPotteryClass",
         "DatabaseStoreTestModels::TestStudio",
-        "DatabaseStoreTestModels::TestCeramicStudio"
+        "DatabaseStoreTestModels::TestCeramicStudio",
       )
     end
   end

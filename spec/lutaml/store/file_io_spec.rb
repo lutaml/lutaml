@@ -16,22 +16,21 @@ end
 
 RSpec.describe "Lutaml::Store file I/O" do
   let(:tmpdir) { Dir.mktmpdir }
-  after { FileUtils.rm_rf(tmpdir) }
-
   let(:store) do
     Lutaml::Store.new(
       adapter: :memory,
-      models: [{ model: FileTestItem, key: :name, dir: "items" }]
+      models: [{ model: FileTestItem, key: :name, dir: "items" }],
     )
   end
-
   let(:items) do
     [
       FileTestItem.new(name: "alpha", value: "first"),
       FileTestItem.new(name: "beta", value: "second"),
-      FileTestItem.new(name: "gamma", value: "third")
+      FileTestItem.new(name: "gamma", value: "third"),
     ]
   end
+
+  after { FileUtils.rm_rf(tmpdir) }
 
   def items_dir
     File.join(tmpdir, "items")
@@ -64,7 +63,7 @@ RSpec.describe "Lutaml::Store file I/O" do
     it "writes one file per key" do
       store.save_all(items, path: tmpdir, format: :yaml, layout: :grouped)
 
-      files = Dir.glob(File.join(items_dir, "*.yaml")).sort
+      files = Dir.glob(File.join(items_dir, "*.yaml"))
       expect(files.size).to eq(3)
     end
 
@@ -172,7 +171,7 @@ RSpec.describe "Lutaml::Store file I/O" do
     it "writes multi-document YAML files" do
       store.save_all(items, path: tmpdir, format: :yaml, layout: :grouped)
 
-      files = Dir.glob(File.join(items_dir, "*.{yaml,yml}")).sort
+      files = Dir.glob(File.join(items_dir, "*.{yaml,yml}"))
       expect(files.size).to eq(3)
     end
 
@@ -214,12 +213,12 @@ RSpec.describe "Lutaml::Store file I/O" do
   describe "no path provided" do
     it "raises BackendError for save_all without path" do
       items_with_no_dir = [
-        FileTestItem.new(name: "x", value: "y")
+        FileTestItem.new(name: "x", value: "y"),
       ]
       # No dir in registration and no path
       bare_store = Lutaml::Store.new(
         adapter: :memory,
-        models: [{ model: FileTestItem, key: :name }]
+        models: [{ model: FileTestItem, key: :name }],
       )
       expect do
         bare_store.save_all(items_with_no_dir, format: :yaml, layout: :separate)
