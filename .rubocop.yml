@@ -22,6 +22,7 @@ AllCops:
     - 'niso-jats/**/*'
     - 'sts-ruby/**/*'
     - 'docs/store/**/*'
+    - 'ext/lutaml_rs_native/**/*'
 
 Style/OneClassPerFile:
   inherit_mode:

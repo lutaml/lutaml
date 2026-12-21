@@ -34,9 +34,9 @@ Gem::Specification.new do |spec|
   spec.add_dependency "moxml", "~> 0.6.55"
   spec.add_dependency "ostruct"
   spec.add_dependency "parsanol", "~> 1.7"
+  spec.add_dependency "rb_sys", "~> 0.9.130"
   spec.add_dependency "rubyzip", "~> 3.7"
   spec.add_dependency "thor", "~> 1.4"
-  spec.add_dependency "rb_sys", "~> 0.9.130"
 
   spec.metadata["rubygems_mfa_required"] = "true"
 end
