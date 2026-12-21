@@ -73,6 +73,8 @@ module Lutaml
       TypeProbeCache = ::Class.new do
         class << self
           def cache
+            return {} unless Ractor.current == Ractor.main
+
             @cache ||= {}
           end
         end
@@ -292,6 +294,7 @@ module Lutaml
 
       def type(context_or_register = nil)
         return if unresolved_type.nil?
+        return unresolved_type if unresolved_type.is_a?(Class)
 
         # Performance: Fast path for nil or default register (most common case during deserialization)
         if context_or_register.nil? || context_or_register == :default

@@ -31,6 +31,10 @@ module Lutaml
                  when ::Time
                    value.dup.freeze
                  else
+                   unless Ractor.shareable?(value)
+                     raise TypeError, "cannot share #{value.class}"
+                   end
+
                    value
                  end
         Ractor.make_shareable(copied)

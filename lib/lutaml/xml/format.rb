@@ -286,36 +286,39 @@ Lutaml::Model::Collection.singleton_class.prepend(
 require_relative "type/serializers"
 Lutaml::Xml::Type::Serializers.register_all!
 
-# Register XML schema methods
-Lutaml::Model::Schema.register_method(:to_xsd) do |klass, options = {}|
-  Lutaml::Xml::Schema::XsdSchema.generate(klass, options)
-end
+# Register XML schema methods (inside Schema.class_eval so the
+# defining blocks carry Schema's shareable module self for Ractor use).
+Lutaml::Model::Schema.class_eval do
+  register_method(:to_xsd) do |klass, options = {}|
+    Lutaml::Xml::Schema::XsdSchema.generate(klass, options)
+  end
 
-Lutaml::Model::Schema.register_method(:to_relaxng) do |klass, options = {}|
-  Lutaml::Xml::Schema::RelaxngSchema.generate(klass, options)
-end
+  register_method(:to_relaxng) do |klass, options = {}|
+    Lutaml::Xml::Schema::RelaxngSchema.generate(klass, options)
+  end
 
-Lutaml::Model::Schema.register_method(:from_xml) do |xml, options = {}|
-  Lutaml::Model::Schema::XmlCompiler.to_models(xml, options)
-end
+  register_method(:from_xml) do |xml, options = {}|
+    Lutaml::Model::Schema::XmlCompiler.to_models(xml, options)
+  end
 
-# The target namespace URI of an XSD document — the value callers pass
-# back as the compile's `namespace:` option so generated models bind
-# their schema namespace (parse-side matching and emission both ride
-# it; see #1204). Rides Xsd.parse so the metaschema registration
-# preamble runs before the parse resolves attribute types.
-Lutaml::Model::Schema.register_method(:target_namespace) do |xml|
-  parsed = Lutaml::Xml::Schema::Xsd.parse(xml, validate_schema: false)
-  schema = parsed.is_a?(Array) ? parsed.first : parsed
-  schema&.target_namespace
-end
+  # The target namespace URI of an XSD document — the value callers pass
+  # back as the compile's `namespace:` option so generated models bind
+  # their schema namespace (parse-side matching and emission both ride
+  # it; see #1204). Rides Xsd.parse so the metaschema registration
+  # preamble runs before the parse resolves attribute types.
+  register_method(:target_namespace) do |xml|
+    parsed = Lutaml::Xml::Schema::Xsd.parse(xml, validate_schema: false)
+    schema = parsed.is_a?(Array) ? parsed.first : parsed
+    schema&.target_namespace
+  end
 
-Lutaml::Model::Schema.register_method(:from_relaxng) do |rng, options = {}|
-  Lutaml::Model::Schema::RngCompiler.to_models(rng, options)
-end
+  register_method(:from_relaxng) do |rng, options = {}|
+    Lutaml::Model::Schema::RngCompiler.to_models(rng, options)
+  end
 
-Lutaml::Model::Schema.register_method(:from_rnc) do |rnc, options = {}|
-  Lutaml::Model::Schema::RncCompiler.to_models(rnc, options)
+  register_method(:from_rnc) do |rnc, options = {}|
+    Lutaml::Model::Schema::RncCompiler.to_models(rnc, options)
+  end
 end
 
 # Register XML namespace registry with GlobalContext

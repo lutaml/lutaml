@@ -34,11 +34,30 @@ module Lutaml
 
           values.each do |value|
             accessor = value.name.to_s.gsub(/[^a-zA-Z0-9_]/, "_")
-            compiled_klass.define_singleton_method(accessor) do
-              new({ value: value.name, description: value.description }.merge(value.payload || {}))
+            attrs = Lutaml::Model::RactorSupport.shareable_copy(
+              { value: value.name, description: value.description }
+                .merge(value.payload || {}),
+            )
+            compiled_klass.class_eval do
+              Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+                self, accessor
+              ) { new(attrs.dup) }
             end
           end
-          compiled_klass.define_singleton_method(:values) { values }
+          entries = Lutaml::Model::RactorSupport.shareable_copy(
+            values.map { |v| [v.name, v.description, v.payload || {}] },
+          )
+          compiled_klass.class_eval do
+            Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+              self, :values
+            ) do
+              entries.map do |name, description, payload|
+                Lutaml::Lml::ModelCompiler::Enums::EnumValue.new(
+                  name, description, payload
+                )
+              end
+            end
+          end
 
           @enum_names << name
           @enum_classes[name] = compiled_klass

@@ -8,6 +8,8 @@ module Lutaml
       # Extracted from serialize.rb to improve code organization.
       # Provides methods for class initialization and namespace handling.
       module Initialization
+        RACTOR_ATTRIBUTES_SLOT = :__lutaml_model_ractor_attributes__
+
         # Class-level namespace getter/setter.
         #
         # No-op by default. When XML format is loaded, this is overridden
@@ -118,6 +120,7 @@ module Lutaml
             lutaml_cow_fork!(:choices) if @choice_attributes&.any?
           end
           model(self)
+          publish_ractor_metadata!
         end
 
         def initialize_empty_attrs
@@ -132,6 +135,7 @@ module Lutaml
           end
           @lutaml_cow_status = Lutaml::Model::Serialize::Initialization
             .lutaml_cow_status_for(1)
+          publish_ractor_metadata!
         end
 
         # Status value for every structure, encoded per structure
@@ -262,6 +266,8 @@ module Lutaml
         # @param register [Symbol, nil] The register context
         # @return [Hash] The attributes hash
         def attributes(register = nil)
+          return ractor_attributes(register) unless Ractor.current == Ractor.main
+
           # Cache hit first: a filled entry can only exist after imports
           # were ensured for that register (the fill path below runs
           # ensure_imports! first), and mutations that invalidate the
@@ -286,10 +292,83 @@ module Lutaml
           end
         end
 
+        # Publish a shareable snapshot of attribute metadata for non-main
+        # Ractors. Main-only; a model with unserializable options simply
+        # leaves its previous snapshot in place.
+        def publish_ractor_metadata!
+          return unless Ractor.current == Ractor.main
+
+          @__lutaml_ractor_metadata__ = Lutaml::Model::RactorSupport.shareable_copy(
+            ractor_metadata_payload,
+          )
+        rescue StandardError
+          nil
+        end
+
+        def ractor_metadata_payload
+          records = @register_records || {}
+          register_records = records.each_with_object({}) do |(rid, record), hash|
+            hash[rid] = {
+              attributes: ractor_attribute_descriptors(record[:attributes] || {}),
+            }
+          end
+          {
+            attributes: ractor_attribute_descriptors(@attributes || {}),
+            register_records: register_records,
+          }
+        end
+
+        def ractor_attribute_descriptors(attrs)
+          attrs.each_with_object({}) do |(name, attr), hash|
+            resolved = begin
+              attr.type(nil)
+            rescue StandardError
+              nil
+            end
+            hash[name] = {
+              type: resolved.is_a?(Class) ? resolved : attr.unresolved_type,
+              options: attr.options,
+            }
+          end
+        end
+
+        def ractor_attributes(register = nil)
+          register_id = extract_register_id(register)
+          cache = (Ractor.current[RACTOR_ATTRIBUTES_SLOT] ||= {})
+          key = [self, register_id]
+          return cache[key] if cache.key?(key)
+
+          snapshot = @__lutaml_ractor_metadata__
+          unless snapshot
+            return cache[key] = {}
+          end
+
+          attrs = reconstruct_ractor_attributes(snapshot[:attributes])
+          record = snapshot[:register_records][register_id]
+          if record && record[:attributes].any?
+            attrs = attrs.merge(
+              reconstruct_ractor_attributes(record[:attributes]),
+            )
+          end
+          cache[key] = attrs
+        end
+
+        def reconstruct_ractor_attributes(descriptors)
+          descriptors.each_with_object({}) do |(name, descriptor), hash|
+            attr = Lutaml::Model::Attribute.new(
+              name, descriptor[:type], descriptor[:options].dup
+            )
+            attr.declared_in = self
+            hash[name] = attr
+          end
+        end
+
         # Raw class-level attributes without register merging.
         # Used by initialize_attrs during class inheritance.
         # @return [Hash] The raw attributes hash
         def class_attributes
+          return ractor_attributes(nil) unless Ractor.current == Ractor.main
+
           @attributes
         end
 
@@ -849,6 +928,12 @@ module Lutaml
         # Writer method symbols for instantiate, memoized per register
         # alongside the attribute merge (cleared with it).
         def instantiate_writers(register_id = nil)
+          unless Ractor.current == Ractor.main
+            return attributes(register_id).each_with_object({}) do |(name, _attr), memo|
+              memo[name] = :"#{name}="
+            end
+          end
+
           (@instantiate_writers ||= {})[register_id] ||= attributes(register_id)
             .each_with_object({}) do |(name, _attr), memo|
               memo[name] = :"#{name}="

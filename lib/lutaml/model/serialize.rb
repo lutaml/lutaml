@@ -679,6 +679,8 @@ module Lutaml
       end
 
       def register_in_reference_store
+        return unless Ractor.current == Ractor.main
+
         Lutaml::Model::Store.register(self) if self.class.reference_resolvable?
       end
 

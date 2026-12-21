@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "singleton"
+
 module Lutaml
   module Model
     # GlobalContext provides global state management and context coordination.
@@ -33,6 +35,8 @@ module Lutaml
     #
     class GlobalContext
       include Singleton
+
+      @shared_context_generation = 0
 
       # @return [ContextRegistry] The context registry
       attr_reader :registry
@@ -76,6 +80,11 @@ module Lutaml
       # @return [Integer]
       def context_generation
         @context_generation
+      end
+
+      def bump_context_generation!
+        @context_generation += 1
+        self.class.publish_context_generation!(@context_generation)
       end
 
       # Get the current default context.
@@ -138,7 +147,7 @@ module Lutaml
         # A replacement under an existing id must not keep answering from
         # the resolver's [context.id, name]-keyed cache.
         @resolver.clear_cache(context.id)
-        @context_generation += 1
+        bump_context_generation!
       end
 
       # Create and register a new context.
@@ -155,7 +164,7 @@ module Lutaml
           fallback_to: fallback_to,
           substitutions: substitutions,
         )
-        @context_generation += 1
+        bump_context_generation!
         context
       end
 
@@ -166,7 +175,7 @@ module Lutaml
       def unregister_context(id)
         @resolver.clear_cache(id)
         @registry.unregister(id)
-        @context_generation += 1
+        bump_context_generation!
       end
 
       # Execute a block with a specific context as default.
@@ -204,7 +213,7 @@ module Lutaml
           end
           @namespace_register_map.clear
           @default_context_id = :default
-          @context_generation += 1
+          bump_context_generation!
         end
       end
 
@@ -386,7 +395,13 @@ context_id = nil)
           end
 
           def context_generation
-            instance.context_generation
+            return instance.context_generation if Ractor.current == Ractor.main
+
+            @shared_context_generation || 0
+          end
+
+          def publish_context_generation!(generation)
+            @shared_context_generation = generation
           end
 
           def clear_xml_namespace_registry!

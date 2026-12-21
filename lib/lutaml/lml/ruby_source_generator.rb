@@ -844,7 +844,9 @@ module Lutaml
           accessor = value.name.gsub(/[^a-zA-Z0-9_]/, "_")
           args = { value: value.name, description: value.description }.merge(value.payload)
           body << ""
-          body << "define_singleton_method(#{ruby_literal(accessor)}) do"
+          body << "Lutaml::Model::RactorSupport.define_shareable_singleton_method("
+          body << "  self, #{ruby_literal(accessor)}"
+          body << ") do"
           body << "  new(#{ruby_literal(args)})"
           body << "end"
         end

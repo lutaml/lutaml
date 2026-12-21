@@ -30,6 +30,9 @@ module Lutaml
     # Canonical formatting only: comment preservation is the complement
     # rung (v2).
     class GrammarLens
+      RACTOR_LENS_SLOT = :__lutaml_grammar_lens_ractor_cache__
+      @shared_descriptors = Ractor.make_shareable({}.freeze)
+
       class Error < ::Lutaml::Lml::Error; end
 
       # Raised by to_<format>: the lens has no writer yet.
@@ -45,6 +48,16 @@ module Lutaml
         # The lenses bound so far, by format.
         def lenses
           @lenses ||= {}
+        end
+
+        # Return the bound lens for a format, rebuilding a per-Ractor copy
+        # from the shareable bind descriptor in non-main Ractors.
+        def lens_for(format)
+          format = format.to_sym
+          return lenses[format] if Ractor.current == Ractor.main
+
+          cache = (Ractor.current[RACTOR_LENS_SLOT] ||= {})
+          cache[format] ||= build_lens(shared_descriptors.fetch(format))
         end
 
         # grammar: an artifact, a path to one (the loader prefers the
@@ -68,6 +81,10 @@ module Lutaml
           )
           lens.register
           lenses[format] = lens
+          lens_descriptors[format] = build_descriptor(
+            lens, format, entry, mode, put
+          )
+          publish_shared_descriptors!
           lens
         end
 
@@ -131,6 +148,44 @@ module Lutaml
 
         private
 
+        def shared_descriptors
+          @shared_descriptors
+        end
+
+        def lens_descriptors
+          @lens_descriptors ||= {}
+        end
+
+        def build_descriptor(lens, format, entry, mode, put)
+          {
+            format: format,
+            entry: entry.to_s.dup.freeze,
+            mode: mode,
+            put: (put || {}).to_h { |key, template| [key.to_s.dup.freeze, template.to_s.dup.freeze] },
+            envelope: Lutaml::Model::RactorSupport.shareable_copy(lens.artifact.envelope),
+          }
+        end
+
+        def publish_shared_descriptors!
+          return unless Ractor.current == Ractor.main
+
+          @shared_descriptors =
+            Lutaml::Model::RactorSupport.shareable_copy(lens_descriptors)
+        end
+
+        def build_lens(descriptor)
+          artifact = Parsanol::PARG::Artifact.new(
+            descriptor[:envelope], nil, nil
+          )
+          new(
+            format: descriptor[:format],
+            artifact: artifact,
+            entry: descriptor[:entry],
+            mode: descriptor[:mode],
+            put: descriptor[:put],
+          )
+        end
+
         def sort_keys(value)
           case value
           when ::Hash
@@ -184,39 +239,53 @@ module Lutaml
       end
 
       def register
-        lens = self
         format_name = format
 
         adapter = Class.new do
           fmt = format_name
 
-          define_singleton_method(:parse) do |data, _options = {}|
-            lens.values(data)
+          Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+            self, :parse
+          ) do |data, _options = {}|
+            Lutaml::Lml::GrammarLens.lens_for(format_name).values(data)
           end
 
           # AdapterResolver derives the adapter type from the class
           # name: "...::IniAdapter" resolves to :ini.
-          define_singleton_method(:name) { "Lutaml::Lml::GrammarLens::#{format_name.to_s.capitalize}Adapter" }
+          Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+            self, :name
+          ) do
+            "Lutaml::Lml::GrammarLens::#{format_name.to_s.capitalize}Adapter"
+          end
 
           # The document role the writer flow needs: the transformer's
           # model_to_data already produced the text; the adapter wraps
           # it and hands it back through to_<format>.
-          define_method(:initialize) do |value, **|
+          Lutaml::Model::RactorSupport.define_shareable_method(
+            self, :initialize
+          ) do |value, **|
             @value = value
           end
 
-          define_method(:"to_#{fmt}") do |*_options|
+          Lutaml::Model::RactorSupport.define_shareable_method(
+            self, :"to_#{fmt}"
+          ) do |*_options|
             @value
           end
         end
 
         transformer = Class.new do
-          define_singleton_method(:data_to_model) do |model_class, data, _format, options = {}|
+          Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+            self, :data_to_model
+          ) do |model_class, data, _format, options = {}|
             Lutaml::Model::Config.transformer_for(:hash)
               .data_to_model(model_class, data, :hash, options)
           end
 
-          define_singleton_method(:model_to_data) do |_model_class, instance, _lens_format, _options = {}|
+          Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+            self, :model_to_data
+          ) do |_model_class, instance, _lens_format, _options = {}|
+            lens = Lutaml::Lml::GrammarLens.lens_for(format_name)
             unless lens.writer_available?
               raise WriterUnavailableError,
                     "the :#{lens.format} lens has no writer yet " \
@@ -228,8 +297,12 @@ module Lutaml
         end
 
         mapping_class = Class.new(Lutaml::KeyValue::Mapping) do
-          define_method(:initialize) { super(format_name) }
-          define_method(:dup_instance) { self.class.new }
+          Lutaml::Model::RactorSupport.define_shareable_method(
+            self, :initialize
+          ) { super(format_name) }
+          Lutaml::Model::RactorSupport.define_shareable_method(
+            self, :dup_instance
+          ) { self.class.new }
         end
 
         Lutaml::Model::FormatRegistry.register(

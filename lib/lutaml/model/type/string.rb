@@ -37,7 +37,13 @@ module Lutaml
         # chain; class-instance variables are not inherited, so each subclass
         # computes (and freezes) its own effective mode.
         def self.white_space_mode
-          @white_space_mode ||= facets[:white_space] || :preserve
+          if Ractor.current == Ractor.main
+            @white_space_mode ||= facets[:white_space] || :preserve
+          elsif instance_variable_defined?(:@white_space_mode)
+            @white_space_mode
+          else
+            facets[:white_space] || :preserve
+          end
         end
 
         # Drop the memoized mode when a facet is declared after it was first
