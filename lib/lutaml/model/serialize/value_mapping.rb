@@ -138,12 +138,20 @@ module Lutaml
         # @param object [Object] The object to add methods to
         # @param register [Symbol] The register ID
         def register_accessor_methods_for(object, register)
-          Utils.add_singleton_method_if_not_defined(object, :lutaml_register) do
-            @lutaml_register
+          singleton = object.singleton_class
+          unless singleton.method_defined?(:lutaml_register, false)
+            singleton.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+              def lutaml_register
+                @lutaml_register
+              end
+            RUBY
           end
-          Utils.add_singleton_method_if_not_defined(object,
-                                                    :lutaml_register=) do |value|
-            @lutaml_register = value
+          unless singleton.method_defined?(:lutaml_register=, false)
+            singleton.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+              def lutaml_register=(value)
+                @lutaml_register = value
+              end
+            RUBY
           end
           object.lutaml_register = register
         end

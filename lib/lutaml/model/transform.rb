@@ -203,11 +203,19 @@ module Lutaml
 
       def register_accessor_methods_for(object, register)
         klass = object.class
-        Utils.add_method_if_not_defined(klass, :lutaml_register) do
-          @lutaml_register
+        unless klass.method_defined?(:lutaml_register)
+          klass.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+            def lutaml_register
+              @lutaml_register
+            end
+          RUBY
         end
-        Utils.add_method_if_not_defined(klass, :lutaml_register=) do |value|
-          @lutaml_register = value
+        unless klass.method_defined?(:lutaml_register=)
+          klass.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+            def lutaml_register=(value)
+              @lutaml_register = value
+            end
+          RUBY
         end
         object.lutaml_register = register
       end
