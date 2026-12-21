@@ -29,11 +29,9 @@ end
 def ractor_result(which)
   port = Ractor::Port.new
   Ractor.new(port, which) do |result_port, method_name|
-    begin
-      result_port.send([:ok, RactorSupportSpecProbe.run(method_name)])
-    rescue Exception => e # rubocop:disable Lint/RescueException
-      result_port.send([:err, e.class, e.message])
-    end
+    result_port.send([:ok, RactorSupportSpecProbe.run(method_name)])
+  rescue Exception => e # rubocop:disable Lint/RescueException
+    result_port.send([:err, e.class, e.message])
   end
   status, *payload = port.receive
   raise payload.join(": ") if status == :err
