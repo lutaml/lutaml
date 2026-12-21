@@ -19,9 +19,17 @@ module Lutaml
         FormatRegistry.key_value_formats
       end
 
-      # Singleton Configuration instance
+      # Singleton Configuration instance. A non-main Ractor gets its own
+      # instance: a Ractor may not read a module instance variable whose
+      # value is not shareable, and a Configuration is mutable (lazy
+      # conversion cache, configure block). Per-Ractor instances start
+      # from the Configuration defaults.
       def instance
-        @instance ||= Configuration.new
+        if Ractor.current == Ractor.main
+          @instance ||= Configuration.new
+        else
+          Thread.current[:lutaml_model_configuration] ||= Configuration.new
+        end
       end
 
       # Block-scoped adapter override (thread-safe).
