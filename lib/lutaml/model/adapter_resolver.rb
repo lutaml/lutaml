@@ -34,12 +34,36 @@ module Lutaml
         # with the leptris native engine preferred when present) is the
         # supported lane; the pure-Ruby REXML engine remains loadable
         # but selects for the last time in the 0.8 line.
-        DEPRECATED_ADAPTERS = {
+        DEPRECATED_ADAPTERS = Ractor.make_shareable({
           %i[xml rexml] => "the REXML engine is deprecated; moxml's " \
                            "default engine (Nokogiri, or the leptris " \
                            "native engine when present) is the supported " \
                            "XML lane",
-        }.freeze
+        }.freeze)
+
+        # A non-main Ractor may not write class instance variables, nor
+        # read ones whose value is not Ractor.shareable?. Registration
+        # data (metadata, configured pins, resolved classes) is therefore
+        # stored as shareable frozen Hashes, updated copy-on-write in the
+        # main Ractor; the lazily written caches (detected types,
+        # deprecation warnings, worker-resolved adapters) live in a
+        # Thread-local slot in worker Ractors.
+        def worker_ractor?
+          Ractor.current != Ractor.main
+        end
+
+        def ractor_state
+          Thread.current[:lutaml_adapter_resolver_state] ||= {
+            resolved: (@resolved || {}).dup,
+            detected_types: {},
+            detected_formats: {},
+            warned_deprecated: {},
+          }
+        end
+
+        def shareable_hash(hash)
+          Ractor.make_shareable(hash)
+        end
 
         # --- Resolution ---
 
@@ -107,8 +131,12 @@ module Lutaml
 
           type_name = type_name.to_sym
           validate!(format, type_name)
-          configured_types[format] = type_name
-          resolved[format] = load_adapter(format, type_name)
+          @configured_types = shareable_hash(
+            configured_types.merge(format => type_name),
+          )
+          @resolved = shareable_hash(
+            resolved.merge(format => load_adapter(format, type_name)),
+          )
         end
 
         # Clear a format's adapter pin (#1224): the configured type and
@@ -118,8 +146,8 @@ module Lutaml
         # undo another gem's process-wide pin through this supported
         # call instead of fighting it.
         def unset_adapter_type(format)
-          configured_types.delete(format)
-          resolved.delete(format)
+          @configured_types = shareable_hash(configured_types.except(format))
+          @resolved = shareable_hash(resolved.except(format))
           detected_types.delete(format)
           detected_formats.delete(format)
         end
@@ -133,8 +161,10 @@ module Lutaml
         # @param adapter_class [Class] the adapter class
         # @return [void]
         def set_adapter_class(format, adapter_class)
-          resolved[format] = adapter_class
-          configured_types[format] = FIXED_ADAPTER_TYPE
+          @resolved = shareable_hash(resolved.merge(format => adapter_class))
+          @configured_types = shareable_hash(
+            configured_types.merge(format => FIXED_ADAPTER_TYPE),
+          )
         end
 
         # Load and resolve an adapter class by type name.
@@ -159,7 +189,7 @@ module Lutaml
         # @param options [Hash] { available: [...], default: :name }
         # @return [void]
         def register_metadata(format, options)
-          metadata[format] = options
+          @metadata = shareable_hash(metadata.merge(format => options))
         end
 
         # Register a fixed adapter class for a format with a single adapter.
@@ -172,13 +202,15 @@ module Lutaml
         # @param adapter_name [Symbol] the adapter type name (e.g., :standard)
         # @return [void]
         def register_fixed(format, adapter_class, adapter_name)
-          metadata[format] = {
+          @metadata = shareable_hash(metadata.merge(format => {
             available: [adapter_name],
             default: adapter_name,
             fixed_class: adapter_class,
-          }
-          resolved[format] = adapter_class
-          configured_types[format] = adapter_name
+          }))
+          @resolved = shareable_hash(resolved.merge(format => adapter_class))
+          @configured_types = shareable_hash(
+            configured_types.merge(format => adapter_name),
+          )
         end
 
         # Get the configured type name for a format.
@@ -210,22 +242,28 @@ module Lutaml
         # Internal state accessors
 
         def metadata
-          @metadata ||= {}
+          @metadata ||= shareable_hash({})
         end
 
         def configured_types
-          @configured_types ||= {}
+          @configured_types ||= shareable_hash({})
         end
 
         def resolved
-          @resolved ||= {}
+          return ractor_state[:resolved] if worker_ractor?
+
+          @resolved ||= shareable_hash({})
         end
 
         def detected_types
+          return ractor_state[:detected_types] if worker_ractor?
+
           @detected_types ||= {}
         end
 
         def detected_formats
+          return ractor_state[:detected_formats] if worker_ractor?
+
           @detected_formats ||= {}
         end
 
@@ -235,7 +273,16 @@ module Lutaml
         # @param type_name [Symbol] the adapter type name
         # @return [Class] the adapter class
         def load_and_cache(format, type_name)
-          resolved[format] ||= load_adapter(format, type_name)
+          cached = resolved[format]
+          return cached if cached
+
+          adapter = load_adapter(format, type_name)
+          if worker_ractor?
+            resolved[format] = adapter
+          else
+            @resolved = shareable_hash(resolved.merge(format => adapter))
+          end
+          adapter
         end
 
         # Load an adapter file and resolve to its class.
@@ -269,6 +316,8 @@ module Lutaml
         end
 
         def warned_deprecated
+          return ractor_state[:warned_deprecated] if worker_ractor?
+
           @warned_deprecated ||= {}
         end
 

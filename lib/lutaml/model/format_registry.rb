@@ -30,7 +30,7 @@ module Lutaml
                      stream_methods: false, lml_export: true)
           validate_registration!(format, mapping_class, transformer)
 
-          registered_formats[format] = {
+          entry = {
             mapping_class: mapping_class,
             transformer: transformer,
             adapter_class: adapter_class,
@@ -43,6 +43,9 @@ module Lutaml
             lml_export: lml_export,
             registered_at: Time.now,
           }
+          @registered_formats = Ractor.make_shareable(
+            registered_formats.merge(format => entry),
+          )
 
           # Register type methods on model classes
           ::Lutaml::Model::Type::Value.register_format_to_from_methods(format)
@@ -73,7 +76,9 @@ module Lutaml
         end
 
         def unregister(format)
-          registered_formats.delete(format)
+          @registered_formats = Ractor.make_shareable(
+            registered_formats.except(format),
+          )
         end
 
         def registered?(format)
@@ -158,7 +163,7 @@ module Lutaml
         private
 
         def registered_formats
-          @registered_formats ||= {}
+          @registered_formats ||= Ractor.make_shareable({})
         end
 
         def define_configuration_adapter_methods(format, adapter_options)

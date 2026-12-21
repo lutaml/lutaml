@@ -17,31 +17,18 @@ RSpec.describe "yeptris engine preference" do
   # the rest of the process.
   def with_fresh_kv_resolution
     resolver = Lutaml::Model::AdapterResolver
-    types = resolver.__send__(:configured_types)
-    detected = resolver.__send__(:detected_types)
-    detected_flags = resolver.__send__(:detected_formats)
-    resolved = resolver.__send__(:resolved)
-    saved = types.slice(:yaml, :json)
-    saved_detected = detected.slice(:yaml, :json)
-    saved_resolved = resolved.slice(:yaml, :json)
-    %i[yaml json].each do |format|
-      types.delete(format)
-      detected.delete(format)
-      detected_flags.delete(format)
-      resolved.delete(format)
+    pins = %i[yaml json].to_h do |format|
+      [format, resolver.configured_type(format)]
     end
+    %i[yaml json].each { |format| resolver.unset_adapter_type(format) }
     yield
   ensure
-    %i[yaml json].each do |format|
-      types.delete(format)
-      detected.delete(format)
-      detected_flags.delete(format)
-      resolved.delete(format)
+    %i[yaml json].each { |format| resolver.unset_adapter_type(format) }
+    pins.each do |format, type|
+      next if type.nil? || type == Lutaml::Model::FIXED_ADAPTER_TYPE
+
+      resolver.set_adapter_type(format, type)
     end
-    saved.each { |format, type| types[format] = type }
-    saved_detected.each { |format, type| detected[format] = type }
-    saved_resolved.each { |format, klass| resolved[format] = klass }
-    %i[yaml json].each { |format| detected_flags.delete(format) }
   end
 
   around do |example|
