@@ -423,13 +423,23 @@ module Lutaml
             attr_def = attributes[elem_rule.to]
             next unless attr_def
 
-            child_type = attr_def.type(attribute_register)
-            next unless child_type
-
             # Get child instance BEFORE adding Type ref
             child_instance = if element.is_a?(Lutaml::Model::Serialize) && element.class.attributes.key?(elem_rule.to)
                                element.public_send(elem_rule.to)
                              end
+
+            # An absent child of a real instance contributes no namespace
+            # and nothing is serialized for it, so skip resolving its type.
+            # A mapping can declare hundreds of element rules (MathML
+            # elements declare about 190) of which an instance sets a few,
+            # and resolving each one's type and building an empty needs
+            # for it dominated serialization of small instances.
+            next if element && (child_instance.nil? ||
+              (child_instance.respond_to?(:empty?) && child_instance.empty? &&
+                (child_instance.is_a?(Array) || child_instance.is_a?(Lutaml::Model::Collection))))
+
+            child_type = attr_def.type(attribute_register)
+            next unless child_type
 
             # TYPE NAMESPACE INTEGRATION
             # Only track type namespace if child instance is present (not nil)
