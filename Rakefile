@@ -22,14 +22,16 @@ begin
     x86_64-linux-musl
   ].freeze
 
-  RbSys::ExtensionTask.new("lutaml_rs_native", gemspec) do |ext|
-    ext.lib_dir = "lib/lutaml_rs"
-    ext.cross_compile = true
-    ext.cross_platform = if ENV["RUBY_TARGET"]
-                           [ENV["RUBY_TARGET"]]
-                         else
-                           NATIVE_PLATFORMS
-                         end
+  Dir.chdir(File.expand_path("ext/lutaml_rs_native")) do
+    RbSys::ExtensionTask.new("lutaml-rs-native", gemspec) do |ext|
+      ext.lib_dir = "lib/lutaml_rs"
+      ext.cross_compile = true
+      ext.cross_platform = if ENV["RUBY_TARGET"]
+                             [ENV["RUBY_TARGET"]]
+                           else
+                             NATIVE_PLATFORMS
+                           end
+    end
   end
 
   desc "Build the source gem for the RUBY platform"
