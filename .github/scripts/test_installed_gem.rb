@@ -11,6 +11,14 @@ raise "installed lutaml gem not found" unless gem_root
 $LOAD_PATH.unshift(File.join(gem_root, "lib"))
 require "lutaml/model"
 
+unless Lutaml::Native.extension_loaded?
+  raise "native extension not bundled/loaded from the installed lutaml gem"
+end
+
+unless Lutaml::Native.capability?(:kv_fused)
+  raise "bundled native extension is missing kv_fused capability"
+end
+
 class Smoke < Lutaml::Model::Serializable
   attribute :name, :string
   attribute :count, :integer
@@ -42,5 +50,5 @@ round_trips.each do |format, parse|
 end
 
 puts "installed-gem smoke OK (#{gem_root}, " \
-     "lutaml #{Lutaml::Model::VERSION}, " \
+     "lutaml #{Lutaml::Model::VERSION}, native #{Lutaml::Native.extension_version}, " \
      "#{round_trips.keys.join("/")})"

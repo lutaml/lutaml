@@ -49,3 +49,6 @@ old/
 .ruby-lsp
 TODO*
 
+# Native extension build artifacts
+/ext/lutaml_rs_native/target/
+/lib/lutaml_rs/

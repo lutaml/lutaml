@@ -31,7 +31,7 @@ module Lutaml
       # hundreds of thousands of pinned order records.
       attr_accessor :element_order_tracking
       # Key-value native lane preference (Config-centralized; no environment
-      # variables): :auto (native when the optional lutaml-rs extension is
+      # variables): :auto (native when the bundled native extension is
       # loaded and compatible), :native (require native; strict raises when
       # unavailable), or :ruby (explicit pure-Ruby A/B lane).
       attr_reader :native_kv_lane

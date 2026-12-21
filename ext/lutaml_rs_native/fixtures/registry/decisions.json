@@ -1,0 +1,469 @@
+{
+  "cases": [
+    {
+      "name": "xml_by_extension",
+      "request": {
+        "query": {"path": "samples/sample.xml"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "xml",
+          "format": "xml",
+          "matched_by": "extension",
+          "matched_value": "xml",
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "json_by_media_type_normalized",
+      "request": {
+        "query": {"media_type": "Application/JSON; charset=utf-8"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "json",
+          "format": "json",
+          "matched_by": "media_type",
+          "matched_value": "application/json",
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "yaml_by_path_extension",
+      "request": {
+        "query": {"path": "dir/payload.yml"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "yaml",
+          "format": "yaml",
+          "matched_by": "extension",
+          "matched_value": "yml",
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "toml_by_extension",
+      "request": {
+        "query": {"path": "conf/settings.toml"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "toml",
+          "format": "toml",
+          "matched_by": "extension",
+          "matched_value": "toml",
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "ini_by_extension",
+      "request": {
+        "query": {"path": "conf/settings.ini"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "ini",
+          "format": "ini",
+          "matched_by": "extension",
+          "matched_value": "ini",
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "lml_by_lutaml_extension",
+      "request": {
+        "query": {"path": "model.lutaml"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "lml",
+          "format": "lml",
+          "matched_by": "extension",
+          "matched_value": "lutaml",
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "xml_by_content",
+      "request": {
+        "query": {"content": "<?xml version=\"1.0\"?><catalog/>"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "xml",
+          "format": "xml",
+          "matched_by": "content",
+          "matched_value": null,
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "json_by_content",
+      "request": {
+        "query": {"content": "{\"a\":1}"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "json",
+          "format": "json",
+          "matched_by": "content",
+          "matched_value": null,
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "yaml_by_content",
+      "request": {
+        "query": {"content": "---\na: 1\n"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "yaml",
+          "format": "yaml",
+          "matched_by": "content",
+          "matched_value": null,
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "lml_by_content",
+      "request": {
+        "query": {"content": "class Widget {\n  attribute name, String\n}\n"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "lml",
+          "format": "lml",
+          "matched_by": "content",
+          "matched_value": null,
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "explicit_over_extension_media_content",
+      "request": {
+        "query": {
+          "format": "json",
+          "path": "doc.xml",
+          "media_type": "application/xml",
+          "content": "<root/>"
+        }
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "json",
+          "format": "json",
+          "matched_by": "declaration",
+          "matched_value": "json",
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "media_type_over_extension_and_content",
+      "request": {
+        "query": {
+          "path": "doc.xml",
+          "media_type": "application/json",
+          "content": "<root/>"
+        }
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "json",
+          "format": "json",
+          "matched_by": "media_type",
+          "matched_value": "application/json",
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "model_root_over_extension",
+      "request": {
+        "declarations": [
+          {
+            "id": "catalog-xml",
+            "format": "xml",
+            "model_roots": ["catalog"]
+          }
+        ],
+        "query": {
+          "path": "data.xml",
+          "content": "<catalog><item/></catalog>"
+        }
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "catalog-xml",
+          "format": "xml",
+          "matched_by": "model_root",
+          "matched_value": "catalog",
+          "model_root": "catalog"
+        }
+      }
+    },
+    {
+      "name": "explicit_model_root_query",
+      "request": {
+        "declarations": [
+          {
+            "id": "person-json",
+            "format": "json",
+            "model_roots": ["Person"]
+          }
+        ],
+        "query": {"model_root": "Person"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "person-json",
+          "format": "json",
+          "matched_by": "model_root",
+          "matched_value": "Person",
+          "model_root": "Person"
+        }
+      }
+    },
+    {
+      "name": "extension_over_content",
+      "request": {
+        "query": {"path": "data.json", "content": "<catalog/>"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "json",
+          "format": "json",
+          "matched_by": "extension",
+          "matched_value": "json",
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "priority_within_extension_tier",
+      "request": {
+        "base": "empty",
+        "declarations": [
+          {"id": "low", "format": "custom", "extensions": ["conf"], "priority": 1},
+          {"id": "high", "format": "custom", "extensions": ["conf"], "priority": 5}
+        ],
+        "query": {"path": "app.conf"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "high",
+          "format": "custom",
+          "matched_by": "extension",
+          "matched_value": "conf",
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "priority_within_content_tier",
+      "request": {
+        "base": "empty",
+        "declarations": [
+          {
+            "id": "a",
+            "format": "custom",
+            "probes": [{"kind": "leading", "prefix": "X"}],
+            "priority": 2
+          },
+          {
+            "id": "b",
+            "format": "custom",
+            "probes": [{"kind": "leading", "prefix": "X"}],
+            "priority": 3
+          }
+        ],
+        "query": {"content": "Xpayload"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "b",
+          "format": "custom",
+          "matched_by": "content",
+          "matched_value": null,
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "custom_magic_probe",
+      "request": {
+        "declarations": [
+          {
+            "id": "magic-format",
+            "format": "custom",
+            "probes": [
+              {"kind": "magic", "offset": 0, "bytes": [77, 65, 71, 73, 67, 58]}
+            ]
+          }
+        ],
+        "query": {"content": "MAGIC:payload"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "magic-format",
+          "format": "custom",
+          "matched_by": "content",
+          "matched_value": null,
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "custom_line_prefix_probe",
+      "request": {
+        "base": "empty",
+        "declarations": [
+          {
+            "id": "sectioned",
+            "format": "custom",
+            "probes": [{"kind": "line_prefix", "prefix": "["}]
+          }
+        ],
+        "query": {"content": "\n  [core]\nkey = v\n"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "sectioned",
+          "format": "custom",
+          "matched_by": "content",
+          "matched_value": null,
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "grammar_declaration_detected",
+      "request": {
+        "declarations": [
+          {
+            "id": "ports-lens",
+            "format": "grammar",
+            "extensions": ["ports"],
+            "model_roots": ["port"]
+          }
+        ],
+        "query": {"path": "data.ports"}
+      },
+      "response": {
+        "ok": true,
+        "decision": {
+          "declaration": "ports-lens",
+          "format": "grammar",
+          "matched_by": "extension",
+          "matched_value": "ports",
+          "model_root": null
+        }
+      }
+    },
+    {
+      "name": "ambiguous_extension",
+      "request": {
+        "base": "empty",
+        "declarations": [
+          {"id": "alpha", "format": "custom", "extensions": ["x"]},
+          {"id": "beta", "format": "xml", "extensions": ["x"]}
+        ],
+        "query": {"path": "a.x"}
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "kind": "ambiguous",
+          "lookup": "extension",
+          "value": "x",
+          "candidates": ["alpha", "beta"]
+        }
+      }
+    },
+    {
+      "name": "unknown_extension",
+      "request": {
+        "query": {"path": "file.unknown"}
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "kind": "unknown",
+          "lookup": "extension",
+          "value": "unknown"
+        }
+      }
+    },
+    {
+      "name": "unknown_explicit_declaration",
+      "request": {
+        "query": {"format": "missing"}
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "kind": "unknown",
+          "lookup": "declaration",
+          "value": "missing"
+        }
+      }
+    },
+    {
+      "name": "unknown_content",
+      "request": {
+        "query": {"content": "%%%%"}
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "kind": "unknown",
+          "lookup": "content",
+          "value": null
+        }
+      }
+    },
+    {
+      "name": "no_evidence",
+      "request": {
+        "query": {}
+      },
+      "response": {
+        "ok": false,
+        "error": {
+          "kind": "no_evidence"
+        }
+      }
+    }
+  ]
+}
