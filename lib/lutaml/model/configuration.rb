@@ -18,18 +18,18 @@ module Lutaml
       # Whole-document native materialization for plan-compilable XML
       # models (Leptris::XML::Descriptor walk), on by default. Turn it
       # off to run every XML parse on the interpretive lane.
-      attr_accessor :xml_plan_fast_path
+      attr_reader :xml_plan_fast_path
       # Ordered/mixed-content models on the plan path, on by default.
       # The per-node ordered hydration is faster than the interpretive
       # lane on time; its allocations sit above the downstream budget
       # gates (niso pnas ratio 1.25), so a change to this lane is
       # measured against those gates before it ships.
-      attr_accessor :xml_plan_ordered_path
+      attr_reader :xml_plan_ordered_path
       # #909: when false, XML deserialization skips the per-instance
       # element_order/attribute_order summaries — read-only consumers of
       # large documents never serialize back and should not pay for
       # hundreds of thousands of pinned order records.
-      attr_accessor :element_order_tracking
+      attr_reader :element_order_tracking
       # Key-value native lane preference (Config-centralized; no environment
       # variables): :auto (native when the optional lutaml-rs extension is
       # loaded and compatible), :native (require native; strict raises when
@@ -38,14 +38,50 @@ module Lutaml
       # Strict fallback containment: turns a native-lane fallback (engine
       # error or an unsupported plan shape) into a raised
       # Lutaml::Native::FallbackError. Off by default; CI/test suites opt in.
-      attr_accessor :native_strict
+      attr_reader :native_strict
       # Minimum document complexity for the native KV lane in :auto mode.
       # Small documents stay on the Ruby lane (the fixed seam cost exceeds
       # the native savings there); `:native` and strict mode bypass the gate.
-      attr_accessor :native_kv_min_nodes
+      attr_reader :native_kv_min_nodes
       # Minimum raw JSON source size (bytes) for the native raw-JSON
       # hydration fast path in :auto mode.
-      attr_accessor :native_kv_min_bytes
+      attr_reader :native_kv_min_bytes
+
+      def xml_plan_fast_path=(value)
+        @xml_plan_fast_path = value
+        notify_shared_state_change
+        value
+      end
+
+      def xml_plan_ordered_path=(value)
+        @xml_plan_ordered_path = value
+        notify_shared_state_change
+        value
+      end
+
+      def element_order_tracking=(value)
+        @element_order_tracking = value
+        notify_shared_state_change
+        value
+      end
+
+      def native_strict=(value)
+        @native_strict = value
+        notify_shared_state_change
+        value
+      end
+
+      def native_kv_min_nodes=(value)
+        @native_kv_min_nodes = value
+        notify_shared_state_change
+        value
+      end
+
+      def native_kv_min_bytes=(value)
+        @native_kv_min_bytes = value
+        notify_shared_state_change
+        value
+      end
 
       alias native_lane native_kv_lane
       alias native_fallback_strict native_strict
@@ -61,6 +97,8 @@ module Lutaml
                                   "Unknown native_kv_lane: #{value.inspect}. " \
                                   "Expected :auto, :native, or :ruby."
                           end
+        notify_shared_state_change
+        @native_kv_lane
       end
 
       alias native_lane= native_kv_lane=
@@ -68,6 +106,7 @@ module Lutaml
       def conversion_cache=(store)
         @conversion_cache = store
         Lutaml::Model::Delta.invalidate!
+        notify_shared_state_change
         store
       end
 
@@ -93,6 +132,7 @@ module Lutaml
       def configure
         yield self if block_given?
         @configured = true
+        notify_shared_state_change
         self
       end
 
@@ -136,6 +176,8 @@ module Lutaml
                                     "Unknown register: #{value.inspect}. " \
                                     "Expected a Symbol or a Lutaml::Model::Register instance."
                             end
+        notify_shared_state_change
+        @default_register
       end
 
       alias default_context_id default_register
@@ -153,6 +195,40 @@ module Lutaml
         AdapterResolver.reset!
         AdapterScope.reset!
         Lutaml::Model::Delta.invalidate!
+        notify_shared_state_change
+      end
+
+      # Shareable representation of this Configuration's settings.
+      def snapshot_state
+        {
+          default_register: @default_register,
+          conversion_cache: (@conversion_cache if Ractor.shareable?(@conversion_cache)),
+          configured: @configured,
+          xml_plan_fast_path: @xml_plan_fast_path,
+          xml_plan_ordered_path: @xml_plan_ordered_path,
+          element_order_tracking: @element_order_tracking,
+          native_kv_lane: @native_kv_lane,
+          native_strict: @native_strict,
+          native_kv_min_nodes: @native_kv_min_nodes,
+          native_kv_min_bytes: @native_kv_min_bytes,
+        }.freeze
+      end
+
+      # Seed a per-Ractor Configuration from the main Ractor's snapshot.
+      def restore_shared_state(state)
+        return self unless state
+
+        @default_register = state[:default_register]
+        @conversion_cache = state[:conversion_cache] if state.key?(:conversion_cache)
+        @configured = state[:configured]
+        @xml_plan_fast_path = state[:xml_plan_fast_path]
+        @xml_plan_ordered_path = state[:xml_plan_ordered_path]
+        @element_order_tracking = state[:element_order_tracking]
+        @native_kv_lane = state[:native_kv_lane]
+        @native_strict = state[:native_strict]
+        @native_kv_min_nodes = state[:native_kv_min_nodes]
+        @native_kv_min_bytes = state[:native_kv_min_bytes]
+        self
       end
 
       def to_h
@@ -175,6 +251,10 @@ module Lutaml
       # The generic set_adapter/get_adapter handle any format.
 
       private
+
+      def notify_shared_state_change
+        Lutaml::Model::Config.refresh_shared_state!(self)
+      end
 
       def default_conversion_cache
         return unless defined?(::Lutaml::Store::BasicStore)

@@ -917,61 +917,63 @@ module Lutaml
 
         # Define getter/setter for a scalar register-specific attribute.
         def define_scalar_register_methods(name)
-          define_method(name) do |*args|
+          attr_name = name.is_a?(String) ? name.dup : name
+          Lutaml::Model::RactorSupport.define_shareable_method(self, name) do |*args|
             if args.empty?
-              instance_variable_get(:"@#{name}")
+              instance_variable_get(:"@#{attr_name}")
             else
-              public_send(:"#{name}=", args.first)
+              public_send(:"#{attr_name}=", args.first)
               args.first
             end
           end
 
-          define_method(:"#{name}=") do |value|
-            value_set_for(name)
-            reg_attr = resolve_register_attr(name)
+          Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{name}=") do |value|
+            value_set_for(attr_name)
+            reg_attr = resolve_register_attr(attr_name)
             value = reg_attr.cast_value(value, lutaml_register)
-            instance_variable_set(:"@#{name}", value)
-            record_mutation(name, value)
+            instance_variable_set(:"@#{attr_name}", value)
+            record_mutation(attr_name, value)
           end
         end
 
         # Define getter/setter for a collection register-specific attribute.
         def define_collection_register_methods(name)
-          define_method(name) do |*args|
+          attr_name = name.is_a?(String) ? name.dup : name
+          Lutaml::Model::RactorSupport.define_shareable_method(self, name) do |*args|
             if args.empty?
               # Store the materialized Array instead of discarding it, so
               # `model.items << x` on a register-scoped model reaches the model
               # rather than a throwaway copy.
-              materialize_lazy_collection(name)
+              materialize_lazy_collection(attr_name)
             else
               value = args.first
-              current = instance_variable_get(:"@#{name}")
+              current = instance_variable_get(:"@#{attr_name}")
               # Untouched on the sparse seed: no ivar, which reads as the
               # shared sentinel's empty state.
               current = [] if current.equal?(LAZY_EMPTY_COLLECTION) ||
                 (lutaml_sparse_state? &&
-                 current.nil? && !instance_variable_defined?(:"@#{name}"))
+                 current.nil? && !instance_variable_defined?(:"@#{attr_name}"))
               new_value = current.is_a?(Array) ? current + [value] : value
-              instance_variable_set(:"@#{name}", new_value)
-              record_mutation(name, value)
+              instance_variable_set(:"@#{attr_name}", new_value)
+              record_mutation(attr_name, value)
               value
             end
           end
 
-          define_method(:"#{name}=") do |value|
-            value_set_for(name)
-            reg_attr = resolve_register_attr(name)
+          Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{name}=") do |value|
+            value_set_for(attr_name)
+            reg_attr = resolve_register_attr(attr_name)
             value = reg_attr.cast_value(value, lutaml_register)
-            current = instance_variable_get(:"@#{name}")
+            current = instance_variable_get(:"@#{attr_name}")
             if (current.equal?(LAZY_EMPTY_COLLECTION) ||
                 (lutaml_sparse_state? &&
-                 current.nil? && !instance_variable_defined?(:"@#{name}"))) &&
+                 current.nil? && !instance_variable_defined?(:"@#{attr_name}"))) &&
                 (value.nil? || Lutaml::Model::Utils.uninitialized?(value))
               # Sentinel stays — no allocation for empty collections
             else
-              instance_variable_set(:"@#{name}", value)
+              instance_variable_set(:"@#{attr_name}", value)
             end
-            record_mutation_collection(name, value)
+            record_mutation_collection(attr_name, value)
           end
         end
 

@@ -208,8 +208,15 @@ module Lutaml
           require "lutaml/xml/namespace" unless defined?(Lutaml::Xml::Namespace)
 
           @namespace_classes[key] ||= Class.new(Lutaml::Xml::Namespace).tap do |ns_class|
-            ns_class.define_singleton_method(:uri) { uri }
-            ns_class.define_singleton_method(:prefix_default) { prefix }
+            ns_class.singleton_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+              def uri
+                #{uri.inspect}
+              end
+
+              def prefix_default
+                #{prefix.inspect}
+              end
+            RUBY
           end
         end
       end

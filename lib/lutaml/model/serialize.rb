@@ -86,13 +86,15 @@ module Lutaml
       def self.register_format_mapping_method(format)
         method_name = format == :hash ? :hsh : format
 
-        ::Lutaml::Model::Serialize::ClassMethods.define_method(method_name) do |*args, &block|
+        Lutaml::Model::RactorSupport.define_shareable_method(
+          ::Lutaml::Model::Serialize::ClassMethods, method_name
+        ) do |*args, &block|
           process_mapping(format, *args, &block)
         end
       end
 
       def self.register_from_format_method(format)
-        ClassMethods.define_method(:"from_#{format}") do |data, options = {}|
+        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"from_#{format}") do |data, options = {}|
           # #265 version routing: with a family detector declared, the
           # document's version picks the family class that parses it.
           # Terminates because the routed class resolves the same
@@ -108,7 +110,7 @@ module Lutaml
           from(format, data, options)
         end
 
-        ClassMethods.define_method(:"of_#{format}") do |doc, options = {}|
+        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"of_#{format}") do |doc, options = {}|
           of(format, doc, options)
         end
 
@@ -116,7 +118,7 @@ module Lutaml
         # yields both the model and the complement that carries the
         # document's unmodeled residue. The same complement is also
         # available on the instance as `model.complement`.
-        ClassMethods.define_method(:"from_#{format}_with_complement") do |data, options = {}|
+        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"from_#{format}_with_complement") do |data, options = {}|
           instance = public_send(:"from_#{format}", data, options)
           complement = if instance.is_a?(Lutaml::Model::Complementable)
                          instance.complement ||
@@ -132,7 +134,7 @@ module Lutaml
       # enabling polymorphic streams. `to_<f>_stream` joins instances
       # into one stream document.
       def self.register_stream_methods(format)
-        ClassMethods.define_method(:"from_#{format}_stream") do |data, options = {}|
+        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"from_#{format}_stream") do |data, options = {}|
           docs = Lutaml::Model::Serialize.stream_documents(data, format, options)
           discriminator = options[:discriminator]
           docs.map do |doc|
@@ -141,7 +143,7 @@ module Lutaml
           end
         end
 
-        ClassMethods.define_method(:"to_#{format}_stream") do |instances, options = {}|
+        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"to_#{format}_stream") do |instances, options = {}|
           instances.map do |instance|
             instance.send(:"to_#{format}", options)
           end.join("---\n")
@@ -170,19 +172,19 @@ module Lutaml
       end
 
       def self.register_to_format_method(format)
-        ClassMethods.define_method(:"to_#{format}") do |instance, options = {}|
+        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"to_#{format}") do |instance, options = {}|
           to(format, instance, options)
         end
 
-        ClassMethods.define_method(:"as_#{format}") do |instance, options = {}|
+        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"as_#{format}") do |instance, options = {}|
           as(format, instance, options)
         end
 
-        ClassMethods.define_method(:"to_#{format}_with_complement") do |instance, complement, options = {}|
+        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"to_#{format}_with_complement") do |instance, complement, options = {}|
           to(format, instance, options.merge(complement: complement))
         end
 
-        define_method(:"to_#{format}") do |options = {}|
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"to_#{format}") do |options = {}|
           to_format(format, options)
         end
       end
@@ -558,9 +560,13 @@ module Lutaml
 
       def method_missing(method_name, *args, &block)
         if method_name.to_s.end_with?("=") && attribute_exist?(method_name)
-          define_singleton_method(method_name) do |value|
-            instance_variable_set(:"@#{method_name.to_s.chomp('=')}", value)
-          end
+          writer = method_name.to_s
+          ivar = :"@#{writer.chomp('=')}"
+          singleton_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+            def #{writer}(value)
+              instance_variable_set(:#{ivar}, value)
+            end
+          RUBY
           send(method_name, *args)
         elsif ::Lutaml::Model::Attribute.default_evaluation? &&
             self.class.respond_to?(method_name)

@@ -21,7 +21,8 @@ module Lutaml
 
           return unless values.all?(::String)
 
-          values.each do |value|
+          values.each do |raw_value|
+            value = raw_value.is_a?(String) ? raw_value.dup.freeze : raw_value
             Utils.add_method_if_not_defined(klass, "#{value}?") do
               curr_value = public_send(:"#{enum_name}")
 

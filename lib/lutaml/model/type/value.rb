@@ -368,12 +368,12 @@ from: nil)
         # Defines to_{format} and from_{format} methods that check the
         # serializer registry first, falling back to default behavior.
         def self.register_format_to_from_methods(format)
-          define_method(:"to_#{format}") do
+          Lutaml::Model::RactorSupport.define_shareable_method(self, :"to_#{format}") do
             s = Value.format_type_serializer_for(format, self.class)
             s&.dig(:to) ? s[:to].call(self) : value
           end
 
-          define_singleton_method(:"from_#{format}") do |v|
+          Lutaml::Model::RactorSupport.define_shareable_singleton_method(self, :"from_#{format}") do |v|
             s = Value.format_type_serializer_for(format, self)
             s&.dig(:from) ? s[:from].call(v) : cast(v)
           end

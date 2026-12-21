@@ -46,7 +46,9 @@ module Lutaml
         UNMARSHALABLE_IVAR = :@__lutaml_conversion_cache_unmarshalable
 
         def cache_conversions
-          define_singleton_method(:conversion_caching_enabled?) { true }
+          Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+            self, :conversion_caching_enabled?
+          ) { true }
         end
 
         def conversion_caching_enabled?

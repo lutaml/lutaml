@@ -96,12 +96,14 @@ module Lutaml
           self.class.register_drop_method(attr_name)
         end
 
-        self.class.drop_class.define_method(:==) do |other|
-          return false unless other.is_a?(self.class)
+        self.class.drop_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1)
+          def ==(other)
+            return false unless other.is_a?(self.class)
 
-          # Only compare type and name for backward compatibility
-          __getobj__.type == other.__getobj__.type && __getobj__.name == other.__getobj__.name
-        end
+            # Only compare type and name for backward compatibility
+            __getobj__.type == other.__getobj__.type && __getobj__.name == other.__getobj__.name
+          end
+        RUBY
       end
     end
   end

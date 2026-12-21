@@ -459,7 +459,11 @@ module Lutaml
       # Without a target namespace the class stays anonymous, and
       # lutaml-model's schema generators need a class name for $defs/$ref.
       def name_anonymous_class(klass, name)
-        klass.define_singleton_method(:name) { name }
+        klass.singleton_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+          def name
+            #{name.inspect}
+          end
+        RUBY
       end
 
       def namespace_module

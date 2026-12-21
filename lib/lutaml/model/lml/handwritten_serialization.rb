@@ -38,7 +38,7 @@ module Lutaml
           table.each do |name, direction|
             hook = name.to_s
             lml_serialization_hooks[hook] = direction
-            define_method(hook) do |model, payload|
+            Lutaml::Model::RactorSupport.define_shareable_method(self, hook) do |model, payload|
               self.class.lml_run_serialization_hook(hook, model, payload)
             end
           end
