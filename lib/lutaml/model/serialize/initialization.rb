@@ -917,7 +917,7 @@ module Lutaml
 
         # Define getter/setter for a scalar register-specific attribute.
         def define_scalar_register_methods(name)
-          attr_name = name.is_a?(String) ? name.dup : name
+          attr_name = name.is_a?(String) ? name.dup.freeze : name
           Lutaml::Model::RactorSupport.define_shareable_method(self, name) do |*args|
             if args.empty?
               instance_variable_get(:"@#{attr_name}")
@@ -938,7 +938,7 @@ module Lutaml
 
         # Define getter/setter for a collection register-specific attribute.
         def define_collection_register_methods(name)
-          attr_name = name.is_a?(String) ? name.dup : name
+          attr_name = name.is_a?(String) ? name.dup.freeze : name
           Lutaml::Model::RactorSupport.define_shareable_method(self, name) do |*args|
             if args.empty?
               # Store the materialized Array instead of discarding it, so

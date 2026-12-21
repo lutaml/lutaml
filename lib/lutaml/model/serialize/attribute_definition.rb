@@ -211,7 +211,7 @@ module Lutaml
         # Historical getter shape for punctuation-named attributes and
         # any name the compiled form cannot express.
         def define_reflective_attribute_methods(name, attr)
-          attr_name = name.is_a?(String) ? name.dup : name
+          attr_name = name.is_a?(String) ? name.dup.freeze : name
           if attr.collection?
             Lutaml::Model::RactorSupport.define_shareable_method(self, name) do |*args|
               if args.empty?
@@ -354,8 +354,8 @@ module Lutaml
             )
           elsif attr.derived? && name != attr.method_name
             unless method_defined?(name, false)
-              attr_name = name.is_a?(String) ? name.dup : name
-              derived_method = attr.method_name.is_a?(String) ? attr.method_name.dup : attr.method_name
+              attr_name = name.is_a?(String) ? name.dup.freeze : name
+              derived_method = attr.method_name.is_a?(String) ? attr.method_name.dup.freeze : attr.method_name
               Lutaml::Model::RactorSupport.define_shareable_method(self, name) do
                 value = public_send(derived_method)
                 # Cast the derived value to the specified type. cast_derived,
@@ -383,7 +383,7 @@ module Lutaml
         def define_reference_methods(name, register)
           register_id = register
           attr = attributes[name]
-          attr_name = name.is_a?(String) ? name.dup : name
+          attr_name = name.is_a?(String) ? name.dup.freeze : name
 
           unless method_defined?(:"#{name}_ref", false)
             Lutaml::Model::RactorSupport.define_shareable_method(self, "#{name}_ref") do
@@ -503,7 +503,7 @@ module Lutaml
           unless reader_defined
             class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
               def #{attr_reader_method}
-                self.class.attributes(lutaml_register)[#{name.to_sym.inspect}]
+                self.class.attributes(lutaml_register)[#{name.inspect}]
               end
             RUBY
           end

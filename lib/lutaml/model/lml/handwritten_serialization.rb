@@ -36,7 +36,7 @@ module Lutaml
         # Declares the hooks and defines their failing-by-default methods.
         def lml_declare_serialization_hooks(table)
           table.each do |name, direction|
-            hook = name.to_s
+            hook = name.to_s.dup.freeze
             lml_serialization_hooks[hook] = direction
             Lutaml::Model::RactorSupport.define_shareable_method(self, hook) do |model, payload|
               self.class.lml_run_serialization_hook(hook, model, payload)
