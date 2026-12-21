@@ -198,10 +198,10 @@ module NativeKvBench
     failures
   end
 
-  def measure_with_output(lane, iterations, strict: true)
+  def measure_with_output(lane, iterations, strict: true, &block)
     Lutaml::Model::Config.native_kv_lane = lane
     Lutaml::Model::Config.native_strict = strict
-    5.times { yield }
+    5.times(&block)
     GC.start
     cpu = []
     allocs = []
