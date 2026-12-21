@@ -5,7 +5,14 @@ require "singleton"
 module Lutaml
   module Model
     class UninitializedClass
-      include Singleton
+      # A frozen singleton is a shareable value, callable from any Ractor.
+      INSTANCE = new.freeze
+
+      def self.instance
+        INSTANCE
+      end
+
+      private_class_method :new
 
       def to_s
         self

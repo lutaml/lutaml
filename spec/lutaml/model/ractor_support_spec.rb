@@ -7,6 +7,13 @@ module RactorSupportSpecProbe
     Lutaml::Model::RactorSupport.define_shareable_method(self, :answer) { 42 }
   end
 
+  class Model
+    include Lutaml::Model::Serialize
+
+    attribute :title, :string
+    attribute :count, :integer
+  end
+
   def self.run(which)
     case which
     when :config
@@ -19,6 +26,14 @@ module RactorSupportSpecProbe
       Lutaml::Model::Config.instance.xml_plan_fast_path
     when :generated
       Generated.new.answer
+    when :model_title
+      Model.new(title: "y").title
+    when :model_count
+      Model.new(count: 5).count
+    when :model_setter
+      instance = Model.new
+      instance.title = "z"
+      instance.title
     when :isolated
       Lutaml::Model::Config.instance.default_register = :worker_only
       Lutaml::Model::Config.instance.default_register
@@ -78,5 +93,11 @@ RSpec.describe "Ractor-safe configuration and generated methods" do
 
   it "calls methods defined through define_shareable_method from a Ractor" do
     expect(ractor_result(:generated)).to eq(42)
+  end
+
+  it "initializes models and calls attribute accessors from a Ractor" do
+    expect(ractor_result(:model_title)).to eq("y")
+    expect(ractor_result(:model_count)).to eq(5)
+    expect(ractor_result(:model_setter)).to eq("z")
   end
 end

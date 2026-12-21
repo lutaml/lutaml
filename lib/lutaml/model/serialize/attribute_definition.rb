@@ -804,6 +804,7 @@ module Lutaml
           @absent_passthrough_attributes = nil
           invalidate_state_defaults!
           define_attribute_methods(attr)
+          publish_ractor_metadata!
 
           attr
         end

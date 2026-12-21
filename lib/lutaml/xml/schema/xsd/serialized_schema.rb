@@ -97,23 +97,37 @@ module Lutaml
               class_name = type_data["class"]
               type_name = type_data["name"]
 
+              to_s_value = "#{class_name}(#{type_name})"
+              inspect_value = "#<#{class_name} name=#{type_name.inspect}>"
               # Create a stub that behaves like a ComplexType/SimpleType
               Object.new.tap do |obj|
-                obj.define_singleton_method(:name) { type_name }
-                obj.define_singleton_method(:class) do
-                  # Return a class-like object
-                  Class.new do
-                    define_singleton_method(:name) { class_name }
-                    define_singleton_method(:to_s) { class_name }
+                obj.singleton_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+                  def name
+                    #{type_name.inspect}
                   end
-                end
-                # Add common type methods that might be called
-                obj.define_singleton_method(:to_s) do
-                  "#{class_name}(#{type_name})"
-                end
-                obj.define_singleton_method(:inspect) do
-                  "#<#{class_name} name=#{type_name.inspect}>"
-                end
+
+                  def class
+                    # Return a class-like object
+                    Class.new do
+                      def self.name
+                        #{class_name.inspect}
+                      end
+
+                      def self.to_s
+                        #{class_name.inspect}
+                      end
+                    end
+                  end
+
+                  # Add common type methods that might be called
+                  def to_s
+                    #{to_s_value.inspect}
+                  end
+
+                  def inspect
+                    #{inspect_value.inspect}
+                  end
+                RUBY
               end
             end
           end
@@ -136,8 +150,15 @@ module Lutaml
 
             elements_data.map do |elem_data|
               Object.new.tap do |obj|
-                obj.define_singleton_method(:name) { elem_data["name"] }
-                obj.define_singleton_method(:type) { elem_data["type"] }
+                obj.singleton_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+                  def name
+                    #{elem_data['name'].inspect}
+                  end
+
+                  def type
+                    #{elem_data['type'].inspect}
+                  end
+                RUBY
               end
             end
           end
@@ -155,7 +176,11 @@ module Lutaml
 
             groups_data.map do |g|
               Object.new.tap do |obj|
-                obj.define_singleton_method(:name) { g["name"] }
+                obj.singleton_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+                  def name
+                    #{g['name'].inspect}
+                  end
+                RUBY
               end
             end
           end
@@ -173,7 +198,11 @@ module Lutaml
 
             groups_data.map do |g|
               Object.new.tap do |obj|
-                obj.define_singleton_method(:name) { g["name"] }
+                obj.singleton_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+                  def name
+                    #{g['name'].inspect}
+                  end
+                RUBY
               end
             end
           end
