@@ -56,7 +56,7 @@ module Lutaml
         end
 
         def compile_sparse_state_defaults!(method_name, register_id = nil)
-          define_method(method_name) do
+          Lutaml::Model::RactorSupport.define_shareable_method(self, method_name) do
             # sparse: an unset attribute keeps no ivar; the raw readers
             # compiled below answer its marker.
             nil
@@ -97,7 +97,7 @@ module Lutaml
           attrs = attributes(register_id)
 
           if attrs.empty?
-            define_method(method_name) do
+            Lutaml::Model::RactorSupport.define_shareable_method(self, method_name) do
               # no attributes to seed
             end
             return
@@ -211,26 +211,27 @@ module Lutaml
         # Historical getter shape for punctuation-named attributes and
         # any name the compiled form cannot express.
         def define_reflective_attribute_methods(name, attr)
+          attr_name = name.is_a?(String) ? name.dup : name
           if attr.collection?
-            define_method(name) do |*args|
+            Lutaml::Model::RactorSupport.define_shareable_method(self, name) do |*args|
               if args.empty?
-                materialize_lazy_collection(name)
+                materialize_lazy_collection(attr_name)
               else
                 # Builder-style: g.member(item) appends to collection
                 value = args.first
-                current = instance_variable_get(:"@#{name}") || []
+                current = instance_variable_get(:"@#{attr_name}") || []
                 new_value = current.is_a?(Array) ? current + [value] : value
-                instance_variable_set(:"@#{name}", new_value)
-                record_mutation(name, value)
+                instance_variable_set(:"@#{attr_name}", new_value)
+                record_mutation(attr_name, value)
                 value
               end
             end
           else
-            define_method(name) do |*args|
+            Lutaml::Model::RactorSupport.define_shareable_method(self, name) do |*args|
               if args.empty?
-                instance_variable_get(:"@#{name}")
+                instance_variable_get(:"@#{attr_name}")
               else
-                public_send(:"#{name}=", args.first)
+                public_send(:"#{attr_name}=", args.first)
                 args.first
               end
             end
@@ -353,13 +354,15 @@ module Lutaml
             )
           elsif attr.derived? && name != attr.method_name
             unless method_defined?(name, false)
-              define_method(name) do
-                value = public_send(attr.method_name)
+              attr_name = name.is_a?(String) ? name.dup : name
+              derived_method = attr.method_name.is_a?(String) ? attr.method_name.dup : attr.method_name
+              Lutaml::Model::RactorSupport.define_shareable_method(self, name) do
+                value = public_send(derived_method)
                 # Cast the derived value to the specified type. cast_derived,
                 # not cast_element: this reader is its own casting entry point,
                 # so it needs the same "nothing arrived, nothing to cast" rule
                 # the writers get, and a collection has to come back as one.
-                attr.cast_derived(value, register_id)
+                self.class.attributes(register_id)[attr_name].cast_derived(value, register_id)
               end
             end
           elsif attr.unresolved_type == Lutaml::Model::Type::Reference
@@ -380,10 +383,11 @@ module Lutaml
         def define_reference_methods(name, register)
           register_id = register
           attr = attributes[name]
+          attr_name = name.is_a?(String) ? name.dup : name
 
           unless method_defined?(:"#{name}_ref", false)
-            define_method("#{name}_ref") do
-              instance_variable_get(:"@#{name}_ref")
+            Lutaml::Model::RactorSupport.define_shareable_method(self, "#{name}_ref") do
+              instance_variable_get(:"@#{attr_name}_ref")
             end
           end
 
@@ -394,40 +398,42 @@ module Lutaml
                             end
 
           unless method_defined?(:"#{name}_#{key_method_name}", false)
-            define_method("#{name}_#{key_method_name}") do
-              ref = instance_variable_get(:"@#{name}_ref")
+            Lutaml::Model::RactorSupport.define_shareable_method(self, "#{name}_#{key_method_name}") do
+              ref = instance_variable_get(:"@#{attr_name}_ref")
               # attr.reference_key first: once a collection reader has stored
               # its resolved objects, the key has to come back off the object.
-              resolve_reference_key(attr.reference_key(ref))
+              definition = self.class.attributes(register_id)[attr_name]
+              resolve_reference_key(definition.reference_key(ref))
             end
           end
 
           unless method_defined?(name, false)
             if attr.options[:collection]
-              define_method(name) do
-                materialize_reference_collection(name)
+              Lutaml::Model::RactorSupport.define_shareable_method(self, name) do
+                materialize_reference_collection(attr_name)
               end
             else
-              define_method(name) do
-                ref = instance_variable_get(:"@#{name}_ref")
+              Lutaml::Model::RactorSupport.define_shareable_method(self, name) do
+                ref = instance_variable_get(:"@#{attr_name}_ref")
                 resolve_reference_value(ref)
               end
             end
           end
 
           unless method_defined?(:"#{name}=", false)
-            define_method(:"#{name}=") do |value|
-              value_set_for(name)
+            Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{name}=") do |value|
+              value_set_for(attr_name)
               casted_value = value
               unless casted_value.is_a?(Lutaml::Model::Type::Reference)
-                casted_value = attr.cast_value(value, register_id)
+                definition = self.class.attributes(register_id)[attr_name]
+                casted_value = definition.cast_value(value, register_id)
               end
 
-              instance_variable_set(:"@#{name}_ref", casted_value)
+              instance_variable_set(:"@#{attr_name}_ref", casted_value)
 
               resolved_reference = resolve_reference_key(casted_value)
-              instance_variable_set(:"@#{name}", resolved_reference)
-              __lutaml_delta_mark!(name, :value, nil) if @__lutaml_dirty__
+              instance_variable_set(:"@#{attr_name}", resolved_reference)
+              __lutaml_delta_mark!(attr_name, :value, nil) if @__lutaml_dirty__
             end
           end
         end
@@ -494,7 +500,13 @@ module Lutaml
           # define_method accessor holds the Attribute handle.
           attr_reader_method = :"__attribute_definition_#{name}"
           reader_defined = method_defined?(attr_reader_method, false)
-          define_method(attr_reader_method) { attr } unless reader_defined
+          unless reader_defined
+            class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+              def #{attr_reader_method}
+                self.class.attributes(lutaml_register)[#{name.to_sym.inspect}]
+              end
+            RUBY
+          end
 
           if attr.collection? && !attr.lazy_collection_default?
             # class_eval interpolates, e.g.:

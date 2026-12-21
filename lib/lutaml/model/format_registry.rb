@@ -9,6 +9,9 @@ module Lutaml
     # and resolution is delegated to AdapterResolver.
     #
     class FormatRegistry
+      STATE_SLOT = :__lutaml_format_registry_state__
+      @shared_formats = Ractor.make_shareable({}.freeze)
+
       class << self
         # Register a new format with its associated components.
         #
@@ -43,6 +46,7 @@ module Lutaml
             lml_export: lml_export,
             registered_at: Time.now,
           }
+          publish_formats!
 
           # Register type methods on model classes
           ::Lutaml::Model::Type::Value.register_format_to_from_methods(format)
@@ -74,6 +78,7 @@ module Lutaml
 
         def unregister(format)
           registered_formats.delete(format)
+          publish_formats!
         end
 
         def registered?(format)
@@ -152,13 +157,21 @@ module Lutaml
         end
 
         def reset!
-          @registered_formats = nil
+          Ractor.current[STATE_SLOT] = {}
+          publish_formats!
+          nil
         end
 
         private
 
         def registered_formats
-          @registered_formats ||= {}
+          Ractor.current[STATE_SLOT] ||= @shared_formats.dup
+        end
+
+        def publish_formats!
+          return unless Ractor.current == Ractor.main
+
+          @shared_formats = Lutaml::Model::RactorSupport.shareable_copy(registered_formats)
         end
 
         def define_configuration_adapter_methods(format, adapter_options)
@@ -168,12 +181,12 @@ module Lutaml
           adapter_options&.dig(:default)
 
           # Adapter class getter on Configuration instance
-          cfg.define_method(:"#{format}_adapter") do
+          Lutaml::Model::RactorSupport.define_shareable_method(cfg, :"#{format}_adapter") do
             AdapterResolver.adapter_for(format)
           end
 
           # Adapter type name setter on Configuration instance
-          cfg.define_method(:"#{format}_adapter=") do |adapter_type|
+          Lutaml::Model::RactorSupport.define_shareable_method(cfg, :"#{format}_adapter=") do |adapter_type|
             set_adapter(format, adapter_type)
           end
 

@@ -143,7 +143,7 @@ module Lutaml
         def register_drop_method(method_name)
           return if base_drop_class.method_defined?(method_name)
 
-          base_drop_class.define_method(method_name) do
+          Lutaml::Model::RactorSupport.define_shareable_method(base_drop_class, method_name) do
             liquefy_value(@object.public_send(method_name))
           end
         end
@@ -152,7 +152,7 @@ module Lutaml
           return unless liquid_mappings&.mappings
 
           liquid_mappings.mappings.each do |key, method_name|
-            base_drop_class.define_method(key) do
+            Lutaml::Model::RactorSupport.define_shareable_method(base_drop_class, key) do
               liquefy_value(@object.public_send(method_name))
             end
           end

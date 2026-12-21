@@ -225,18 +225,16 @@ module Lutaml
 
         def add_method(instance, method_name, &block)
           if instance.is_a?(Class)
-            instance.class_eval do
-              define_method(method_name, &block)
-            end
+            Lutaml::Model::RactorSupport.define_shareable_method(instance, method_name, &block)
           else
-            instance.define_singleton_method(method_name, &block)
+            Lutaml::Model::RactorSupport.define_shareable_singleton_method(instance, method_name, &block)
           end
         end
 
         def add_singleton_method_if_not_defined(instance, method_name, &block)
           return if instance.singleton_class.method_defined?(method_name, false)
 
-          instance.define_singleton_method(method_name, &block)
+          Lutaml::Model::RactorSupport.define_shareable_singleton_method(instance, method_name, &block)
         end
 
         # Determines the appropriate register for a child model during deserialization.
@@ -254,9 +252,7 @@ module Lutaml
 
         def add_method_if_not_defined(klass, method_name, &block)
           unless klass.method_defined?(method_name)
-            klass.class_eval do
-              define_method(method_name, &block)
-            end
+            Lutaml::Model::RactorSupport.define_shareable_method(klass, method_name, &block)
           end
         end
 

@@ -1,0 +1,84 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+
+module RactorSupportSpecProbe
+  class Generated
+    Lutaml::Model::RactorSupport.define_shareable_method(self, :answer) { 42 }
+  end
+
+  def self.run(which)
+    case which
+    when :config
+      Lutaml::Model::Config.instance.default_register
+    when :adapter_type
+      Lutaml::Model::Config.json_adapter_type
+    when :adapter_for
+      Lutaml::Model::Config.adapter_for(:json).name
+    when :fast_path
+      Lutaml::Model::Config.instance.xml_plan_fast_path
+    when :generated
+      Generated.new.answer
+    when :isolated
+      Lutaml::Model::Config.instance.default_register = :worker_only
+      Lutaml::Model::Config.instance.default_register
+    end
+  end
+end
+
+def ractor_result(which)
+  port = Ractor::Port.new
+  Ractor.new(port, which) do |result_port, method_name|
+    begin
+      result_port.send([:ok, RactorSupportSpecProbe.run(method_name)])
+    rescue Exception => e # rubocop:disable Lint/RescueException
+      result_port.send([:err, e.class, e.message])
+    end
+  end
+  status, *payload = port.receive
+  raise payload.join(": ") if status == :err
+
+  payload.first
+end
+
+RSpec.describe "Ractor-safe configuration and generated methods" do
+  before do
+    skip "Ractor::Port is required" unless defined?(Ractor::Port)
+  end
+
+  around do |example|
+    previous_adapter_type = Lutaml::Model::Config.json_adapter_type
+    previous_fast_path = Lutaml::Model::Config.instance.xml_plan_fast_path
+    previous_default_register = Lutaml::Model::Config.instance.default_register
+    example.run
+  ensure
+    Lutaml::Model::Config.json_adapter_type = previous_adapter_type
+    Lutaml::Model::Config.instance.xml_plan_fast_path = previous_fast_path
+    Lutaml::Model::Config.instance.default_register = previous_default_register
+  end
+
+  it "creates a per-Ractor Configuration seeded from the main Ractor" do
+    Lutaml::Model::Config.instance.xml_plan_fast_path = false
+
+    expect(ractor_result(:config)).to eq(:default)
+    expect(ractor_result(:fast_path)).to be(false)
+  end
+
+  it "seeds adapter resolution state for non-main Ractors" do
+    Lutaml::Model::Config.json_adapter_type = :standard
+
+    expect(ractor_result(:adapter_type)).to eq(:standard)
+    expect(ractor_result(:adapter_for)).to eq(
+      "Lutaml::KeyValue::Adapter::Json::StandardAdapter",
+    )
+  end
+
+  it "isolates a non-main Ractor's configuration changes" do
+    expect(ractor_result(:isolated)).to eq(:worker_only)
+    expect(Lutaml::Model::Config.instance.default_register).to eq(:default)
+  end
+
+  it "calls methods defined through define_shareable_method from a Ractor" do
+    expect(ractor_result(:generated)).to eq(42)
+  end
+end

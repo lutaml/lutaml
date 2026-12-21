@@ -37,9 +37,9 @@ module Lutaml
       }.freeze
 
       ALLOWED_OPTIONS.each do |key, values|
-        attribute_name = key.to_s
+        attribute_name = key.to_s.freeze
         values.each do |value|
-          define_method(:"#{attribute_name}_#{value}?") do
+          Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{attribute_name}_#{value}?") do
             send(attribute_name) == value
           end
         end

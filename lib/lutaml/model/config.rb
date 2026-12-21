@@ -19,9 +19,32 @@ module Lutaml
         FormatRegistry.key_value_formats
       end
 
-      # Singleton Configuration instance
+      # Ractor-local key under which each Ractor's Configuration lives.
+      CONFIG_SLOT = :__lutaml_model_configuration__
+
+      # Per-Ractor Configuration instance.
+      #
+      # A Configuration is mutable and cannot be shared between Ractors. The
+      # main Ractor owns the active instance; a non-main Ractor creates its
+      # own Configuration seeded from the shareable snapshot published by the
+      # main Ractor.
       def instance
-        @instance ||= Configuration.new
+        Ractor.current[CONFIG_SLOT] ||= new_instance
+      end
+
+      # Shareable snapshot of the main Ractor's configuration settings.
+      def shared_state
+        @shared_state
+      end
+
+      # Republish the shareable snapshot after the main Ractor's
+      # configuration changes.
+      def refresh_shared_state!(configuration = nil)
+        return unless Ractor.current == Ractor.main
+
+        configuration ||= Ractor.current[CONFIG_SLOT]
+        state = configuration ? configuration.snapshot_state : Configuration.new.snapshot_state
+        @shared_state = Lutaml::Model::RactorSupport.shareable_copy(state)
       end
 
       # Block-scoped adapter override (thread-safe).
@@ -83,25 +106,25 @@ module Lutaml
       KEY_VALUE_FORMATS = AVAILABLE_FORMATS
 
       AVAILABLE_FORMATS.each do |format|
-        define_method(:"#{format}_adapter") do
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{format}_adapter") do
           AdapterResolver.adapter_for(format)
         end
 
-        define_method(:"#{format}_adapter=") do |adapter_klass|
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{format}_adapter=") do |adapter_klass|
           AdapterResolver.set_adapter_class(format, adapter_klass)
         end
 
-        define_method(:"#{format}_adapter_type=") do |type_name|
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{format}_adapter_type=") do |type_name|
           AdapterResolver.set_adapter_type(format, type_name)
         end
 
-        define_method(:"#{format}_adapter_type") do
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{format}_adapter_type") do
           AdapterResolver.configured_type(format)
         end
 
         # Unset this format's adapter pin, restoring auto-detection
         # (#1234)
-        define_method(:"unset_#{format}_adapter_type") do
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"unset_#{format}_adapter_type") do
           AdapterResolver.unset_adapter_type(format)
         end
       end
@@ -193,22 +216,22 @@ module Lutaml
         return if method_defined?(:"#{format}_adapter_type=")
 
         # Adapter class getter (returns Class)
-        define_method(:"#{format}_adapter") do
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{format}_adapter") do
           AdapterResolver.adapter_for(format)
         end
 
         # Adapter class setter (accepts Class)
-        define_method(:"#{format}_adapter=") do |adapter_klass|
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{format}_adapter=") do |adapter_klass|
           AdapterResolver.set_adapter_class(format, adapter_klass)
         end
 
         # Adapter type name setter (accepts Symbol like :nokogiri)
-        define_method(:"#{format}_adapter_type=") do |type_name|
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{format}_adapter_type=") do |type_name|
           AdapterResolver.set_adapter_type(format, type_name)
         end
 
         # Adapter type name getter (returns Symbol or nil)
-        define_method(:"#{format}_adapter_type") do
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{format}_adapter_type") do
           AdapterResolver.configured_type(format)
         end
 
@@ -216,7 +239,7 @@ module Lutaml
         # selection ladder (explicit configuration > auto-detection >
         # the metadata default). The only supported way to undo
         # another gem's process-wide pin.
-        define_method(:"unset_#{format}_adapter_type") do
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"unset_#{format}_adapter_type") do
           AdapterResolver.unset_adapter_type(format)
         end
       end
@@ -224,6 +247,20 @@ module Lutaml
       def to_class_name(str)
         str.to_s.split("_").map(&:capitalize).join
       end
+
+      private
+
+      def new_instance
+        configuration = Configuration.new
+        if Ractor.current != Ractor.main
+          configuration.restore_shared_state(shared_state)
+        end
+        configuration
+      end
+
+      @shared_state = Lutaml::Model::RactorSupport.shareable_copy(
+        Configuration.new.snapshot_state,
+      )
     end
   end
 end

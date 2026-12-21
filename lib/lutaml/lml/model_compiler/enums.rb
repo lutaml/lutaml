@@ -29,7 +29,7 @@ module Lutaml
               attribute field.to_sym, :string
             end
 
-            define_method(:to_s) { value }
+            Lutaml::Model::RactorSupport.define_shareable_method(self, :to_s) { value }
           end
 
           values.each do |value|

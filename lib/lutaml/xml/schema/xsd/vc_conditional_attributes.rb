@@ -40,11 +40,11 @@ module Lutaml
           VC_ATTRIBUTES.each do |name|
             spelling = VC_SPELLINGS[name]
 
-            define_method(:"#{name}_from") do |model, value|
+            Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{name}_from") do |model, value|
               model.public_send(:"#{name}=", value)
             end
 
-            define_method(:"#{name}_to") do |model, parent, _wrapper|
+            Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{name}_to") do |model, parent, _wrapper|
               value = model.public_send(name)
               return if value.nil?
 

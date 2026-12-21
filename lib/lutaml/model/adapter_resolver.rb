@@ -28,6 +28,14 @@ module Lutaml
     #   adapter_class = AdapterResolver.resolved_adapter_class(:xml, :ox)
     #
     class AdapterResolver
+      STATE_SLOT = :__lutaml_adapter_resolver_state__
+      STATE_KEYS = %i[
+        metadata configured_types resolved detected_types detected_formats
+      ].freeze
+      @shared_state = Ractor.make_shareable(
+        STATE_KEYS.to_h { |key| [key, {}] }.freeze,
+      )
+
       class << self
         # Adapters on the deprecation path. moxml is the only supported
         # XML facade going forward, and its default engine (Nokogiri,
@@ -40,6 +48,28 @@ module Lutaml
                            "native engine when present) is the supported " \
                            "XML lane",
         }.freeze
+
+        # --- Ractor-visible state ---
+
+        # Per-Ractor resolver state, seeded from the main Ractor's published
+        # snapshot on first access.
+        def state
+          Ractor.current[STATE_SLOT] ||= seed_state
+        end
+
+        # Shareable snapshot published by the main Ractor.
+        def shared_state
+          @shared_state
+        end
+
+        # Republish the shareable snapshot after resolver state changes.
+        def publish_state!
+          return unless Ractor.current == Ractor.main
+
+          current = state
+          snapshot = STATE_KEYS.to_h { |key| [key, current[key]] }
+          @shared_state = Lutaml::Model::RactorSupport.shareable_copy(snapshot)
+        end
 
         # --- Resolution ---
 
@@ -76,9 +106,11 @@ module Lutaml
             if result
               detected_formats[format] = true
               detected_types[format] = result
+              publish_state!
               return load_and_cache(format, result)
             end
             detected_formats[format] = true
+            publish_state!
           elsif detected
             return load_and_cache(format, detected)
           end
@@ -109,6 +141,8 @@ module Lutaml
           validate!(format, type_name)
           configured_types[format] = type_name
           resolved[format] = load_adapter(format, type_name)
+          publish_state!
+          resolved[format]
         end
 
         # Clear a format's adapter pin (#1224): the configured type and
@@ -122,6 +156,8 @@ module Lutaml
           resolved.delete(format)
           detected_types.delete(format)
           detected_formats.delete(format)
+          publish_state!
+          nil
         end
 
         # Store a pre-resolved adapter class for a format.
@@ -135,6 +171,8 @@ module Lutaml
         def set_adapter_class(format, adapter_class)
           resolved[format] = adapter_class
           configured_types[format] = FIXED_ADAPTER_TYPE
+          publish_state!
+          adapter_class
         end
 
         # Load and resolve an adapter class by type name.
@@ -160,6 +198,8 @@ module Lutaml
         # @return [void]
         def register_metadata(format, options)
           metadata[format] = options
+          publish_state!
+          options
         end
 
         # Register a fixed adapter class for a format with a single adapter.
@@ -179,6 +219,8 @@ module Lutaml
           }
           resolved[format] = adapter_class
           configured_types[format] = adapter_name
+          publish_state!
+          adapter_class
         end
 
         # Get the configured type name for a format.
@@ -199,34 +241,48 @@ module Lutaml
           # time, not a resolution cache — wiping it here permanently broke
           # every format's resolution after a reset (adapter_for fell
           # through to nil). Resolution caches reset; registrations stay.
-          @configured_types = nil
-          @resolved = nil
-          @detected_types = nil
-          @detected_formats = nil
+          current = state
+          %i[configured_types resolved detected_types detected_formats].each do |key|
+            current[key] = {}
+          end
+          publish_state!
+          nil
         end
 
         private
 
         # Internal state accessors
 
+        def seed_state
+          snapshot = @shared_state
+          {
+            metadata: snapshot[:metadata].dup,
+            configured_types: snapshot[:configured_types].dup,
+            resolved: snapshot[:resolved].dup,
+            detected_types: snapshot[:detected_types].dup,
+            detected_formats: snapshot[:detected_formats].dup,
+            warned_deprecated: {},
+          }
+        end
+
         def metadata
-          @metadata ||= {}
+          state[:metadata]
         end
 
         def configured_types
-          @configured_types ||= {}
+          state[:configured_types]
         end
 
         def resolved
-          @resolved ||= {}
+          state[:resolved]
         end
 
         def detected_types
-          @detected_types ||= {}
+          state[:detected_types]
         end
 
         def detected_formats
-          @detected_formats ||= {}
+          state[:detected_formats]
         end
 
         # Load adapter and cache the result.
@@ -235,7 +291,13 @@ module Lutaml
         # @param type_name [Symbol] the adapter type name
         # @return [Class] the adapter class
         def load_and_cache(format, type_name)
-          resolved[format] ||= load_adapter(format, type_name)
+          cached = resolved[format]
+          return cached if cached
+
+          adapter = load_adapter(format, type_name)
+          resolved[format] = adapter
+          publish_state!
+          adapter
         end
 
         # Load an adapter file and resolve to its class.
@@ -269,7 +331,7 @@ module Lutaml
         end
 
         def warned_deprecated
-          @warned_deprecated ||= {}
+          state[:warned_deprecated] ||= {}
         end
 
         # Normalize type name to file/class name pattern.

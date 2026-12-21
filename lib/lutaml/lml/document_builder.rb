@@ -73,7 +73,7 @@ module Lutaml
       MAPPING_KINDS = %w[element attribute map].freeze
 
       FACTORY_KEYS.each do |key|
-        define_method(:"build_#{key}") { |hash| build(key, hash) }
+        Lutaml::Model::RactorSupport.define_shareable_method(self, :"build_#{key}") { |hash| build(key, hash) }
       end
 
       def build(key, hash)
