@@ -84,6 +84,8 @@ module Lutaml
             return resolved_adapter_class(format, scope_override)
           end
 
+          current = state
+
           # 2. Explicitly configured type — a named type is an explicit pin
           # and must never fall through to auto-detection: detection loads
           # optional engines (e.g. yeptris) into the process even when the
@@ -91,34 +93,34 @@ module Lutaml
           # the engine's build is broken. FIXED_ADAPTER_TYPE with no
           # resolved class means "unset" (set_adapter_class(format, nil))
           # and keeps the old detect-through behavior.
-          configured = configured_type(format)
+          configured = current[:configured_types][format]
           if configured
-            adapter = resolved[format]
+            adapter = current[:resolved][format]
             return adapter if adapter
 
-            return load_and_cache(format, configured) if configured != FIXED_ADAPTER_TYPE
+            return load_and_cache(format, configured, current) if configured != FIXED_ADAPTER_TYPE
           end
 
           # 3. Lazy auto-detection (cached)
-          detected = detected_types[format]
-          if detected.nil? && !detected_formats.key?(format)
+          detected = current[:detected_types][format]
+          if detected.nil? && !current[:detected_formats].key?(format)
             result = detect_adapter_for(format)
             if result
-              detected_formats[format] = true
-              detected_types[format] = result
+              current[:detected_formats][format] = true
+              current[:detected_types][format] = result
               publish_state!
-              return load_and_cache(format, result)
+              return load_and_cache(format, result, current)
             end
-            detected_formats[format] = true
+            current[:detected_formats][format] = true
             publish_state!
           elsif detected
-            return load_and_cache(format, detected)
+            return load_and_cache(format, detected, current)
           end
 
           # 4. Default from metadata
-          default = metadata.dig(format, :default)
+          default = current[:metadata].dig(format, :default)
           if default
-            return load_and_cache(format, default)
+            return load_and_cache(format, default, current)
           end
 
           # 5. No adapter available
@@ -290,12 +292,12 @@ module Lutaml
         # @param format [Symbol] the format name
         # @param type_name [Symbol] the adapter type name
         # @return [Class] the adapter class
-        def load_and_cache(format, type_name)
-          cached = resolved[format]
+        def load_and_cache(format, type_name, current = state)
+          cached = current[:resolved][format]
           return cached if cached
 
           adapter = load_adapter(format, type_name)
-          resolved[format] = adapter
+          current[:resolved][format] = adapter
           publish_state!
           adapter
         end
