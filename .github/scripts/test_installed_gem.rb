@@ -51,4 +51,4 @@ end
 
 puts "installed-gem smoke OK (#{gem_root}, " \
      "lutaml #{Lutaml::Model::VERSION}, native #{Lutaml::Native.extension_version}, " \
-     "#{round_trips.keys.join("/")})"
+     "#{round_trips.keys.join('/')})"

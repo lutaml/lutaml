@@ -119,6 +119,7 @@ jobs:
       - name: Install and test gem
         run: |
           gem install pkg/lutaml-*.gem --verbose
+          gem install tomlib toml-rb --no-document
           ruby .github/scripts/test_installed_gem.rb
 
   smoke-linux-arm:
@@ -142,6 +143,7 @@ jobs:
       - name: Install and test gem
         run: |
           gem install pkg/lutaml-*.gem --verbose
+          gem install tomlib toml-rb --no-document
           ruby .github/scripts/test_installed_gem.rb
 
   smoke-macos-arm:
@@ -165,6 +167,7 @@ jobs:
       - name: Install and test gem
         run: |
           gem install pkg/lutaml-*.gem --verbose
+          gem install tomlib toml-rb --no-document
           ruby .github/scripts/test_installed_gem.rb
 
   smoke-macos-intel:
@@ -188,6 +191,7 @@ jobs:
       - name: Install and test gem
         run: |
           gem install pkg/lutaml-*.gem --verbose
+          gem install tomlib toml-rb --no-document
           ruby .github/scripts/test_installed_gem.rb
 
   smoke-windows:
@@ -211,6 +215,7 @@ jobs:
       - name: Install and test gem
         run: |
           gem install pkg/lutaml-*.gem --verbose
+          gem install tomlib toml-rb --no-document
           ruby .github/scripts/test_installed_gem.rb
 
   smoke-windows-arm:
@@ -234,6 +239,7 @@ jobs:
       - name: Install and test gem
         run: |
           gem install pkg/lutaml-*.gem --verbose
+          gem install tomlib toml-rb --no-document
           ruby .github/scripts/test_installed_gem.rb
 
   source:
