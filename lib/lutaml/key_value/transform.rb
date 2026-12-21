@@ -14,7 +14,7 @@ module Lutaml
           )
 
         # Native KV lane (#33): eligible models hydrate through the
-        # lutaml-rs plan executor when the optional extension is loaded
+        # bundled native plan executor when the extension is loaded
         # and compatible. The Ruby group/walk lanes remain the permanent
         # fallback and correctness reference.
         if !options.key?(:mappings) && data.is_a?(::Hash) &&
@@ -121,7 +121,7 @@ module Lutaml
 
       def model_to_data(instance, format, options = {})
         # Native KV lane (#33): emit eligible models through the
-        # lutaml-rs plan executor when the extension is loaded/compatible;
+        # bundled native plan executor when the extension is loaded/compatible;
         # anything the plan cannot express rides the Ruby lane.
         if context.is_a?(Class) && context.include?(Lutaml::Model::Serialize) &&
             %i[json yaml toml hash].include?(format)

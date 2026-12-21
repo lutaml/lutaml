@@ -8,7 +8,7 @@
 # on the expressir-shaped fixture: CPU medians, GC allocations, and output
 # digests. Also checks the tiny-document size gate and the one-schema case.
 # Exits non-zero when a gate fails; prints SKIP (exit 0) when the optional
-# lutaml-rs extension (or its kv_fused capability) is unavailable.
+# native extension (or its kv_fused capability) is unavailable.
 
 require "lutaml/model"
 require "digest"
@@ -220,7 +220,7 @@ module NativeKvBench
   def main
     Lutaml::Native.extension_loaded?
     unless Lutaml::Native.capability?(:kv_fused)
-      puts "SKIP: lutaml-rs extension or kv_fused capability unavailable"
+      puts "SKIP: native extension or kv_fused capability unavailable"
       return 0
     end
 

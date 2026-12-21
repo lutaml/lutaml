@@ -59,8 +59,8 @@ jobs:
       - name: Install dependencies
         run: bundle install
 
-      - name: Install the published native extension
-        run: gem install lutaml-rs --no-document
+      - name: Build the bundled native extension
+        run: bundle exec rake compile
 
       - name: Run the fused native KV benchmark gate
         run: bundle exec rake performance:native_kv

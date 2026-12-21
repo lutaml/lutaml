@@ -1,0 +1,32 @@
+[package]
+name = "lutaml-rs-native"
+version = "0.1.6"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+
+[lib]
+name = "lutaml_rs_native"
+crate-type = ["cdylib"]
+
+[features]
+# Grammar-lens and native LML-parse entries. Off by default so the default
+# build stays parsanol-free and rust-version 1.85 compatible (parsanol 1.8.x
+# declares rust-version 1.86).
+default = []
+grammar = ["lutaml-rs/grammar"]
+canon = ["lutaml-rs/canon"]
+
+[dependencies]
+lutaml-rs = { version = "=0.1.4", default-features = false, features = ["runtime"] }
+magnus = "=0.9.4"
+rb-sys = { version = "=0.9.130", default-features = false, features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["arbitrary_precision", "preserve_order"] }
+num-bigint = "=0.4.6"
+num-rational = "=0.4.2"
+num-traits = "=0.2.19"
+
+[build-dependencies]
+lutaml-rs = { version = "=0.1.4", default-features = false, features = ["generator"] }
+serde_json = "1.0"

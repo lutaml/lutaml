@@ -19,6 +19,8 @@ gem "oj"
 gem "openssl", "~> 3.0"
 gem "ox"
 gem "rake"
+gem "rake-compiler", "~> 1.3"
+gem "rb_sys", "~> 0.9.130"
 # Property-based generation for the LML round-trip laws (subsumed suite)
 gem "rantly", "~> 2.0"
 gem "rdf-turtle"

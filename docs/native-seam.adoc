@@ -1,17 +1,17 @@
-= Native key-value lane and the lutaml-rs extension
+= Native key-value lane and the bundled native extension
 
 Status:: Active implementation record for lutaml/lutaml-rs issues #71, #76, #78 and the fused KV lane work (#1733–#1736).
 Ruby seam:: `lib/lutaml/native.rb`, `lib/lutaml/native/{plan_builder,kv_instantiator,kv_emitter}.rb`, and `lib/lutaml/model/{config,configuration}.rb`.
-Extension:: `ext/ruby` in lutaml/lutaml-rs (`lutaml-rs` Ruby gem, precompiled platform gems, and `Lutaml::Native`).
+Extension:: `ext/lutaml_rs_native` bundled in the `lutaml` gem (precompiled platform gems and `Lutaml::Native`).
 
 == Installation, upgrade, and rollback
 
-The `lutaml` gem has no hard dependency on the native extension. Install the
-optional `lutaml-rs` gem from its published platform gem (or source fallback):
+The native extension is bundled in the base `lutaml` gem and its platform
+gems; install `lutaml` normally:
 
 [source,sh]
 ----
-gem install lutaml-rs
+gem install lutaml
 ----
 
 When `require "lutaml_rs"` succeeds, `Lutaml::Native` advertises the capability
@@ -29,8 +29,9 @@ Lutaml::Model::Config.native_kv_lane = :ruby   # never use the native lane
 Lutaml::Model::Config.native_strict = false    # warn + fall back (default)
 ----
 
-Uninstalling `lutaml-rs` (or running against a Ruby without the extension) also
-returns the process to the pure-Ruby lane with no configuration change.
+Running against a Ruby without the extension (or setting `LUTAML_PURE_RUBY=1`
+during source-gem installation) also returns the process to the pure-Ruby lane
+with no configuration change.
 
 == Configuration
 
@@ -161,7 +162,7 @@ cycles, and `UnsupportedPlanShapeError` for refused shapes.
 
 == Extension distribution and CHECKSUMS
 
-`ext/ruby` builds standalone against the published `lutaml-rs` Rust crate and
+`ext/lutaml_rs_native` builds against the published Rust crate and
 bundles its fixtures. `native-gems.yml` builds the full precompiled platform
 matrix (`aarch64-linux`, `aarch64-linux-musl`, `arm-linux`, `arm-linux-musl`,
 `x86_64-linux`, `x86_64-linux-musl`, `arm64-darwin`, `x86_64-darwin`,
@@ -169,7 +170,7 @@ matrix (`aarch64-linux`, `aarch64-linux-musl`, `arm-linux`, `arm-linux-musl`,
 the source gem; smoke jobs verify installed gems on real runners, writes
 per-platform SHA-512 checksums into a combined `CHECKSUMS` manifest, and
 publishes through RubyGems OIDC trusted publishing. The gem version is the
-owner-selected version in `ext/ruby/lutaml-rs.gemspec`.
+owner-selected version in `lutaml.gemspec`.
 
 == Companion gems
 

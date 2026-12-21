@@ -1,0 +1,647 @@
+{
+  "format": "lutaml-constrained/v1",
+  "descriptors": {
+    "ini": {
+      "entry": "main",
+      "format": "lutaml-constrained/v1",
+      "root": "ini",
+      "grammar": "IniBound",
+      "version": "1.0.0",
+      "source_hash": "2dc26aebadc9042866f6dc533389260e22756ffa94754eae22ecbef4891e10b4",
+      "semantics_hash": "sha256:281e701b6aa855f628131149e2264013abdde56458a1501a5d925fa06c433edb",
+      "checksum": "sha256:1427629bb07dcd47382b251cebfb712b4d21047964ce6b0455b55af055c69cff",
+      "terminal_count": 18,
+      "binding_count": 4,
+      "descriptor_sha256": "5cf4837b49ca4c55801d5c5829a4cbade6f8ef85a84c01b512bcce88ac618c76"
+    },
+    "ports": {
+      "entry": "main",
+      "format": "lutaml-constrained/v1",
+      "root": "main",
+      "grammar": "PortBound",
+      "version": "1.0.0",
+      "source_hash": "892a64e598540183c570a8ec44eee6f622c12c291b891168c689026c0ce0e5d7",
+      "semantics_hash": "sha256:09edb8540bb05d02921fee7a08af0f6b88d4ce295317ab63d8fe93bbfdbf759e",
+      "checksum": "sha256:edeb16eec780333d2309739de975df7fd1fe14f9d4a73fade5e420e227c02aee",
+      "terminal_count": 1,
+      "binding_count": 1,
+      "descriptor_sha256": "3d6bedfb730224d1b7b2100d8c492f86d053f3aa1cea8fdb37b68f8462adb242"
+    },
+    "pubid": {
+      "entry": "main",
+      "format": "lutaml-constrained/v1",
+      "root": "identifier",
+      "grammar": "PubidGbBound",
+      "version": "0.1.0",
+      "source_hash": "e4ceeb03fd07ffeea05e50a65388c4455e6039f4b321484dcc899877313156d8",
+      "semantics_hash": "sha256:411c44c85efccc9ee3e9fc2e9d5fda53b70c2c2f5f9f2e461dbf6c83e86fcb4c",
+      "checksum": "sha256:8612068823024ed2aa2338d2aaaf166d9260754d5d82b8d4e32f139cd5d64f33",
+      "terminal_count": 13,
+      "binding_count": 4,
+      "descriptor_sha256": "fd72a6871a2cde77bce9b46d21bf2c34c8431eb12451714961a490bb06b3a4be"
+    }
+  },
+  "cases": [
+    {
+      "grammar": "ports",
+      "entry": "main",
+      "prefix": "",
+      "vocabulary": [
+        "8",
+        "0",
+        "x"
+      ],
+      "allowed_tokens": [
+        "8",
+        "0"
+      ],
+      "state": {
+        "prefix": "",
+        "position": 0,
+        "status": "alive",
+        "complete": false,
+        "viable": true,
+        "allowed_characters": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ],
+        "allowed_terminals": [
+          {
+            "kind": "class",
+            "pattern": "[\\x30-\\x39]"
+          }
+        ]
+      }
+    },
+    {
+      "grammar": "ports",
+      "entry": "main",
+      "prefix": "8",
+      "vocabulary": [
+        "8",
+        "0",
+        "x"
+      ],
+      "allowed_tokens": [
+        "8",
+        "0"
+      ],
+      "state": {
+        "prefix": "8",
+        "position": 1,
+        "status": "complete",
+        "complete": true,
+        "viable": true,
+        "allowed_characters": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ],
+        "allowed_terminals": [
+          {
+            "kind": "class",
+            "pattern": "[\\x30-\\x39]"
+          }
+        ]
+      }
+    },
+    {
+      "grammar": "ports",
+      "entry": "main",
+      "prefix": "80x",
+      "vocabulary": [
+        "8",
+        "0",
+        "x"
+      ],
+      "allowed_tokens": [],
+      "state": {
+        "prefix": "80x",
+        "position": 3,
+        "status": "dead",
+        "complete": false,
+        "viable": false,
+        "allowed_characters": [],
+        "allowed_terminals": []
+      }
+    },
+    {
+      "grammar": "pubid",
+      "entry": "main",
+      "prefix": "GB/",
+      "vocabulary": [
+        "T",
+        "Z",
+        "GB/T",
+        "x"
+      ],
+      "allowed_tokens": [
+        "T",
+        "Z"
+      ],
+      "state": {
+        "prefix": "GB/",
+        "position": 3,
+        "status": "alive",
+        "complete": false,
+        "viable": true,
+        "allowed_characters": [
+          "T",
+          "Z"
+        ],
+        "allowed_terminals": [
+          {
+            "kind": "literal",
+            "pattern": "T/"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x41-\\x5a]"
+          }
+        ]
+      }
+    },
+    {
+      "grammar": "pubid",
+      "entry": "main",
+      "prefix": "GB/T ",
+      "vocabulary": [
+        "1",
+        "1.1",
+        " ",
+        "x"
+      ],
+      "allowed_tokens": [
+        "1",
+        "1.1"
+      ],
+      "state": {
+        "prefix": "GB/T ",
+        "position": 5,
+        "status": "alive",
+        "complete": false,
+        "viable": true,
+        "allowed_characters": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9"
+        ],
+        "allowed_terminals": [
+          {
+            "kind": "class",
+            "pattern": "[\\x30-\\x39]"
+          }
+        ]
+      }
+    },
+    {
+      "grammar": "pubid",
+      "entry": "main",
+      "prefix": "GB/T 1.1-2020",
+      "vocabulary": [
+        "GB/T",
+        " ",
+        "1.1",
+        "-2020",
+        "x"
+      ],
+      "allowed_tokens": [],
+      "state": {
+        "prefix": "GB/T 1.1-2020",
+        "position": 13,
+        "status": "complete",
+        "complete": true,
+        "viable": true,
+        "allowed_characters": [],
+        "allowed_terminals": [
+          {
+            "kind": "literal",
+            "pattern": " ("
+          }
+        ]
+      }
+    },
+    {
+      "grammar": "pubid",
+      "entry": "main",
+      "prefix": "nonsense",
+      "vocabulary": [
+        "T",
+        "x"
+      ],
+      "allowed_tokens": [],
+      "state": {
+        "prefix": "nonsense",
+        "position": 8,
+        "status": "dead",
+        "complete": false,
+        "viable": false,
+        "allowed_characters": [],
+        "allowed_terminals": []
+      }
+    },
+    {
+      "grammar": "ini",
+      "entry": "main",
+      "prefix": "=novalue",
+      "vocabulary": [
+        "[",
+        "x"
+      ],
+      "allowed_tokens": [],
+      "state": {
+        "prefix": "=novalue",
+        "position": 8,
+        "status": "dead",
+        "complete": false,
+        "viable": false,
+        "allowed_characters": [],
+        "allowed_terminals": []
+      }
+    },
+    {
+      "grammar": "ini",
+      "entry": "main",
+      "prefix": "[unclosed",
+      "vocabulary": [
+        "]",
+        "x",
+        "["
+      ],
+      "allowed_tokens": [
+        "]",
+        "x"
+      ],
+      "state": {
+        "prefix": "[unclosed",
+        "position": 9,
+        "status": "alive",
+        "complete": false,
+        "viable": true,
+        "allowed_characters": [
+          "\t",
+          " ",
+          "!",
+          "\"",
+          "$",
+          "%",
+          "&",
+          "'",
+          "(",
+          ")",
+          "*",
+          "+",
+          ",",
+          "-",
+          ".",
+          "/",
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          "<",
+          ">",
+          "?",
+          "@",
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G",
+          "H",
+          "I",
+          "J",
+          "K",
+          "L",
+          "M",
+          "N",
+          "O",
+          "P",
+          "Q",
+          "R",
+          "S",
+          "T",
+          "U",
+          "V",
+          "W",
+          "X",
+          "Y",
+          "Z",
+          "\\",
+          "]",
+          "^",
+          "_",
+          "`",
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          "h",
+          "i",
+          "j",
+          "k",
+          "l",
+          "m",
+          "n",
+          "o",
+          "p",
+          "q",
+          "r",
+          "s",
+          "t",
+          "u",
+          "v",
+          "w",
+          "x",
+          "y",
+          "z",
+          "{",
+          "|",
+          "}",
+          "~",
+          "",
+          ""
+        ],
+        "allowed_terminals": [
+          {
+            "kind": "class",
+            "pattern": "[ ]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[!\"]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[<]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\\\]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\]]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x09]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x20-\\u{10ffff}]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x20-\\x22]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x24-\\x39]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x3e-\\x5a]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x5e-\\u{10ffff}]"
+          }
+        ]
+      }
+    },
+    {
+      "grammar": "ini",
+      "entry": "main",
+      "prefix": "[core]\nname =",
+      "vocabulary": [
+        "x",
+        "[",
+        "\n",
+        "="
+      ],
+      "allowed_tokens": [
+        "x",
+        "[",
+        "\n",
+        "="
+      ],
+      "state": {
+        "prefix": "[core]\nname =",
+        "position": 13,
+        "status": "complete",
+        "complete": true,
+        "viable": true,
+        "allowed_characters": [
+          "\t",
+          "\n",
+          "\r",
+          " ",
+          "!",
+          "\"",
+          "#",
+          "$",
+          "%",
+          "&",
+          "'",
+          "(",
+          ")",
+          "*",
+          "+",
+          ",",
+          "-",
+          ".",
+          "/",
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7",
+          "8",
+          "9",
+          ":",
+          ";",
+          "<",
+          "=",
+          ">",
+          "?",
+          "@",
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G",
+          "H",
+          "I",
+          "J",
+          "K",
+          "L",
+          "M",
+          "N",
+          "O",
+          "P",
+          "Q",
+          "R",
+          "S",
+          "T",
+          "U",
+          "V",
+          "W",
+          "X",
+          "Y",
+          "Z",
+          "[",
+          "\\",
+          "]",
+          "^",
+          "_",
+          "`",
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f",
+          "g",
+          "h",
+          "i",
+          "j",
+          "k",
+          "l",
+          "m",
+          "n",
+          "o",
+          "p",
+          "q",
+          "r",
+          "s",
+          "t",
+          "u",
+          "v",
+          "w",
+          "x",
+          "y",
+          "z",
+          "{",
+          "|",
+          "}",
+          "~",
+          "",
+          ""
+        ],
+        "allowed_terminals": [
+          {
+            "kind": "class",
+            "pattern": "[ ]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[!\"]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[#]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[:]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[;]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[<]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[=]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\[]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\\\]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\]]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x09]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x0a]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x0d]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x20-\\u{10ffff}]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x20-\\x22]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x24-\\x39]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x3e-\\x5a]"
+          },
+          {
+            "kind": "class",
+            "pattern": "[\\x5e-\\u{10ffff}]"
+          }
+        ]
+      }
+    }
+  ]
+}

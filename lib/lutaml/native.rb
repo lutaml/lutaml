@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 module Lutaml
-  # Ruby-side seam to the optional lutaml-rs native extension.
+  # Ruby-side seam to the bundled native extension.
   #
-  # The extension is auto-detected: when `require "lutaml_rs"` succeeds
+  # The extension is bundled in the lutaml gem: when loading it succeeds
   # and the loaded extension reports the KV lanes at or above
   # `MIN_NATIVE_VERSION`, eligible key-value models ride the native plan
   # executor. The pure-Ruby compiled/walk lanes remain the permanent
@@ -448,7 +448,7 @@ mapping_override: nil)
 
         @extension_checked = true
         begin
-          require "lutaml_rs"
+          require_relative "native_extension"
         rescue LoadError, StandardError
           @extension_loaded = false
           return
@@ -700,7 +700,7 @@ mapping_override: nil)
 
       def raise_unavailable!
         raise FallbackError,
-              "native KV lane requested but the lutaml-rs extension is " \
+              "native KV lane requested but the native extension is " \
               "unavailable or below MIN_NATIVE_VERSION #{MIN_NATIVE_VERSION}"
       end
     end

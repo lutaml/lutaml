@@ -16,11 +16,12 @@ Gem::Specification.new do |spec|
 
   spec.bindir = "exe"
   spec.require_paths = ["lib"]
+  spec.extensions = ["ext/lutaml_rs_native/extconf.rb"]
   spec.required_ruby_version = Gem::Requirement.new(">= 3.0.0")
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
     `git ls-files -z`.split("\x0").reject do |f|
-      f.match(%r{^(test|features|vendor/)/})
+      f.match(%r{^(test|features|vendor|ext/lutaml_rs_native/spec)/})
     end
   end
   spec.executables = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
@@ -35,6 +36,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "parsanol", "~> 1.7"
   spec.add_dependency "rubyzip", "~> 3.7"
   spec.add_dependency "thor", "~> 1.4"
+  spec.add_dependency "rb_sys", "~> 0.9.130"
 
   spec.metadata["rubygems_mfa_required"] = "true"
 end
