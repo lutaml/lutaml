@@ -118,7 +118,9 @@ module Lutaml
 
           def moxml_adapter_class
             config = ENGINE_CONFIGS.fetch(engine_name)
-            config[:requires].each { |path| require path }
+            if !defined?(Ractor) || Ractor.current == Ractor.main
+              config[:requires].each { |path| require path }
+            end
             Object.const_get(config[:moxml_adapter])
           end
 

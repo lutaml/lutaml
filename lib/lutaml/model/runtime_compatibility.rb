@@ -15,6 +15,8 @@ module Lutaml
       end
 
       def self.require_native(*paths)
+        return if defined?(Ractor) && Ractor.current != Ractor.main
+
         paths.each { |path| require path }
       end
 
@@ -30,6 +32,11 @@ module Lutaml
         return nil unless Object.const_defined?(parts.first)
 
         parts.inject(Object) do |mod, part|
+          if defined?(Ractor) && Ractor.current != Ractor.main &&
+              mod.autoload?(part)
+            return nil
+          end
+
           mod.const_get(part)
         end
       rescue NameError
