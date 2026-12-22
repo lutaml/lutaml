@@ -42,11 +42,21 @@ module Lutaml
           #     end
           #   end
           def xml(&block)
+            mapping = @xml_mapping
             if block
-              @xml_mapping ||= inherit_xml_mapping_from_parent # rubocop:disable Naming/MemoizedInstanceVariableName
-              @xml_mapping.instance_eval(&block)
+              if mapping.nil?
+                mapping = inherit_xml_mapping_from_parent
+              elsif mapping.frozen?
+                mapping = mapping.deep_dup
+              end
+              mapping.instance_eval(&block)
             end
-            @xml_mapping ||= inherit_xml_mapping_from_parent # rubocop:disable Naming/MemoizedInstanceVariableName
+            mapping ||= inherit_xml_mapping_from_parent
+            @xml_mapping = if defined?(Ractor) && Ractor.current == Ractor.main
+                             Ractor.make_shareable(mapping)
+                           else
+                             mapping
+                           end
           end
 
           # Get the XML mapping for this Value type

@@ -26,6 +26,18 @@ module Lutaml
     class GlobalRegister
       include Singleton
 
+      # Non-main Ractors get their own register store: the main Ractor's
+      # Singleton instance and mutable register objects are not shareable.
+      # Lookups fall back to the GlobalContext (seeded from the shared
+      # snapshot), creating a Register for that context on demand.
+      def self.instance
+        if !defined?(Ractor) || Ractor.current == Ractor.main
+          @singleton__instance__ ||= new
+        else
+          Ractor.current[:lutaml_global_register] ||= new
+        end
+      end
+
       def initialize
         @registers = {} # Store original Register instances for backward compatibility
 

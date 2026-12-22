@@ -1,0 +1,65 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+
+module RactorContextSpecProbe
+  class Thing
+    include Lutaml::Model::Serialize
+
+    attribute :name, :string
+
+    xml do
+      root "thing"
+      map_element "name", to: :name
+    end
+  end
+
+  def self.run(which)
+    case which
+    when :resolve
+      klass = Lutaml::Model::GlobalContext.resolve_type(:thing, :ractor_probe)
+      klass.name
+    when :parse
+      klass = Lutaml::Model::GlobalContext.resolve_type(:thing, :ractor_probe)
+      klass.from_xml("<thing><name>worker</name></thing>",
+                     register: :ractor_probe).name
+    end
+  end
+end
+
+def ractor_context_result(which)
+  ractor = Ractor.new(which) do |operation|
+    RactorContextSpecProbe.run(operation)
+  end
+  ractor.respond_to?(:value) ? ractor.value : ractor.take
+end
+
+RSpec.describe "Ractor-safe GlobalContext seeding" do
+  before do
+    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+
+    unless Lutaml::Model::GlobalContext.context(:ractor_probe)
+      Lutaml::Model::GlobalContext.create_context(
+        id: :ractor_probe, fallback_to: [:default]
+      )
+    end
+    Lutaml::Model::GlobalContext.context(:ractor_probe)
+                           .registry.register(:thing,
+                                              RactorContextSpecProbe::Thing)
+  end
+
+  after do
+    unless defined?(Ractor) && Ractor.current != Ractor.main
+      Lutaml::Model::GlobalContext.unregister_context(:ractor_probe)
+    end
+  end
+
+  it "resolves a main-defined context and type in a worker Ractor" do
+    expect(ractor_context_result(:resolve))
+      .to eq("RactorContextSpecProbe::Thing")
+  end
+
+  it "deserializes a model through the seeded context in a worker Ractor" do
+    expect(ractor_context_result(:parse)).to eq("worker")
+  end
+end

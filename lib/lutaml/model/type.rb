@@ -152,8 +152,7 @@ module Lutaml
                   "class '#{type_class}' is not a valid Lutaml::Model::Type::Value"
           end
 
-          @registry ||= {}
-          @registry[type_name.to_sym] = type_class
+          @registry = (registry.merge(type_name.to_sym => type_class)).freeze
           Lutaml::Model::RegistrationEpoch.bump!(type_name) if defined?(Lutaml::Model::RegistrationEpoch)
           type_class
         end
@@ -166,8 +165,7 @@ module Lutaml
         def lookup(type_name)
           return type_name if type_name.is_a?(Class)
 
-          @registry ||= {}
-          klass = @registry[type_name.to_sym]
+          klass = registry[type_name.to_sym]
 
           raise UnknownTypeError.new(type_name) unless klass
 
@@ -182,8 +180,11 @@ module Lutaml
         def lookup_ignoring_fallback(type_name)
           return type_name if type_name.is_a?(Class)
 
-          @registry ||= {}
-          @registry[type_name.to_sym]
+          registry[type_name.to_sym]
+        end
+
+        def registry
+          @registry ||= {}.freeze
         end
 
         # Cast a value to the specified type.

@@ -134,6 +134,7 @@ register = nil)
           imported_attributes = Utils.deep_dup(model.attributes(register_id))
           imported_attributes.each_value do |attr|
             attr.options[:choice] = self
+            @model.define_attribute_methods(attr, register_id)
           end
           current_record[:attributes].merge!(imported_attributes)
           return
