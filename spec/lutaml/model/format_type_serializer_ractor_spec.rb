@@ -8,7 +8,7 @@ require "spec_helper"
 RSpec.describe "format type serializer registration" do
   it "accepts a serializer Proc that is not Ractor-shareable" do
     type = Class.new(Lutaml::Model::Type::Value)
-    serializer = ->(value) { value.to_s }
+    serializer = lambda(&:to_s)
 
     expect do
       Lutaml::Model::Type::Value.register_format_type_serializer(
@@ -19,7 +19,7 @@ RSpec.describe "format type serializer registration" do
 
   it "still resolves the registered serializer" do
     type = Class.new(Lutaml::Model::Type::Value)
-    serializer = ->(value) { value.to_s }
+    serializer = lambda(&:to_s)
     Lutaml::Model::Type::Value.register_format_type_serializer(
       :xml, type, to: serializer
     )
