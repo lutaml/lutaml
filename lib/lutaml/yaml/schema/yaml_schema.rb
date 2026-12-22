@@ -38,6 +38,23 @@ module Lutaml
             SCHEMA
           end
 
+          # LML-compiled classes carry their declared cardinality
+          # (lml_cardinality: { attr => [min, max] }). A lower bound >= 1
+          # puts the attribute in the object's `required` list; a collection
+          # gains minItems (min >= 1) and maxItems (finite max > 1).
+          def generate_definitions(klasses)
+            schema = super
+            Lutaml::Model::Schema::Generator::DefinitionsCollection
+              .from_classes(klasses).definitions.each do |definition|
+                model = definition.type
+                next unless model.respond_to?(:lml_cardinality)
+
+                apply_cardinality(schema.fetch(definition.name),
+                                  model.lml_cardinality)
+              end
+            schema
+          end
+
           def generate_model_classes(schema)
             definitions = definition_collection_class.new(schema["$defs"])
 
@@ -47,6 +64,22 @@ module Lutaml
           end
 
           private
+
+          def apply_cardinality(entry, cardinality)
+            required = []
+            cardinality.each do |attr_name, (min, max)|
+              name = attr_name.to_s.gsub("::", "_")
+              property = entry.fetch("properties")[name]
+              next unless property
+
+              required << name if min >= 1
+              next unless property["type"] == "array"
+
+              property["minItems"] = min if min >= 1
+              property["maxItems"] = max if max.finite? && max > 1
+            end
+            entry["required"] = required if required.any?
+          end
 
           def generate_model_class(schema)
             template = File.join(__dir__, "..", "..", "model", "schema",
