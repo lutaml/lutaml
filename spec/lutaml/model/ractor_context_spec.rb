@@ -37,6 +37,11 @@ end
 RSpec.describe "Ractor-safe GlobalContext seeding" do
   before do
     skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    # Same gate as the other Ractor specs: Ractor::Port is the 4.0
+    # Ractor API; Ruby < 4.0 does not support require/autoload inside a
+    # non-main Ractor, so the worker's first parse would hit the
+    # lazily-loaded XML adapter.
+    skip "Ractor::Port is required" unless defined?(Ractor::Port)
 
     unless Lutaml::Model::GlobalContext.context(:ractor_probe)
       Lutaml::Model::GlobalContext.create_context(
