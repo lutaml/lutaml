@@ -105,14 +105,21 @@ module Lutaml
         end
 
         def self.native_ready?
-          return @native_ready unless @native_ready.nil?
+          cache = (Ractor.current[:__lutaml_yeptris_json_native_ready__] if Ractor.current != Ractor.main)
+          return cache unless cache.nil?
 
-          @native_ready = begin
+          ready = begin
             ::Yeptris::JSON.load('{"native_probe": 1}')
             true
           rescue StandardError
             false
           end
+          if Ractor.current == Ractor.main
+            @native_ready = ready
+          else
+            Ractor.current[:__lutaml_yeptris_json_native_ready__] = ready
+          end
+          ready
         end
         private_class_method :native_ready?
 

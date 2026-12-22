@@ -30,10 +30,18 @@ module Lutaml
     #
     #   TransformationRegistry.register_builder(:protobuf, ProtobufBuilder)
     class TransformationRegistry
+      INSTANCE_SLOT = :__lutaml_transformation_registry_instance__
+      BUILDERS_SLOT = :__lutaml_transformation_registry_builders__
+      @shared_builders = Ractor.make_shareable({}.freeze)
+
       class << self
         # Get singleton instance
         def instance
-          @instance ||= new
+          if Ractor.current == Ractor.main
+            @instance ||= new
+          else
+            Ractor.current[INSTANCE_SLOT] ||= new
+          end
         end
 
         # Register a builder for a format.
@@ -57,13 +65,20 @@ module Lutaml
                   "Builder must inherit from TransformationBuilder"
           end
 
-          @builders ||= {}
-          @builders[format] = builder
+          if Ractor.current == Ractor.main
+            @builders ||= {}
+            @builders[format] = builder
 
-          # Track load-time registrations so reset can restore them
-          # Only record the first registration per format as the default
-          @default_builders ||= {}
-          @default_builders[format] ||= builder
+            # Track load-time registrations so reset can restore them
+            # Only record the first registration per format as the default
+            @default_builders ||= {}
+            @default_builders[format] ||= builder
+            @shared_builders = Lutaml::Model::RactorSupport.shareable_copy(@builders)
+          else
+            Ractor.current[BUILDERS_SLOT] ||= @shared_builders.dup
+            Ractor.current[BUILDERS_SLOT][format] = builder
+          end
+          builder
         end
 
         # Get the registered builder for a format.
@@ -71,8 +86,12 @@ module Lutaml
         # @param format [Symbol] The format
         # @return [Class, nil] The builder class or nil
         def builder_for(format)
-          @builders ||= {}
-          @builders[format]
+          builders = if Ractor.current == Ractor.main
+                       @builders ||= {}
+                     else
+                       Ractor.current[BUILDERS_SLOT] || @shared_builders
+                     end
+          builders[format]
         end
 
         # Reset builders to load-time defaults (useful for testing)
@@ -82,7 +101,13 @@ module Lutaml
         #
         # @return [void]
         def reset_builders!
-          @builders = (@default_builders || {}).dup
+          if Ractor.current == Ractor.main
+            @builders = (@default_builders || {}).dup
+            @shared_builders = Lutaml::Model::RactorSupport.shareable_copy(@builders)
+          else
+            Ractor.current[BUILDERS_SLOT] = @shared_builders.dup
+          end
+          nil
         end
       end
 

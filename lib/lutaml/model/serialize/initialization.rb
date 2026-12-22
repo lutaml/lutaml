@@ -301,8 +301,43 @@ module Lutaml
           @__lutaml_ractor_metadata__ = Lutaml::Model::RactorSupport.shareable_copy(
             ractor_metadata_payload,
           )
+          publish_ractor_mappings!
         rescue StandardError
           nil
+        end
+
+        def publish_ractor_mappings!
+          return unless Ractor.current == Ractor.main
+
+          snapshot = {}
+          (@mappings || {}).each do |format, mapping|
+            begin
+              snapshot[format] = Marshal.dump(mapping).freeze
+            rescue StandardError
+              next
+            end
+          end
+          @__lutaml_ractor_mappings__ = Ractor.make_shareable(snapshot.freeze)
+        rescue StandardError
+          nil
+        end
+
+        RACTOR_MAPPINGS_SLOT = :__lutaml_model_ractor_mappings__
+
+        def mappings
+          return @mappings if Ractor.current == Ractor.main
+
+          cache = (Ractor.current[RACTOR_MAPPINGS_SLOT] ||= {})
+          return cache[self] if cache.key?(self)
+
+          snapshot = @__lutaml_ractor_mappings__
+          cache[self] = if snapshot
+                          snapshot.each_with_object({}) do |(format, blob), hash|
+                            hash[format] = Marshal.load(blob)
+                          end
+                        else
+                          {}
+                        end
         end
 
         def ractor_metadata_payload
@@ -645,8 +680,16 @@ module Lutaml
         # (The standard initializer's owner is Serialize::Builder; a
         # class- or parent-defined initialize makes the owner the class.)
         def constructs_through_initialize?
-          @constructs_through_initialize ||=
-            instance_method(:initialize).owner != Lutaml::Model::Serialize::Builder
+          if Ractor.current == Ractor.main
+            @constructs_through_initialize ||=
+              instance_method(:initialize).owner != Lutaml::Model::Serialize::Builder
+          else
+            cache = (Ractor.current[:__lutaml_constructs_through_initialize__] ||= {})
+            cache.fetch(self) do
+              cache[self] =
+                instance_method(:initialize).owner != Lutaml::Model::Serialize::Builder
+            end
+          end
         end
 
         # True when the class overrides self.new itself (a singleton new
@@ -657,8 +700,16 @@ module Lutaml
         # here: constructs_through_initialize? already routes them
         # through the seeded constructor.
         def constructs_through_custom_new?
-          @constructs_through_custom_new ||=
-            !constructs_through_initialize? && method(:new).owner != Class
+          if Ractor.current == Ractor.main
+            @constructs_through_custom_new ||=
+              !constructs_through_initialize? && method(:new).owner != Class
+          else
+            cache = (Ractor.current[:__lutaml_constructs_through_custom_new__] ||= {})
+            cache.fetch(self) do
+              cache[self] =
+                !constructs_through_initialize? && method(:new).owner != Class
+            end
+          end
         end
 
         def allocate_for_deserialization(register = nil)

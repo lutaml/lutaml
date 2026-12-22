@@ -59,7 +59,7 @@ module Lutaml
         # @return [String, nil] the namespace URI
         def uri(value = nil)
           if value
-            @uri_value = value
+            @uri_value = shareable_meta(value)
             @to_key = nil
           end
           @uri_value
@@ -88,7 +88,6 @@ module Lutaml
         #     prefix_default "xhtml"
         #   end
         def uri_aliases(*values)
-          @uri_aliases ||= []
           if values.any?
             values.each do |v|
               unless v.is_a?(String) && !v.empty?
@@ -96,9 +95,9 @@ module Lutaml
                       "uri_aliases requires non-empty String URIs"
               end
             end
-            @uri_aliases.concat(values)
+            @uri_aliases = shareable_meta((@uri_aliases || []) + values)
           end
-          @uri_aliases
+          @uri_aliases || []
         end
 
         # Check if a URI is an alias of this namespace
@@ -114,7 +113,11 @@ module Lutaml
         # @return [Array<String>] Array of all URI strings
         # Performance: Cache all_uris as frozen array (called millions of times)
         def all_uris
-          @all_uris ||= ([uri].compact + uri_aliases).freeze
+          return @all_uris if defined?(@all_uris) && @all_uris
+
+          result = ([uri].compact + uri_aliases).freeze
+          @all_uris = result if Ractor.current == Ractor.main
+          result
         end
 
         # Get or set the schema location URL
@@ -122,7 +125,7 @@ module Lutaml
         # @param value [String, nil] the schema location URL
         # @return [String, nil] the schema location URL
         def schema_location(value = nil)
-          @schema_location_value = value if value
+          @schema_location_value = shareable_meta(value) if value
           @schema_location_value
         end
 
@@ -132,7 +135,7 @@ module Lutaml
         # @return [String, nil] the default prefix
         def prefix_default(value = nil)
           if value
-            @prefix_default_value = value.to_s
+            @prefix_default_value = shareable_meta(value.to_s)
             @to_key = nil
           end
           @prefix_default_value
@@ -176,14 +179,13 @@ module Lutaml
         # @param namespaces [Array<Class>] Namespace classes to import
         # @return [Array<Class>] all imported namespaces
         def imports(*namespaces)
-          @imports ||= []
           if namespaces.any?
             namespaces.each do |ns|
               validate_namespace_class!(ns, "imports")
             end
-            @imports.concat(namespaces)
+            @imports = shareable_meta((@imports || []) + namespaces)
           end
-          @imports
+          @imports || []
         end
 
         # Add included schema locations (xs:include in XSD)
@@ -193,7 +195,6 @@ module Lutaml
         # @param schemas [Array<String>] schema file locations to include
         # @return [Array<String>] all included schemas
         def includes(*schemas)
-          @includes ||= []
           if schemas.any?
             schemas.each do |schema|
               unless schema.is_a?(String)
@@ -201,9 +202,9 @@ module Lutaml
                       "includes requires String schema locations, got #{schema.class}"
               end
             end
-            @includes.concat(schemas)
+            @includes = shareable_meta((@includes || []) + schemas)
           end
-          @includes
+          @includes || []
         end
 
         # Get or set the schema version
@@ -211,7 +212,7 @@ module Lutaml
         # @param value [String, nil] the schema version
         # @return [String, nil] the schema version
         def version(value = nil)
-          @version_value = value if value
+          @version_value = shareable_meta(value) if value
           @version_value
         end
 
@@ -229,7 +230,7 @@ module Lutaml
         # @param text [String, nil] the documentation text
         # @return [String, nil] the documentation text
         def documentation(text = nil)
-          @documentation_value = text if text
+          @documentation_value = shareable_meta(text) if text
           @documentation_value
         end
 
@@ -294,16 +295,17 @@ module Lutaml
           # 200-paragraph to_xml); memoized since uri/prefix_default
           # are set at class-definition time. The setters above
           # invalidate on reconfiguration.
-          @to_key ||= begin
-            prefix = prefix_default
-            namespace_uri = uri
+          return @to_key if defined?(@to_key) && @to_key
 
-            if prefix && !prefix.empty?
-              "#{prefix}:#{namespace_uri}"
-            else
-              ":#{namespace_uri}"
-            end
-          end
+          prefix = prefix_default
+          namespace_uri = uri
+          key = if prefix && !prefix.empty?
+                  "#{prefix}:#{namespace_uri}".freeze
+                else
+                  ":#{namespace_uri}".freeze
+                end
+          @to_key = key if Ractor.current == Ractor.main
+          key
         end
 
         # Check if element_form_default was explicitly set (vs defaulted to :unqualified)
@@ -314,6 +316,12 @@ module Lutaml
         end
 
         private
+
+        def shareable_meta(value)
+          Lutaml::Model::RactorSupport.shareable_copy(value)
+        rescue StandardError
+          value
+        end
 
         def validate_form_value!(value, method_name)
           valid_values = %i[qualified unqualified]

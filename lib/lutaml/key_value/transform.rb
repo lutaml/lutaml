@@ -215,6 +215,8 @@ module Lutaml
       end
 
       def self.kv_group_plan(model_class, format, register)
+        return false unless Ractor.current == Ractor.main
+
         # Context generation: specs (and apps) reset registers between
         # parses; a plan cached across a reset references dead attribute
         # objects. The generation key retires stale plans for free.
@@ -1416,7 +1418,12 @@ partition = nil, cast_options = nil)
           key = [model_class, lutaml_register, format, generation,
                  @lutaml_mapping_override]
           @lutaml_walk_plans =
-            (KV_WALK_PLANS[key] ||= build_walk_plans(format))
+            if Ractor.current == Ractor.main
+              (KV_WALK_PLANS[key] ||= build_walk_plans(format))
+            else
+              cache = (Ractor.current[:__lutaml_kv_walk_plans__] ||= {})
+              cache[key] ||= build_walk_plans(format)
+            end
           @lutaml_walk_generation = generation
           @lutaml_walk_format = format
         end

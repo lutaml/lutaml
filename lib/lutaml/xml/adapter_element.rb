@@ -153,7 +153,7 @@ module Lutaml
       # nothing here.
       NO_ATTRIBUTES = {}.freeze # rubocop:todo Lint/UselessConstantScoping
       NO_CHILDREN = [].freeze # rubocop:todo Lint/UselessConstantScoping
-      EMPTY_ATTRIBUTES = [{}, nil].freeze # rubocop:todo Lint/UselessConstantScoping
+      EMPTY_ATTRIBUTES = [{}.freeze, nil].freeze # rubocop:todo Lint/UselessConstantScoping
 
       # Interned "prefix:name" attribute spellings. Attribute names
       # repeat across every same-shaped node in a document (hundreds of
@@ -165,6 +165,8 @@ module Lutaml
       ATTR_NAME_INTERN = {} # rubocop:todo Style/MutableConstant, Lint/UselessConstantScoping
 
       def prefixed_attr_name(ns_prefix, name)
+        return "#{ns_prefix}:#{name}" unless Ractor.current == Ractor.main
+
         ATTR_NAME_LOCK.synchronize do
           (ATTR_NAME_INTERN[ns_prefix] ||= {})[name] ||= "#{ns_prefix}:#{name}"
         end

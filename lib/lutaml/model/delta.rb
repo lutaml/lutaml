@@ -43,6 +43,8 @@ module Lutaml
       PARENT_ATTRIBUTE_IVAR = :@__lutaml_delta_parent_attribute__
       PARENT_INDEX_IVAR = :@__lutaml_delta_parent_index__
       EPOCH_IVAR = :@__lutaml_delta_epoch__
+      EPOCH_SLOT = :__lutaml_delta_epoch__
+      @shared_epoch = 0
 
       # A snapshot returned by `Model#delta_snapshot`; carries the
       # document emitted by the full render plus the format/options that
@@ -253,6 +255,8 @@ module Lutaml
         # Mirrors the opt-out histogram convention used by the XML plan
         # compiler; the count is cheap and only touched on fallback.
         def opt_out!(clause)
+          return nil unless Ractor.current == Ractor.main
+
           opt_out_stats[clause] += 1
           nil
         end
@@ -271,12 +275,21 @@ module Lutaml
         # document can never be spliced against a changed mapping — the
         # delta put falls back to a full emission instead.
         def epoch
-          @epoch ||= 0
+          if Ractor.current == Ractor.main
+            @epoch ||= @shared_epoch
+          else
+            Ractor.current[EPOCH_SLOT] ||= @shared_epoch
+          end
         end
 
         def invalidate!
-          @epoch = epoch + 1
-          reset_opt_out_stats!
+          if Ractor.current == Ractor.main
+            @epoch = epoch + 1
+            @shared_epoch = @epoch
+            reset_opt_out_stats!
+          else
+            Ractor.current[EPOCH_SLOT] = epoch + 1
+          end
           nil
         end
 

@@ -45,7 +45,7 @@ module Lutaml
 
         # Format type serializer registry
         # Keys: [format, TypeClass] => { to: Proc, from: Proc }
-        @format_type_serializers = {}
+        @format_type_serializers = Ractor.make_shareable({}.freeze)
 
         class << self
           # Set the register context for this type class.
@@ -72,8 +72,17 @@ module Lutaml
           # @param from [Proc, nil] custom class deserialization proc (receives the raw value)
           def register_format_type_serializer(format, type_class, to: nil,
 from: nil)
-            @format_type_serializers[[format, type_class]] =
-              { to: to, from: from }.compact
+            entry = { to: to, from: from }.compact
+            key = [format, type_class].freeze
+            if Ractor.current == Ractor.main
+              @format_type_serializers = Ractor.make_shareable(
+                @format_type_serializers.merge(key => entry).freeze,
+              )
+            else
+              cache = (Ractor.current[:__lutaml_format_type_serializers__] ||= {})
+              cache[key] = entry
+            end
+            entry
           end
 
           # Look up a format type serializer, walking the class hierarchy.
@@ -88,13 +97,24 @@ from: nil)
             # the object-mode profile). Identity-keyed nested maps; the
             # hierarchy walk below only runs on a miss, and format
             # serializers register at load time, so a hit is stable.
-            per_format = (SERIALIZER_LOOKUP_CACHE[format] ||= {}.compare_by_identity)
+            lookup_cache = if Ractor.current == Ractor.main
+                             SERIALIZER_LOOKUP_CACHE
+                           else
+                             Ractor.current[:__lutaml_serializer_lookup_cache__] ||= {}
+                           end
+            per_format = (lookup_cache[format] ||= {}.compare_by_identity)
             return per_format[type_class] if per_format.key?(type_class)
 
+            serializers = if Ractor.current == Ractor.main
+                            @format_type_serializers
+                          else
+                            worker = Ractor.current[:__lutaml_format_type_serializers__]
+                            worker ? @format_type_serializers.merge(worker) : @format_type_serializers
+                          end
             klass = type_class
             found = nil
             while klass && klass <= Value
-              s = @format_type_serializers[[format, klass]]
+              s = serializers[[format, klass]]
               if s
                 found = s
                 break

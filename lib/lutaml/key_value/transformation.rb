@@ -34,7 +34,13 @@ module Lutaml
       # per-type mapping fact. Keyed by type only; register-specific
       # content mappings are not a supported combination.
       def self.content_attribute_for(type)
-        @content_attributes[type] ||= begin
+        cache = if Ractor.current == Ractor.main
+                  @content_attributes
+                else
+                  Ractor.current[:__lutaml_nested_value_content_attributes__] ||=
+                    {}.compare_by_identity
+                end
+        cache[type] ||= begin
           mapping = type.mappings_for(:xml)
           mapping&.content_mapping&.to
         end
@@ -209,6 +215,13 @@ register = self.register)
       # This normalizes the register to an ID for backward compatibility
       #
       # @return [Symbol, nil] The register ID
+      def type_substitutions_for(type)
+        return [] unless Ractor.current == Ractor.main
+
+        context = Lutaml::Model::GlobalContext.context(register_id)
+        context ? context.substitution_for(type) : []
+      end
+
       def register_id
         return @register if @register.is_a?(Symbol)
 
@@ -1144,8 +1157,7 @@ child_mappings, options)
           # 1. attribute_type is a mapper class (has model method) and value is an instance of that model
           # 2. attribute_type is a regular Serializable class and value is an instance of it (or subclass)
           # 3. value's class is a registered type substitution for attribute_type
-          context = Lutaml::Model::GlobalContext.context(register_id)
-          subs = context.substitution_for(rule.attribute_type)
+          subs = type_substitutions_for(rule.attribute_type)
           uses_type_substitution = subs.any? { |s| s.to_type == value.class }
 
           if rule.attribute_type.is_a?(Class) && rule.attribute_type.include?(Lutaml::Model::Serialize) && rule.attribute_type.model

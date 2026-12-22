@@ -1,0 +1,243 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+
+module RactorSerializationSpecProbe
+  class Address
+    include Lutaml::Model::Serialize
+
+    attribute :city, :string
+
+    xml do
+      root "address"
+      map_element "city", to: :city
+    end
+
+    key_value do
+      map "city", to: :city
+    end
+  end
+
+  class Person
+    include Lutaml::Model::Serialize
+
+    attribute :name, :string
+    attribute :age, :integer
+    attribute :tags, :string, collection: true
+    attribute :address, Address
+
+    xml do
+      root "person"
+      map_element "name", to: :name
+      map_element "age", to: :age
+      map_element "tag", to: :tags
+      map_element "address", to: :address
+    end
+
+    key_value do
+      map "name", to: :name
+      map "age", to: :age
+      map "tags", to: :tags
+      map "address", to: :address
+    end
+  end
+
+  class ForwardParent
+    include Lutaml::Model::Serialize
+
+    attribute :child, "RactorSerializationSpecProbe::ForwardChild"
+
+    key_value do
+      map "child", to: :child
+    end
+  end
+
+  class ForwardChild
+    include Lutaml::Model::Serialize
+
+    attribute :name, :string
+
+    key_value do
+      map "name", to: :name
+    end
+  end
+
+  def self.person
+    Person.new(
+      name: "Ada",
+      age: 36,
+      tags: %w[math engines],
+      address: Address.new(city: "London"),
+    )
+  end
+
+  def self.run(which)
+    case which
+    when :serialize_xml
+      person.to_xml
+    when :roundtrip_xml
+      source = "<person><name>Ada</name><age>36</age>" \
+               "<tag>math</tag><tag>engines</tag>" \
+               "<address><city>London</city></address></person>"
+      p = Person.from_xml(source)
+      [p.name, p.age, p.tags, p.address.city]
+    when :serialize_json
+      person.to_json
+    when :roundtrip_json
+      source = '{"name":"Ada","age":36,"tags":["math","engines"],' \
+               '"address":{"city":"London"}}'
+      p = Person.from_json(source)
+      [p.name, p.age, p.tags, p.address.city]
+    when :serialize_yaml
+      person.to_yaml
+    when :roundtrip_yaml
+      source = "---\nname: Ada\nage: 36\ntags:\n- math\n- engines\n" \
+               "address:\n  city: London\n"
+      p = Person.from_yaml(source)
+      [p.name, p.age, p.tags, p.address.city]
+    when :roundtrip_toml
+      source = "name = 'Ada'\nage = 36\n" \
+               "tags = ['math', 'engines']\n[address]\ncity = 'London'\n"
+      p = Person.from_toml(source)
+      [p.name, p.age, p.tags, p.address.city]
+    when :serialize_hash
+      person.to_hash
+    when :roundtrip_hash
+      source = {
+        "name" => "Ada",
+        "age" => 36,
+        "tags" => %w[math engines],
+        "address" => { "city" => "London" },
+      }
+      p = Person.from_hash(source)
+      [p.name, p.age, p.tags, p.address.city]
+    when :xsd_schema
+      Lutaml::Xml::Schema::XsdSchema.generate(Person)
+    when :relaxng_schema
+      Lutaml::Xml::Schema::RelaxngSchema.generate(Person)
+    when :adapter_for
+      adapter = Lutaml::Model::Config.adapter_for(:json)
+      [adapter.is_a?(Class), adapter.name]
+    when :forward_reference
+      parent = ForwardParent.from_json('{"child":{"name":"Grace"}}')
+      [parent.child.class.name, parent.child.name]
+    when :multi_format
+      instance = person
+      xml = Person.from_xml(instance.to_xml)
+      json = Person.from_json(instance.to_json)
+      yaml = Person.from_yaml(instance.to_yaml)
+      hash = Person.from_hash(instance.to_hash)
+      [xml.name, json.name, yaml.name, hash.name]
+    end
+  end
+end
+
+def ractor_serialization_result(which)
+  port = Ractor::Port.new
+  Ractor.new(port, which) do |result_port, method_name|
+    result_port.send([:ok, RactorSerializationSpecProbe.run(method_name)])
+  rescue Exception => e # rubocop:disable Lint/RescueException
+    result_port.send([:err, e.class, e.message])
+  end
+  status, *payload = port.receive
+  raise payload.join(": ") if status == :err
+
+  payload.first
+end
+
+RSpec.describe "Ractor-safe serialization and schema generation" do
+  before do
+    skip "Ractor::Port is required" unless defined?(Ractor::Port)
+  end
+
+  around do |example|
+    previous_adapter_type = Lutaml::Model::Config.json_adapter_type
+    previous_fast_path = Lutaml::Model::Config.instance.xml_plan_fast_path
+    previous_default_register = Lutaml::Model::Config.instance.default_register
+    example.run
+  ensure
+    Lutaml::Model::Config.json_adapter_type = previous_adapter_type
+    Lutaml::Model::Config.instance.xml_plan_fast_path = previous_fast_path
+    Lutaml::Model::Config.instance.default_register = previous_default_register
+  end
+
+  it "serializes a model in a Ractor" do
+    xml = ractor_serialization_result(:serialize_xml)
+    expect(xml).to include("<person>", "<name>Ada</name>",
+                           "<address>", "<city>London</city>")
+
+    json = ractor_serialization_result(:serialize_json)
+    expect(JSON.parse(json)).to include(
+      "name" => "Ada",
+      "age" => 36,
+      "tags" => %w[math engines],
+      "address" => { "city" => "London" },
+    )
+
+    yaml = ractor_serialization_result(:serialize_yaml)
+    expect(yaml).to include("name: Ada", "age: 36", "city: London")
+
+    expect(ractor_serialization_result(:serialize_hash)).to eq(
+      "name" => "Ada",
+      "age" => 36,
+      "tags" => %w[math engines],
+      "address" => { "city" => "London" },
+    )
+  end
+
+  it "deserializes XML, JSON, YAML, TOML and Hash in a Ractor" do
+    expected = ["Ada", 36, %w[math engines], "London"]
+    %i[roundtrip_xml roundtrip_json roundtrip_yaml roundtrip_toml
+       roundtrip_hash].each do |operation|
+      expect(ractor_serialization_result(operation)).to eq(expected)
+    end
+  end
+
+  it "round-trips several formats in the same worker Ractor" do
+    expect(ractor_serialization_result(:multi_format)).to eq(
+      %w[Ada Ada Ada Ada],
+    )
+  end
+
+  it "generates XSD and RELAX NG schemas in a Ractor" do
+    xsd = ractor_serialization_result(:xsd_schema)
+    expect(xsd).to include('<xs:element name="person">',
+                           '<xs:element name="name"')
+    expect(xsd).to include('<xs:element name="address"')
+
+    relaxng = ractor_serialization_result(:relaxng_schema)
+    expect(relaxng).to include("<grammar",
+                               '<define name="RactorSerializationSpecProbe::Person">',
+                               '<element name="name"')
+  end
+
+  it "resolves adapters and forward-reference types in a Ractor" do
+    adapter = ractor_serialization_result(:adapter_for)
+    expect(adapter.first).to be(true)
+    expect(adapter.last).to end_with("Adapter")
+
+    expect(ractor_serialization_result(:forward_reference)).to eq(
+      ["RactorSerializationSpecProbe::ForwardChild", "Grace"],
+    )
+  end
+
+  it "runs independent workers concurrently" do
+    ports = Array.new(4) do
+      port = Ractor::Port.new
+      Ractor.new(port) do |result_port|
+        result_port.send([:ok, RactorSerializationSpecProbe.run(:multi_format)])
+      rescue Exception => e # rubocop:disable Lint/RescueException
+        result_port.send([:err, e.class, e.message])
+      end
+      port
+    end
+
+    results = ports.map do |port|
+      status, *payload = port.receive
+      raise payload.join(": ") if status == :err
+
+      payload.first
+    end
+    expect(results).to all(eq(%w[Ada Ada Ada Ada]))
+  end
+end

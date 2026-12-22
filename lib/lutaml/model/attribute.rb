@@ -245,6 +245,34 @@ module Lutaml
       # spelling of a class in the same namespace (#1308). The namespace
       # lookup materializes the constant, so it never runs under
       # `materialize: false` (definition-time validation).
+      def resolve_ractor_type_name(name, context_or_register = nil)
+        context_id = case context_or_register
+                     when Symbol then context_or_register
+                     when Lutaml::Model::Register then context_or_register.id
+                     end
+
+        code = if name.is_a?(Symbol)
+                 Lutaml::Model::Type::TYPE_CODES[name]
+               elsif name.is_a?(String)
+                 Lutaml::Model::Type::TYPE_CODES[name.to_sym]
+               end
+        return Object.const_get(code) if code
+
+        if name.is_a?(String)
+          if name.include?("::")
+            return Object.const_get(name)
+          end
+
+          fallback = type_name_in_namespace(name)
+          return fallback if fallback
+          return Object.const_get(name) if name.match?(/\A[A-Z]/)
+        end
+
+        raise Lutaml::Model::UnknownTypeError.new(name, context_id: context_id)
+      rescue NameError
+        raise Lutaml::Model::UnknownTypeError.new(name, context_id: context_id)
+      end
+
       def resolve_type_name(name, context, materialize: true)
         resolver.resolve(name, context, materialize: materialize)
       rescue UnknownTypeError
@@ -299,8 +327,10 @@ module Lutaml
         # runs register type substitutions over it (a flavour replacing a
         # base model type). Non-main Ractors read the shareable attribute
         # snapshot and must not touch the resolution caches.
-        if unresolved_type.is_a?(Class) && Ractor.current != Ractor.main
-          return unresolved_type
+        if Ractor.current != Ractor.main
+          return unresolved_type if unresolved_type.is_a?(Class)
+
+          return resolve_ractor_type_name(unresolved_type, context_or_register)
         end
 
         # Performance: Fast path for nil or default register (most common case during deserialization)

@@ -27,14 +27,23 @@ module Lutaml
         # share the UninitializedClass singleton. Compiled once instead
         # of walked per instance — grammars compile, they don't
         # interpret.
+        def state_defaults_names_cache
+          if Ractor.current == Ractor.main
+            @state_defaults_names ||= {}
+          else
+            cache = (Ractor.current[:__lutaml_state_defaults_names__] ||= {})
+            cache[self] ||= {}
+          end
+        end
+
         def compiled_state_defaults_name!(register_id)
-          @state_defaults_names ||= {}
-          name = @state_defaults_names[register_id]
+          cache = state_defaults_names_cache
+          name = cache[register_id]
           return name if name
 
           method_name = :"__init_state_defaults_#{register_id}"
           compile_state_defaults!(method_name, register_id)
-          @state_defaults_names[register_id] = method_name
+          cache[register_id] = method_name
           method_name
         end
 
@@ -46,12 +55,12 @@ module Lutaml
         # per declared attribute (a 233-attribute node held 2 KB of
         # ivar table for the six values it carried).
         def sparse_state_defaults_name!(register_id)
-          @state_defaults_names ||= {}
+          cache = state_defaults_names_cache
           method_name = :"__init_sparse_state_defaults_#{register_id}"
-          return method_name if @state_defaults_names.key?(method_name)
+          return method_name if cache.key?(method_name)
 
           compile_sparse_state_defaults!(method_name, register_id)
-          @state_defaults_names[method_name] = method_name
+          cache[method_name] = method_name
           method_name
         end
 
@@ -137,13 +146,18 @@ module Lutaml
         # attributes nil with explicit using-default marks; the KV walk's
         # absent-attribute rendering contract depends on exactly that.
         def walk_state_defaults_name!(register_id)
-          @walk_state_defaults_names ||= {}
-          name = @walk_state_defaults_names[register_id]
+          cache = if Ractor.current == Ractor.main
+                    @walk_state_defaults_names ||= {}
+                  else
+                    worker = (Ractor.current[:__lutaml_walk_state_defaults_names__] ||= {})
+                    worker[self] ||= {}
+                  end
+          name = cache[register_id]
           return name if name
 
           method_name = :"__init_walk_state_defaults_#{register_id}"
           compile_walk_state_defaults!(method_name, register_id)
-          @walk_state_defaults_names[register_id] = method_name
+          cache[register_id] = method_name
           method_name
         end
 
@@ -270,8 +284,13 @@ module Lutaml
         # consumer reading every attribute did exactly that.
         def lutaml_content_scanner_name!(register)
           register_id = extract_register_id(register)
-          (@lutaml_content_scanners ||= {})[register_id] ||=
-            compile_lutaml_content_scanner!(register_id)
+          cache = if Ractor.current == Ractor.main
+                    @lutaml_content_scanners ||= {}
+                  else
+                    worker = (Ractor.current[:__lutaml_content_scanners__] ||= {})
+                    worker[self] ||= {}
+                  end
+          cache[register_id] ||= compile_lutaml_content_scanner!(register_id)
         end
 
         # The stored state carries content unless it is nil, the

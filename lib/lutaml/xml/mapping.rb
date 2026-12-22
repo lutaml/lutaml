@@ -53,9 +53,9 @@ module Lutaml
         @mixed_content = false
         @xml_space = nil
         @format = :xml
-        @register_elements = ::Hash.new { |h, k| h[k] = {} }
-        @register_attributes = ::Hash.new { |h, k| h[k] = {} }
-        @register_element_sequences = ::Hash.new { |h, k| h[k] = [] }
+        @register_elements = {}
+        @register_attributes = {}
+        @register_element_sequences = {}
         @consolidation_maps = []
         @element_name = nil
         @namespace_class = nil
@@ -1027,10 +1027,10 @@ module Lutaml
         mappings = model.instance_variable_get(:@mappings)&.dig(:xml)
         return unless mappings
 
-        @register_attributes[register_id].merge!(mappings.mapping_attributes_hash(register_id))
-        @register_elements[register_id].merge!(mappings.mapping_elements_hash(register_id))
+        (@register_attributes[register_id] ||= {}).merge!(mappings.mapping_attributes_hash(register_id))
+        (@register_elements[register_id] ||= {}).merge!(mappings.mapping_elements_hash(register_id))
         mappings.element_sequence.each do |sequence|
-          @register_element_sequences[register_id] << sequence_dup(sequence)
+          (@register_element_sequences[register_id] ||= []) << sequence_dup(sequence)
         end
       end
       private :register_only_import_model_mappings
@@ -1393,7 +1393,7 @@ module Lutaml
       end
 
       def sequence_importable_mappings
-        @sequence_importable_mappings ||= ::Hash.new { |h, k| h[k] = [] }
+        @sequence_importable_mappings ||= {}
       end
 
       # Find element mapping rule by attribute name
@@ -1470,7 +1470,7 @@ module Lutaml
         if register_id.nil? || register_id == :default
           @attributes
         else
-          @attributes.merge(@register_attributes[register_id])
+          @attributes.merge(@register_attributes[register_id] || {})
         end
       end
 
@@ -1478,7 +1478,7 @@ module Lutaml
         if register_id.nil? || register_id == :default
           @elements
         else
-          @elements.merge(@register_elements[register_id])
+          @elements.merge(@register_elements[register_id] || {})
         end
       end
 
@@ -1573,20 +1573,29 @@ module Lutaml
             # Accessor methods will lazily initialize when needed
             next if value.nil?
 
-            xml_mapping.instance_variable_set(var_name, ::Lutaml::Model::Utils.deep_dup(value))
+            copied = if var_name == :@element_sequence
+                       value.map { |sequence| sequence.deep_dup(xml_mapping) }
+                     else
+                       ::Lutaml::Model::Utils.deep_dup(value)
+                     end
+            xml_mapping.instance_variable_set(var_name, copied)
           end
-          xml_mapping.instance_variable_set(:@mappings_imported,
-                                            ::Hash.new { |h, k| h[k] = false })
+          xml_mapping.instance_variable_set(:@mappings_imported, {})
           xml_mapping.instance_variable_set(:@register_elements,
-                                            ::Hash.new { |h, k| h[k] = {} })
+                                             {})
           xml_mapping.instance_variable_set(:@register_attributes,
-                                            ::Hash.new { |h, k| h[k] = {} })
-          xml_mapping.instance_variable_set(:@register_element_sequences,
-                                            ::Hash.new { |h, k| h[k] = [] })
+                                             {})
+          xml_mapping.instance_variable_set(:@register_element_sequences, {})
           xml_mapping.instance_variable_set(:@cached_elements, {})
           xml_mapping.instance_variable_set(:@cached_attributes, {})
           xml_mapping.instance_variable_set(:@cached_mappings, {})
           xml_mapping.instance_variable_set(:@finalized, true)
+          # Sequence copies default their model to the source mapping;
+          # re-point them at this duplicate so a shareable snapshot of
+          # the duplicate never references (and freezes) the live mapping.
+          xml_mapping.element_sequence.each do |sequence|
+            sequence.model = xml_mapping
+          end
           # CRITICAL: Do NOT copy @mapper_class to the duplicate
           # The duplicate may be used in a different class context
           # and should not carry over the original's mapper_class reference
@@ -1598,22 +1607,24 @@ module Lutaml
         mappings.find(&:polymorphic_mapping?)
       end
 
+      ATTRIBUTES_TO_DUP = %i[
+        @content_mapping
+        @raw_mapping
+        @element_sequence
+        @attributes
+        @elements
+        @processing_instruction_mappings
+        @all_attributes_rule
+        @register_elements
+        @register_attributes
+        @register_element_sequences
+        @mappings_imported
+        @sequence_importable_mappings
+        @consolidation_maps
+      ].freeze
+
       def attributes_to_dup
-        @attributes_to_dup ||= %i[
-          @content_mapping
-          @raw_mapping
-          @element_sequence
-          @attributes
-          @elements
-          @processing_instruction_mappings
-          @all_attributes_rule
-          @register_elements
-          @register_attributes
-          @register_element_sequences
-          @mappings_imported
-          @sequence_importable_mappings
-          @consolidation_maps
-        ]
+        ATTRIBUTES_TO_DUP
       end
 
       def dup_mappings(mappings)

@@ -42,12 +42,14 @@ module Lutaml
         # with the leptris native engine preferred when present) is the
         # supported lane; the pure-Ruby REXML engine remains loadable
         # but selects for the last time in the 0.8 line.
-        DEPRECATED_ADAPTERS = {
-          %i[xml rexml] => "the REXML engine is deprecated; moxml's " \
-                           "default engine (Nokogiri, or the leptris " \
-                           "native engine when present) is the supported " \
-                           "XML lane",
-        }.freeze
+        DEPRECATED_ADAPTERS = Ractor.make_shareable(
+          {
+            %i[xml rexml] => "the REXML engine is deprecated; moxml's " \
+                             "default engine (Nokogiri, or the leptris " \
+                             "native engine when present) is the supported " \
+                             "XML lane",
+          }.freeze,
+        )
 
         # --- Ractor-visible state ---
 

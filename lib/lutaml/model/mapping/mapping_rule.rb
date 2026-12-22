@@ -484,13 +484,18 @@ context = nil, pre_cast: false)
       TRANSFORM_DISPATCH = {}.compare_by_identity
 
       def self.parsed_assign_writer(model_class, target)
+        writers = if Ractor.current == Ractor.main
+                    PARSED_ASSIGN_WRITERS
+                  else
+                    Ractor.current[:__lutaml_parsed_assign_writers__] ||= {}
+                  end
         key = [model_class, target]
-        writer = PARSED_ASSIGN_WRITERS[key]
+        writer = writers[key]
         return writer unless writer.nil?
 
         name = :"__assign_parsed_#{target}="
         writer = model_class.method_defined?(name) ? name : false
-        PARSED_ASSIGN_WRITERS[key] = writer
+        writers[key] = writer
         writer
       end
 
@@ -506,10 +511,16 @@ context = nil, pre_cast: false)
       end
 
       def self.transform_dispatch(rule, attr)
-        per_attr = TRANSFORM_DISPATCH[rule]
+        dispatch = if Ractor.current == Ractor.main
+                     TRANSFORM_DISPATCH
+                   else
+                     Ractor.current[:__lutaml_transform_dispatch__] ||=
+                       {}.compare_by_identity
+                   end
+        per_attr = dispatch[rule]
         if per_attr.nil?
           per_attr = {}.compare_by_identity
-          TRANSFORM_DISPATCH[rule] = per_attr
+          dispatch[rule] = per_attr
         end
         verdict = per_attr[attr]
         return verdict if verdict

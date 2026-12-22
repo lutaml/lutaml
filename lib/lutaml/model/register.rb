@@ -57,10 +57,16 @@ module Lutaml
         Concurrent::Map.new
       end
 
+      WORKER_CACHE_SLOT = :__lutaml_register_resolve_cache__
+
       # Clear the resolve_for_child cache.
       # Called from add_fallback and GlobalContext.clear_caches.
       def self.clear_resolve_cache
-        RESOLVE_CACHE.clear
+        if Ractor.current == Ractor.main
+          RESOLVE_CACHE.clear
+        else
+          Ractor.current[WORKER_CACHE_SLOT]&.clear
+        end
       end
 
       # Resolve the effective register for a child model class.
@@ -83,6 +89,15 @@ module Lutaml
       # @param parent_register [Symbol, String, nil] The parent's register/context ID
       # @return [Symbol, nil] The register ID to use for the child
       def self.resolve_for_child(child_class, parent_register)
+        unless Ractor.current == Ractor.main
+          cache = (Ractor.current[WORKER_CACHE_SLOT] ||= {})
+          key = [child_class, parent_register]
+          return cache[key] if cache.key?(key)
+
+          return cache[key] = _resolve_for_child_uncached(child_class,
+                                                          parent_register)
+        end
+
         # Read-first: Concurrent::Map#compute_if_absent takes the mutex
         # on EVERY call, hits included — 1.35 M synchronized blocks per
         # ISO-13849 parse for answers that never change. The plain #[]

@@ -1039,11 +1039,21 @@ module Lutaml
 
           # [attribute name, serialized name] -> CompiledRule for one
           # transformation, identity-keyed by its frozen rule array.
+          def compiled_rule_index_cache
+            if Ractor.current == Ractor.main
+              COMPILED_RULE_INDEX
+            else
+              Ractor.current[:__lutaml_compiled_rule_index__] ||=
+                {}.compare_by_identity
+            end
+          end
+
           def compiled_rule_index_for(klass, reg)
             rules = compiled_rules_for(klass, reg)
             return nil unless rules
 
-            COMPILED_RULE_INDEX[rules] ||= rules.each_with_object({}) do |r, h|
+            cache = compiled_rule_index_cache
+            cache[rules] ||= rules.each_with_object({}) do |r, h|
               h[[r.attribute_name, r.serialized_name.to_s]] ||= r
             end
           end
@@ -1578,9 +1588,15 @@ module Lutaml
             return false unless type.is_a?(Class) &&
               type < ::Lutaml::Model::Type::Value
 
-            return CUSTOM_XML_TYPE[type] if CUSTOM_XML_TYPE.key?(type)
+            cache = if Ractor.current == Ractor.main
+                      CUSTOM_XML_TYPE
+                    else
+                      Ractor.current[:__lutaml_custom_xml_type__] ||=
+                        {}.compare_by_identity
+                    end
+            return cache[type] if cache.key?(type)
 
-            CUSTOM_XML_TYPE[type] =
+            cache[type] =
               !type.instance_method(:to_xml).owner.equal?(
                 ::Lutaml::Model::Type::Value,
               ) ||
