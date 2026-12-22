@@ -398,6 +398,16 @@ RSpec.describe "first-class Complement" do
       ENV["PLAN_COMPILE_STATS"] = previous
     end
 
+    before do
+      require "leptris/xml"
+      # The gem can install without a native library for this platform
+      # (arm64-darwin in leptris 1.10.8.4); moxml's default then falls back
+      # to Nokogiri and the compiled lane these examples observe never runs.
+      skip "leptris not available" unless Lutaml::Xml.moxml_engine == :leptris
+    rescue LoadError
+      skip "leptris not available"
+    end
+
     it "names the complement capability clauses on the histogram" do
       model = ComplementSpec::Record.from_xml(
         "<!--c--><record><title>t</title><unknown>u</unknown></record>",
