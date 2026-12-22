@@ -372,6 +372,11 @@ module Lutaml
                      unresolved
                    end
             options = attr.options
+            # The implicit collection default is a lambda closing over the
+            # attribute object, which is not shareable. Drop it from the
+            # snapshot; reconstructing the Attribute re-installs an
+            # equivalent Ractor-local lambda.
+            options = options.except(:default) if attr.implicit_collection_default?
             choice = options[:choice]
             if choice.is_a?(Lutaml::Model::Choice)
               options = options.except(:choice)
