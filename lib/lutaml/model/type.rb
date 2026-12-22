@@ -152,7 +152,7 @@ module Lutaml
                   "class '#{type_class}' is not a valid Lutaml::Model::Type::Value"
           end
 
-          @registry = (registry.merge(type_name.to_sym => type_class)).freeze
+          @registry = registry.merge(type_name.to_sym => type_class).freeze
           Lutaml::Model::RegistrationEpoch.bump!(type_name) if defined?(Lutaml::Model::RegistrationEpoch)
           type_class
         end

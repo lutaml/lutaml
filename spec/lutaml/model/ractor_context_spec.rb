@@ -40,12 +40,11 @@ RSpec.describe "Ractor-safe GlobalContext seeding" do
 
     unless Lutaml::Model::GlobalContext.context(:ractor_probe)
       Lutaml::Model::GlobalContext.create_context(
-        id: :ractor_probe, fallback_to: [:default]
+        id: :ractor_probe, fallback_to: [:default],
       )
     end
-    Lutaml::Model::GlobalContext.context(:ractor_probe)
-                           .registry.register(:thing,
-                                              RactorContextSpecProbe::Thing)
+    context = Lutaml::Model::GlobalContext.context(:ractor_probe)
+    context.registry.register(:thing, RactorContextSpecProbe::Thing)
   end
 
   after do
