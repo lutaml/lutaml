@@ -44,6 +44,16 @@ module NativeSeamSpec
     end
   end
 
+  class WireFloat < Lutaml::Model::Serializable
+    attribute :molecular_weight, :float
+    attribute :identifiers, :string, collection: true
+
+    key_value do
+      map "molecularWeight", to: :molecular_weight
+      map "identifiers", to: :identifiers
+    end
+  end
+
   class ExtraFields < Lutaml::Model::Serializable
     attribute :known, :string
     attribute :extra, :hash
@@ -357,6 +367,14 @@ RSpec.describe "Lutaml::Native key-value seam" do
       expect(lanes_match?(NativeSeamSpec::Defaults, "{}")).to be(true)
       expect(lanes_match?(NativeSeamSpec::ExtraFields,
                           '{"known":"k","other":"x","n":5}')).to be(true)
+    end
+
+    it "converts wire-aliased float scalars to JSON numbers" do
+      json = '{"molecularWeight":180.16,"identifiers":["a","b"]}'
+      expect(lanes_match?(NativeSeamSpec::WireFloat, json)).to be(true)
+      model = NativeSeamSpec::WireFloat.from_json(json)
+      expect(NativeSeamSpec::WireFloat.to_json(model))
+        .to include('"molecularWeight":180.16')
     end
 
     it "matches hash-format symbols and child collections" do
