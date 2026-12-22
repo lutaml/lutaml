@@ -28,6 +28,13 @@ module Lutaml
 
         # Emit an XSD structure element (<xs:local ...>) through the builder.
         def self.xs(xml, local, attrs = nil, &block)
+          # Moxml 0.6.60+ instance-evals zero-arity builder blocks, which
+          # would rebind self and turn the generator's helper calls into
+          # element tags; a one-argument wrapper keeps the caller's self.
+          if block
+            original = block
+            block = proc { |_builder| original.call }
+          end
           if attrs
             xml.public_send(qn(local), attrs, &block)
           else
