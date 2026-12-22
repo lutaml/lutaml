@@ -185,6 +185,12 @@ module Lutaml
             # comma forms); an engine that leaves them plain fails the
             # probe and the adapter stays on the standard dump (#1645).
             { "a" => "81,2", "b" => "0,41", "c" => "1,000", "d" => "1,5" },
+            # A long double-quoted scalar carrying an embedded newline:
+            # Psych folds it at the width with a continuation indent; an
+            # engine that emits it on one line fails the probe and the
+            # adapter stays on the standard dump (relaton's SAE fixture,
+            # leptris/yeptris#1923).
+            { "dq" => "line1\nline2 " + ("word " * 30) },
             { "a" => 1, "b" => [1, 2, 3], "c" => { "d" => true } },
           ]
         end
