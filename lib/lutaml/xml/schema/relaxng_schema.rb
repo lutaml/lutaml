@@ -20,7 +20,7 @@ module Lutaml
             adapter_type: adapter,
             options: { encoding: "UTF-8" },
           ) do |xml|
-            xml.grammar(xmlns: "http://relaxng.org/ns/structure/1.0") do
+            xml.grammar(xmlns: "http://relaxng.org/ns/structure/1.0") do |_xml|
               generate_start(xml, klass)
               generate_define(xml, klass, register)
             end
@@ -30,7 +30,7 @@ module Lutaml
         end
 
         def self.generate_start(xml, klass)
-          xml.start do
+          xml.start do |_xml|
             xml.ref(name: klass.name)
           end
         end
@@ -46,13 +46,13 @@ module Lutaml
             if attr_type <= Lutaml::Model::Serialize
               xml.ref(name: attr_type.name)
             elsif attr.collection?
-              xml.zeroOrMore do
-                xml.element(name: name) do
+              xml.zeroOrMore do |_xml|
+                xml.element(name: name) do |_xml|
                   xml.data(type: get_relaxng_type(attr_type))
                 end
               end
             else
-              xml.element(name: name) do
+              xml.element(name: name) do |_xml|
                 xml.data(type: get_relaxng_type(attr_type))
               end
             end
@@ -60,8 +60,8 @@ module Lutaml
         end
 
         def self.generate_define(xml, klass, register)
-          xml.define(name: klass.name) do
-            xml.element(name: klass.name) do
+          xml.define(name: klass.name) do |_xml|
+            xml.element(name: klass.name) do |_xml|
               generate_attributes(xml, klass, register)
             end
           end
