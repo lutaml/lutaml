@@ -42,6 +42,49 @@ module RactorSerializationSpecProbe
     end
   end
 
+  class SequencedChoice
+    include Lutaml::Model::Serialize
+
+    attribute :a, :string
+    attribute :b, :string
+    attribute :c, :string
+
+    xml do
+      root "cs"
+      sequence do
+        map_element "a", to: :a
+        choice(min: 1, max: 1) do
+          map_element "b", to: :b
+          map_element "c", to: :c
+        end
+      end
+    end
+
+    key_value do
+      map "a", to: :a
+      map "b", to: :b
+      map "c", to: :c
+    end
+  end
+
+  class Carrier
+    include Lutaml::Model::Serialize
+
+    attribute :name, :string
+    attribute :choice, SequencedChoice
+
+    xml do
+      root "carrier"
+      map_element "name", to: :name
+      map_element "choice", to: :choice
+    end
+
+    key_value do
+      map "name", to: :name
+      map "choice", to: :choice
+    end
+  end
+
   class ForwardParent
     include Lutaml::Model::Serialize
 
@@ -121,6 +164,17 @@ module RactorSerializationSpecProbe
     when :forward_reference
       parent = ForwardParent.from_json('{"child":{"name":"Grace"}}')
       [parent.child.class.name, parent.child.name]
+    when :sequence_choice
+      source = Carrier.new(
+        name: "n",
+        choice: SequencedChoice.new(a: "1", b: "2"),
+      ).to_xml
+      parsed_xml = Carrier.from_xml(source)
+      parsed_json = Carrier.from_json(
+        '{"name":"n","choice":{"a":"1","c":"3"}}',
+      )
+      [parsed_xml.name, parsed_xml.choice.a, parsed_xml.choice.b,
+       parsed_json.choice.a, parsed_json.choice.c]
     when :multi_format
       instance = person
       xml = Person.from_xml(instance.to_xml)
@@ -218,6 +272,12 @@ RSpec.describe "Ractor-safe serialization and schema generation" do
 
     expect(ractor_serialization_result(:forward_reference)).to eq(
       ["RactorSerializationSpecProbe::ForwardChild", "Grace"],
+    )
+  end
+
+  it "round-trips sequence/choice mappings in a Ractor" do
+    expect(ractor_serialization_result(:sequence_choice)).to eq(
+      ["n", "1", "2", "1", "3"],
     )
   end
 
