@@ -12,6 +12,7 @@ module RactorSupportSpecProbe
 
     attribute :title, :string
     attribute :count, :integer
+    attribute :items, :string, collection: true
   end
 
   def self.run(which)
@@ -34,6 +35,16 @@ module RactorSupportSpecProbe
       instance = Model.new
       instance.title = "z"
       instance.title
+    when :model_items
+      Model.new(items: ["a"]).items
+    when :model_items_empty
+      Model.new.items
+    when :model_items_push
+      instance = Model.new(items: ["a"])
+      instance.items << "b"
+      instance.items
+    when :model_items_untouched
+      Model.new.lutaml_attribute_untouched?(:items)
     when :isolated
       Lutaml::Model::Config.instance.default_register = :worker_only
       Lutaml::Model::Config.instance.default_register
@@ -99,5 +110,14 @@ RSpec.describe "Ractor-safe configuration and generated methods" do
     expect(ractor_result(:model_title)).to eq("y")
     expect(ractor_result(:model_count)).to eq(5)
     expect(ractor_result(:model_setter)).to eq("z")
+  end
+
+  it "reads and mutates a collection attribute from a Ractor" do
+    expect(ractor_result(:model_items)).to eq(["a"])
+    expect(ractor_result(:model_items_empty)).to eq(
+      RactorSupportSpecProbe.run(:model_items_empty),
+    )
+    expect(ractor_result(:model_items_push)).to eq(["a", "b"])
+    expect(ractor_result(:model_items_untouched)).to be(false)
   end
 end
