@@ -44,11 +44,13 @@ reason: nil)
         # Interned frozen decisions, nested reason → namespace class →
         # prefix, so the hot per-element factory calls reuse one frozen
         # instance per distinct combination instead of rebuilding one.
-        @interned = {}
+        # Per-Ractor: a non-shareable class ivar is invisible to
+        # non-main Ractors.
+        INTERNED_SLOT = :__lutaml_xml_decision_interned__
 
         class << self
           def interned
-            @interned
+            Ractor.current[INTERNED_SLOT] ||= {}
           end
         end
 

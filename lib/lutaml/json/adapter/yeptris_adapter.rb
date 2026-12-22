@@ -33,6 +33,10 @@ module Lutaml
         NON_FINITE_MARKERS = ['"NaN"', '"Infinity"', '"-Infinity"'].freeze
 
         def self.parse(json, _options = {})
+          # The yeptris native methods are not declared Ractor-safe:
+          # non-main Ractors ride the standard adapter.
+          return super if Ractor.current != Ractor.main
+
           require_engine
           ::Yeptris::JSON.load(json)
         rescue ::Yeptris::JSON::ParseError => e
@@ -98,6 +102,10 @@ module Lutaml
         # raising, so optional-engine callers (detection) gate on it and
         # fall back to the standard lane.
         def self.available?
+          # The yeptris native methods are not declared Ractor-safe:
+          # non-main Ractors ride the standard adapter.
+          return false unless Ractor.current == Ractor.main
+
           require_engine
           native_ready?
         rescue LoadError

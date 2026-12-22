@@ -12,9 +12,13 @@ module Lutaml
     # Solution: Single registry ensures ONE Class object per unique
     # configuration, preserving namespace semantics throughout serialization.
     class NamespaceClassRegistry
-      # Get singleton instance
+      # Per-Ractor instance slot: the registry holds mutable hashes behind
+      # a Mutex, so a non-main Ractor gets its own instance.
+      INSTANCE_SLOT = :__lutaml_xml_namespace_class_registry__
+
+      # Get singleton instance (per Ractor)
       def self.instance
-        @instance ||= new
+        Ractor.current[INSTANCE_SLOT] ||= new
       end
 
       def initialize
