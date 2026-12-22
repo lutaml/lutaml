@@ -90,6 +90,10 @@ RSpec.describe Lutaml::Yaml::Adapter::YeptrisAdapter do
           { "multi" => "para one\n\npara two", "dash" => "a - b - c",
             "omitted" => nil },
           { "a" => "81,2", "b" => "0,41", "c" => "1,000", "d" => "1,5" },
+          # A long double-quoted scalar with an embedded newline: Psych
+          # folds it at the width; an engine that doesn't fails the
+          # probe (leptris/yeptris#1923).
+          { "dq" => "line1\nline2 " + ("word " * 30) },
           { "a" => 1, "b" => [1, 2, 3], "c" => { "d" => true } },
         ]
       end
