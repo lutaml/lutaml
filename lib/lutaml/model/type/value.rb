@@ -75,9 +75,18 @@ from: nil)
             entry = { to: to, from: from }.compact
             key = [format, type_class].freeze
             if Ractor.current == Ractor.main
-              @format_type_serializers = Ractor.make_shareable(
-                @format_type_serializers.merge(key => entry).freeze,
-              )
+              begin
+                @format_type_serializers = Ractor.make_shareable(
+                  @format_type_serializers.merge(key => entry).freeze,
+                )
+              rescue StandardError
+                # A consumer may register a proc whose self or captures
+                # are not shareable (e.g. a lambda closing over an
+                # instance): keep the entry in a main-only table instead
+                # of failing the registration.
+                @main_only_format_type_serializers ||= {}
+                @main_only_format_type_serializers[key] = entry
+              end
             else
               cache = (Ractor.current[:__lutaml_format_type_serializers__] ||= {})
               cache[key] = entry
@@ -106,7 +115,13 @@ from: nil)
             return per_format[type_class] if per_format.key?(type_class)
 
             serializers = if Ractor.current == Ractor.main
-                            @format_type_serializers
+                            if @main_only_format_type_serializers
+                              @format_type_serializers.merge(
+                                @main_only_format_type_serializers,
+                              )
+                            else
+                              @format_type_serializers
+                            end
                           else
                             worker = Ractor.current[:__lutaml_format_type_serializers__]
                             worker ? @format_type_serializers.merge(worker) : @format_type_serializers
