@@ -11,7 +11,7 @@ RSpec.describe "Ractor metadata publication and forward-referenced types" do
     mod_name = "RactorMetadataForwardTypeDyn#{object_id}"
     stub_const(mod_name, Module.new)
     mod = Object.const_get(mod_name)
-    mod.module_eval <<~RUBY
+    mod.module_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
       class Holder < Lutaml::Model::Serializable
         attribute :item, "#{mod_name}::Later"
       end
