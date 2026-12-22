@@ -45,6 +45,11 @@ module Lutaml
       # keys are interned symbols.
       ATTRIBUTE_IVAR = {}.compare_by_identity
 
+      # Per-Ractor cache slot for the same ivar-symbol map: a non-main
+      # Ractor cannot touch the unshareable ATTRIBUTE_IVAR constant, so
+      # it memoizes its own map on the Ractor instead (lutaml/lutaml#1753).
+      RACTOR_ATTRIBUTE_IVAR_SLOT = :__lutaml_model_ractor_attribute_ivar__
+
       # Sentinel distinguishing "getter called with no argument" from
       # builder-syntax `g.attr(value)` where value may be nil. Compiled
       # getters default to it instead of a `*args` splat.
@@ -369,7 +374,7 @@ module Lutaml
         if uninitialized && (raw.nil? || attribute.collection? ||
             (lutaml_sparse_state? &&
              raw.equal?(Lutaml::Model::UninitializedClass.instance) &&
-             !instance_variable_defined?(ATTRIBUTE_IVAR[name] ||= :"@#{name}") &&
+             !instance_variable_defined?(lutaml_attribute_ivar(name)) &&
              self.class.absent_passthrough_attributes(register_id).key?(name)))
           using_default_for(name)
           return
@@ -449,6 +454,19 @@ module Lutaml
         @using_default[attribute_name]
       end
 
+      # The instance-variable symbol for an attribute name. The main
+      # Ractor memoizes into the shared ATTRIBUTE_IVAR table; a worker
+      # Ractor memoizes per-Ractor instead, because the shared table is
+      # not shareable (lutaml/lutaml#1753).
+      def lutaml_attribute_ivar(name)
+        if Ractor.current == Ractor.main
+          ATTRIBUTE_IVAR[name] ||= :"@#{name}"
+        else
+          cache = (Ractor.current[RACTOR_ATTRIBUTE_IVAR_SLOT] ||= {})
+          cache[name] ||= :"@#{name}"
+        end
+      end
+
       # Whether this instance holds no stored state for the attribute at
       # all (#1358): on the sparse deserialization seed an attribute
       # nothing has written keeps no ivar, so it reads as nil (a
@@ -461,12 +479,7 @@ module Lutaml
       # @param attribute_name [Symbol] the attribute
       # @return [Boolean]
       def lutaml_attribute_untouched?(attribute_name)
-        ivar = ATTRIBUTE_IVAR[attribute_name]
-        unless ivar
-          ivar = :"@#{attribute_name}"
-          ATTRIBUTE_IVAR[attribute_name] = ivar
-        end
-        !instance_variable_defined?(ivar)
+        !instance_variable_defined?(lutaml_attribute_ivar(attribute_name))
       end
 
       # Put the "no data arrived" marker back for an attribute nothing
@@ -480,11 +493,7 @@ module Lutaml
       # @param attribute [Lutaml::Model::Attribute] the attribute
       # @param name [Symbol] its name
       def lutaml_restore_unwritten_marker(attribute, name)
-        ivar = ATTRIBUTE_IVAR[name]
-        unless ivar
-          ivar = :"@#{name}"
-          ATTRIBUTE_IVAR[name] = ivar
-        end
+        ivar = lutaml_attribute_ivar(name)
         return if instance_variable_defined?(ivar)
 
         instance_variable_set(
@@ -508,11 +517,7 @@ module Lutaml
         self.class.attributes(register).each do |name, attr|
           next unless name.to_s.match?(AttributeDefinition::PLAIN_NAME)
 
-          ivar = ATTRIBUTE_IVAR[name]
-          unless ivar
-            ivar = :"@#{name}"
-            ATTRIBUTE_IVAR[name] = ivar
-          end
+          ivar = lutaml_attribute_ivar(name)
           next if instance_variable_defined?(ivar)
 
           instance_variable_set(
@@ -809,11 +814,7 @@ module Lutaml
       # @param attribute_name [Symbol] the collection attribute
       # @return [Object] the stored collection
       def materialize_lazy_collection(attribute_name)
-        ivar = ATTRIBUTE_IVAR[attribute_name]
-        unless ivar
-          ivar = :"@#{attribute_name}"
-          ATTRIBUTE_IVAR[attribute_name] = ivar
-        end
+        ivar = lutaml_attribute_ivar(attribute_name)
         current = instance_variable_get(ivar)
         return current unless current.equal?(LAZY_EMPTY_COLLECTION) ||
           (lutaml_sparse_state? &&
