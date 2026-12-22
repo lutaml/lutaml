@@ -28,6 +28,11 @@ jobs:
         exclude:
           - os: windows-latest
             ruby: head
+          # Ruby 4.1 has no Windows build in ruby/setup-ruby yet
+          # ("Unknown version 4.1 for ruby on windows-2025") — add the
+          # windows 4.1 leg when it ships.
+          - os: windows-latest
+            ruby: "4.1"
     steps:
       - uses: actions/checkout@v6
 

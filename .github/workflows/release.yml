@@ -228,7 +228,7 @@ jobs:
           supported-ruby-platforms: |
             exclude: [x64-mingw32]
           stable-ruby-versions: |
-            only: [3.2, 3.3, 3.4, 4.0, 4.1]
+            only: [3.2, 3.3, 3.4, 4.0]
 
   build:
     name: Build native gems
@@ -257,7 +257,11 @@ jobs:
           RUSTFLAGS: ${{ contains(matrix.ruby-platform, 'musl') && '-C target-feature=-crt-static' || '' }}
         with:
           platform: ${{ matrix.ruby-platform }}
-          ruby-versions: "3.2,3.3,3.4,4.0,4.1"
+          # Ruby 4.1 is not in the rb-sys-dock image yet ("No matching ruby
+          # version for requirement: = 4.1"): keep the cross-gem list at the
+          # dock's supported set; rake.yml still runs the 4.1 CI legs, and
+          # 4.1 returns here once the dock image ships it.
+          ruby-versions: "3.2,3.3,3.4,4.0"
           # rb-sys-dock does not forward host env into its container; export
           # the musl crt flag inside the build shell so the toolchain sees it.
           # Keep this a single line: the action joins pre-script arguments
