@@ -407,6 +407,11 @@ module Lutaml
         return type(register) unless register && namespace_uri
         return if unresolved_type.nil?
 
+        # The namespace-aware lookup resolves the register through
+        # GlobalRegister, which is main-Ractor state: a non-main Ractor
+        # falls back to the standard type resolution.
+        return type(register) unless Ractor.current == Ractor.main
+
         # Performance: Memoize type resolution per (register, namespace_uri) pair
         # This avoids repeated resolve_in_namespace calls for the same attribute
         @type_with_namespace_cache ||= {}

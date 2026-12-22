@@ -105,6 +105,23 @@ module RactorSerializationSpecProbe
     end
   end
 
+  class DocNamespace < Lutaml::Xml::Namespace
+    uri "http://example.com/ns/doc"
+    prefix_default "d"
+  end
+
+  class NamespacedPerson
+    include Lutaml::Model::Serialize
+
+    attribute :name, :string
+
+    xml do
+      root "person"
+      namespace DocNamespace
+      map_element "name", to: :name
+    end
+  end
+
   def self.person
     Person.new(
       name: "Ada",
@@ -182,6 +199,11 @@ module RactorSerializationSpecProbe
       yaml = Person.from_yaml(instance.to_yaml)
       hash = Person.from_hash(instance.to_hash)
       [xml.name, json.name, yaml.name, hash.name]
+    when :namespaced_xml
+      source = '<d:person xmlns:d="http://example.com/ns/doc">' \
+               "<d:name>Ada</d:name></d:person>"
+      doc = NamespacedPerson.from_xml(source)
+      [doc.name, doc.to_xml]
     end
   end
 end
@@ -279,6 +301,34 @@ RSpec.describe "Ractor-safe serialization and schema generation" do
     expect(ractor_serialization_result(:sequence_choice)).to eq(
       ["n", "1", "2", "1", "3"],
     )
+  end
+
+  it "round-trips a namespaced XML model in a Ractor" do
+    name, xml = ractor_serialization_result(:namespaced_xml)
+    expect(name).to eq("Ada")
+    expect(xml).to include(
+      'xmlns:d="http://example.com/ns/doc"', "<d:name>Ada</d:name>"
+    )
+  end
+
+  it "falls back to the standard JSON/YAML adapters in a Ractor when
+      the yeptris adapter was resolved in the main Ractor" do
+    require "lutaml/json/adapter/yeptris_adapter"
+    require "lutaml/yaml/adapter/yeptris_adapter"
+    skip "yeptris native engine not available" unless
+      Lutaml::Json::Adapter::YeptrisAdapter.available? &&
+        Lutaml::Yaml::Adapter::YeptrisAdapter.available?
+
+    # Warm adapter resolution in the main Ractor: the shared adapter
+    # state now names the yeptris adapter class, which a worker Ractor
+    # receives. The yeptris native methods are not declared Ractor-safe,
+    # so the adapters ride the standard lane there.
+    Lutaml::Model::Config.adapter_for(:json)
+    Lutaml::Model::Config.adapter_for(:yaml)
+
+    expected = ["Ada", 36, %w[math engines], "London"]
+    expect(ractor_serialization_result(:roundtrip_json)).to eq(expected)
+    expect(ractor_serialization_result(:roundtrip_yaml)).to eq(expected)
   end
 
   it "runs independent workers concurrently" do

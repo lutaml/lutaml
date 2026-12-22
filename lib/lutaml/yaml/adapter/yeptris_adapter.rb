@@ -24,6 +24,10 @@ module Lutaml
         # prebuilts) — a broken install must degrade to detection
         # fallback, never crash loads.
         def self.parse(yaml, _options = {})
+          # The yeptris native methods are not declared Ractor-safe:
+          # non-main Ractors ride the standard adapter.
+          return super if Ractor.current != Ractor.main
+
           require_engine
           require "yeptris/yaml"
           # rubocop:disable-next Naming/VariableNumber -- upstream schema literal
@@ -52,6 +56,10 @@ module Lutaml
         # raising, so optional-engine callers (detection) gate on it and
         # fall back to the standard lane.
         def self.available?
+          # The yeptris native methods are not declared Ractor-safe:
+          # non-main Ractors ride the standard adapter.
+          return false unless Ractor.current == Ractor.main
+
           require_engine
           native_ready?
         rescue LoadError
@@ -126,6 +134,10 @@ module Lutaml
         # engine error, non-parity bytes — reports false so dump rides
         # the standard adapter.
         def self.native_dump_parity?
+          # The yeptris native methods are not declared Ractor-safe:
+          # non-main Ractors ride the standard adapter.
+          return false unless Ractor.current == Ractor.main
+
           cache = Ractor.current[:__lutaml_yeptris_yaml_dump_parity__]
           return cache unless cache.nil?
 
