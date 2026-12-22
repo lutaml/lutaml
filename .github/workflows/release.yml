@@ -228,7 +228,7 @@ jobs:
           supported-ruby-platforms: |
             exclude: [x64-mingw32]
           stable-ruby-versions: |
-            only: [3.2, 3.3, 3.4, 4.0]
+            only: [3.2, 3.3, 3.4, 4.0, 4.1]
 
   build:
     name: Build native gems
@@ -257,7 +257,7 @@ jobs:
           RUSTFLAGS: ${{ contains(matrix.ruby-platform, 'musl') && '-C target-feature=-crt-static' || '' }}
         with:
           platform: ${{ matrix.ruby-platform }}
-          ruby-versions: "3.2,3.3,3.4,4.0"
+          ruby-versions: "3.2,3.3,3.4,4.0,4.1"
           # rb-sys-dock does not forward host env into its container; export
           # the musl crt flag inside the build shell so the toolchain sees it.
           # Keep this a single line: the action joins pre-script arguments
