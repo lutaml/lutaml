@@ -924,17 +924,21 @@ module Lutaml
                                blank_form)
           end
 
+          # An :ordered_deferred row is marked (deferred: :ordered) so the
+          # ComplementScanner can tell it from a verbatim raw capture: the
+          # child hydrates natively and attaches no complement, so residue
+          # inside it needs the interpretive fallback.
           def child_row_for(rule, attr, type, child, delegate_ref,
                             model_ns, local_form = nil, cyclic: false)
             if cyclic
               [[rule, attr, :ordered_deferred, nil, delegate_ref, type],
-               { name: rule.name.to_s, kind: :raw }]
+               { name: rule.name.to_s, kind: :raw, deferred: :ordered }]
             elsif child.nil?
               [[rule, attr, :child_deferred, nil, delegate_ref, type],
                { name: rule.name.to_s, kind: :raw }]
             elsif child[:ordered]
               [[rule, attr, :ordered_deferred, nil, delegate_ref, type],
-               { name: rule.name.to_s, kind: :raw }]
+               { name: rule.name.to_s, kind: :raw, deferred: :ordered }]
             else
               row = { name: rule.name.to_s, kind: :nested,
                       plan: child[:tree] }
