@@ -1340,6 +1340,7 @@ module Lutaml
 
           # Now import the mappings
           import_model_mappings(model_class, register_id)
+          importable_mappings.delete(model_sym)
         end
 
         # CRITICAL FIX: Process sequence importable mappings

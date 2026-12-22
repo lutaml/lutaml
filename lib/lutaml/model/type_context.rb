@@ -79,17 +79,24 @@ module Lutaml
       #
       # @return [TypeContext] The default context
       def self.default
-        @default ||= begin
-          registry = TypeRegistry.new
-          register_builtin_types_in(registry)
-          new(
-            id: :default,
-            registry: registry,
-            substitutions: [],
-            fallback_contexts: [],
-          )
+        if Ractor.current == Ractor.main
+          @default ||= build_default
+        else
+          Ractor.current[:lutaml_type_context_default] ||= build_default
         end
       end
+
+      def self.build_default
+        registry = TypeRegistry.new
+        register_builtin_types_in(registry)
+        new(
+          id: :default,
+          registry: registry,
+          substitutions: [],
+          fallback_contexts: [],
+        )
+      end
+      private_class_method :build_default
 
       # Factory: Create an isolated context with no fallbacks.
       #

@@ -37,6 +37,42 @@ module Lutaml
       include Singleton
 
       @shared_context_generation = 0
+      @snapshot_generation = 0
+
+      # A non-main Ractor cannot read the main Ractor's Singleton instance:
+      # its mutable state is not shareable. Each Ractor gets its own context
+      # store, seeded from the shareable snapshot the main Ractor publishes.
+      def self.instance
+        if !defined?(Ractor) || Ractor.current == Ractor.main
+          @singleton__instance__ ||= new
+        else
+          snapshot = @shared_snapshot
+          current = Ractor.current[:lutaml_global_context]
+          if current.nil? ||
+              (snapshot && current.snapshot_generation != snapshot[:generation])
+            current = new
+            current.load_snapshot(snapshot) if snapshot
+            Ractor.current[:lutaml_global_context] = current
+          end
+          current
+        end
+      end
+
+      # Republish the shareable snapshot of the main Ractor's contexts after
+      # they change (context registration, type registration, namespace
+      # bindings, default context).
+      def self.publish_snapshot!
+        return if defined?(Ractor) && Ractor.current != Ractor.main
+
+        context = @singleton__instance__
+        return unless context
+
+        generation = (@snapshot_generation || 0) + 1
+        data = context.snapshot_data
+        data[:generation] = generation
+        @shared_snapshot = Lutaml::Model::RactorSupport.shareable_copy(data)
+        @snapshot_generation = generation
+      end
 
       # @return [ContextRegistry] The context registry
       attr_reader :registry
@@ -69,6 +105,44 @@ module Lutaml
         @namespace_register_map = {} # namespace_uri => register_id
         @mutex = Mutex.new
         @context_generation = 0
+        @snapshot_generation = nil
+      end
+
+      attr_reader :snapshot_generation
+
+      # Plain, shareable description of the registered contexts for workers.
+      def snapshot_data
+        contexts = {}
+        @registry.each do |id, ctx|
+          types = {}
+          ctx.registry.types.each do |name, value|
+            shared = shareable_type_value(value)
+            types[name.to_sym] = shared unless shared.nil?
+          end
+          contexts[id] = {
+            id: ctx.id,
+            types: types,
+            substitutions: ctx.substitutions.map do |sub|
+              { from_type: sub.from_type, to_type: sub.to_type }
+            end,
+            fallback_ids: ctx.fallback_ids,
+          }
+        end
+        {
+          contexts: contexts,
+          default_context_id: @default_context_id,
+          namespace_register_map: @namespace_register_map.dup,
+        }
+      end
+
+      # Seeds a non-main Ractor's context store from a published snapshot.
+      def load_snapshot(snapshot)
+        @snapshot_generation = snapshot[:generation]
+        rebuild_contexts(snapshot[:contexts] || {})
+        @default_context_id = snapshot[:default_context_id] || :default
+        map = snapshot[:namespace_register_map]
+        @namespace_register_map = map ? map.dup : {}
+        self
       end
 
       # Bumped whenever a named context is registered, replaced,
@@ -85,6 +159,7 @@ module Lutaml
       def bump_context_generation!
         @context_generation += 1
         self.class.publish_context_generation!(@context_generation)
+        self.class.publish_snapshot!
       end
 
       # Get the current default context.
@@ -103,6 +178,7 @@ module Lutaml
         @mutex.synchronize do
           @default_context_id = id.to_sym
         end
+        self.class.publish_snapshot!
       end
 
       # Get a context by ID, or the default if no ID provided.
@@ -228,6 +304,7 @@ module Lutaml
         Lutaml::Native.clear_cached_plans!
         Lutaml::Xml::Leptris::PlanCompiler.invalidate_all! if
           defined?(Lutaml::Xml::Leptris::PlanCompiler)
+        self.class.publish_snapshot!
       end
 
       # =====================================================================
@@ -308,6 +385,7 @@ module Lutaml
         @mutex.synchronize do
           @namespace_register_map[namespace_uri] = register_id.to_sym
         end
+        self.class.publish_snapshot!
       end
 
       # @api public
@@ -356,6 +434,44 @@ context_id = nil)
         resolve_type(type_name, context_id)
       end
 
+      private
+
+      def shareable_type_value(value)
+        return value if !defined?(Ractor) || Ractor.shareable?(value)
+
+        Ractor.make_shareable(value)
+      rescue StandardError
+        nil
+      end
+
+      def rebuild_contexts(contexts_snapshot)
+        built = {}
+        builder = lambda do |id|
+          return built[id] if built.key?(id)
+
+          data = contexts_snapshot[id]
+          return nil unless data
+
+          fallbacks = Array(data[:fallback_ids]).filter_map { |fid| builder.call(fid) }
+          registry = TypeRegistry.new
+          (data[:types] || {}).each do |name, klass|
+            registry.register(name, klass) unless klass.nil?
+          end
+          context = TypeContext.derived(
+            id: id,
+            registry: registry,
+            fallback_to: fallbacks,
+            substitutions: Array(data[:substitutions]).map do |sub|
+              { from_type: sub[:from_type], to_type: sub[:to_type] }
+            end,
+          )
+          built[id] = context
+        end
+        contexts_snapshot.each_key { |id| builder.call(id) }
+        @registry.clear
+        built.each_value { |context| @registry.register(context) }
+      end
+
       class << self
         # Block form (no String class_eval). Closures are allocated
         # once at file load, not per call, so the perf cost over a
@@ -395,13 +511,20 @@ context_id = nil)
           end
 
           def context_generation
-            return instance.context_generation if Ractor.current == Ractor.main
+            if !defined?(Ractor) || Ractor.current == Ractor.main
+              return instance.context_generation
+            end
 
-            @shared_context_generation || 0
+            Ractor.current[:lutaml_context_generation] ||
+              @shared_context_generation || 0
           end
 
           def publish_context_generation!(generation)
-            @shared_context_generation = generation
+            if defined?(Ractor) && Ractor.current != Ractor.main
+              Ractor.current[:lutaml_context_generation] = generation
+            else
+              @shared_context_generation = generation
+            end
           end
 
           def clear_xml_namespace_registry!
@@ -437,11 +560,13 @@ context_id = nil)
           end
 
           def context_ids
-            instance.instance_variable_get(:@registry).context_ids
+            instance.registry.context_ids
           end
 
           def resolve_type(name, ctx = nil)
-            if Ractor.current != Ractor.main
+            instance.resolve_type(name, ctx)
+          rescue Lutaml::Model::UnknownTypeError => e
+            if defined?(Ractor) && Ractor.current != Ractor.main
               return name if name.is_a?(Class)
 
               code = Lutaml::Model::Type::TYPE_CODES[name.to_sym]
@@ -450,21 +575,15 @@ context_id = nil)
               begin
                 return Object.const_get(name.to_s)
               rescue NameError
-                context_id = ctx.is_a?(Symbol) ? ctx : nil
-                raise Lutaml::Model::UnknownTypeError.new(
-                  name, context_id: context_id
-                )
+                raise e
               end
             end
-            instance.resolve_type(name, ctx)
+            raise
           end
 
           def resolvable?(name, ctx = nil)
-            if Ractor.current != Ractor.main
-              resolve_type(name, ctx)
-              return true
-            end
-            instance.resolvable?(name, ctx)
+            resolve_type(name, ctx)
+            true
           rescue Lutaml::Model::UnknownTypeError
             false
           end

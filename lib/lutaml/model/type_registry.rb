@@ -49,6 +49,10 @@ module Lutaml
       def register(name, klass)
         @types[name.to_sym] = klass
         RegistrationEpoch.bump!(name)
+        if defined?(Lutaml::Model::GlobalContext) &&
+            Lutaml::Model::GlobalContext.respond_to?(:publish_snapshot!)
+          Lutaml::Model::GlobalContext.publish_snapshot!
+        end
         klass
       end
 

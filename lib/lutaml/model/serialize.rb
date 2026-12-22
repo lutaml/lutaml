@@ -696,6 +696,10 @@ module Lutaml
       # Used by class-level setter methods to get the correct Attribute
       # for the instance's active register.
       def resolve_register_attr(name)
+        if Ractor.current != Ractor.main
+          return self.class.attributes(lutaml_register)[name]
+        end
+
         self.class.register_records[lutaml_register]&.dig(:attributes, name) ||
           self.class.attributes[name]
       end

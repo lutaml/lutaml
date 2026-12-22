@@ -273,6 +273,7 @@ module Lutaml
         @global_substitutions[from_type] = to_type
         # Also register in GlobalContext for actual type resolution
         GlobalContext.registry.register_substitution(@id, from_type, to_type)
+        GlobalContext.publish_snapshot!
       end
 
       # Register all non-builtin types from attributes.

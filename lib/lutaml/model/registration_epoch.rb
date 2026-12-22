@@ -19,7 +19,7 @@ module Lutaml
         private
 
         def generations
-          @generations ||= {}
+          Thread.current[:lutaml_registration_epoch_generations] ||= {}
         end
       end
     end

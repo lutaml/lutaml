@@ -363,11 +363,43 @@ module Lutaml
             rescue StandardError
               nil
             end
+            unresolved = attr.unresolved_type
+            type = if unresolved.is_a?(Symbol) || unresolved.is_a?(String)
+                     unresolved
+                   elsif resolved.is_a?(Class)
+                     resolved
+                   else
+                     unresolved
+                   end
+            options = attr.options
+            choice = options[:choice]
+            if choice.is_a?(Lutaml::Model::Choice)
+              options = options.except(:choice)
+              choice_payload = ractor_choice_descriptor(choice)
+            end
             hash[name] = {
-              type: resolved.is_a?(Class) ? resolved : attr.unresolved_type,
-              options: attr.options,
+              type: type,
+              options: options,
+              choice: choice_payload,
             }
           end
+        end
+
+        def ractor_choice_descriptor(choice)
+          {
+            id: choice.object_id,
+            min: choice.min,
+            max: choice.max,
+            format: choice.format,
+            model: choice.model.is_a?(Class) ? choice.model : nil,
+            attributes: choice.attributes.map do |attr|
+              if attr.is_a?(Lutaml::Model::Choice)
+                ractor_choice_descriptor(attr)
+              else
+                attr.name
+              end
+            end,
+          }
         end
 
         def ractor_attributes(register = nil)
@@ -381,13 +413,14 @@ module Lutaml
             return cache[key] = {}
           end
 
-          attrs = reconstruct_ractor_attributes(snapshot[:attributes])
+          descriptors = snapshot[:attributes] || {}
           record = snapshot[:register_records][register_id]
-          if record && record[:attributes].any?
-            attrs = attrs.merge(
-              reconstruct_ractor_attributes(record[:attributes]),
-            )
-          end
+          reg_descriptors = record ? (record[:attributes] || {}) : {}
+          attrs = reconstruct_ractor_attributes(descriptors)
+          attrs.merge!(reconstruct_ractor_attributes(reg_descriptors))
+          choices = {}
+          apply_ractor_choices(descriptors, attrs, choices)
+          apply_ractor_choices(reg_descriptors, attrs, choices)
           cache[key] = attrs
         end
 
@@ -399,6 +432,35 @@ module Lutaml
             attr.declared_in = self
             hash[name] = attr
           end
+        end
+
+        def apply_ractor_choices(descriptors, attrs, choices)
+          descriptors.each do |name, descriptor|
+            next unless descriptor[:choice]
+
+            attr = attrs[name] or next
+            attr.options[:choice] =
+              reconstruct_ractor_choice(descriptor[:choice], attrs, choices)
+          end
+        end
+
+        def reconstruct_ractor_choice(descriptor, attrs, choices)
+          existing = choices[descriptor[:id]]
+          return existing if existing
+
+          choice = Lutaml::Model::Choice.new(
+            descriptor[:model], descriptor[:min], descriptor[:max],
+            format: descriptor[:format]
+          )
+          choices[descriptor[:id]] = choice
+          descriptor[:attributes].each do |entry|
+            if entry.is_a?(Hash)
+              choice.attributes << reconstruct_ractor_choice(entry, attrs, choices)
+            elsif (attr = attrs[entry])
+              choice.attributes << attr
+            end
+          end
+          choice
         end
 
         # Raw class-level attributes without register merging.
@@ -424,7 +486,7 @@ module Lutaml
         # @param register [Symbol, nil] The register context
         # @return [Array] The choice attributes array
         def choice_attributes(register = nil)
-          ensure_imports!(register) if finalized?
+          ensure_imports!(register) if Ractor.current == Ractor.main && finalized?
           if @register_records&.any?
             @choice_attributes + @register_records[extract_register_id(register)][:choice_attributes]
           else
@@ -640,7 +702,9 @@ module Lutaml
         # per-attribute determine_value walk.
         def allocate_for_walk(register = nil)
           register_id = extract_register_id(register)
-          ensure_imports!(register_id) if finalized? && deferred_imports_pending?(register_id)
+          if Ractor.current == Ractor.main && finalized? && deferred_imports_pending?(register_id)
+            ensure_imports!(register_id)
+          end
           instance = allocate
           instance.init_walk_state(register_id)
           return instance unless constructs_through_initialize?
@@ -724,7 +788,9 @@ module Lutaml
           # chain's frames per level pushed that recursion past the
           # stack limit — models without pending deferred imports skip
           # it entirely.
-          ensure_imports!(register_id) if finalized? && deferred_imports_pending?(register_id)
+          if Ractor.current == Ractor.main && finalized? && deferred_imports_pending?(register_id)
+            ensure_imports!(register_id)
+          end
           # Custom-initialize classes (#1032's twin): their initialize is
           # constructor contract — internal state the compiled seeding
           # cannot know about — so they construct through the real
@@ -1060,11 +1126,17 @@ module Lutaml
                   end
           return if cache[register_id]
 
-          reg_record = register_records[register_id]
-          return unless reg_record
-
           default_attrs = class_attributes || {}
-          reg_record_attrs = reg_record[:attributes] || {}
+          if Ractor.current == Ractor.main
+            reg_record = register_records[register_id]
+            return unless reg_record
+
+            reg_record_attrs = reg_record[:attributes] || {}
+          else
+            reg_record_attrs = attributes(register_id).reject do |name, _|
+              default_attrs.key?(name)
+            end
+          end
 
           reg_record_attrs.each do |name, attr|
             next if default_attrs.key?(name)

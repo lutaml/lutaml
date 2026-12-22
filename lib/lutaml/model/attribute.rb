@@ -124,15 +124,68 @@ module Lutaml
       ].freeze
 
       # Format-specific warning names, appended at load time by format modules.
-      # Uses a class ivar instead of a constant since it's mutated at load time.
-      @format_specific_warn_names = []
+      # The main Ractor holds the mutable list (an Array subclass that
+      # republishes the shareable snapshot after every mutation); non-main
+      # Ractors read the frozen shareable snapshot.
+      class WarnNamesList < ::Array
+        def push(*items)
+          result = super
+          Attribute.refresh_format_specific_warn_names!
+          result
+        end
+        alias << push
+
+        def delete(*items, &block)
+          result = super
+          Attribute.refresh_format_specific_warn_names!
+          result
+        end
+
+        def concat(other)
+          result = super
+          Attribute.refresh_format_specific_warn_names!
+          result
+        end
+
+        def clear
+          result = super
+          Attribute.refresh_format_specific_warn_names!
+          result
+        end
+      end
+
+      @format_specific_warn_names = WarnNamesList.new
+      @shared_format_specific_warn_names = [].freeze
 
       def self.format_specific_warn_names
-        @format_specific_warn_names
+        if !defined?(Ractor) || Ractor.current == Ractor.main
+          @format_specific_warn_names ||= WarnNamesList.new
+        else
+          @shared_format_specific_warn_names || [].freeze
+        end
+      end
+
+      def self.add_format_specific_warn_name(name)
+        format_specific_warn_names.push(name.to_sym)
+      end
+
+      def self.refresh_format_specific_warn_names!
+        return unless !defined?(Ractor) || Ractor.current == Ractor.main
+
+        @shared_format_specific_warn_names =
+          Ractor.make_shareable(@format_specific_warn_names.to_a.freeze)
       end
 
       def self.warn_on_override_names
-        WARN_ON_OVERRIDE + @format_specific_warn_names
+        WARN_ON_OVERRIDE + format_specific_warn_names
+      end
+
+      def self.namespace_eager_state
+        if !defined?(Ractor) || Ractor.current == Ractor.main
+          @namespace_eager_state ||= { loaded: {}, mutex: Mutex.new }
+        else
+          Ractor.current[:lutaml_namespace_eager_state] ||= { loaded: {}, mutex: Mutex.new }
+        end
       end
 
       def self.cast_type!(type)
@@ -179,16 +232,17 @@ module Lutaml
         segments = type.split("::")
         return if segments.length < 2
 
-        @eager_loaded_namespaces ||= {}
-        @eager_loaded_namespaces_mutex ||= Mutex.new
+        state = namespace_eager_state
+        loaded = state[:loaded]
+        mutex = state[:mutex]
 
         segments[0..-2].each_with_object(+"") do |segment, accumulator|
           accumulator << "::" unless accumulator.empty?
           accumulator << segment
           namespace_name = accumulator.dup.freeze
 
-          @eager_loaded_namespaces_mutex.synchronize do
-            next if @eager_loaded_namespaces[namespace_name]
+          mutex.synchronize do
+            next if loaded[namespace_name]
 
             begin
               namespace = Object.const_get(namespace_name)
@@ -206,7 +260,7 @@ module Lutaml
               nil
             end
 
-            @eager_loaded_namespaces[namespace_name] = true
+            loaded[namespace_name] = true
           end
         end
       end
@@ -329,6 +383,22 @@ module Lutaml
         # snapshot and must not touch the resolution caches.
         if Ractor.current != Ractor.main
           return unresolved_type if unresolved_type.is_a?(Class)
+
+          context_id = case context_or_register
+                       when Symbol then context_or_register
+                       when Lutaml::Model::Register then context_or_register.id
+                       end
+          context = if context_id
+                      GlobalContext.context(context_id)
+                    else
+                      normalize_context(context_or_register)
+                    end
+          begin
+            resolved = resolve_type_name(unresolved_type, context)
+            return resolved if resolved
+          rescue UnknownTypeError
+            nil
+          end
 
           return resolve_ractor_type_name(unresolved_type, context_or_register)
         end
@@ -747,10 +817,10 @@ module Lutaml
       # Type::Value subclasses keep the wrapper/shaping contract.
       # Lazy: the Type constants load after this class body.
       def self.native_value_types
-        @native_value_types ||= [
+        Thread.current[:lutaml_attribute_native_value_types] ||= [
           Type::String, Type::Integer, Type::Float, Type::Date,
           Type::Time, Type::DateTime, Type::Symbol
-        ].each_with_object({}.compare_by_identity) { |t, h| h[t] = true }
+        ].each_with_object({}.compare_by_identity) { |t, h| h[t] = true }.freeze
       end
 
       def cast_element_present(value, register, resolved_type = nil)

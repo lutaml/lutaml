@@ -190,7 +190,7 @@ module Lutaml
             # engine that emits it on one line fails the probe and the
             # adapter stays on the standard dump (relaton's SAE fixture,
             # leptris/yeptris#1923).
-            { "dq" => "line1\nline2 " + ("word " * 30) },
+            { "dq" => "line1\nline2 #{'word ' * 30}" },
             { "a" => 1, "b" => [1, 2, 3], "c" => { "d" => true } },
           ]
         end
