@@ -73,6 +73,19 @@ module RegisterXmlSpec
       map_attribute :color, to: :color
     end
   end
+
+  # Attribute types declared as class literals must go through register
+  # substitutions just like the symbol/string spellings.
+  class ClassTypedMath < Lutaml::Model::Serializable
+    attribute :symbol, Mi
+
+    xml do
+      element "math"
+      namespace MathMlNamespace
+
+      map_element "mi", to: :symbol
+    end
+  end
 end
 
 RSpec.describe "RegisterXmlSpec" do
@@ -233,6 +246,12 @@ RSpec.describe "RegisterXmlSpec" do
         expect(formula.symbol.color).to eq("red")
         expect(formula.symbol.value).to eq("y")
         expect(formula.to_xml).to be_xml_equivalent_to(xml_type_substituted)
+      end
+
+      it "applies the substitution to a class-literal attribute type" do
+        register_substitution
+        parsed = RegisterXmlSpec::ClassTypedMath.from_xml(xml, register: register)
+        expect(parsed.symbol).to be_a(RegisterXmlSpec::NewMi)
       end
     end
   end

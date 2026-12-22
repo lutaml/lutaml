@@ -294,7 +294,14 @@ module Lutaml
 
       def type(context_or_register = nil)
         return if unresolved_type.nil?
-        return unresolved_type if unresolved_type.is_a?(Class)
+
+        # A Class literal is already a type, but the main Ractor still
+        # runs register type substitutions over it (a flavour replacing a
+        # base model type). Non-main Ractors read the shareable attribute
+        # snapshot and must not touch the resolution caches.
+        if unresolved_type.is_a?(Class) && Ractor.current != Ractor.main
+          return unresolved_type
+        end
 
         # Performance: Fast path for nil or default register (most common case during deserialization)
         if context_or_register.nil? || context_or_register == :default
