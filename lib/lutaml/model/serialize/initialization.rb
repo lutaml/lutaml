@@ -311,11 +311,9 @@ module Lutaml
 
           snapshot = {}
           (@mappings || {}).each do |format, mapping|
-            begin
-              snapshot[format] = Marshal.dump(mapping).freeze
-            rescue StandardError
-              next
-            end
+            snapshot[format] = Marshal.dump(mapping).freeze
+          rescue StandardError
+            next
           end
           @__lutaml_ractor_mappings__ = Ractor.make_shareable(snapshot.freeze)
         rescue StandardError
@@ -333,6 +331,7 @@ module Lutaml
           snapshot = @__lutaml_ractor_mappings__
           cache[self] = if snapshot
                           snapshot.each_with_object({}) do |(format, blob), hash|
+                            # rubocop:disable-next Security/MarshalLoad
                             hash[format] = Marshal.load(blob)
                           end
                         else
@@ -863,8 +862,13 @@ module Lutaml
         InstantiatePlan = Struct.new(:index, :seed)
 
         def instantiate_plan(register_id = nil)
-          (@instantiate_plans ||= {})[register_id] ||=
-            compile_instantiate_plan(register_id)
+          cache = if Ractor.current == Ractor.main
+                    @instantiate_plans ||= {}
+                  else
+                    worker = (Ractor.current[:__lutaml_instantiate_plans__] ||= {})
+                    worker[self] ||= {}
+                  end
+          cache[register_id] ||= compile_instantiate_plan(register_id)
         end
 
         def compile_instantiate_plan(register_id)
@@ -971,7 +975,13 @@ module Lutaml
         # the hot path from re-asking the method-introspection
         # questions per instance.
         def absent_passthrough_attributes(register_id = nil)
-          (@absent_passthrough_attributes ||= {})[register_id] ||=
+          cache = if Ractor.current == Ractor.main
+                    @absent_passthrough_attributes ||= {}
+                  else
+                    worker = (Ractor.current[:__lutaml_absent_passthrough__] ||= {})
+                    worker[self] ||= {}
+                  end
+          cache[register_id] ||=
             attributes(register_id).each_with_object({}) do |(name, attr), memo|
               next if attr.derived?
 
@@ -999,7 +1009,13 @@ module Lutaml
         # iterates this instead of the attributes Hash so the per-call
         # pair array disappears (see the instantiate comment).
         def instantiate_attr_pairs(register_id = nil)
-          (@instantiate_attr_pairs ||= {})[register_id] ||=
+          cache = if Ractor.current == Ractor.main
+                    @instantiate_attr_pairs ||= {}
+                  else
+                    worker = (Ractor.current[:__lutaml_instantiate_attr_pairs__] ||= {})
+                    worker[self] ||= {}
+                  end
+          cache[register_id] ||=
             attributes(register_id).map do |name, attr|
               # The string name is precomputed beside the symbol: the
               # absent-key fallback (string-keyed callers, from_hash)
@@ -1014,7 +1030,13 @@ module Lutaml
         # attribute per instance otherwise — a fresh string + symbol
         # lookup for state that is identical for every instance.
         def instantiate_raw_readers(register_id = nil)
-          (@instantiate_raw_readers ||= {})[register_id] ||=
+          cache = if Ractor.current == Ractor.main
+                    @instantiate_raw_readers ||= {}
+                  else
+                    worker = (Ractor.current[:__lutaml_instantiate_raw_readers__] ||= {})
+                    worker[self] ||= {}
+                  end
+          cache[register_id] ||=
             attributes(register_id).to_h do |name, _|
               [name, :"__lutaml_raw_#{name}"]
             end.freeze
@@ -1030,8 +1052,13 @@ module Lutaml
         def ensure_register_methods_defined(register_id)
           return if register_id == :default
 
-          @_register_methods_defined ||= {}
-          return if @_register_methods_defined[register_id]
+          cache = if Ractor.current == Ractor.main
+                    @_register_methods_defined ||= {}
+                  else
+                    worker = (Ractor.current[:__lutaml_register_methods_defined__] ||= {})
+                    worker[self] ||= {}
+                  end
+          return if cache[register_id]
 
           reg_record = register_records[register_id]
           return unless reg_record
@@ -1050,7 +1077,7 @@ module Lutaml
             end
           end
 
-          @_register_methods_defined[register_id] = true
+          cache[register_id] = true
         end
 
         private
