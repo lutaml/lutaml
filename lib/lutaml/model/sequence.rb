@@ -222,7 +222,7 @@ register = nil)
       end
 
       def import_mappings_later(model, _register_id)
-        @model.sequence_importable_mappings[self] << model.to_sym
+        (@model.sequence_importable_mappings[self] ||= []) << model.to_sym
         @model.set_mappings_imported(false)
       end
     end
