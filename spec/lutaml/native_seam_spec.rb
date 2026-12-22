@@ -130,6 +130,16 @@ module NativeSeamSpec
     key_value { map "value", to: :value }
   end
 
+  class SubstanceRecord < Lutaml::Model::Serializable
+    attribute :molecular_weight, :float
+    attribute :identifiers, :string, collection: true
+
+    key_value do
+      map "molecularWeight", to: :molecular_weight
+      map "identifiers", to: :identifiers
+    end
+  end
+
   FORMATS = %i[json yaml toml hash].freeze
 
   def self.attributes_state(model)
@@ -348,6 +358,29 @@ RSpec.describe "Lutaml::Native key-value seam" do
         "tags" => %w[x y]
       )
       expect(lanes_match?(NativeSeamSpec::Widget, json)).to be(true)
+    end
+
+    it "emits a renamed float wire key as a number on the native lane" do
+      json = '{"molecularWeight":180.16,"identifiers":["a","b"]}'
+      expect(lanes_match?(NativeSeamSpec::SubstanceRecord, json)).to be(true)
+
+      Lutaml::Model::Config.native_kv_lane = :native
+      model = NativeSeamSpec::SubstanceRecord.from_json(json)
+      expect(model.to_json).to include('"molecularWeight":180.16')
+      expect(model.to_hash["molecularWeight"]).to eq(180.16)
+      expect(model.to_hash["molecularWeight"]).to be_a(Float)
+      expect(model.to_yaml).to include("molecularWeight: 180.16")
+    end
+
+    it "keeps the float number when the auto lane covers a collection" do
+      Lutaml::Model::Config.native_kv_min_nodes = 16
+      Lutaml::Model::Config.native_kv_min_bytes = 0
+      model = NativeSeamSpec::SubstanceRecord.new(
+        molecular_weight: 180.16,
+        identifiers: (1..20).map(&:to_s),
+      )
+      expect(model.to_json).to include('"molecularWeight":180.16')
+      expect(JSON.parse(model.to_json)["molecularWeight"]).to eq(180.16)
     end
 
     it "matches aliases, render_nil, defaults and unmapped semantics" do

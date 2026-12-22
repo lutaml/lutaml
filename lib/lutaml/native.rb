@@ -282,7 +282,7 @@ mapping_override: nil)
             !Lutaml::Model::Config.native_strict
           limit = Lutaml::Model::Config.native_kv_min_nodes
           cached = @small_emit_gate_cache
-          if cached && cached[0] == instance.object_id &&
+          if cached && cached[0].equal?(instance) &&
               cached[1].equal?(model_class) && cached[2] == limit && cached[3]
             return NOT_HANDLED
           end
@@ -389,7 +389,7 @@ mapping_override: nil)
             !Lutaml::Model::Config.native_strict
           limit = Lutaml::Model::Config.native_kv_min_nodes
           cached = @small_emit_gate_cache
-          if cached && cached[0] == instance.object_id &&
+          if cached && cached[0].equal?(instance) &&
               cached[1].equal?(model_class) && cached[2] == limit && cached[3]
             return NOT_HANDLED
           end
@@ -569,9 +569,11 @@ mapping_override: nil)
         limit = Lutaml::Model::Config.native_kv_min_nodes
         return false unless limit&.positive?
 
-        cache_key = instance.object_id
+        # Key on the instance itself, not object_id: a retained instance
+        # cannot be collected and reuse its id in a later cache hit.
+        cache_key = instance
         cached = @small_emit_gate_cache
-        if cached && cached[0] == cache_key && cached[1].equal?(model_class) &&
+        if cached && cached[0].equal?(cache_key) && cached[1].equal?(model_class) &&
             cached[2] == limit
           return cached[3]
         end
