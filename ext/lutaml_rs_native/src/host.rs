@@ -2089,23 +2089,32 @@ fn convert_json_scalar(row: &KvRow, value: Neutral) -> Neutral {
     }
 }
 
-fn convert_wire_for_json<'a>(
-    graph: &'a PlanGraph,
-    root_plan_id: &'a str,
-    wire: Neutral,
-) -> Result<Neutral, String> {
-    let mut row_maps: HashMap<&str, HashMap<&str, &'a KvRow>> = HashMap::new();
+/// Each plan's rows indexed by wire key, the key the emitted object carries.
+/// Indexing by attribute name misses every row whose wire name differs from
+/// its attribute (`map "end", to: :finish`), and the missed value then skips
+/// its scalar conversion: an `:integer` leaves as a JSON string.
+fn rows_by_wire(graph: &PlanGraph) -> HashMap<&str, HashMap<&str, &KvRow>> {
+    let mut row_maps = HashMap::with_capacity(graph.plans.len());
     for (plan_id, plan) in &graph.plans {
         if let Some(rows) = plan.kv_rows() {
             let mut map = HashMap::with_capacity(rows.len());
             for row in rows {
-                if let Some(attribute) = row.attribute() {
-                    map.entry(attribute).or_insert(row);
+                if let Some(wire) = row.wire() {
+                    map.entry(wire).or_insert(row);
                 }
             }
             row_maps.insert(plan_id.as_str(), map);
         }
     }
+    row_maps
+}
+
+fn convert_wire_for_json<'a>(
+    graph: &'a PlanGraph,
+    root_plan_id: &'a str,
+    wire: Neutral,
+) -> Result<Neutral, String> {
+    let row_maps = rows_by_wire(graph);
     enum Task<'a> {
         Node {
             plan_id: &'a str,
@@ -2391,18 +2400,7 @@ fn convert_wire_for_ruby<'a>(
     wire: &'a Neutral,
     format: PlanFormat,
 ) -> Result<Value, Error> {
-    let mut row_maps: HashMap<&str, HashMap<&str, &'a KvRow>> = HashMap::new();
-    for (plan_id, plan) in &graph.plans {
-        if let Some(rows) = plan.kv_rows() {
-            let mut map = HashMap::with_capacity(rows.len());
-            for row in rows {
-                if let Some(attribute) = row.attribute() {
-                    map.entry(attribute).or_insert(row);
-                }
-            }
-            row_maps.insert(plan_id.as_str(), map);
-        }
-    }
+    let row_maps = rows_by_wire(graph);
     enum Task<'a> {
         Node {
             plan_id: &'a str,
