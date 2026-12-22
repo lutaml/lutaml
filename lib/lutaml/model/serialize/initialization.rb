@@ -320,8 +320,12 @@ module Lutaml
 
         def ractor_attribute_descriptors(attrs)
           attrs.each_with_object({}) do |(name, attr), hash|
+            # loaded_type resolves without touching the resolver cache:
+            # attr.type would cache a failed resolution for a type name
+            # declared later in the file (forward reference) and keep
+            # raising it after the type exists.
             resolved = begin
-              attr.type(nil)
+              attr.loaded_type(nil)
             rescue StandardError
               nil
             end
