@@ -153,6 +153,29 @@ module ComplementSpec
     end
   end
 
+  # The sts-ruby <fig>/<graphic> shape: an unordered child holding a PI
+  # (<?isoimg-id ...?>) under an ordered parent.
+  class PiGraphic < Lutaml::Model::Serializable
+    attribute :href, :string
+
+    xml do
+      element "graphic"
+      map_attribute "href", to: :href
+    end
+  end
+
+  class PiFigure < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :graphic, PiGraphic, collection: true
+
+    xml do
+      element "fig"
+      ordered
+      map_element "label", to: :label
+      map_element "graphic", to: :graphic
+    end
+  end
+
   def self.canonical?(left, right)
     return true if left == right
 
@@ -235,6 +258,20 @@ RSpec.describe "first-class Complement" do
       expect(model.complement.text_residue.map(&:text)).to eq(["tail text"])
       expect(model.complement.document_residue.map(&:location))
         .to eq(%i[before_root before_root after_root])
+    end
+
+    it "keeps a PI inside a nested child element, as it does on the root" do
+      root_xml = '<graphic href="a"><?img x.eps?></graphic>'
+      expect(ComplementSpec::PiGraphic.from_xml(root_xml).to_xml)
+        .to include("<?img x.eps?>")
+
+      xml = '<fig><label>L</label><graphic href="a"><?img x.eps?></graphic>' \
+            '<graphic href="b"><?img y.eps?></graphic></fig>'
+      output = ComplementSpec::PiFigure.from_xml(xml).to_xml
+
+      expect(ComplementSpec.canonical?(output, xml)).to be(true)
+      expect(output.scan(/<\?img [xy]\.eps\?>/))
+        .to eq(["<?img x.eps?>", "<?img y.eps?>"])
     end
 
     it "re-entangles ordered residue around a programmatic append" do
