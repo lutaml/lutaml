@@ -305,12 +305,18 @@ module Lutaml
         # passes can read declared render_nil flags unconditionally.
         # lml_cardinality keeps the declared [min, max] bounds for schema
         # generation only; the attributes themselves stay unconstrained.
+        # A Ruby subclass of a compiled class inherits its attributes, so
+        # it reads the nearest compiled ancestor's bounds.
         compiled_klass.class_eval do
           @lml_render_nil = render_nil_map
           @lml_cardinality = cardinality_map
 
           class << self
-            attr_reader :lml_render_nil, :lml_cardinality
+            attr_reader :lml_render_nil
+
+            def lml_cardinality
+              @lml_cardinality || superclass.lml_cardinality
+            end
           end
         end
 

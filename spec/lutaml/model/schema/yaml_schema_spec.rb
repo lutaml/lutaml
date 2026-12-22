@@ -339,6 +339,23 @@ RSpec.describe Lutaml::Model::Schema::YamlSchema do
         expect(schema.dig("$defs", "Status", "properties", "value", "enum"))
           .to eq(%w[draft final])
       end
+
+      it "inherits the declared cardinality in a Ruby subclass" do
+        model = Lutaml::Lml.load(<<~LML)
+          class P {
+            id: String [1..1]
+            tags: String [1..*]
+          }
+        LML
+        stub_const("SubP", Class.new(model[:P]) { attribute :extra, :string })
+        schema = YAML.safe_load(described_class.generate(SubP))
+        sub = schema.dig("$defs", schema.fetch("$ref").split("/").last)
+
+        expect(sub.fetch("required")).to eq(%w[id tags])
+        expect(sub.dig("properties", "tags", "minItems")).to eq(1)
+        expect(sub.dig("properties", "extra"))
+          .to eq("type" => %w[string null])
+      end
     end
   end
 end
