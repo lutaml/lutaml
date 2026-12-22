@@ -153,6 +153,64 @@ module ComplementSpec
     end
   end
 
+  # The sts-ruby <fig>/<graphic> shape: an unordered child holding a PI
+  # (<?isoimg-id ...?>) under an ordered parent.
+  class PiGraphic < Lutaml::Model::Serializable
+    attribute :href, :string
+
+    xml do
+      element "graphic"
+      map_attribute "href", to: :href
+    end
+  end
+
+  class PiFigure < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :graphic, PiGraphic, collection: true
+
+    xml do
+      element "fig"
+      ordered
+      map_element "label", to: :label
+      map_element "graphic", to: :graphic
+    end
+  end
+
+  # The card's own repro (sts-ruby #1977): an ordered child holding a PI,
+  # under a parent with and without `ordered`.
+  class PiOrderedChild < Lutaml::Model::Serializable
+    attribute :href, :string
+
+    xml do
+      element "child"
+      ordered
+      map_attribute "href", to: :href
+    end
+  end
+
+  class PiOrderedParent < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :child, PiOrderedChild
+
+    xml do
+      element "parent"
+      ordered
+      map_element "label", to: :label
+      map_element "child", to: :child
+    end
+  end
+
+  class PiPlainParent < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :child, PiOrderedChild
+
+    xml do
+      element "parent"
+      map_element "label", to: :label
+      map_element "child", to: :child
+    end
+  end
+
   def self.canonical?(left, right)
     return true if left == right
 
@@ -235,6 +293,37 @@ RSpec.describe "first-class Complement" do
       expect(model.complement.text_residue.map(&:text)).to eq(["tail text"])
       expect(model.complement.document_residue.map(&:location))
         .to eq(%i[before_root before_root after_root])
+    end
+
+    it "keeps a PI inside a nested child element, as it does on the root" do
+      root_xml = '<graphic href="a"><?img x.eps?></graphic>'
+      expect(ComplementSpec::PiGraphic.from_xml(root_xml).to_xml)
+        .to include("<?img x.eps?>")
+
+      xml = '<fig><label>L</label><graphic href="a"><?img x.eps?></graphic>' \
+            '<graphic href="b"><?img y.eps?></graphic></fig>'
+      output = ComplementSpec::PiFigure.from_xml(xml).to_xml
+
+      expect(ComplementSpec.canonical?(output, xml)).to be(true)
+      expect(output.scan(/<\?img [xy]\.eps\?>/))
+        .to eq(["<?img x.eps?>", "<?img y.eps?>"])
+    end
+
+    it "keeps a PI inside an ordered child, as the root keeps it" do
+      root_xml = '<child href="a"><?img x.eps?></child>'
+      expect(ComplementSpec::PiOrderedChild.from_xml(root_xml).to_xml)
+        .to include("<?img x.eps?>")
+
+      xml = '<parent><label>L</label><child href="a"><?img x.eps?></child>' \
+            "</parent>"
+      [ComplementSpec::PiOrderedParent,
+       ComplementSpec::PiPlainParent].each do |parent|
+        output = parent.from_xml(xml).to_xml
+
+        expect(ComplementSpec.canonical?(output, xml))
+          .to be(true), "#{parent.name} dropped the PI: #{output}"
+        expect(output).to include("<?img x.eps?>")
+      end
     end
 
     it "re-entangles ordered residue around a programmatic append" do
@@ -359,6 +448,16 @@ RSpec.describe "first-class Complement" do
     ensure
       Lutaml::Xml::Leptris::PlanCompiler.plan_stats.clear
       ENV["PLAN_COMPILE_STATS"] = previous
+    end
+
+    before do
+      require "leptris/xml"
+      # The gem can install without a native library for this platform
+      # (arm64-darwin in leptris 1.10.8.4); moxml's default then falls back
+      # to Nokogiri and the compiled lane these examples observe never runs.
+      skip "leptris not available" unless Lutaml::Xml.moxml_engine == :leptris
+    rescue LoadError
+      skip "leptris not available"
     end
 
     it "names the complement capability clauses on the histogram" do
