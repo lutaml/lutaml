@@ -38,11 +38,18 @@ module Lutaml
       ModelCompiler.new(namespace: namespace).compile(input)
     end
 
-    # Load inline LML, a single .lml/.lutaml file, or the LML files in a directory.
+    # Load inline LML, a single .lml/.lutaml file, the LML files in a
+    # directory (not recursive), or an array of .lml/.lutaml paths.
+    #
+    # A path array compiles as one multi-file model: types resolve across
+    # the files, classes register under Lutaml::Lml::Generated unless
+    # +namespace:+ is given, and a class name defined twice raises
+    # ArgumentError.
     def self.load(input, namespace: nil)
       compiler = ModelCompiler.new(namespace: namespace)
-      classes = if input.is_a?(String) && input.match?(/[\r\n{]/) &&
-          (input.include?("\0") || !File.exist?(input))
+      classes = if input.is_a?(Array) ||
+          (input.is_a?(String) && input.match?(/[\r\n{]/) &&
+           (input.include?("\0") || !File.exist?(input)))
                   compiler.compile(input)
                 else
                   compiler.load(input)
