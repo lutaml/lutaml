@@ -2099,8 +2099,8 @@ fn convert_wire_for_json<'a>(
         if let Some(rows) = plan.kv_rows() {
             let mut map = HashMap::with_capacity(rows.len());
             for row in rows {
-                if let Some(attribute) = row.attribute() {
-                    map.entry(attribute).or_insert(row);
+                if let Some(wire) = row.wire() {
+                    map.entry(wire).or_insert(row);
                 }
             }
             row_maps.insert(plan_id.as_str(), map);
@@ -2396,8 +2396,8 @@ fn convert_wire_for_ruby<'a>(
         if let Some(rows) = plan.kv_rows() {
             let mut map = HashMap::with_capacity(rows.len());
             for row in rows {
-                if let Some(attribute) = row.attribute() {
-                    map.entry(attribute).or_insert(row);
+                if let Some(wire) = row.wire() {
+                    map.entry(wire).or_insert(row);
                 }
             }
             row_maps.insert(plan_id.as_str(), map);
