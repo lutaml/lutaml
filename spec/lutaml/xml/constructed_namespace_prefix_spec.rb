@@ -60,6 +60,14 @@ RSpec.describe "constructed models serialize foreign namespaces prefixed" do
 
   let(:register) { Lutaml::Model::Config.default_register }
 
+  # The leptris gem can install without a native library for this
+  # platform; every example here runs on the leptris lane.
+  before do
+    Moxml::Adapter.load(:leptris)
+  rescue Moxml::AdapterError
+    skip "leptris not available"
+  end
+
   around do |example|
     Lutaml::Model::Config.with_adapter(xml: :leptris) { example.run }
   end

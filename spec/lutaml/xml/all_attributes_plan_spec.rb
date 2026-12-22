@@ -56,13 +56,21 @@ end
 RSpec.describe "map_all_attributes on the plan lane" do
   let(:register) { Lutaml::Model::Config.default_register }
 
+  # The leptris gem can install without a native library for this
+  # platform; the examples tagged :leptris need the compiled lane.
+  before(:example, :leptris) do
+    Moxml::Adapter.load(:leptris)
+  rescue Moxml::AdapterError
+    skip "leptris not available"
+  end
+
   def parse_lanes(klass, xml)
     %i[leptris nokogiri].map do |lane|
       Lutaml::Model::Config.with_adapter(xml: lane) { klass.from_xml(xml) }
     end
   end
 
-  it "compiles a plan carrying the wildcard rule, its claimed names and a node need" do
+  it "compiles a plan carrying the wildcard rule, its claimed names and a node need", :leptris do
     plan = Lutaml::Xml::Leptris::PlanCompiler.compile(AllAttributesPlanSpec::Tagged,
                                                       register)
 
@@ -73,7 +81,7 @@ RSpec.describe "map_all_attributes on the plan lane" do
     expect(plan[:needs_nodes]).to be(true)
   end
 
-  it "captures the unclaimed, pattern-matching remainder on either lane" do
+  it "captures the unclaimed, pattern-matching remainder on either lane", :leptris do
     xml = '<mn name="x" data-title="T" onclick="f()" aria-label="L" unre="nope"/>'
     plan_model, walk_model = parse_lanes(AllAttributesPlanSpec::Tagged, xml)
 
@@ -83,7 +91,7 @@ RSpec.describe "map_all_attributes on the plan lane" do
     expect(walk_model.data_attributes).to eq(plan_model.data_attributes)
   end
 
-  it "never lets a claimed name leak into the remainder on either lane" do
+  it "never lets a claimed name leak into the remainder on either lane", :leptris do
     plan_model, walk_model = parse_lanes(AllAttributesPlanSpec::Everything,
                                          '<el name="x" data-name="D"/>')
 
@@ -91,7 +99,8 @@ RSpec.describe "map_all_attributes on the plan lane" do
     expect(walk_model.other_attributes).to eq(plan_model.other_attributes)
   end
 
-  it "keys the remainder by the unprefixed name of a qualified attribute on either lane" do
+  it "keys the remainder by the unprefixed name of a qualified attribute on either lane",
+     :leptris do
     xml = '<mn xmlns:p="urn:e" name="x" p:data-title="T"/>'
     plan_model, walk_model = parse_lanes(AllAttributesPlanSpec::Tagged, xml)
 
@@ -99,7 +108,7 @@ RSpec.describe "map_all_attributes on the plan lane" do
     expect(walk_model.data_attributes).to eq(plan_model.data_attributes)
   end
 
-  it "leaves schemaLocation out of the remainder on either lane" do
+  it "leaves schemaLocation out of the remainder on either lane", :leptris do
     xml = '<mn xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ' \
           'name="x" xsi:schemaLocation="urn:a urn:b" data-k="1"/>'
     plan_model, walk_model = parse_lanes(AllAttributesPlanSpec::Tagged, xml)
@@ -108,7 +117,7 @@ RSpec.describe "map_all_attributes on the plan lane" do
     expect(walk_model.data_attributes).to eq(plan_model.data_attributes)
   end
 
-  it "binds nothing when no attribute matches, on either lane" do
+  it "binds nothing when no attribute matches, on either lane", :leptris do
     plan_model, walk_model = parse_lanes(AllAttributesPlanSpec::Tagged, '<mn name="x"/>')
 
     # Neither lane assigns a remainder. The absent state's spelling
@@ -120,7 +129,8 @@ RSpec.describe "map_all_attributes on the plan lane" do
     expect(walk_model.to_xml).not_to include("data-")
   end
 
-  it "hydrates the remainder of a nested child through its own plan on either lane" do
+  it "hydrates the remainder of a nested child through its own plan on either lane",
+     :leptris do
     xml = '<holder><leaf label="a" kit="9"/><leaf label="b" zap="7" kit="3"/></holder>'
     plan_model, walk_model = parse_lanes(AllAttributesPlanSpec::Holder, xml)
 

@@ -77,6 +77,17 @@ module LeptrisConsolidationSpec
 end
 
 RSpec.describe "Leptris custom Collection consolidation" do
+  # The leptris gem can install without a native library for this
+  # platform; every example here runs on the leptris lane. Checked in
+  # an outer around hook because the one below pins the adapter.
+  around do |example|
+    Moxml::Adapter.load(:leptris)
+  rescue Moxml::AdapterError
+    skip "leptris not available"
+  else
+    example.run
+  end
+
   around do |example|
     original_adapter = Lutaml::Model::Config.xml_adapter
     original_fast = Lutaml::Model::Config.instance.xml_plan_fast_path
