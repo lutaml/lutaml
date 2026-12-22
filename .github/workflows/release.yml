@@ -228,7 +228,7 @@ jobs:
           supported-ruby-platforms: |
             exclude: [x64-mingw32]
           stable-ruby-versions: |
-            only: [3.2, 3.3, 3.4, 4.0]
+            only: [3.2, 3.3, 3.4, 4.0, 4.1]
 
   build:
     name: Build native gems
@@ -248,6 +248,14 @@ jobs:
         with:
           ruby-version: "3.4"
 
+      # Ruby 4.1 platform gems: rb_sys 0.9.130 pins rake-compiler-dock 1.12.0,
+      # whose cross-rubies map has no Ruby 4.1; 1.13.0.rc2 adds 4.1.0 and the
+      # rb-sys-dock rc2 image carries it. Install the rc gem (it sorts above
+      # 1.12.0, so rb-sys-dock activates it) and point cross-gem at the
+      # matching image tag. Drop both when a stable rb_sys allows it.
+      - name: Cross-build Ruby 4.1 support (rake-compiler-dock 1.13.0.rc2)
+        run: gem install rake-compiler-dock -v 1.13.0.rc2 --no-document
+
       - uses: oxidize-rb/actions/cross-gem@v1.5.0
         id: cross-gem
         env:
@@ -257,11 +265,8 @@ jobs:
           RUSTFLAGS: ${{ contains(matrix.ruby-platform, 'musl') && '-C target-feature=-crt-static' || '' }}
         with:
           platform: ${{ matrix.ruby-platform }}
-          # Ruby 4.1 is not in the rb-sys-dock image yet ("No matching ruby
-          # version for requirement: = 4.1"): keep the cross-gem list at the
-          # dock's supported set; rake.yml still runs the 4.1 CI legs, and
-          # 4.1 returns here once the dock image ships it.
-          ruby-versions: "3.2,3.3,3.4,4.0"
+          tag: "1.13.0.rc2"
+          ruby-versions: "3.2,3.3,3.4,4.0,4.1"
           # rb-sys-dock does not forward host env into its container; export
           # the musl crt flag inside the build shell so the toolchain sees it.
           # Keep this a single line: the action joins pre-script arguments
