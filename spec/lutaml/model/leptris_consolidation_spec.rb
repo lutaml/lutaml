@@ -78,28 +78,28 @@ end
 
 RSpec.describe "Leptris custom Collection consolidation" do
   # The leptris gem can install without a native library for this
-  # platform; every example here runs on the leptris lane. Checked in
-  # an outer around hook because the one below pins the adapter.
-  around do |example|
+  # platform; every example here runs on the leptris lane. Checked
+  # before pinning the adapter, which raises the same error. A before
+  # hook, not an around hook: skip raised from an around hook is
+  # reported as a failure.
+  let!(:original_adapter) { Lutaml::Model::Config.xml_adapter }
+  let!(:original_fast) { Lutaml::Model::Config.instance.xml_plan_fast_path }
+
+  let(:xml) do
+    File.read(File.expand_path("../../fixtures/metanorma_iec_title_consolidation.xml", __dir__))
+  end
+
+  before do
     Moxml::Adapter.load(:leptris)
   rescue Moxml::AdapterError
     skip "leptris not available"
   else
-    example.run
+    Lutaml::Model::Config.xml_adapter_type = :leptris
   end
 
-  around do |example|
-    original_adapter = Lutaml::Model::Config.xml_adapter
-    original_fast = Lutaml::Model::Config.instance.xml_plan_fast_path
-    Lutaml::Model::Config.xml_adapter_type = :leptris
-    example.run
-  ensure
+  after do
     Lutaml::Model::Config.instance.xml_plan_fast_path = original_fast
     Lutaml::Model::Config.xml_adapter = original_adapter
-  end
-
-  let(:xml) do
-    File.read(File.expand_path("../../fixtures/metanorma_iec_title_consolidation.xml", __dir__))
   end
 
   [true, false].each do |fast|
