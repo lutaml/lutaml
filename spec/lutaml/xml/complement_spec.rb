@@ -211,6 +211,36 @@ module ComplementSpec
     end
   end
 
+  class PiNote < Lutaml::Model::Serializable
+    attribute :lang, :string
+
+    xml do
+      element "note"
+      map_attribute "lang", to: :lang
+    end
+  end
+
+  class PiOrderedHolder < Lutaml::Model::Serializable
+    attribute :note, PiNote
+
+    xml do
+      element "child"
+      ordered
+      map_element "note", to: :note
+    end
+  end
+
+  class PiHolderParent < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :child, PiOrderedHolder
+
+    xml do
+      element "parent"
+      map_element "label", to: :label
+      map_element "child", to: :child
+    end
+  end
+
   def self.canonical?(left, right)
     return true if left == right
 
@@ -324,6 +354,15 @@ RSpec.describe "first-class Complement" do
           .to be(true), "#{parent.name} dropped the PI: #{output}"
         expect(output).to include("<?img x.eps?>")
       end
+    end
+
+    it "keeps a PI in an element nested below an ordered child" do
+      xml = '<parent><label>L</label><child><note lang="en"><?img x.eps?>' \
+            "</note></child></parent>"
+      output = ComplementSpec::PiHolderParent.from_xml(xml).to_xml
+
+      expect(ComplementSpec.canonical?(output, xml)).to be(true)
+      expect(output).to include("<?img x.eps?>")
     end
 
     it "re-entangles ordered residue around a programmatic append" do
