@@ -345,6 +345,33 @@ RSpec.describe "Processing Instructions" do
         doc = doc_class.from_xml(original)
         expect(doc.rfc_pis).to eq(['strict="yes"', 'compact="no"'])
       end
+
+      it "preserves a PI nested inside an element with no mapped content" do
+        graphic_class = Class.new(Lutaml::Model::Serializable) do
+          attribute :href, :string
+
+          xml do
+            element "graphic"
+            map_attribute "href", to: :href
+          end
+        end
+
+        fig_class = Class.new(Lutaml::Model::Serializable) do
+          attribute :graphic, graphic_class
+
+          xml do
+            element "fig"
+            map_element "graphic", to: :graphic
+          end
+        end
+
+        original = '<fig><graphic href="a.png">' \
+                   "<?isoimg-id 10303-15_ed1fig1.EPS?></graphic></fig>"
+
+        generated = fig_class.from_xml(original).to_xml
+        expect(generated).to include("<?isoimg-id 10303-15_ed1fig1.EPS?>")
+        expect(generated).to match(%r{<graphic href="a.png">\s*<\?isoimg-id[^>]*\?>\s*</graphic>})
+      end
     end
 
     describe Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri) do
