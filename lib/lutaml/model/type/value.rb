@@ -75,9 +75,15 @@ from: nil)
             entry = { to: to, from: from }.compact
             key = [format, type_class].freeze
             if Ractor.current == Ractor.main
-              @format_type_serializers = Ractor.make_shareable(
-                @format_type_serializers.merge(key => entry).freeze,
-              )
+              merged = @format_type_serializers.merge(key => entry).freeze
+              # A serializer Proc (e.g. relaton's plain-date lambda) is not
+              # shareable: keep the main-Ractor registry usable and let
+              # workers see only the shareable subset.
+              @format_type_serializers = begin
+                Ractor.make_shareable(merged)
+              rescue Ractor::IsolationError, ArgumentError, TypeError
+                merged
+              end
             else
               cache = (Ractor.current[:__lutaml_format_type_serializers__] ||= {})
               cache[key] = entry
@@ -108,8 +114,12 @@ from: nil)
             serializers = if Ractor.current == Ractor.main
                             @format_type_serializers
                           else
-                            worker = Ractor.current[:__lutaml_format_type_serializers__]
-                            worker ? @format_type_serializers.merge(worker) : @format_type_serializers
+                            begin
+                              worker = Ractor.current[:__lutaml_format_type_serializers__]
+                              worker ? @format_type_serializers.merge(worker) : @format_type_serializers
+                            rescue Ractor::IsolationError
+                              Ractor.current[:__lutaml_format_type_serializers__] || {}
+                            end
                           end
             klass = type_class
             found = nil
