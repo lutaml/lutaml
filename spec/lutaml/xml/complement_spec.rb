@@ -176,6 +176,41 @@ module ComplementSpec
     end
   end
 
+  # The card's own repro (sts-ruby #1977): an ordered child holding a PI,
+  # under a parent with and without `ordered`.
+  class PiOrderedChild < Lutaml::Model::Serializable
+    attribute :href, :string
+
+    xml do
+      element "child"
+      ordered
+      map_attribute "href", to: :href
+    end
+  end
+
+  class PiOrderedParent < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :child, PiOrderedChild
+
+    xml do
+      element "parent"
+      ordered
+      map_element "label", to: :label
+      map_element "child", to: :child
+    end
+  end
+
+  class PiPlainParent < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :child, PiOrderedChild
+
+    xml do
+      element "parent"
+      map_element "label", to: :label
+      map_element "child", to: :child
+    end
+  end
+
   def self.canonical?(left, right)
     return true if left == right
 
@@ -272,6 +307,23 @@ RSpec.describe "first-class Complement" do
       expect(ComplementSpec.canonical?(output, xml)).to be(true)
       expect(output.scan(/<\?img [xy]\.eps\?>/))
         .to eq(["<?img x.eps?>", "<?img y.eps?>"])
+    end
+
+    it "keeps a PI inside an ordered child, as the root keeps it" do
+      root_xml = '<child href="a"><?img x.eps?></child>'
+      expect(ComplementSpec::PiOrderedChild.from_xml(root_xml).to_xml)
+        .to include("<?img x.eps?>")
+
+      xml = '<parent><label>L</label><child href="a"><?img x.eps?></child>' \
+            "</parent>"
+      [ComplementSpec::PiOrderedParent,
+       ComplementSpec::PiPlainParent].each do |parent|
+        output = parent.from_xml(xml).to_xml
+
+        expect(ComplementSpec.canonical?(output, xml))
+          .to be(true), "#{parent.name} dropped the PI: #{output}"
+        expect(output).to include("<?img x.eps?>")
+      end
     end
 
     it "re-entangles ordered residue around a programmatic append" do
