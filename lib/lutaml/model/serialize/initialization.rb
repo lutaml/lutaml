@@ -320,8 +320,12 @@ module Lutaml
 
         def ractor_attribute_descriptors(attrs)
           attrs.each_with_object({}) do |(name, attr), hash|
+            # Resolve without the cached resolver: this runs on every
+            # attribute declaration, while forward-referenced constants
+            # are still unloaded. A cached failure here would poison
+            # later resolution after the constant is defined.
             resolved = begin
-              attr.type(nil)
+              attr.loaded_type(nil)
             rescue StandardError
               nil
             end
