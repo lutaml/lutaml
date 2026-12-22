@@ -607,6 +607,13 @@ module Lutaml
       end
 
       # True when the default is the empty-collection lambda installed by
+      # set_default_for_collection (carried across deep_dup so a subclass
+      # keeps the same implicit default).
+      def implicit_collection_default?
+        @implicit_collection_default == true
+      end
+
+      # True when the default is the empty-collection lambda installed by
       # set_default_for_collection: the one default whose constructor
       # state (a plain empty Array) the LAZY_EMPTY_COLLECTION sentinel
       # materializes to on first read, so walk-state seeding can use the
@@ -614,7 +621,7 @@ module Lutaml
       # Restricted to plain-Array collections because the lazy reader
       # materializes []; custom Collection classes would lose their type.
       def lazy_collection_default?
-        @implicit_collection_default == true && collection? &&
+        implicit_collection_default? && collection? &&
           collection_class == ::Array && !enum?
       end
 
@@ -1684,6 +1691,7 @@ instance_object = nil)
       def copy_internal_state_from(source)
         @raw = source.raw?
         @validations = source.validations
+        @implicit_collection_default = source.implicit_collection_default?
       end
 
       # Clear type resolution caches for this attribute.
