@@ -59,15 +59,22 @@ module Lutaml
         end
 
         def self.native_ready?
-          return @native_ready unless @native_ready.nil?
+          cache = (Ractor.current[:__lutaml_yeptris_yaml_native_ready__] if Ractor.current != Ractor.main)
+          return cache unless cache.nil?
 
-          @native_ready = begin
+          ready = begin
             # rubocop:disable-next Naming/VariableNumber -- upstream schema literal
             ::Yeptris::YAML.load("native_probe: 1", schema: :compat_11)
             true
           rescue StandardError
             false
           end
+          if Ractor.current == Ractor.main
+            @native_ready = ready
+          else
+            Ractor.current[:__lutaml_yeptris_yaml_native_ready__] = ready
+          end
+          ready
         end
         private_class_method :native_ready?
 
@@ -119,9 +126,10 @@ module Lutaml
         # engine error, non-parity bytes — reports false so dump rides
         # the standard adapter.
         def self.native_dump_parity?
-          return @native_dump_parity unless @native_dump_parity.nil?
+          cache = Ractor.current[:__lutaml_yeptris_yaml_dump_parity__]
+          return cache unless cache.nil?
 
-          @native_dump_parity = begin
+          parity = begin
             require "yeptris/psych"
             dump_parity_shapes.all? do |shape|
               native = Yeptris::Psych.dump(shape)
@@ -134,6 +142,8 @@ module Lutaml
           rescue StandardError
             false
           end
+          Ractor.current[:__lutaml_yeptris_yaml_dump_parity__] = parity
+          parity
         end
 
         # The document shapes whose byte treatment historically differs

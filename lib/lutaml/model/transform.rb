@@ -77,6 +77,24 @@ module Lutaml
       end
 
       TRANSFORM_CACHE = TransformCache.new
+      TRANSFORM_CACHE_SLOT = :__lutaml_transform_cache__
+      OVERRIDE_CACHE_SLOT = :__lutaml_override_transform_cache__
+
+      def self.transform_cache
+        if Ractor.current == Ractor.main
+          TRANSFORM_CACHE
+        else
+          Ractor.current[TRANSFORM_CACHE_SLOT] ||= TransformCache.new
+        end
+      end
+
+      def self.override_cache
+        if Ractor.current == Ractor.main
+          @override_transform_cache ||= {}
+        else
+          Ractor.current[OVERRIDE_CACHE_SLOT] ||= {}
+        end
+      end
 
       def self.data_to_model(context, data, format, options = {})
         register = options[:register] || Lutaml::Model::Config.default_register
@@ -97,39 +115,40 @@ module Lutaml
       def self.cached_transform(context, register, mappings = nil)
         return override_transform(context, register, mappings) if mappings
 
-        TRANSFORM_CACHE.evict_half_if_full
-        TRANSFORM_CACHE.fetch_or_store(self, context, register) do
+        cache = transform_cache
+        cache.evict_half_if_full
+        cache.fetch_or_store(self, context, register) do
           new(context, register)
         end
       end
 
       def self.override_transform(context, register, mappings)
-        @override_transform_cache ||= {}
+        cache = override_cache
         cache_key = [context, register, mappings.object_id]
-        entry = @override_transform_cache[cache_key]
+        entry = cache[cache_key]
         return entry if entry
 
-        evict_override_if_needed if @override_transform_cache.size >= MAX_CACHE_SIZE
-        @override_transform_cache[cache_key] = new(context, register, mappings)
+        evict_override_if_needed(cache) if cache.size >= MAX_CACHE_SIZE
+        cache[cache_key] = new(context, register, mappings)
       end
 
-      def self.evict_override_if_needed
-        keys = @override_transform_cache.keys.first(@override_transform_cache.size / 2)
-        keys.each { |k| @override_transform_cache.delete(k) }
+      def self.evict_override_if_needed(cache = override_cache)
+        keys = cache.keys.first(cache.size / 2)
+        keys.each { |k| cache.delete(k) }
       end
       private_class_method :evict_override_if_needed
 
       def self.clear_cache!
-        TRANSFORM_CACHE.clear
-        @override_transform_cache&.clear
+        transform_cache.clear
+        override_cache.clear
       end
 
       def self.cache_size
-        TRANSFORM_CACHE.size
+        transform_cache.size
       end
 
       def self.invalidate_for(context, register = nil)
-        TRANSFORM_CACHE.invalidate(context, register)
+        transform_cache.invalidate(context, register)
       end
 
       attr_reader :context, :lutaml_register

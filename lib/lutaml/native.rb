@@ -54,6 +54,7 @@ module Lutaml
       # True when the native extension is loaded, implements the KV
       # hydrate/emit lanes, and satisfies the version floor.
       def plan_path_compatible?
+        return false unless Ractor.current == Ractor.main
         return @plan_path_compatible if defined?(@plan_path_compatible)
 
         @plan_path_compatible = probe_compatibility
@@ -166,6 +167,8 @@ module Lutaml
       # should run (unavailable/ineligible/fallback).
       def hydrate_model(model_class, register, data, format, options,
 mapping_override: nil)
+        return NOT_HANDLED unless Ractor.current == Ractor.main
+
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
 
@@ -224,6 +227,8 @@ mapping_override: nil)
       # the Ruby adapter materializing an intermediate Hash. Returns the
       # model instance or NOT_HANDLED when the standard path should run.
       def hydrate_json_source(model_class, register, data, options = {})
+        return NOT_HANDLED unless Ractor.current == Ractor.main
+
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
         return NOT_HANDLED unless data.is_a?(::String)
@@ -266,6 +271,8 @@ mapping_override: nil)
       # Returns the wire Hash, or NOT_HANDLED when the Ruby lane should run.
       def emit_model(model_class, register, instance, format, options,
 mapping_override: nil)
+        return NOT_HANDLED unless Ractor.current == Ractor.main
+
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
 
@@ -372,6 +379,8 @@ mapping_override: nil)
       # path, bypassing both the intermediate Ruby wire Hash and the Ruby
       # JSON adapter. Returns NOT_HANDLED when the standard path should run.
       def emit_json_source(model_class, register, instance, options = {})
+        return NOT_HANDLED unless Ractor.current == Ractor.main
+
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
 

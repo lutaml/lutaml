@@ -381,12 +381,18 @@ model_class: nil)
         # @param value [Object] The stored attribute value
         # @param rule [CompiledRule] The compiled rule
         # @return [Object] The coerced value, or the value unchanged
+        def type_substitutions_for(type)
+          return [] unless Ractor.current == Ractor.main
+
+          context = Lutaml::Model::GlobalContext.context(register_id)
+          context ? context.substitution_for(type) : []
+        end
+
         def coerce_nested_for_rule(value, rule)
           expected = rule.attribute_type.model || rule.attribute_type
           return value if value.is_a?(expected)
 
-          context = Lutaml::Model::GlobalContext.context(register_id)
-          return value if context.substitution_for(rule.attribute_type)
+          return value if type_substitutions_for(rule.attribute_type)
             .any? { |s| s.to_type == value.class }
 
           NestedValueCoercion.coerce(value, expected)
@@ -422,8 +428,7 @@ model_class: nil)
         # @param rule [CompiledRule] The compiled rule
         # @raise [Lutaml::Model::IncorrectModelError] if type mismatch
         def validate_nested_model_type!(value, rule)
-          context = Lutaml::Model::GlobalContext.context(register_id)
-          subs = context.substitution_for(rule.attribute_type)
+          subs = type_substitutions_for(rule.attribute_type)
           uses_type_substitution = subs.any? { |s| s.to_type == value.class }
 
           if rule.attribute_type.is_a?(Class) && rule.attribute_type.include?(Lutaml::Model::Serialize) && rule.attribute_type.model
@@ -462,8 +467,7 @@ model_class: nil)
         # @param rule [CompiledRule] The compiled rule
         # @return [Class] The actual type to use
         def determine_actual_type(value, rule)
-          context = Lutaml::Model::GlobalContext.context(register_id)
-          subs = context.substitution_for(rule.attribute_type)
+          subs = type_substitutions_for(rule.attribute_type)
           uses_type_substitution = subs.any? { |s| s.to_type == value.class }
 
           if (value.class < rule.attribute_type) || uses_type_substitution

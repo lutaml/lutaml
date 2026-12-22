@@ -201,8 +201,13 @@ module Lutaml
       end
 
       def rule_local_names(rule)
-        @rule_local_names ||= {}.compare_by_identity
-        @rule_local_names[rule] ||= begin
+        cache = if Ractor.current == Ractor.main
+                  @rule_local_names ||= {}.compare_by_identity
+                else
+                  Ractor.current[:__lutaml_complement_rule_local_names__] ||=
+                    {}.compare_by_identity
+                end
+        cache[rule] ||= begin
           raw = rule.multiple_mappings? ? Array(rule.name) : [rule.name]
           raw.compact.map { |name| name.to_s.split(":").last }.uniq
         end

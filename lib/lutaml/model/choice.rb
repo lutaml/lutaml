@@ -3,6 +3,8 @@
 module Lutaml
   module Model
     class Choice
+      include DeepDupable
+
       attr_reader :attributes, :min, :max
       attr_accessor :model, :format
 
@@ -146,6 +148,25 @@ register = nil)
         @attributes.concat(imported_attributes)
         attrs_hash = imported_attributes.to_h { |attr| [attr.name, attr] }
         @model.attributes.merge!(attrs_hash)
+      end
+
+      def deep_dup(model = nil)
+        duplicate = self.class.new(model || @model, @min, @max, format: @format)
+        duplicate.attributes.concat(
+          @attributes.map do |attr|
+            if attr.is_a?(Choice)
+              attr.deep_dup(model)
+            else
+              dup_attr = Utils.deep_dup(attr)
+              if dup_attr.is_a?(Lutaml::Model::Attribute) &&
+                  dup_attr.options.key?(:choice)
+                dup_attr.options[:choice] = duplicate
+              end
+              dup_attr
+            end
+          end,
+        )
+        duplicate
       end
 
       def deep_duplicate(new_model, register = nil)

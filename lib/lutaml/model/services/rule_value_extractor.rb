@@ -29,7 +29,12 @@ module Lutaml
       # (lutaml/lutaml#1638).
       def self.call_with_presence(rule, doc, format, attr, register,
 _options, instance_object)
-        rule_names = RULE_NAMES_CACHE[rule] ||=
+        cache = if Ractor.current == Ractor.main
+                  RULE_NAMES_CACHE
+                else
+                  Ractor.current[:__lutaml_rule_names_cache__] ||= {}
+                end
+        rule_names = cache[rule] ||=
           rule.multiple_mappings? ? rule.name : [rule.name]
 
         rule_names.each do |rule_name|

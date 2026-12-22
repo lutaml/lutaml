@@ -441,11 +441,32 @@ context_id = nil)
           end
 
           def resolve_type(name, ctx = nil)
+            if Ractor.current != Ractor.main
+              return name if name.is_a?(Class)
+
+              code = Lutaml::Model::Type::TYPE_CODES[name.to_sym]
+              return Object.const_get(code) if code
+
+              begin
+                return Object.const_get(name.to_s)
+              rescue NameError
+                context_id = ctx.is_a?(Symbol) ? ctx : nil
+                raise Lutaml::Model::UnknownTypeError.new(
+                  name, context_id: context_id
+                )
+              end
+            end
             instance.resolve_type(name, ctx)
           end
 
           def resolvable?(name, ctx = nil)
+            if Ractor.current != Ractor.main
+              resolve_type(name, ctx)
+              return true
+            end
             instance.resolvable?(name, ctx)
+          rescue Lutaml::Model::UnknownTypeError
+            false
           end
 
           def with_context(ctx_id, &block)

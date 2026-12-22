@@ -8,7 +8,7 @@ module Lutaml
         @mappings = {}
         @key_mapping = {}
         @value_mapping = {}
-        @register_mappings = ::Hash.new { |h, k| h[k] = {} }
+        @register_mappings = {}
         @format = format
         @finalized = false
       end
@@ -289,7 +289,7 @@ module Lutaml
         if register_id.nil? || register_id == :default
           @mappings
         else
-          @mappings.merge(@register_mappings[register_id])
+          @mappings.merge(@register_mappings[register_id] || {})
         end
       end
 
@@ -302,7 +302,7 @@ module Lutaml
             @format, reg_id
           ).mappings_hash))
         else
-          @register_mappings[register_id].merge!(
+          (@register_mappings[register_id] ||= {}).merge!(
             ::Lutaml::Model::Utils.deep_dup(model.mappings_for(@format,
                                                                register_id).mappings_hash),
           )

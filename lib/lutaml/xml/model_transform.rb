@@ -64,6 +64,30 @@ module Lutaml
       # string slice in namespace-prefix checks on the lenient paths.
       COLON_BYTE = 58
 
+      def namespaced_name_parts_cache
+        if Ractor.current == Ractor.main
+          NAMESPACED_NAME_PARTS
+        else
+          Ractor.current[:__lutaml_namespaced_name_parts__] ||= {}
+        end
+      end
+
+      def rule_local_names_cache
+        if Ractor.current == Ractor.main
+          RULE_LOCAL_NAMES
+        else
+          Ractor.current[:__lutaml_rule_local_names__] ||= {}
+        end
+      end
+
+      def rule_records_cache_store
+        if Ractor.current == Ractor.main
+          RULE_RECORDS
+        else
+          Ractor.current[:__lutaml_xml_rule_records__] ||= {}
+        end
+      end
+
       def data_to_model(data, _format, options = {})
         # Use child's own default register if it has one
         # This ensures versioned schemas (e.g., MML v2 with lutaml_default_register = :mml_v2)
@@ -906,11 +930,12 @@ _effective_register)
           # match, and unprefixed_name is not called per attribute
           # (it splits prefixed names and allocates). The split reuses
           # match_attribute_by_local_name's per-spelling memo.
-          parts = NAMESPACED_NAME_PARTS[rule_name]
+          parts_cache = namespaced_name_parts_cache
+          parts = parts_cache[rule_name]
           unless parts
             parts = [rule_name[(last_colon_index + 1)..],
                      rule_name[0...last_colon_index]]
-            NAMESPACED_NAME_PARTS[rule_name] = parts
+            parts_cache[rule_name] = parts
           end
           local_name = parts[0]
           if session
@@ -992,11 +1017,12 @@ _effective_register)
         # Splitting a namespaced rule name is pure string work repeated
         # per element; memoized per spelling (bounded by the model's
         # distinct rule names).
-        parts = NAMESPACED_NAME_PARTS[rule_name]
+        parts_cache = namespaced_name_parts_cache
+        parts = parts_cache[rule_name]
         unless parts
           last_colon_index = rule_name.rindex(":")
           parts = [rule_name[(last_colon_index + 1)..], rule_name[0...last_colon_index]]
-          NAMESPACED_NAME_PARTS[rule_name] = parts
+          parts_cache[rule_name] = parts
         end
         local_name, rule_uri = parts
 
@@ -1280,10 +1306,15 @@ _effective_register)
 
         mapping = model_class.mappings_for(:xml, register)
         version = mapping&.rule_records_version.to_i
-        per_class = RULE_RECORDS[model_class.object_id] # rubocop:disable Lint/HashCompareByIdentity
+        store = rule_records_cache_store
+        per_class = store[model_class.object_id] # rubocop:disable Lint/HashCompareByIdentity
         unless per_class
-          per_class = Concurrent::Map.new
-          RULE_RECORDS[model_class.object_id] = per_class # rubocop:disable Lint/HashCompareByIdentity
+          per_class = if Ractor.current == Ractor.main
+                        Concurrent::Map.new
+                      else
+                        {}
+                      end
+          store[model_class.object_id] = per_class # rubocop:disable Lint/HashCompareByIdentity
         end
         cached = per_class[register]
         return cached.records if cached && cached.version == version
@@ -1413,7 +1444,7 @@ _effective_register)
         return unless model_class.is_a?(Class) &&
           model_class.include?(Lutaml::Model::Serialize)
 
-        RULE_RECORDS[model_class.object_id]&.[](register)&.dispatch # rubocop:disable Lint/HashCompareByIdentity
+        rule_records_cache_store[model_class.object_id]&.[](register)&.dispatch # rubocop:disable Lint/HashCompareByIdentity
       end
 
       # The rule positions this element visits, or nil when the element
@@ -1754,7 +1785,8 @@ _effective_register)
             # Only match by unprefixed name if child doesn't have an explicit namespace prefix
             # This prevents cross-namespace matching when elements have the same local name
             !child_ns_prefix && rule_names.any? do |rn|
-              (RULE_LOCAL_NAMES[rn] ||= begin
+              local_names = rule_local_names_cache
+              (local_names[rn] ||= begin
                 colon = rn.rindex(":")
                 colon ? rn[(colon + 1)..] : rn
               end) == child.unprefixed_name

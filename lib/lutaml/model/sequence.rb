@@ -18,9 +18,12 @@ module Lutaml
       # Deep copy a sequence, creating independent copies of attributes
       # The model reference is updated to point to the new parent mapping
       def deep_dup(new_model = nil)
-        dup_seq = Sequence.new(new_model || @model, format: @format)
+        owner = new_model || @model
+        dup_seq = Sequence.new(owner, format: @format)
         dup_seq.attributes = Utils.deep_dup(@attributes)
-        dup_seq.compositors = Utils.deep_dup(@compositors)
+        dup_seq.compositors = @compositors.map do |choice|
+          choice.deep_dup(owner)
+        end
         dup_seq
       end
 

@@ -35,6 +35,7 @@ module Lutaml
           end
 
           post_process_mapping(format)
+          publish_ractor_mappings!
         end
 
         # Declare a named serialization mapping (#176): a complete mapping
@@ -47,6 +48,7 @@ module Lutaml
           mapping.finalize(self) if mapping.is_a?(Lutaml::Xml::Mapping)
           post_process_mapping(format)
           lutaml_named_mappings[format][name] = mapping
+          publish_ractor_mappings!
         end
 
         # Wire a runtime-constructed serialization mapping object under a

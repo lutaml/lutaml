@@ -85,7 +85,8 @@ module Lutaml
         include Serialize::TransformationBuilder
         include Serialize::DeltaProjection
 
-        attr_accessor :choice_attributes, :mappings, :register_records
+        attr_accessor :choice_attributes, :register_records
+        attr_writer :mappings
       end
 
       def self.register_format_mapping_method(format)

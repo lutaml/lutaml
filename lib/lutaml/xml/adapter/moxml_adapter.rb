@@ -31,7 +31,7 @@ module Lutaml
           # format error (nil = ride moxml's own error surface); the
           # rexml entry carries the historical empty-document error
           # contract (:parse_exception / REXML::ParseException).
-          ENGINE_CONFIGS = {
+          ENGINE_CONFIGS = Ractor.make_shareable({
             nokogiri: {
               requires: ["moxml/adapter/nokogiri"],
               moxml_adapter: "Moxml::Adapter::Nokogiri",
@@ -56,7 +56,7 @@ module Lutaml
                                             "or incomplete.",
               empty_document_error_type: :parse_exception,
             },
-          }.freeze
+          }.freeze)
 
           # The pinned adapter class for an engine. Memoized per
           # process: a bundle that pins :leptris keeps the leptris
@@ -66,23 +66,32 @@ module Lutaml
             engine = engine.to_sym
             return self if engine == :moxml
 
-            @for_engine_mutex ||= Mutex.new
-            @for_engine_mutex.synchronize do
-              @for_engine ||= {}
-              @for_engine[engine] ||= begin
-                unless ENGINE_CONFIGS.key?(engine)
-                  raise ArgumentError,
-                        "unknown XML engine: `:#{engine}` (known engines: " \
-                        "#{ENGINE_CONFIGS.keys.map { |e| ":#{e}" }.join(', ')})"
-                end
-
-                engine_name = engine
-                Class.new(self) do
-                  @__engine = engine_name
-                end
+            if Ractor.current == Ractor.main
+              @for_engine_mutex ||= Mutex.new
+              @for_engine_mutex.synchronize do
+                @for_engine ||= {}
+                @for_engine[engine] ||= build_engine_adapter(engine)
               end
+            else
+              cache = (Ractor.current[:__lutaml_moxml_engine_adapters__] ||= {})
+              cache[engine] ||= build_engine_adapter(engine)
             end
           end
+
+          def build_engine_adapter(engine)
+            unless ENGINE_CONFIGS.key?(engine)
+              raise ArgumentError,
+                    "unknown XML engine: `:#{engine}` (known engines: " \
+                    "#{ENGINE_CONFIGS.keys.map { |e| ":#{e}" }.join(', ')})"
+            end
+
+            klass = Class.new(self)
+            Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+              klass, :engine_name
+            ) { engine }
+            klass
+          end
+          private :build_engine_adapter
 
           # The engine serving this lane: the pin for a for_engine
           # subclass; the deferred lane resolves at call time from

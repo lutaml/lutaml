@@ -30,7 +30,7 @@ module Lutaml
         @listeners = {} # target => [Listener, ...]
         @parent_mapping = nil
         @importable_mappings = []
-        @mappings_imported = ::Hash.new { |h, k| h[k] = false }
+        @mappings_imported = {}
       end
 
       def deep_dup
@@ -197,8 +197,20 @@ module Lutaml
               'when_attribute: "key", to: { value => attribute }'
       end
 
+      WorkerRegister = ::Struct.new(:id) do
+        def get_class_without_register(name)
+          Object.const_get(name.to_s)
+        rescue NameError
+          raise Lutaml::Model::UnknownTypeError.new(name, id)
+        end
+      end
+
       def register(register_id = nil)
         register_id ||= Lutaml::Model::Config.default_register
+        if Ractor.current != Ractor.main
+          cache = (Ractor.current[:__lutaml_worker_registers__] ||= {})
+          return cache[register_id] ||= WorkerRegister.new(register_id)
+        end
         Lutaml::Model::GlobalRegister.lookup(register_id)
       end
 
