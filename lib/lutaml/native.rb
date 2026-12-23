@@ -25,6 +25,10 @@ module Lutaml
     # Sentinel returned by the seam when the Ruby lane should run.
     NOT_HANDLED = Object.new.freeze
 
+    # Cap the Ruby-side plan cache; when exceeded, drop entries and
+    # re-register lazily (the extension registry is cleared in lockstep).
+    MAX_PLAN_CACHE_ENTRIES = 512
+
     # Maximum document/model nesting the native lane hands to the
     # extension: the binding's Ruby-value conversion recurses per level,
     # and the Ruby lanes own unbounded depth on their explicit frame
@@ -104,6 +108,10 @@ module Lutaml
         end
 
         key = [model_class, format, register, generation]
+        if plan_entries.size >= MAX_PLAN_CACHE_ENTRIES &&
+            !plan_entries.key?(key)
+          clear_cached_plans!
+        end
         entry = plan_entries[key]
         unless entry
           built = PlanBuilder.build(model_class, format, register)
@@ -111,6 +119,10 @@ module Lutaml
                     PlanFailure.new(kind: :ineligible, reason: built.reason)
                   else
                     begin
+                      if (existing = (@plan_model_ids || {})[built.model_id]) &&
+                          !existing.equal?(model_class)
+                        clear_cached_plans!
+                      end
                       handle = register_plan(
                         built.model_id,
                         format.to_s,
@@ -118,6 +130,7 @@ module Lutaml
                         generation,
                         built.graph,
                       )
+                      (@plan_model_ids ||= {})[built.model_id] = model_class
                       PlanEntry.new(
                         handle: handle,
                         result: built,
@@ -146,6 +159,7 @@ module Lutaml
       # context generation changes.
       def clear_cached_plans!
         @plan_entries = {}
+        @plan_model_ids = {}
         @plan_last_entry = nil
         @small_emit_gate_cache = nil
         if @extension_loaded && extension_singleton_methods.include?(:clear_plans)
