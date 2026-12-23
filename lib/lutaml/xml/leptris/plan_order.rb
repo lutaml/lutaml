@@ -62,8 +62,27 @@ module Lutaml
               Element.new("Element", intern_string(intern, child.name),
                           node_type: :element,
                           namespace_uri: intern_string(intern, ns&.href),
-                          namespace_prefix: intern_string(intern, ns&.prefix))
+                          namespace_prefix: intern_string(intern, ns&.prefix),
+                          attributes: entry_attributes(child, intern))
             end
+          end
+
+          # The child's attributes by their written (possibly prefixed)
+          # name, as XmlElement#order_entry_attributes records them:
+          # same-name entries under different `when_attribute`
+          # discriminators route back to their rule on ordered
+          # serialization by these (lutaml-model#88). Namespace
+          # declarations are not attributes. nil for attribute-less
+          # children keeps the common entry allocation-free.
+          def entry_attributes(child, intern)
+            attrs = nil
+            child.attributes.each_value do |attr|
+              name = attr.name.to_s
+              next if name == "xmlns" || name.start_with?("xmlns:")
+
+              (attrs ||= {})[intern_string(intern, name)] = attr.value
+            end
+            attrs&.freeze
           end
         end
       end
