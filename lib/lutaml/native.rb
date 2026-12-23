@@ -692,6 +692,17 @@ mapping_override: nil)
       end
 
       def engine_fallback(model_class, format, error_or_reason)
+        if error_or_reason.is_a?(::StandardError) &&
+            defined?(UnsupportedPlanShapeError) &&
+            error_or_reason.is_a?(UnsupportedPlanShapeError)
+          return ineligible_fallback(
+            model_class,
+            format,
+            PlanFailure.new(kind: :ineligible,
+                            reason: error_or_reason.message),
+          )
+        end
+
         reason = if error_or_reason.is_a?(::StandardError)
                    "#{error_or_reason.class}: #{error_or_reason.message}"
                  else
