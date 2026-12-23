@@ -73,6 +73,14 @@ module Lutaml
         version
       end
 
+      # The exception that prevented the bundled native extension from
+      # loading, or nil when it loaded correctly. Explains a broken native
+      # install rather than treating it as an absent extension.
+      def extension_load_error
+        ensure_extension_loaded!
+        @extension_load_error
+      end
+
       def native_capabilities
         return [] unless extension_loaded?
         return [] unless extension_singleton_methods.include?(:capabilities)
@@ -260,8 +268,7 @@ mapping_override: nil)
         begin
           hydrate_kv(plan.handle, data, model_class)
         rescue StandardError => e
-          engine_fallback(model_class, :json, e) if configured_strict?
-          NOT_HANDLED
+          engine_fallback(model_class, :json, e)
         end
       end
 
@@ -431,8 +438,7 @@ mapping_override: nil)
         begin
           emit_model_json(plan.handle, instance, :json)
         rescue StandardError => e
-          engine_fallback(model_class, :json, e) if configured_strict?
-          NOT_HANDLED
+          engine_fallback(model_class, :json, e)
         end
       end
 
@@ -458,7 +464,8 @@ mapping_override: nil)
         @extension_checked = true
         begin
           require_relative "native_extension"
-        rescue LoadError, StandardError
+        rescue LoadError, StandardError => e
+          @extension_load_error = e
           @extension_loaded = false
           return
         end
@@ -466,6 +473,11 @@ mapping_override: nil)
         @extension_loaded = methods.include?(:register_plan) &&
           methods.include?(:hydrate_kv) &&
           methods.include?(:emit_kv)
+        unless @extension_loaded
+          @extension_load_error = ::RuntimeError.new(
+            "lutaml native extension is missing required KV methods",
+          )
+        end
         rebase_fallback_error! if @extension_loaded
       end
 
