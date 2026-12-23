@@ -65,7 +65,7 @@ module BridgeScopeSpec
     def inner_from(model, element)
       model.nested = Inner.from_xml("<inner><name>#{element.text}</name></inner>")
       model.context_after_nested =
-        Thread.current[Lutaml::Xml::Leptris::PlanHydrator::BRIDGE_CONTEXT_KEY]
+        Lutaml::Context.current.read(Lutaml::Xml::Leptris::PlanHydrator::BRIDGE_CONTEXT_KEY)
       model.inner = model.nested
     end
 
@@ -89,13 +89,13 @@ RSpec.describe Lutaml::Xml::Leptris::PlanHydrator do
   let(:context_key) { described_class::BRIDGE_CONTEXT_KEY }
 
   it "keeps the bridge context live through the deserialization only" do
-    before = Thread.current[context_key]
+    before = Lutaml::Context.current.read(context_key)
     holder = BridgeScopeSpec::Holder.from_xml(
       "<holder><inner><name>a</name></inner><leaf><label>b</label></leaf></holder>",
     )
 
     expect(before).to be_nil
-    expect(Thread.current[context_key]).to be_nil
+    expect(Lutaml::Context.current.read(context_key)).to be_nil
     expect(holder.inner.name).to eq("a")
     expect(holder.leaf.label).to eq("b")
   end
@@ -116,7 +116,7 @@ RSpec.describe Lutaml::Xml::Leptris::PlanHydrator do
 
     expect(caller.nested.name).to eq("x")
     expect(caller.context_after_nested).not_to be_nil
-    expect(Thread.current[context_key]).to be_nil
+    expect(Lutaml::Context.current.read(context_key)).to be_nil
   end
 
   # The context is not memoized across deserializations — the mechanism
@@ -135,7 +135,7 @@ RSpec.describe Lutaml::Xml::Leptris::PlanHydrator do
         map_element "label", to: :label, with: { from: :label_from, to: :label_to }
       end
       define_method(:label_from) do |model, element|
-        model.context = Thread.current[Lutaml::Xml::Leptris::PlanHydrator::BRIDGE_CONTEXT_KEY]
+        model.context = Lutaml::Context.current.read(Lutaml::Xml::Leptris::PlanHydrator::BRIDGE_CONTEXT_KEY)
         model.label = element.text
       end
       def label_to(model, parent, doc); end
@@ -146,6 +146,6 @@ RSpec.describe Lutaml::Xml::Leptris::PlanHydrator do
     expect(seen[:first]).not_to be_nil
     expect(seen[:second]).not_to be_nil
     expect(seen[:second]).not_to equal(seen[:first])
-    expect(Thread.current[context_key]).to be_nil
+    expect(Lutaml::Context.current.read(context_key)).to be_nil
   end
 end
