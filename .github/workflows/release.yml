@@ -479,6 +479,14 @@ jobs:
       - name: List built gems
         run: ls -la pkg/
 
+      - name: Generate and verify SHA-256 CHECKSUMS manifest
+        working-directory: pkg
+        run: |
+          set -e
+          sha256sum *.gem > CHECKSUMS
+          cat CHECKSUMS
+          sha256sum -c CHECKSUMS
+
       - name: Configure RubyGems credentials for Trusted Publishing
         uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
 
@@ -512,6 +520,7 @@ jobs:
         uses: ncipollo/release-action@v1
         with:
           tag: ${{ needs.prepare-version.outputs.tag }}
+          files: pkg/CHECKSUMS
           allowUpdates: true
           generateReleaseNotes: true
           draft: ${{ inputs.draft == true || inputs.draft == 'true' }}
