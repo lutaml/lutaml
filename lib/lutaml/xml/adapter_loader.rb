@@ -23,7 +23,7 @@ module Lutaml
         # Older Rubies cannot require inside a non-main Ractor (#1799):
         # the adapter file is loaded in the main Ractor and a worker
         # Ractor resolves the already-loaded class.
-        unless defined?(Ractor) && Ractor.current != Ractor.main
+        if Lutaml::Context.main?
           adapter_path = File.join(File.dirname(__FILE__), "adapter",
                                    ADAPTER_FILE)
           require adapter_path

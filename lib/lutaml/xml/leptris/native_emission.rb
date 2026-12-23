@@ -600,7 +600,7 @@ module Lutaml
             return nil if cyclic_emission?(plan, register)
 
             buf = Lutaml::Context.current.stack(OP_BUFFER_KEY)
-            base = Lutaml::Context.current.fetch(OP_BUFFER_BASE_KEY, 0)
+            base = Lutaml::Context.current.read(OP_BUFFER_BASE_KEY) || 0
             len = base
             result = nil
             begin

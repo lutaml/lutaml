@@ -527,7 +527,7 @@ module Lutaml
           end
         ensure
           # Pop from call stack when done analyzing this type
-          call_stack = Thread.current[:namespace_collector_call_stack]
+          call_stack = Lutaml::Context.current.stack_read(:namespace_collector_call_stack)
           call_stack.pop if mapper_class && call_stack
         end
 
