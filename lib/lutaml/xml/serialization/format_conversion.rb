@@ -11,6 +11,8 @@ module Lutaml
       # It is prepended into Serialize::ClassMethods when XML format is loaded,
       # overriding the hook methods defined in FormatConversion.
       module FormatConversion
+        EMPTY_XML_SCHEMA_PATHS = [].freeze
+
         # Class-level namespace directive for XML.
         #
         # @deprecated Use namespace inside `xml do ... end` blocks instead.
@@ -54,8 +56,10 @@ module Lutaml
         # @param paths [Array<String, Pathname>] paths to XSD schema files
         def validate_xml_with(*paths)
           base = File.dirname(caller_locations(1, 1).first.path)
-          @own_xml_schema_paths = own_xml_schema_paths +
-            paths.flatten.map { |path| File.expand_path(path.to_s, base) }
+          @own_xml_schema_paths = Lutaml::Context.publish(
+            own_xml_schema_paths +
+              paths.flatten.map { |path| File.expand_path(path.to_s, base) },
+          )
         end
 
         # All configured XSD schema paths, parent-first: inherited paths
@@ -262,8 +266,15 @@ module Lutaml
 
         private
 
+        # Declared once in the main Ractor and published frozen (#1854):
+        # a worker reads the same shareable array without writing the
+        # class variable.
         def own_xml_schema_paths
-          @own_xml_schema_paths ||= []
+          if Lutaml::Context.main?
+            @own_xml_schema_paths ||= EMPTY_XML_SCHEMA_PATHS
+          else
+            @own_xml_schema_paths || EMPTY_XML_SCHEMA_PATHS
+          end
         end
 
         # Handle XML mapping class inheritance pattern (e.g., `xml SomeMapping`)

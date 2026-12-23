@@ -85,8 +85,17 @@ module Lutaml
         include Serialize::TransformationBuilder
         include Serialize::DeltaProjection
 
-        attr_accessor :choice_attributes, :register_records
-        attr_writer :mappings
+        attr_accessor :register_records
+        attr_writer :choice_attributes, :mappings
+
+        # Class-level choice groups. A non-main Ractor reconstructs them
+        # from the published metadata snapshot (#1854): the class
+        # instance variable is not readable there.
+        def choice_attributes(register = nil)
+          return ractor_choice_attributes(register) unless Lutaml::Context.main?
+
+          @choice_attributes
+        end
       end
 
       def self.register_format_mapping_method(format)
