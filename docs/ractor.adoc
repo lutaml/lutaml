@@ -9,6 +9,24 @@ to run in non-main Ractors on MRI. Each Ractor owns its configuration and
 transformation caches, and shareable snapshots publish model metadata and
 mappings to workers.
 
+== Context architecture
+
+Two kinds of state, two stores, owned by `Lutaml::Model::RactorContext`:
+
+* **Global read-only content** is derived from class definitions, computed once
+  by the main Ractor, and shared with every Ractor: compiled seeds and raw
+  readers and their plans, metadata, mappings, registries, and published
+  snapshots (`RactorContext.publish`, `RactorContext.global`). A worker only
+  reads it.
+* **Context** is per-Ractor: configuration, caches, and parse/instance state
+  (`RactorContext.local`, `local_read`, `local_set`, `local_clear`). It is
+  never shared unless that is explicitly useful and safe.
+
+A worker never modifies a class. Ruby 4.1 rejects `class_eval` and
+`define_method` from a non-main Ractor on a main-created class
+(lutaml/lutaml#1853); a worker reuses a method the main Ractor compiled and
+otherwise interprets the same published plan.
+
 == What is shared
 
 * Configuration is per-Ractor and seeded from the main Ractor's shareable
