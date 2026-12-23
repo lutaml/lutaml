@@ -248,7 +248,7 @@ module Lutaml
             if row[:plan]
               scan_element(child, row[:plan])
             elsif row[:deferred] == :ordered
-              scan_ordered_deferred(child)
+              scan_ordered_deferred(child, deferred_tree(row))
             elsif row[:kind] != :raw
               scan_subtree_for_comments(child)
             end
@@ -257,17 +257,52 @@ module Lutaml
           # An ordered child hydrates natively from its node and gets no
           # complement; its element_order replays comments and text, but
           # a processing instruction anywhere below it would be dropped
-          # on put (sts-ruby #1977), so it takes the interpretive lane.
-          def scan_ordered_deferred(node)
+          # on put (sts-ruby #1977), and so would an element its plan
+          # has no row for, so either takes the interpretive lane. With
+          # no tree (an unresolvable or unmapped subtree) only PIs are
+          # looked for.
+          def scan_ordered_deferred(node, tree)
+            rows = tree && !content_only?(tree) ? (tree[:children] || []) : nil
             node.children.each do |child|
               case child
               when ::Leptris::XML::ProcessingInstruction
                 add_clause(:complement_processing_instructions)
                 return
               when ::Leptris::XML::Element
-                scan_ordered_deferred(child)
+                row = rows && matching_row(rows, child)
+                if rows && (row.nil? || row[:kind] == :wildcard)
+                  add_clause(:complement_unknown_children)
+                  return
+                end
+                scan_ordered_deferred(child, row && row_tree(row))
               end
             end
+          end
+
+          def row_tree(row)
+            row[:plan] || (deferred_tree(row) if row[:deferred] == :ordered)
+          end
+
+          # The ordered child's own tree, through the compile cache (the
+          # outermost build has completed by scan time, so a cycle point
+          # resolves too). Memoized per row.
+          def deferred_tree(row)
+            @deferred_trees ||= {}.compare_by_identity
+            return @deferred_trees[row] if @deferred_trees.key?(row)
+
+            @deferred_trees[row] =
+              if row[:child_type]
+                PlanCompiler.compile(row[:child_type],
+                                     row[:child_register])&.dig(:tree)
+              end
+          end
+
+          def content_only?(tree)
+            rows = tree[:children] || []
+            return false unless rows.any? { |row| row[:kind] == :content }
+
+            !Array(tree[:flags]).include?(:mixed_content) ||
+              rows.all? { |row| row[:kind] == :content }
           end
 
           def scan_unmatched_element(child, root:)
