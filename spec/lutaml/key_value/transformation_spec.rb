@@ -221,7 +221,6 @@ RSpec.describe Lutaml::KeyValue::Transformation do
       expect(result).to be_a(Hash)
       expect(result).to eq("name" => "John", "age" => 30, "active" => true)
     end
-
   end
 
   describe "immutability" do
