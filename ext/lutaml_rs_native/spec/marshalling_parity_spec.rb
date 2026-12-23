@@ -6,7 +6,10 @@ require 'json'
 require 'time'
 require 'yaml'
 require 'lutaml/model'
-require_relative '../lib/lutaml_rs'
+
+unless Lutaml::Native.extension_loaded?
+  abort "native extension did not load: #{Lutaml::Native.extension_load_error}"
+end
 
 # Real models and plan fixtures for host-marshalling parity and deep-document
 # safety. No doubles: every value is a real Ruby object.

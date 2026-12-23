@@ -4,7 +4,10 @@ require 'bigdecimal'
 require 'json'
 require 'lutaml/model'
 require 'lutaml/model/lml'
-require_relative '../lib/lutaml_rs'
+
+unless Lutaml::Native.extension_loaded?
+  abort "native extension did not load: #{Lutaml::Native.extension_load_error}"
+end
 
 module Interop
   # Ruby declaration for the fixture’s nested model.

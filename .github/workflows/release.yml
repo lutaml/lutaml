@@ -52,6 +52,7 @@ permissions:
   contents: write
   id-token: write
   pull-requests: write
+  attestations: write
 
 jobs:
   # Version management job
@@ -448,10 +449,54 @@ jobs:
           gem install tomlib toml-rb --no-document
           ruby .github/scripts/test_installed_gem.rb
 
+  # The full test suite gates publishing (#1819): a release must not ship
+  # from a tree whose tests fail.
+  test:
+    name: Test suite gate
+    needs: prepare-version
+    if: needs.prepare-version.outputs.release == 'true'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-version.outputs.sha }}
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+
+      - name: Run the test suite
+        run: bundle exec rake spec
+
+  # Every platform artifact is checked, including the platforms that cannot
+  # execute natively on the runners (musl, 32-bit ARM) and the lib-only
+  # x64-mingw32 stub (#1819): the runner smoke jobs cover the six
+  # executable platforms; this job unpacks and inspects all eleven.
+  smoke-artifacts:
+    name: Verify all platform artifacts
+    needs: [build, stub-x64-mingw32]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cross-gem-*
+          merge-multiple: true
+          path: pkg/
+
+      - name: Verify the platform artifact set and payloads
+        run: ruby .github/scripts/verify_platform_artifacts.rb pkg
+
   release:
     name: Release
     environment: release
-    needs: [prepare-version, build, stub-x64-mingw32, smoke-linux, smoke-linux-arm, smoke-macos-arm, smoke-macos-intel, smoke-windows, smoke-windows-arm]
+    needs: [prepare-version, build, stub-x64-mingw32, test, smoke-artifacts, smoke-linux, smoke-linux-arm, smoke-macos-arm, smoke-macos-intel, smoke-windows, smoke-windows-arm]
     if: needs.prepare-version.outputs.release == 'true'
     runs-on: ubuntu-22.04
     steps:
@@ -476,6 +521,16 @@ jobs:
       - name: Package source gem
         run: bundle exec rake gem:native:any
 
+      - name: Assert the artifact count
+        run: |
+          set -e
+          count=$(find pkg -maxdepth 1 -name '*.gem' | wc -l | tr -d ' ')
+          echo "gem artifacts: $count"
+          if [ "$count" -lt 12 ]; then
+            echo "::error::expected 12 gems (10 platforms + x64-mingw32 stub + source), got $count"
+            exit 1
+          fi
+
       - name: List built gems
         run: ls -la pkg/
 
@@ -486,6 +541,11 @@ jobs:
           sha256sum *.gem > CHECKSUMS
           cat CHECKSUMS
           sha256sum -c CHECKSUMS
+
+      - name: Attest build provenance for the gem artifacts
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: pkg/*.gem
 
       - name: Configure RubyGems credentials for Trusted Publishing
         uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f # v2.2.0
@@ -515,6 +575,22 @@ jobs:
             fi
           done
           exit $final_exit
+
+      - name: Verify the published gems are reachable on RubyGems
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+        run: |
+          set -e
+          for i in $(seq 1 20); do
+            if curl -fsS "https://rubygems.org/api/v2/rubygems/lutaml/versions/${VERSION}.json" > /dev/null; then
+              echo "lutaml ${VERSION} is published on RubyGems"
+              exit 0
+            fi
+            echo "waiting for lutaml ${VERSION} on RubyGems (${i}/20)..."
+            sleep 30
+          done
+          echo "::error::lutaml ${VERSION} did not appear on RubyGems"
+          exit 1
 
       - name: Create GitHub release
         uses: ncipollo/release-action@v1
