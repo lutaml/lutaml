@@ -101,6 +101,18 @@ module Lutaml
           builder.to_xml
         end
 
+        # Engines that can carry document-level prolog residue
+        # (comments, processing instructions, text before or after the
+        # root): moxml's Leptris engine has no document-level prolog
+        # entry (leptris/leptris#1032). Tried in order; the first engine
+        # whose adapter actually loads is used, so a moxml-only bundle
+        # without Nokogiri still serializes prolog residue.
+        PROLOG_RESIDUE_ENGINES = %i[nokogiri ox rexml].freeze
+        # Nokogiri's document constructor is ractor-unsafe on Ruby 4.x
+        # (Ractor::UnsafeError from create_document), so a worker tries
+        # the other engines first.
+        WORKER_PROLOG_RESIDUE_ENGINES = %i[ox rexml nokogiri].freeze
+
         # moxml's Leptris engine has no document-level comment/PI
         # prolog entry (leptris/leptris#1032); when the model's
         # complement carries prolog residue, build the output with a
@@ -108,11 +120,29 @@ module Lutaml
         def builder_engine
           engine = self.class.engine_name
           return engine unless engine == :leptris
-          return :nokogiri if prolog_complement_residue?(root)
+          return engine unless prolog_complement_residue?(root)
 
-          engine
+          prolog_residue_engine(engine)
         rescue LoadError
           engine
+        end
+
+        def prolog_residue_engine(fallback)
+          candidates = if Lutaml::Context.main?
+                         PROLOG_RESIDUE_ENGINES
+                       else
+                         WORKER_PROLOG_RESIDUE_ENGINES
+                       end
+          candidates.find { |candidate| engine_loads?(candidate) } || fallback
+        end
+
+        # Whether moxml can load the named engine's adapter (the engine's
+        # gem is installed and its adapter file requires cleanly).
+        def engine_loads?(engine)
+          Moxml.new(engine).config.adapter
+          true
+        rescue StandardError, LoadError
+          false
         end
 
         def prolog_complement_residue?(value)
