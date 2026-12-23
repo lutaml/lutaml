@@ -31,7 +31,7 @@ module Lutaml
     # rung (v2).
     class GrammarLens
       RACTOR_LENS_SLOT = :__lutaml_grammar_lens_ractor_cache__
-      @shared_descriptors = Ractor.make_shareable({}.freeze)
+      @shared_descriptors = Lutaml::Model::RactorContext.publish({})
 
       class Error < ::Lutaml::Lml::Error; end
 
@@ -54,9 +54,9 @@ module Lutaml
         # from the shareable bind descriptor in non-main Ractors.
         def lens_for(format)
           format = format.to_sym
-          return lenses[format] if Ractor.current == Ractor.main
+          return lenses[format] if Lutaml::Model::RactorContext.main?
 
-          cache = (Ractor.current[RACTOR_LENS_SLOT] ||= {})
+          cache = Lutaml::Model::RactorContext.local(RACTOR_LENS_SLOT, {})
           cache[format] ||= build_lens(shared_descriptors.fetch(format))
         end
 
@@ -167,10 +167,9 @@ module Lutaml
         end
 
         def publish_shared_descriptors!
-          return unless Ractor.current == Ractor.main
+          return unless Lutaml::Model::RactorContext.main?
 
-          @shared_descriptors =
-            Lutaml::Model::RactorSupport.shareable_copy(lens_descriptors)
+          @shared_descriptors = Lutaml::Model::RactorContext.publish(lens_descriptors)
         end
 
         def build_lens(descriptor)

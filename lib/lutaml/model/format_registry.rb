@@ -10,7 +10,7 @@ module Lutaml
     #
     class FormatRegistry
       STATE_SLOT = :__lutaml_format_registry_state__
-      @shared_formats = Ractor.make_shareable({}.freeze)
+      @shared_formats = Lutaml::Model::RactorContext.publish({})
 
       class << self
         # Register a new format with its associated components.
@@ -157,7 +157,7 @@ module Lutaml
         end
 
         def reset!
-          Ractor.current[STATE_SLOT] = {}
+          Lutaml::Model::RactorContext.local_set(STATE_SLOT, {})
           publish_formats!
           nil
         end
@@ -165,13 +165,13 @@ module Lutaml
         private
 
         def registered_formats
-          Ractor.current[STATE_SLOT] ||= @shared_formats.dup
+          Lutaml::Model::RactorContext.local(STATE_SLOT, @shared_formats.dup)
         end
 
         def publish_formats!
-          return unless Ractor.current == Ractor.main
+          return unless Lutaml::Model::RactorContext.main?
 
-          @shared_formats = Lutaml::Model::RactorSupport.shareable_copy(registered_formats)
+          @shared_formats = Lutaml::Model::RactorContext.publish(registered_formats)
         end
 
         def define_configuration_adapter_methods(format, adapter_options)

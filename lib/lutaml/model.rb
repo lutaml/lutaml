@@ -44,6 +44,7 @@ module Lutaml
     autoload :AdapterScope, "#{__dir__}/model/adapter_scope"
     autoload :Utils, "#{__dir__}/model/utils"
     autoload :RactorSupport, "#{__dir__}/model/ractor_support"
+    autoload :RactorContext, "#{__dir__}/model/ractor_context"
     autoload :DeepDupable, "#{__dir__}/model/deep_dupable"
     autoload :Serializable, "#{__dir__}/model/serializable"
     autoload :Error, "#{__dir__}/model/error"

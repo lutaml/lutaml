@@ -65,26 +65,26 @@ module Lutaml
       COLON_BYTE = 58
 
       def namespaced_name_parts_cache
-        if Ractor.current == Ractor.main
+        if Lutaml::Model::RactorContext.main?
           NAMESPACED_NAME_PARTS
         else
-          Ractor.current[:__lutaml_namespaced_name_parts__] ||= {}
+          Lutaml::Model::RactorContext.local(:__lutaml_namespaced_name_parts__, {})
         end
       end
 
       def rule_local_names_cache
-        if Ractor.current == Ractor.main
+        if Lutaml::Model::RactorContext.main?
           RULE_LOCAL_NAMES
         else
-          Ractor.current[:__lutaml_rule_local_names__] ||= {}
+          Lutaml::Model::RactorContext.local(:__lutaml_rule_local_names__, {})
         end
       end
 
       def rule_records_cache_store
-        if Ractor.current == Ractor.main
+        if Lutaml::Model::RactorContext.main?
           RULE_RECORDS
         else
-          Ractor.current[:__lutaml_xml_rule_records__] ||= {}
+          Lutaml::Model::RactorContext.local(:__lutaml_xml_rule_records__, {})
         end
       end
 
@@ -1309,7 +1309,7 @@ _effective_register)
         store = rule_records_cache_store
         per_class = store[model_class.object_id] # rubocop:disable Lint/HashCompareByIdentity
         unless per_class
-          per_class = if Ractor.current == Ractor.main
+          per_class = if Lutaml::Model::RactorContext.main?
                         Concurrent::Map.new
                       else
                         {}

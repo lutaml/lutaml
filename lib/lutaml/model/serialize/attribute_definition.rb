@@ -8,32 +8,19 @@ module Lutaml
       # Extracted from serialize.rb to improve code organization.
       # Provides methods for defining and validating model attributes.
       module AttributeDefinition
-        # The per-class accessors and the state-defaults seed are
-        # compiled from Ruby source with a String class_eval: the
-        # compiled form reads ivars and calls methods directly.
-
-        # Define attribute methods on the model class
+        # The state-defaults seeds are compiled from Ruby source with a
+        # String class_eval: the compiled form writes the attribute
+        # sentinels directly. Compiled once instead of walked per
+        # instance — the grammars-compile-don't-interpret rule applied
+        # to object state.
         #
-        # @param attr [Attribute] The attribute to define methods for
-        # @param register [Symbol, nil] The register for type resolution
-        # Compile (per class, cached) the method that seeds every attribute
-        # with its "no data arrived" sentinel: collections share the frozen
-        # LAZY_EMPTY_COLLECTION, scalars share the UninitializedClass
-        # singleton. Compiled once instead of walked per instance — the
-        # grammars-compile-don't-interpret rule applied to object state.
-        # Compile (per class and register, on demand) the method that
-        # seeds every attribute with its "no data arrived" sentinel:
-        # collections share the frozen LAZY_EMPTY_COLLECTION, scalars
-        # share the UninitializedClass singleton. Compiled once instead
-        # of walked per instance — grammars compile, they don't
-        # interpret.
+        # All seed compilation happens in the main Ractor only: Ruby 4.1
+        # rejects class_eval and define_method from a non-main Ractor on
+        # a main-created class (lutaml/lutaml#1853), so a worker reuses
+        # a compiled seed when the main Ractor already provided one and
+        # interprets the same plan otherwise.
         def state_defaults_names_cache
-          if Ractor.current == Ractor.main
-            @state_defaults_names ||= {}
-          else
-            cache = (Ractor.current[:__lutaml_state_defaults_names__] ||= {})
-            cache[self] ||= {}
-          end
+          @state_defaults_names_cache ||= {}
         end
 
         def compiled_state_defaults_name!(register_id)
@@ -86,14 +73,9 @@ module Lutaml
           raw_lines = attributes(register_id).filter_map do |name, attr|
             next unless name.to_s.match?(PLAIN_NAME)
 
-            marker = if attr.collection?
-                       "Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION"
-                     else
-                       "Lutaml::Model::UninitializedClass.instance"
-                     end
             <<~RUBY
               def __lutaml_raw_#{name}
-                defined?(@#{name}) ? @#{name} : #{marker}
+                #{raw_state_reader_body(name, attr)}
               end
             RUBY
           end.join
@@ -102,23 +84,136 @@ module Lutaml
           RUBY
         end
 
-        def compile_state_defaults!(method_name, register_id = nil)
-          attrs = attributes(register_id)
+        # The marker a raw reader answers when nothing has written the
+        # ivar: the shared lazy-collection sentinel or the uninitialized
+        # singleton.
+        def raw_state_reader_body(name, attr)
+          marker = if attr.collection?
+                     "Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION"
+                   else
+                     "Lutaml::Model::UninitializedClass.instance"
+                   end
+          "defined?(@#{name}) ? @#{name} : #{marker}"
+        end
 
-          if attrs.empty?
+        # The dense deserialization seed plan: an ivar symbol per
+        # attribute, partitioned into the lazy-collection and scalar
+        # sentinel groups. Shared by the main-Ractor compiler and the
+        # worker interpreter (#1853).
+        def dense_state_plan(register_id)
+          cached_state_plan(:dense, register_id) do
+            attrs = attributes(register_id)
+            [
+              attrs.filter_map { |name, attr| state_plan_ivar(name) if attr.collection? },
+              attrs.filter_map { |name, attr| state_plan_ivar(name) unless attr.collection? },
+            ]
+          end
+        end
+
+        # The walk seed plan: the constructor-equivalent end state as
+        # `[marks, simple_ivars, lazy_ivars, complex_names]`. Inline
+        # only the provably-simple shape: no default, no value set
+        # (enum attributes materialize through their writer), plain
+        # ivar-safe name. The constructor's end state for that shape is
+        # exactly `nil` + a false mark. Everything else — defaults,
+        # enums, delegated and exotic attributes — routes through the
+        # constructor's own per-attribute code, so its state is
+        # identical by construction.
+        def walk_state_plan(register_id)
+          cached_state_plan(:walk, register_id) do
+            marks = {}
+            simple_ivars = []
+            complex_names = []
+            lazy_ivars = []
+            attributes(register_id).each do |name, attr|
+              next if attr.derived?
+
+              marks[name] = false
+              plain_name = name.to_s.match?(PLAIN_NAME)
+              if plain_name && attr.lazy_collection_default?
+                # The implicit empty-collection default: the constructor
+                # ends at `[]` + a default mark, and the LAZY sentinel
+                # answers `[]` from the reader — so seed the sentinel and
+                # skip the per-instance lambda (#1010). The false mark is
+                # what the XML unmatched-rule contract reads: a seeded
+                # collection must not render as a mid-parse default.
+                lazy_ivars << state_plan_ivar(name)
+              elsif attr.default_kind == :none && attr.options[:values].nil? &&
+                  plain_name
+                simple_ivars << state_plan_ivar(name)
+              else
+                complex_names << name
+              end
+            end
+            [marks, simple_ivars, lazy_ivars, complex_names].freeze
+          end
+        end
+
+        # A plan is global read-only content derived from the class
+        # definition: the main Ractor publishes it on the class, and a
+        # worker — which cannot write class state — keeps its own copy
+        # in Ractor-local context.
+        def cached_state_plan(kind, register_id, &block)
+          Lutaml::Model::RactorContext.global(
+            self, -> { @lutaml_state_plans ||= {} }, [kind, register_id], &block
+          )
+        end
+
+        def state_plan_ivar(name)
+          :"@#{name}"
+        end
+
+        # Seed an instance densely for deserialization: the compiled
+        # seed in the main Ractor, a compiled seed the main Ractor left
+        # on the class, or — in a worker that has none — the plan
+        # applied directly (#1853).
+        def seed_dense_state(instance, register_id)
+          return instance.public_send(compiled_state_defaults_name!(register_id)) if Lutaml::Model::RactorContext.main?
+
+          method_name = :"__init_state_defaults_#{register_id}"
+          return instance.public_send(method_name) if method_defined?(method_name, false)
+
+          lazy_ivars, scalar_ivars = dense_state_plan(register_id)
+          instance.lutaml_seed_dense_state(lazy_ivars, scalar_ivars)
+        end
+
+        # The sparse seed stores nothing, so a worker without a compiled
+        # seed has nothing to apply; the declaration-time raw readers
+        # already answer the markers.
+        def seed_sparse_state(instance, register_id)
+          return instance.public_send(sparse_state_defaults_name!(register_id)) if Lutaml::Model::RactorContext.main?
+
+          method_name = :"__init_sparse_state_defaults_#{register_id}"
+          instance.public_send(method_name) if method_defined?(method_name, false)
+        end
+
+        # Seed an instance with constructor-equivalent walk state
+        # (#1003): compiled in the main Ractor, reused when present,
+        # interpreted in a worker without one (#1853).
+        def seed_walk_state(instance, register_id)
+          return instance.public_send(walk_state_defaults_name!(register_id)) if Lutaml::Model::RactorContext.main?
+
+          method_name = :"__init_walk_state_defaults_#{register_id}"
+          return instance.public_send(method_name) if method_defined?(method_name, false)
+
+          instance.lutaml_seed_walk_state(walk_state_plan(register_id))
+        end
+
+        def compile_state_defaults!(method_name, register_id = nil)
+          lazy_ivars, scalar_ivars = dense_state_plan(register_id)
+
+          if lazy_ivars.empty? && scalar_ivars.empty?
             Lutaml::Model::RactorSupport.define_shareable_method(self, method_name) do
               # no attributes to seed
             end
             return
           end
 
-          lines = attrs.map do |name, attr|
-            if attr.collection?
-              "@#{name} = Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION"
-            else
-              "@#{name} = Lutaml::Model::UninitializedClass.instance"
-            end
-          end.join("\n")
+          lines = lazy_ivars.map do |ivar|
+            "#{ivar} = Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION"
+          end + scalar_ivars.map do |ivar|
+            "#{ivar} = Lutaml::Model::UninitializedClass.instance"
+          end
 
           # class_eval interpolates per-attribute `@name = <sentinel>` lines:
           #   def __init_state_defaults_default
@@ -127,7 +222,7 @@ module Lutaml
           #   end
           class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
             def #{method_name}
-            #{lines}
+            #{lines.join("\n")}
             end
           RUBY
 
@@ -146,12 +241,7 @@ module Lutaml
         # attributes nil with explicit using-default marks; the KV walk's
         # absent-attribute rendering contract depends on exactly that.
         def walk_state_defaults_name!(register_id)
-          cache = if Ractor.current == Ractor.main
-                    @walk_state_defaults_names ||= {}
-                  else
-                    worker = (Ractor.current[:__lutaml_walk_state_defaults_names__] ||= {})
-                    worker[self] ||= {}
-                  end
+          cache = (@walk_state_defaults_names ||= {})
           name = cache[register_id]
           return name if name
 
@@ -162,39 +252,7 @@ module Lutaml
         end
 
         def compile_walk_state_defaults!(method_name, register_id = nil)
-          attrs = attributes(register_id)
-          marks = {}
-          simple = []
-          complex = []
-          lazy = []
-          attrs.each do |name, attr|
-            next if attr.derived?
-
-            # Inline only the provably-simple shape: no default, no
-            # value set (enum attributes materialize through their
-            # writer), plain ivar-safe name. The constructor's end
-            # state for that shape is exactly `nil` + a false mark.
-            # Everything else — defaults, enums, delegated and exotic
-            # attributes — routes through the constructor's own
-            # per-attribute code, so its state is identical by
-            # construction.
-            marks[name] = false
-            plain_name = name.to_s.match?(PLAIN_NAME)
-            if plain_name && attr.lazy_collection_default?
-              # The implicit empty-collection default: the constructor
-              # ends at `[]` + a default mark, and the LAZY sentinel
-              # answers `[]` from the reader — so seed the sentinel and
-              # skip the per-instance lambda (#1010). The false mark is
-              # what the XML unmatched-rule contract reads: a seeded
-              # collection must not render as a mid-parse default.
-              lazy << name
-            elsif attr.default_kind == :none && attr.options[:values].nil? &&
-                plain_name
-              simple << name
-            else
-              complex << name
-            end
-          end
+          marks, simple_ivars, lazy_ivars, complex_names = walk_state_plan(register_id)
 
           marks_line = if marks.empty?
                          "@using_default = {}"
@@ -202,11 +260,11 @@ module Lutaml
                          pairs = marks.map { |k, v| "#{k.inspect} => #{v}" }
                          "@using_default = { #{pairs.join(', ')} }"
                        end
-          simple_lines = simple.map { |n| "@#{n} = nil" }
-          lazy_lines = lazy.map do |n|
-            "@#{n} = Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION"
+          simple_lines = simple_ivars.map { |ivar| "#{ivar} = nil" }
+          lazy_lines = lazy_ivars.map do |ivar|
+            "#{ivar} = Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION"
           end
-          complex_lines = complex.map do |n|
+          complex_lines = complex_names.map do |n|
             "initialize_single_attribute({}, #{n.inspect}, " \
               "self.class.attributes(@lutaml_register)[#{n.inspect}], " \
               "Serialize::DEFAULT_VALUE_MAP)"
@@ -253,12 +311,18 @@ module Lutaml
         end
 
         def invalidate_state_defaults!
-          (@state_defaults_names ||= {}).each_key do |compiled|
+          (@state_defaults_names_cache ||= {}).each_key do |compiled|
             remove_method(compiled) if method_defined?(compiled, false)
           end
-          # The names cache must go with the methods: the memoized
-          # lookup answers stale names for removed methods otherwise.
-          @state_defaults_names.clear
+          (@walk_state_defaults_names ||= {}).each_value do |compiled|
+            remove_method(compiled) if method_defined?(compiled, false)
+          end
+          # The names and plan caches must go with the methods: the
+          # memoized lookup answers stale names for removed methods
+          # otherwise.
+          @state_defaults_names_cache&.clear
+          @walk_state_defaults_names&.clear
+          @lutaml_state_plans&.clear
           invalidate_content_scanner!
         end
 
@@ -271,6 +335,7 @@ module Lutaml
             remove_method(compiled) if method_defined?(compiled, false)
           end
           @lutaml_content_scanners.clear
+          @lutaml_state_plans&.clear
         end
 
         # Compile (per class and register, on demand) the enumeration of
@@ -282,15 +347,30 @@ module Lutaml
         # unset collection stays at its shared sentinel — a reader would
         # materialize an empty Array per unset collection, and a
         # consumer reading every attribute did exactly that.
+        #
+        # Main Ractor only: a worker cannot compile the scanner
+        # (#1853) and walks lutaml_content_scanner_plan instead.
         def lutaml_content_scanner_name!(register)
           register_id = extract_register_id(register)
-          cache = if Ractor.current == Ractor.main
-                    @lutaml_content_scanners ||= {}
-                  else
-                    worker = (Ractor.current[:__lutaml_content_scanners__] ||= {})
-                    worker[self] ||= {}
-                  end
-          cache[register_id] ||= compile_lutaml_content_scanner!(register_id)
+          (@lutaml_content_scanners ||= {})[register_id] ||=
+            compile_lutaml_content_scanner!(register_id)
+        end
+
+        # The content-scanner plan, `[name, ivar]` pairs in declaration
+        # order: global read-only content derived from the class
+        # definition, published by the main Ractor and copied into
+        # Ractor-local context by a worker. An enum, reference or
+        # derived attribute and a punctuation name go through the
+        # reader (no ivar); everything else is stored state.
+        def lutaml_content_scanner_plan(register)
+          register_id = extract_register_id(register)
+          cached_state_plan(:content_scan, register_id) do
+            attributes(register_id).map do |name, attr|
+              through_reader = attr.enum? || attr.derived? || attr.reference_type? ||
+                !name.to_s.match?(PLAIN_NAME)
+              [name, through_reader ? nil : state_plan_ivar(name)]
+            end.freeze
+          end
         end
 
         # The stored state carries content unless it is nil, the
@@ -306,17 +386,8 @@ module Lutaml
 
         def compile_lutaml_content_scanner!(register_id)
           method_name = :"__lutaml_content_scan_#{register_id}"
-          lines = attributes(register_id).map do |name, attr|
-            # An enum materializes, a reference resolves and a derived
-            # attribute computes on read, and a punctuation name has no
-            # inline ivar form: those go through their readers, as any
-            # caller's read would. Everything else is stored state.
-            read = if attr.enum? || attr.derived? || attr.reference_type? ||
-                !name.to_s.match?(PLAIN_NAME)
-                     "v = public_send(#{name.inspect})"
-                   else
-                     "v = @#{name}"
-                   end
+          lines = lutaml_content_scanner_plan(register_id).map do |name, ivar|
+            read = ivar ? "v = #{ivar}" : "v = public_send(#{name.inspect})"
             "#{read}\nyield #{name.inspect}, v if #{CONTENT_TEST}"
           end
           # class_eval interpolates, e.g.:
@@ -355,11 +426,12 @@ module Lutaml
           # Defined on self: a bare `model` receiver resolves
           # through the host class's own namespace (omml's Base answers
           # a Store model) and defined the reader on the wrong object
-          # (#933).
+          # (#933). In the marker form from the start: a worker Ractor
+          # cannot redefine it later (#1853).
           if name.to_s.match?(PLAIN_NAME)
             class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
               def __lutaml_raw_#{name}
-                @#{name}
+                #{raw_state_reader_body(name, attr)}
               end
             RUBY
           end

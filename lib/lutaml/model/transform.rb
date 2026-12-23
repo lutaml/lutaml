@@ -81,18 +81,18 @@ module Lutaml
       OVERRIDE_CACHE_SLOT = :__lutaml_override_transform_cache__
 
       def self.transform_cache
-        if Ractor.current == Ractor.main
+        if Lutaml::Model::RactorContext.main?
           TRANSFORM_CACHE
         else
-          Ractor.current[TRANSFORM_CACHE_SLOT] ||= TransformCache.new
+          Lutaml::Model::RactorContext.local(TRANSFORM_CACHE_SLOT, TransformCache.new)
         end
       end
 
       def self.override_cache
-        if Ractor.current == Ractor.main
+        if Lutaml::Model::RactorContext.main?
           @override_transform_cache ||= {}
         else
-          Ractor.current[OVERRIDE_CACHE_SLOT] ||= {}
+          Lutaml::Model::RactorContext.local(OVERRIDE_CACHE_SLOT, {})
         end
       end
 

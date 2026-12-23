@@ -207,8 +207,8 @@ module Lutaml
 
       def register(register_id = nil)
         register_id ||= Lutaml::Model::Config.default_register
-        if Ractor.current != Ractor.main
-          cache = (Ractor.current[:__lutaml_worker_registers__] ||= {})
+        if !Lutaml::Model::RactorContext.main?
+          cache = Lutaml::Model::RactorContext.local(:__lutaml_worker_registers__, {})
           return cache[register_id] ||= WorkerRegister.new(register_id)
         end
         Lutaml::Model::GlobalRegister.lookup(register_id)
