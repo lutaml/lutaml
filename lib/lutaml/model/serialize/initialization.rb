@@ -9,6 +9,7 @@ module Lutaml
       # Provides methods for class initialization and namespace handling.
       module Initialization
         RACTOR_ATTRIBUTES_SLOT = :__lutaml_model_ractor_attributes__
+        RACTOR_CHOICES_SLOT = :__lutaml_model_ractor_choice_attributes__
 
         # Class-level namespace getter/setter.
         #
@@ -344,12 +345,18 @@ module Lutaml
           register_records = records.each_with_object({}) do |(rid, record), hash|
             hash[rid] = {
               attributes: ractor_attribute_descriptors(record[:attributes] || {}),
+              choice_attributes: ractor_choice_descriptor_list(record[:choice_attributes]),
             }
           end
           {
             attributes: ractor_attribute_descriptors(@attributes || {}),
+            choice_attributes: ractor_choice_descriptor_list(@choice_attributes),
             register_records: register_records,
           }
+        end
+
+        def ractor_choice_descriptor_list(choices)
+          Array(choices).map { |choice| ractor_choice_descriptor(choice) }
         end
 
         def ractor_attribute_descriptors(attrs)
@@ -491,11 +498,47 @@ module Lutaml
         # @param register [Symbol, nil] The register context
         # @return [Array] The choice attributes array
         def choice_attributes(register = nil)
-          ensure_imports!(register) if Lutaml::Context.main? && finalized?
+          return ractor_choice_attributes(register) unless Lutaml::Context.main?
+
+          ensure_imports!(register) if finalized?
           if @register_records&.any?
             @choice_attributes + @register_records[extract_register_id(register)][:choice_attributes]
           else
             @choice_attributes
+          end
+        end
+
+        # Worker-side reconstruction of the class-level choice groups from
+        # the published metadata snapshot: Choice objects over the same
+        # reconstructed Attribute instances `attributes` answers (#1854).
+        def ractor_choice_attributes(register = nil)
+          register_id = extract_register_id(register)
+          cache = Lutaml::Context.local(RACTOR_CHOICES_SLOT, {})
+          key = [self, register_id]
+          return cache[key] if cache.key?(key)
+
+          snapshot = @__lutaml_ractor_metadata__
+          return cache[key] = [] unless snapshot
+
+          attrs = ractor_attributes(register_id)
+          choices = {}
+          list = []
+          reconstruct_ractor_choice_attributes(
+            snapshot[:choice_attributes], attrs, choices, list
+          )
+          record = snapshot[:register_records] &&
+            snapshot[:register_records][register_id]
+          if record
+            reconstruct_ractor_choice_attributes(
+              record[:choice_attributes], attrs, choices, list
+            )
+          end
+          cache[key] = list
+        end
+
+        def reconstruct_ractor_choice_attributes(descriptors, attrs, choices, list)
+          Array(descriptors).each do |descriptor|
+            list << reconstruct_ractor_choice(descriptor, attrs, choices)
           end
         end
 
@@ -669,10 +712,12 @@ module Lutaml
         # @param block [Proc] The choice definition block
         def choice(min: 1, max: 1, format: nil, &block)
           lutaml_cow_fork!(:choices)
-          @choice_attributes << Choice.new(self, min, max,
-                                           format: format).tap do |c|
+          choice = Choice.new(self, min, max, format: format).tap do |c|
             c.instance_eval(&block)
           end
+          @choice_attributes << choice
+          publish_ractor_metadata!
+          @choice_attributes
         end
 
         # Get the register record for a specific register ID
