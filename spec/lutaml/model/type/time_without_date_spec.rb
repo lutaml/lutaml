@@ -13,10 +13,11 @@ RSpec.describe Lutaml::Model::Type::TimeWithoutDate do
     context "with time string" do
       let(:value) { "13:45:30" }
 
-      it "parses time correctly" do
+      it "parses time correctly on a neutral date" do
         expect(cast.hour).to eq(13)
         expect(cast.min).to eq(45)
         expect(cast.sec).to eq(30)
+        expect([cast.year, cast.month, cast.day]).to eq([1, 1, 1])
       end
     end
 
@@ -38,6 +39,7 @@ RSpec.describe Lutaml::Model::Type::TimeWithoutDate do
         expect(cast.hour).to eq(13)
         expect(cast.min).to eq(45)
         expect(cast.sec).to eq(30)
+        expect([cast.year, cast.month, cast.day]).to eq([1, 1, 1])
       end
     end
 
