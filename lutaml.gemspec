@@ -6,9 +6,12 @@ Gem::Specification.new do |spec|
   spec.authors = ["Ribose Inc."]
   spec.email = ["open.source@ribose.com"]
 
-  spec.summary = "LutaML creating data models in Ruby"
+  spec.summary = "LutaML: declarative data models and multi-format serialization for Ruby"
   spec.description = <<~DESCRIPTION
-    LutaML creating data models in Ruby
+    LutaML is a universal bidirectional layer between information models and
+    their representations: declarative Ruby models, XML/JSON/YAML/TOML/Hash
+    serialization, schema generation, validation, executable lens laws, and a
+    bundled Rust native lane.
   DESCRIPTION
 
   spec.homepage = "https://github.com/lutaml/lutaml"
@@ -51,4 +54,9 @@ Gem::Specification.new do |spec|
   spec.add_dependency "thor", "~> 1.4"
 
   spec.metadata["rubygems_mfa_required"] = "true"
+  spec.metadata["homepage_uri"] = spec.homepage
+  spec.metadata["source_code_uri"] = "https://github.com/lutaml/lutaml"
+  spec.metadata["bug_tracker_uri"] = "https://github.com/lutaml/lutaml/issues"
+  spec.metadata["changelog_uri"] = "https://github.com/lutaml/lutaml/releases"
+  spec.metadata["documentation_uri"] = "https://www.lutaml.org/guide/"
 end
