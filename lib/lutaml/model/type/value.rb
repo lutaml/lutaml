@@ -81,9 +81,17 @@ from: nil)
                 )
               rescue StandardError
                 # A consumer may register a proc whose self or captures
-                # are not shareable (e.g. a lambda closing over an
-                # instance): keep the entry in a main-only table instead
-                # of failing the registration.
+                # are not shareable (e.g. a top-level lambda closing over
+                # main). Publish a shareable equivalent for non-main
+                # Ractors when Ruby can convert one, and keep the
+                # original entry main-only so the main Ractor's lookup
+                # is unchanged.
+                shared = shareable_format_serializer_entry(entry)
+                if shared
+                  @format_type_serializers = Ractor.make_shareable(
+                    @format_type_serializers.merge(key => shared).freeze,
+                  )
+                end
                 @main_only_format_type_serializers ||= {}
                 @main_only_format_type_serializers[key] = entry
               end
@@ -265,6 +273,45 @@ from: nil)
           end
 
           private
+
+          # Build a shareable copy of a serializer entry that could not be
+          # shared as-is. Ruby 4.0+ can rebind a lambda/proc whose only
+          # unshareable component is its receiver (a top-level lambda's
+          # self is main) via Ractor.shareable_lambda; entries with
+          # unshareable captures cannot be converted and stay main-only.
+          def shareable_format_serializer_entry(entry)
+            return nil unless Ractor.respond_to?(:shareable_lambda)
+
+            converted = entry.each_with_object({}) do |(direction, callable), result|
+              shared = shareable_serializer_callable(callable)
+              return nil unless shared
+
+              result[direction] = shared
+            end
+            Ractor.make_shareable(converted.freeze)
+          rescue StandardError
+            nil
+          end
+
+          def shareable_serializer_callable(callable)
+            return callable if Ractor.shareable?(callable)
+
+            begin
+              return Ractor.make_shareable(callable)
+            rescue StandardError
+              # Fall through to the shareable-lambda conversion.
+            end
+            unless Ractor.respond_to?(:shareable_lambda) && callable.is_a?(Proc)
+              return nil
+            end
+
+            converted = if callable.lambda?
+                          Ractor.shareable_lambda(&callable)
+                        else
+                          Ractor.shareable_proc(&callable)
+                        end
+            Ractor.shareable?(converted) ? converted : nil
+          end
 
           # Cast a bound/enumeration literal to this type at declaration, so
           # facets accumulate and compare as typed values (not raw strings whose

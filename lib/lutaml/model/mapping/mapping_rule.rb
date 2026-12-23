@@ -306,12 +306,19 @@ module Lutaml
         end
       end
 
+      CUSTOM_METHOD_ARITY_CACHE_SLOT = :__lutaml_custom_method_arity_cache__
+
       # Arity of a custom (from:/to:) method, memoized per class+method:
       # the reflection (method()/parameters) allocated per call and ran
       # per value in the serialize/deserialize hot loops (42% of a
       # custom-heavy to_json profile).
       def self.custom_method_arity(klass, method_name)
-        per_klass = (@custom_method_arities ||= {}.compare_by_identity)
+        per_klass = if Ractor.current == Ractor.main
+                      (@custom_method_arities ||= {}.compare_by_identity)
+                    else
+                      Ractor.current[CUSTOM_METHOD_ARITY_CACHE_SLOT] ||=
+                        {}.compare_by_identity
+                    end
         cache = (per_klass[klass] ||= {}.compare_by_identity)
         cached = cache[method_name]
         return cached if cached
