@@ -44,10 +44,12 @@ module Lutaml
       # Publish a snapshot of `value` as global read-only content: a
       # copied, deeply frozen, Ractor-shareable structure that every
       # Ractor may read. The source stays mutable and owned by the main
-      # context. Only the main context can publish; elsewhere the value
-      # is returned as is.
+      # context. Only the main context of a Ractor-capable Ruby
+      # publishes; elsewhere the value is returned as is.
       def publish(value)
-        main? ? Lutaml::Model::RactorSupport.shareable_copy(value) : value
+        return value unless available? && main?
+
+        Lutaml::Model::RactorSupport.shareable_copy(value)
       end
 
       # Lazily published global content keyed on a class. `table` is the
