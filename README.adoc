@@ -3273,7 +3273,7 @@ end
 
 === Import Resolution
 
-lutaml-model uses eager import resolution to resolve all imports at class definition time, avoiding runtime overhead.
+lutaml uses eager import resolution to resolve all imports at class definition time, avoiding runtime overhead.
 
 ==== How It Works
 
@@ -3612,7 +3612,7 @@ The values set inside the `values:` option can be of any type, but they must
 match the type of the attribute. The values are compared using the `==` operator,
 so the type must implement the `==` method.
 
-Also, If all the elements in `values` directive are strings then `lutaml-model`
+Also, If all the elements in `values` directive are strings then `lutaml`
 add some enum convenience methods, for each of the value the following three
 methods are added
 
@@ -10974,7 +10974,7 @@ data structure in the same way that you would access / manipulate the second
 data structure, while retaining the serialization semantics of using an
 attribute as key.
 
-As a result, usage of lutaml-model across both types of collections are
+As a result, usage of lutaml across both types of collections are
 identical (except when serialized).
 
 
@@ -16283,7 +16283,7 @@ There are two cases where you need to define such configuration:
 
 * End-user usage of the LutaML models. This is the case where you are
 using LutaML models in your application and want to serialize them into a
-specific format. If you are a gem developer that relies on lutaml-model,
+specific format. If you are a gem developer that relies on lutaml,
 this case does not apply to you, because the end-user of your gem should
 determine the adapter configuration.
 
@@ -16507,7 +16507,7 @@ end
 
 Lutaml::Model supports serialization to and from JSON-LD (W3C JSON-LD 1.1).
 JSON-LD is a key-value format that extends JSON with `@context`, `@type`, and
-`@id`. No additional gem is required beyond `lutaml-model`.
+`@id`. No additional gem is required beyond `lutaml`.
 
 For unified RDF mapping (both JSON-LD and Turtle from a single `rdf` block), see
 link:docs/_guides/rdf-serialization.adoc[Unified RDF Serialization].
@@ -16569,7 +16569,7 @@ manual save/restore patterns.
 
 === Library stacking
 
-When multiple libraries depend on lutaml-model, each can set its preferred adapter
+When multiple libraries depend on lutaml, each can set its preferred adapter
 within a scoped context without affecting the end-user's configuration:
 
 [source,ruby]
@@ -16839,7 +16839,7 @@ Currently, the following schema formats are supported:
 Please refer to link:docs/_guides/schema-import.adoc[Schema Import] for details
 and examples.
 
-NOTE: There are two XSD-related features in lutaml-model:
+NOTE: There are two XSD-related features in lutaml:
 
 1. *<<xsd-schema-parsing,XSD Schema Parsing>>* - Parse XSD schemas into Ruby
    objects for inspection, manipulation, and round-tripping.

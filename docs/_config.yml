@@ -2,7 +2,7 @@
 title: "LutaML"
 description: >-
   Ruby data modeling with multi-format serialization support
-baseurl: "/lutaml-model"
+baseurl: "/lutaml"
 url: "https://www.lutaml.org"
 
 # Theme

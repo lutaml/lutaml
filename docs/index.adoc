@@ -87,6 +87,12 @@ Fundamental concepts, configuration, and essential features.
 * link:complement.adoc[First-class Complement (residue preservation) -- Rung 1]
 * link:native-seam.adoc[Native key-value lane and the lutaml-rs extension]
 * link:ractor.adoc[Ractor support]
+* link:key_value_data_model.adoc[KeyValueDataModel architecture]
+* link:conversion_caching.adoc[Conversion caching]
+* link:collection_validation.adoc[Collection validations]
+* link:model_transforms.adoc[Model transforms]
+* link:namespace-management.adoc[XML namespace management]
+* link:missing_xml_features.adoc[Missing XML features]
 
 === link:tutorials/index[Tutorials]
 
