@@ -29,10 +29,10 @@ module Lutaml
       # (lutaml/lutaml#1638).
       def self.call_with_presence(rule, doc, format, attr, register,
 _options, instance_object)
-        cache = if Lutaml::Model::RactorContext.main?
+        cache = if Lutaml::Context.main?
                   RULE_NAMES_CACHE
                 else
-                  Lutaml::Model::RactorContext.local(:__lutaml_rule_names_cache__, {})
+                  Lutaml::Context.local(:__lutaml_rule_names_cache__, {})
                 end
         rule_names = cache[rule] ||=
           rule.multiple_mappings? ? rule.name : [rule.name]

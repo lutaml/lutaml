@@ -163,7 +163,7 @@ module Lutaml
         # names the format, with the underlying parser failure as the
         # cause and its line number when it reports one.
         %i[xml json yaml].each do |format|
-          Lutaml::Model::RactorSupport.define_shareable_method(self, :"from_#{format}") do |input, options = {}|
+          Lutaml::Context.define_shareable_method(self, :"from_#{format}") do |input, options = {}|
             super(input, options)
           rescue ::Lutaml::Model::InvalidFormatError => e
             raise ParsingError.new(

@@ -11,23 +11,28 @@ mappings to workers.
 
 == Context architecture
 
-Two kinds of state, two stores, owned by `Lutaml::Model::RactorContext`:
+Two kinds of state, two stores, owned by the gem-wide `Lutaml::Context`:
 
-* **Global read-only content** is derived from class definitions, computed once
-  by the main Ractor, and shared with every Ractor: compiled seeds and raw
-  readers and their plans, metadata, mappings, registries, and published
-  snapshots (`RactorContext.publish`, `RactorContext.global`). A worker only
-  reads it.
-* **Context** is per-Ractor: configuration, caches, and parse/instance state
-  (`RactorContext.local`, `local_read`, `local_set`, `local_clear`). It is
+* **Global read-only content** is derived from class definitions or
+  declarations, computed once by the main Ractor, and shared with every Ractor:
+  compiled seeds and raw readers and their plans, metadata, mappings,
+  registries, and published snapshots (`Lutaml::Context.publish`,
+  `Lutaml::Context.global`). A worker only reads it.
+* **Context** is per-Ractor and per-fiber: the per-Ractor `Context::Runtime`
+  holds the caches and derived data (`Lutaml::Context.local`, `local_read`,
+  `local_set`, `local_clear`), and the per-fiber `Context.current` holds the
+  dynamic scopes — recursion/cycle-guard stacks, pools, flags and context
+  selectors (`Context.current.stack`, `read`, `write`, `Context.with`). It is
   never shared unless that is explicitly useful and safe.
 
-A worker never modifies a class. Ruby 4.1 rejects `class_eval` and
-`define_method` from a non-main Ractor on a main-created class
-(lutaml/lutaml#1853); a worker reuses a method the main Ractor compiled and
-otherwise interprets the same published plan. `RactorContext.available?` and
-`RactorContext.main?` let integrations branch without referencing `Ractor`
-directly; engines without Ractor always run in the main context.
+`Lutaml::Context.current` is the only dynamic scope in the library: there are
+no ad-hoc `Thread.current[...]` or `Ractor.current[...]` slots. A worker never
+modifies a class. Ruby 4.1 rejects `class_eval` and `define_method` from a
+non-main Ractor on a main-created class (lutaml/lutaml#1853); a worker reuses
+a method the main Ractor compiled and otherwise interprets the same published
+plan. `Lutaml::Context.available?` and `Lutaml::Context.main?` let integrations
+branch without referencing `Ractor` directly; engines without Ractor always
+run in the main context.
 
 == What is shared
 

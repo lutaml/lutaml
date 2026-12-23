@@ -79,10 +79,10 @@ module Lutaml
       #
       # @return [TypeContext] The default context
       def self.default
-        if Lutaml::Model::RactorContext.main?
+        if Lutaml::Context.main?
           @default ||= build_default
         else
-          Lutaml::Model::RactorContext.local(:lutaml_type_context_default, build_default)
+          Lutaml::Context.local(:lutaml_type_context_default, build_default)
         end
       end
 

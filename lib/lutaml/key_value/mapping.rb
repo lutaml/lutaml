@@ -405,7 +405,7 @@ module Lutaml
       end
 
       Lutaml::Model::Config::KEY_VALUE_FORMATS.each do |format|
-        Lutaml::Model::RactorSupport.define_shareable_method(self, :"format_#{format}?") do
+        Lutaml::Context.define_shareable_method(self, :"format_#{format}?") do
           @format == format
         end
       end

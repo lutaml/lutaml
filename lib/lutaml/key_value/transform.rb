@@ -215,7 +215,7 @@ module Lutaml
       end
 
       def self.kv_group_plan(model_class, format, register)
-        return false unless Lutaml::Model::RactorContext.main?
+        return false unless Lutaml::Context.main?
 
         # Context generation: specs (and apps) reset registers between
         # parses; a plan cached across a reset references dead attribute
@@ -234,12 +234,12 @@ module Lutaml
         # concurrent build never sees them, and a session commits only
         # when its outermost build succeeds — an inner plan referencing
         # rows a failed outer build never finished must not survive.
-        building = (Thread.current[:kv_group_plan_building] ||= {})
+        building = Lutaml::Context.current.fetch(:kv_group_plan_building) { {} }
         return building[key] if building.key?(key)
 
         # Shared descendants must compile only once per session, even
         # before the outermost build can safely publish their plans.
-        session = (Thread.current[:kv_group_plan_session] ||= {})
+        session = Lutaml::Context.current.fetch(:kv_group_plan_session) { {} }
         return session[key] if session.key?(key)
 
         rows = []
@@ -250,8 +250,8 @@ module Lutaml
         ensure
           building.delete(key)
           if building.empty?
-            session = Thread.current[:kv_group_plan_session]
-            Thread.current[:kv_group_plan_session] = nil
+            session = Lutaml::Context.current.read(:kv_group_plan_session)
+            Lutaml::Context.current.delete(:kv_group_plan_session)
             # Only the outermost verdict decides: an inner plan that
             # completed references the outer rows, so a failed outer
             # build (false, an exception) commits nothing at all. A
@@ -1418,10 +1418,10 @@ partition = nil, cast_options = nil)
           key = [model_class, lutaml_register, format, generation,
                  @lutaml_mapping_override]
           @lutaml_walk_plans =
-            if Lutaml::Model::RactorContext.main?
+            if Lutaml::Context.main?
               (KV_WALK_PLANS[key] ||= build_walk_plans(format))
             else
-              cache = Lutaml::Model::RactorContext.local(:__lutaml_kv_walk_plans__, {})
+              cache = Lutaml::Context.local(:__lutaml_kv_walk_plans__, {})
               cache[key] ||= build_walk_plans(format)
             end
           @lutaml_walk_generation = generation

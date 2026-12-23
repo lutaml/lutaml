@@ -28,7 +28,7 @@ module Lutaml
 
         # VISITED TYPE TRACKING
         # Thread-local call stack for circular reference detection
-        Thread.current[:namespace_collector_call_stack] ||= []
+        Lutaml::Context.current.stack(:namespace_collector_call_stack)
       end
 
       # Collect namespace needs for an element and its descendants
@@ -40,11 +40,11 @@ module Lutaml
       def collect(element, mapping, visited: nil, **options)
         # If this is a top-level call (no visited yet), ensure cleanup
         if visited.nil?
-          Thread.current[:namespace_collector_call_stack] = []
+          Lutaml::Context.current.stack(:namespace_collector_call_stack).clear
           begin
             collect_internal(element, mapping, visited: nil, **options)
           ensure
-            Thread.current[:namespace_collector_call_stack] = nil
+            Lutaml::Context.current.stack_clear(:namespace_collector_call_stack)
           end
         else
           # Nested call - don't clean up yet
@@ -306,7 +306,7 @@ module Lutaml
 
         # Prevent infinite recursion using CALL STACK
         if mapper_class
-          call_stack = Thread.current[:namespace_collector_call_stack]
+          call_stack = Lutaml::Context.current.stack_read(:namespace_collector_call_stack)
           if call_stack.include?(mapper_class)
             # Type is currently on call stack - circular reference detected
             return NamespaceNeeds.new

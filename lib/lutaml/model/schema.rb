@@ -40,7 +40,7 @@ module Lutaml
       # @param block [Proc] The implementation
       def self.register_method(name, &block)
         @registered_methods[name] = block
-        RactorSupport.define_shareable_singleton_method(self, name, &block)
+        Lutaml::Context.define_shareable_singleton_method(self, name, &block)
       rescue Ractor::IsolationError, ArgumentError, TypeError
         define_singleton_method(name, &block)
       end

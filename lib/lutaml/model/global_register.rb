@@ -31,10 +31,10 @@ module Lutaml
       # Lookups fall back to the GlobalContext (seeded from the shared
       # snapshot), creating a Register for that context on demand.
       def self.instance
-        if !defined?(Ractor) || Lutaml::Model::RactorContext.main?
+        if !defined?(Ractor) || Lutaml::Context.main?
           @singleton__instance__ ||= new
         else
-          Lutaml::Model::RactorContext.local(:lutaml_global_register, new)
+          Lutaml::Context.local(:lutaml_global_register, new)
         end
       end
 

@@ -41,8 +41,8 @@ module Lutaml
           # through the model's own references; the registry's go when
           # the deserialization returns.
           def call(model_class, plan, value, **kwargs)
-            depth = (Thread.current[BRIDGE_DEPTH_KEY] || 0) + 1
-            Thread.current[BRIDGE_DEPTH_KEY] = depth
+            depth = (Lutaml::Context.current.read(BRIDGE_DEPTH_KEY) || 0) + 1
+            Lutaml::Context.current.write(BRIDGE_DEPTH_KEY, depth)
             kwargs[:root] = true unless kwargs.key?(:root)
             begin
               hydrate(model_class, plan, value, **kwargs)
@@ -53,10 +53,10 @@ module Lutaml
 
           def release_bridge_context(depth)
             if depth > 1
-              Thread.current[BRIDGE_DEPTH_KEY] = depth - 1
+              Lutaml::Context.current.write(BRIDGE_DEPTH_KEY, depth - 1)
             else
-              Thread.current[BRIDGE_DEPTH_KEY] = nil
-              Thread.current[BRIDGE_CONTEXT_KEY] = nil
+              Lutaml::Context.current.delete(BRIDGE_DEPTH_KEY)
+              Lutaml::Context.current.delete(BRIDGE_CONTEXT_KEY)
             end
           end
 
@@ -1101,7 +1101,7 @@ module Lutaml
           end
 
           def bridge_context
-            Thread.current[BRIDGE_CONTEXT_KEY] ||= Moxml::Context.new(:leptris)
+            Lutaml::Context.current.fetch(BRIDGE_CONTEXT_KEY) { Moxml::Context.new(:leptris) }
           end
 
           # Rows carry the delegate NAME (the interpretive
@@ -1244,7 +1244,7 @@ module Lutaml
           # per node was the parse's largest allocation line (16% GC in
           # the post-#1351 profile).
           def release_group_buckets(grouped, tagged)
-            arrays = (Thread.current[GROUP_ARRAY_POOL] ||= [])
+            arrays = Lutaml::Context.current.stack(GROUP_ARRAY_POOL)
             grouped.each_value do |list|
               list.clear
               arrays << list
@@ -1257,7 +1257,7 @@ module Lutaml
               end
               tagged.clear
             end
-            pool = (Thread.current[GROUP_BUCKET_POOL] ||= [])
+            pool = Lutaml::Context.current.stack(GROUP_BUCKET_POOL)
             pool << grouped
             pool << tagged if tagged
           end
@@ -1268,8 +1268,8 @@ module Lutaml
             # The plan-path version gate (PlanCompiler.compile) already
             # guarantees leptris >= 1.9.273.0.
             names, tags, children = value.children_snapshot
-            pool = (Thread.current[GROUP_BUCKET_POOL] ||= [])
-            arrays = (Thread.current[GROUP_ARRAY_POOL] ||= [])
+            pool = Lutaml::Context.current.stack(GROUP_BUCKET_POOL)
+            arrays = Lutaml::Context.current.stack(GROUP_ARRAY_POOL)
             grouped = pool.pop || {}
             want_tags = !row_tags.nil?
             tagged = want_tags ? (pool.pop || {}) : nil
@@ -1311,8 +1311,8 @@ module Lutaml
           # free — the name's rows are the only readers of its bucket.
           def element_buckets(node, contested_names = nil,
                               unqualified_names = nil)
-            arrays = (Thread.current[GROUP_ARRAY_POOL] ||= [])
-            buckets = (Thread.current[NODE_BUCKET_POOL] ||= []).pop || {}
+            arrays = Lutaml::Context.current.stack(GROUP_ARRAY_POOL)
+            buckets = Lutaml::Context.current.stack(NODE_BUCKET_POOL).pop || {}
             qualified = contested_names && !contested_names.empty?
             discriminate = unqualified_names && !unqualified_names.empty?
             node.children.each do |child|
@@ -1338,13 +1338,13 @@ module Lutaml
           # instance is complete; the wrappers the islands minted hold
           # the nodes themselves, not these Arrays.
           def release_node_buckets(buckets)
-            arrays = (Thread.current[GROUP_ARRAY_POOL] ||= [])
+            arrays = Lutaml::Context.current.stack(GROUP_ARRAY_POOL)
             buckets.each_value do |list|
               list.clear
               arrays << list
             end
             buckets.clear
-            (Thread.current[NODE_BUCKET_POOL] ||= []).push(buckets)
+            Lutaml::Context.current.stack(NODE_BUCKET_POOL).push(buckets)
           end
 
           # Selected source nodes for a child row: contested names

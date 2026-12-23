@@ -15,10 +15,10 @@ module Lutaml
           # (class, register), bounding the registry; the host object is
           # the frozen Transformation, so the memo cannot live on it.
           def element_rule_candidates_registry
-            if !defined?(Ractor) || Lutaml::Model::RactorContext.main?
+            if !defined?(Ractor) || Lutaml::Context.main?
               @element_rule_candidates_registry ||= {}.compare_by_identity
             else
-              Lutaml::Model::RactorContext.local(:lutaml_ordered_applier_candidates, {}.compare_by_identity)
+              Lutaml::Context.local(:lutaml_ordered_applier_candidates, {}.compare_by_identity)
             end
           end
         end

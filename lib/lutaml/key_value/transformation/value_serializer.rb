@@ -382,7 +382,7 @@ model_class: nil)
         # @param rule [CompiledRule] The compiled rule
         # @return [Object] The coerced value, or the value unchanged
         def type_substitutions_for(type)
-          return [] unless Lutaml::Model::RactorContext.main?
+          return [] unless Lutaml::Context.main?
 
           context = Lutaml::Model::GlobalContext.context(register_id)
           context ? context.substitution_for(type) : []

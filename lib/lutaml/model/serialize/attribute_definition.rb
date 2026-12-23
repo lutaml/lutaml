@@ -52,7 +52,7 @@ module Lutaml
         end
 
         def compile_sparse_state_defaults!(method_name, register_id = nil)
-          Lutaml::Model::RactorSupport.define_shareable_method(self, method_name) do
+          Lutaml::Context.define_shareable_method(self, method_name) do
             # sparse: an unset attribute keeps no ivar; the raw readers
             # compiled below answer its marker.
             nil
@@ -154,7 +154,7 @@ module Lutaml
         # worker — which cannot write class state — keeps its own copy
         # in Ractor-local context.
         def cached_state_plan(kind, register_id, &block)
-          Lutaml::Model::RactorContext.global(
+          Lutaml::Context.global(
             self, -> { @lutaml_state_plans ||= {} }, [kind, register_id], &block
           )
         end
@@ -168,7 +168,7 @@ module Lutaml
         # on the class, or — in a worker that has none — the plan
         # applied directly (#1853).
         def seed_dense_state(instance, register_id)
-          return instance.public_send(compiled_state_defaults_name!(register_id)) if Lutaml::Model::RactorContext.main?
+          return instance.public_send(compiled_state_defaults_name!(register_id)) if Lutaml::Context.main?
 
           method_name = :"__init_state_defaults_#{register_id}"
           return instance.public_send(method_name) if method_defined?(method_name, false)
@@ -181,7 +181,7 @@ module Lutaml
         # seed has nothing to apply; the declaration-time raw readers
         # already answer the markers.
         def seed_sparse_state(instance, register_id)
-          return instance.public_send(sparse_state_defaults_name!(register_id)) if Lutaml::Model::RactorContext.main?
+          return instance.public_send(sparse_state_defaults_name!(register_id)) if Lutaml::Context.main?
 
           method_name = :"__init_sparse_state_defaults_#{register_id}"
           instance.public_send(method_name) if method_defined?(method_name, false)
@@ -191,7 +191,7 @@ module Lutaml
         # (#1003): compiled in the main Ractor, reused when present,
         # interpreted in a worker without one (#1853).
         def seed_walk_state(instance, register_id)
-          return instance.public_send(walk_state_defaults_name!(register_id)) if Lutaml::Model::RactorContext.main?
+          return instance.public_send(walk_state_defaults_name!(register_id)) if Lutaml::Context.main?
 
           method_name = :"__init_walk_state_defaults_#{register_id}"
           return instance.public_send(method_name) if method_defined?(method_name, false)
@@ -230,7 +230,7 @@ module Lutaml
           lazy_ivars, scalar_ivars = dense_state_plan(register_id)
 
           if lazy_ivars.empty? && scalar_ivars.empty?
-            Lutaml::Model::RactorSupport.define_shareable_method(self, method_name) do
+            Lutaml::Context.define_shareable_method(self, method_name) do
               # no attributes to seed
             end
             return
@@ -312,7 +312,7 @@ module Lutaml
         def define_reflective_attribute_methods(name, attr)
           attr_name = name.is_a?(String) ? name.dup.freeze : name
           if attr.collection?
-            Lutaml::Model::RactorSupport.define_shareable_method(self, name) do |*args|
+            Lutaml::Context.define_shareable_method(self, name) do |*args|
               if args.empty?
                 materialize_lazy_collection(attr_name)
               else
@@ -326,7 +326,7 @@ module Lutaml
               end
             end
           else
-            Lutaml::Model::RactorSupport.define_shareable_method(self, name) do |*args|
+            Lutaml::Context.define_shareable_method(self, name) do |*args|
               if args.empty?
                 instance_variable_get(:"@#{attr_name}")
               else
@@ -474,7 +474,7 @@ module Lutaml
             unless method_defined?(name, false)
               attr_name = name.is_a?(String) ? name.dup.freeze : name
               derived_method = attr.method_name.is_a?(String) ? attr.method_name.dup.freeze : attr.method_name
-              Lutaml::Model::RactorSupport.define_shareable_method(self, name) do
+              Lutaml::Context.define_shareable_method(self, name) do
                 value = public_send(derived_method)
                 # Cast the derived value to the specified type. cast_derived,
                 # not cast_element: this reader is its own casting entry point,
@@ -504,7 +504,7 @@ module Lutaml
           attr_name = name.is_a?(String) ? name.dup.freeze : name
 
           unless method_defined?(:"#{name}_ref", false)
-            Lutaml::Model::RactorSupport.define_shareable_method(self, "#{name}_ref") do
+            Lutaml::Context.define_shareable_method(self, "#{name}_ref") do
               instance_variable_get(:"@#{attr_name}_ref")
             end
           end
@@ -516,7 +516,7 @@ module Lutaml
                             end
 
           unless method_defined?(:"#{name}_#{key_method_name}", false)
-            Lutaml::Model::RactorSupport.define_shareable_method(self, "#{name}_#{key_method_name}") do
+            Lutaml::Context.define_shareable_method(self, "#{name}_#{key_method_name}") do
               ref = instance_variable_get(:"@#{attr_name}_ref")
               # attr.reference_key first: once a collection reader has stored
               # its resolved objects, the key has to come back off the object.
@@ -527,11 +527,11 @@ module Lutaml
 
           unless method_defined?(name, false)
             if attr.options[:collection]
-              Lutaml::Model::RactorSupport.define_shareable_method(self, name) do
+              Lutaml::Context.define_shareable_method(self, name) do
                 materialize_reference_collection(attr_name)
               end
             else
-              Lutaml::Model::RactorSupport.define_shareable_method(self, name) do
+              Lutaml::Context.define_shareable_method(self, name) do
                 ref = instance_variable_get(:"@#{attr_name}_ref")
                 resolve_reference_value(ref)
               end
@@ -539,7 +539,7 @@ module Lutaml
           end
 
           unless method_defined?(:"#{name}=", false)
-            Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{name}=") do |value|
+            Lutaml::Context.define_shareable_method(self, :"#{name}=") do |value|
               value_set_for(attr_name)
               casted_value = value
               unless casted_value.is_a?(Lutaml::Model::Type::Reference)

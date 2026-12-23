@@ -62,10 +62,10 @@ module Lutaml
       # Clear the resolve_for_child cache.
       # Called from add_fallback and GlobalContext.clear_caches.
       def self.clear_resolve_cache
-        if Lutaml::Model::RactorContext.main?
+        if Lutaml::Context.main?
           RESOLVE_CACHE.clear
         else
-          Lutaml::Model::RactorContext.local_clear(WORKER_CACHE_SLOT)
+          Lutaml::Context.local_clear(WORKER_CACHE_SLOT)
         end
       end
 
@@ -89,8 +89,8 @@ module Lutaml
       # @param parent_register [Symbol, String, nil] The parent's register/context ID
       # @return [Symbol, nil] The register ID to use for the child
       def self.resolve_for_child(child_class, parent_register)
-        unless Lutaml::Model::RactorContext.main?
-          cache = Lutaml::Model::RactorContext.local(WORKER_CACHE_SLOT, {})
+        unless Lutaml::Context.main?
+          cache = Lutaml::Context.local(WORKER_CACHE_SLOT, {})
           key = [child_class, parent_register]
           return cache[key] if cache.key?(key)
 

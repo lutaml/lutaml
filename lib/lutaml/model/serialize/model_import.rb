@@ -357,7 +357,7 @@ module Lutaml
         # @param visited [Set<Class>, nil] classes already processed (internal use only)
         # @return [void]
         def ensure_child_imports_resolved!(register, visited = nil)
-          return if defined?(Ractor) && !Lutaml::Model::RactorContext.main?
+          return if defined?(Ractor) && !Lutaml::Context.main?
           return unless finalized?
 
           # Normalize register to Symbol for use in instance variable name

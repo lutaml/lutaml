@@ -4,7 +4,7 @@ require "spec_helper"
 
 module RactorSupportSpecProbe
   class Generated
-    Lutaml::Model::RactorSupport.define_shareable_method(self, :answer) { 42 }
+    Lutaml::Context.define_shareable_method(self, :answer) { 42 }
   end
 
   class Model
