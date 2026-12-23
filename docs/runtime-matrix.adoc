@@ -9,7 +9,7 @@ Source of truth:: release workflows in each runtime repository; capability detai
 | Ruby
 | `lutaml` (RubyGems)
 | 0.12.x
-| Declarative `Lutaml::Model` DSL, XML/JSON/YAML/TOML/Hash/YAMLS serialization, complement preservation, incremental projection, path/Iml, schema generation/import, validation, LML, bundled Rust native KV lane.
+| Declarative `Lutaml::Model` DSL, XML/JSON/YAML/TOML/Hash/YAMLS serialization, complement preservation, incremental projection, path/LML, schema generation/import, validation, LML, bundled Rust native KV lane.
 
 | Rust
 | `lutaml-rs` crate (`lutaml` facade)
