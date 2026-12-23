@@ -33,8 +33,12 @@ module Lutaml
       end
     end
 
-    # Detect available JSON adapters
+    # Detect the JSON adapter to prefer. The yeptris engine (libyeptris C11)
+    # comes first whenever it answers a probe — the same preference the
+    # AdapterResolver kv lane applies; the json gem and the legacy
+    # oj/multi_json adapters are fallbacks.
     def self.detect_adapter
+      return :yeptris if Adapter::YeptrisAdapter.available?
       return :oj if defined?(::Oj)
       return :multi_json if defined?(::MultiJson)
       return :standard if defined?(::JSON)
