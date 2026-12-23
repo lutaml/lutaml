@@ -27,23 +27,33 @@ module Lutaml
         # share the UninitializedClass singleton. Compiled once instead
         # of walked per instance — grammars compile, they don't
         # interpret.
+        # The compiled state seeds are global read-only model state: the
+        # class itself records what has been compiled, in every Ractor, so
+        # the lookup reads the method table (`method_defined?`) and the
+        # names hash is only the main Ractor's bookkeeping for
+        # invalidation. A worker compiles only when nothing has been
+        # published yet and Ruby permits it (see RactorSupport).
         def state_defaults_names_cache
-          if Ractor.current == Ractor.main
-            @state_defaults_names ||= {}
-          else
-            cache = (Ractor.current[:__lutaml_state_defaults_names__] ||= {})
-            cache[self] ||= {}
-          end
+          (@state_defaults_names ||= {}) if Ractor.current == Ractor.main
+        end
+
+        # Invalidation bookkeeping lives on the class, so it is written from
+        # the main Ractor only; a worker that compiles (nothing published
+        # yet and Ruby allows it) leaves no trace.
+        def remember_state_default!(method_name)
+          state_defaults_names_cache&.[]=(method_name, true)
         end
 
         def compiled_state_defaults_name!(register_id)
-          cache = state_defaults_names_cache
-          name = cache[register_id]
-          return name if name
-
           method_name = :"__init_state_defaults_#{register_id}"
-          compile_state_defaults!(method_name, register_id)
-          cache[register_id] = method_name
+          return method_name if method_defined?(method_name, false)
+
+          Lutaml::Model::RactorSupport.compile_global_state!(
+            self, "state defaults (#{register_id.inspect})",
+          ) do
+            compile_state_defaults!(method_name, register_id)
+          end
+          remember_state_default!(method_name)
           method_name
         end
 
@@ -55,12 +65,15 @@ module Lutaml
         # per declared attribute (a 233-attribute node held 2 KB of
         # ivar table for the six values it carried).
         def sparse_state_defaults_name!(register_id)
-          cache = state_defaults_names_cache
           method_name = :"__init_sparse_state_defaults_#{register_id}"
-          return method_name if cache.key?(method_name)
+          return method_name if method_defined?(method_name, false)
 
-          compile_sparse_state_defaults!(method_name, register_id)
-          cache[method_name] = method_name
+          Lutaml::Model::RactorSupport.compile_global_state!(
+            self, "sparse state defaults (#{register_id.inspect})",
+          ) do
+            compile_sparse_state_defaults!(method_name, register_id)
+          end
+          remember_state_default!(method_name)
           method_name
         end
 
@@ -146,18 +159,15 @@ module Lutaml
         # attributes nil with explicit using-default marks; the KV walk's
         # absent-attribute rendering contract depends on exactly that.
         def walk_state_defaults_name!(register_id)
-          cache = if Ractor.current == Ractor.main
-                    @walk_state_defaults_names ||= {}
-                  else
-                    worker = (Ractor.current[:__lutaml_walk_state_defaults_names__] ||= {})
-                    worker[self] ||= {}
-                  end
-          name = cache[register_id]
-          return name if name
-
           method_name = :"__init_walk_state_defaults_#{register_id}"
-          compile_walk_state_defaults!(method_name, register_id)
-          cache[register_id] = method_name
+          return method_name if method_defined?(method_name, false)
+
+          Lutaml::Model::RactorSupport.compile_global_state!(
+            self, "walk state defaults (#{register_id.inspect})",
+          ) do
+            compile_walk_state_defaults!(method_name, register_id)
+          end
+          remember_state_default!(method_name)
           method_name
         end
 
@@ -284,13 +294,18 @@ module Lutaml
         # consumer reading every attribute did exactly that.
         def lutaml_content_scanner_name!(register)
           register_id = extract_register_id(register)
-          cache = if Ractor.current == Ractor.main
-                    @lutaml_content_scanners ||= {}
-                  else
-                    worker = (Ractor.current[:__lutaml_content_scanners__] ||= {})
-                    worker[self] ||= {}
-                  end
-          cache[register_id] ||= compile_lutaml_content_scanner!(register_id)
+          method_name = :"__lutaml_content_scan_#{register_id}"
+          return method_name if method_defined?(method_name, false)
+
+          Lutaml::Model::RactorSupport.compile_global_state!(
+            self, "content scanner (#{register_id.inspect})",
+          ) do
+            compile_lutaml_content_scanner!(register_id)
+          end
+          if Ractor.current == Ractor.main
+            (@lutaml_content_scanners ||= {})[register_id] = method_name
+          end
+          method_name
         end
 
         # The stored state carries content unless it is nil, the

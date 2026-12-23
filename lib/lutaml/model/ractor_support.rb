@@ -17,6 +17,26 @@ module Lutaml
         target.define_singleton_method(name, &Ractor.make_shareable(block))
       end
 
+      # Global read-only model content — the compiled state seeds, raw
+      # readers, content scanners and register accessors — is CLASS-level
+      # and therefore shared across Ractors: the main Ractor compiles it
+      # and every worker reads the already-defined methods. A worker only
+      # reaches the compile when nothing has been published yet; Ruby then
+      # either allows it (a class no other Ractor instantiated) or refuses
+      # to modify a class another Ractor created (Ractor::IsolationError on
+      # Ruby 4.1) — the refusal is translated into the instruction, never
+      # leaked raw.
+      def compile_global_state!(klass, what)
+        yield
+      rescue Ractor::IsolationError
+        raise Lutaml::Model::Error,
+              "#{what} for #{klass} is global read-only model state and " \
+              "Ruby refused to compile it from a non-main Ractor (the class " \
+              "already has instances in the main Ractor): publish it from the " \
+              "main Ractor — instantiate or hydrate the model once in main " \
+              "before spawning workers"
+      end
+
       # Build a deeply frozen, Ractor-shareable copy of configuration state.
       def shareable_copy(value)
         copied = case value

@@ -1147,10 +1147,14 @@ module Lutaml
             next if default_attrs.key?(name)
             next if method_defined?(name, false)
 
-            if attr.collection?
-              define_collection_register_methods(name)
-            else
-              define_scalar_register_methods(name)
+            Lutaml::Model::RactorSupport.compile_global_state!(
+              self, "register accessor #{name} (#{register_id.inspect})",
+            ) do
+              if attr.collection?
+                define_collection_register_methods(name)
+              else
+                define_scalar_register_methods(name)
+              end
             end
           end
 
