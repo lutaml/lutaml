@@ -93,6 +93,7 @@ Fundamental concepts, configuration, and essential features.
 * link:model_transforms.adoc[Model transforms]
 * link:namespace-management.adoc[XML namespace management]
 * link:missing_xml_features.adoc[Missing XML features]
+* link:runtime-matrix.adoc[Runtime and package compatibility]
 
 === link:tutorials/index[Tutorials]
 

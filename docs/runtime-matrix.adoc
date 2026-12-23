@@ -1,0 +1,43 @@
+= Runtime and package compatibility
+
+Status:: Living matrix; versions are the current package lines as of 2026-12-23.
+Source of truth:: release workflows in each runtime repository; capability details are tracked in the lutaml-rs parity inventory.
+
+|===
+| Runtime | Package | Current line | Primary surface
+
+| Ruby
+| `lutaml` (RubyGems)
+| 0.12.x
+| Declarative `Lutaml::Model` DSL, XML/JSON/YAML/TOML/Hash/YAMLS serialization, complement preservation, incremental projection, path/Iml, schema generation/import, validation, LML, bundled Rust native KV lane.
+
+| Rust
+| `lutaml-rs` crate (`lutaml` facade)
+| 0.1.x
+| Plan executor, parsanol grammar pipeline, portable LML contracts, model/JSON codec generation, parity inventory.
+
+| Python
+| `lutaml` (PyPI)
+| 0.1.x
+| `lutaml-rs` bindings via PyO3/maturin: portable bundle/record validation, LML compile/load, model generation, optional canon surface.
+
+| TypeScript / Node
+| `lutaml` (npm)
+| 0.1.x
+| LML version-1 bundle and version-2 model-document validation; Node >= 22.
+
+| WASM
+| `lutaml-rs` WASM binding
+| with `lutaml-rs`
+| Rust runtime exposed for browser/WASM hosts; see the lutaml-rs README for the current binding API.
+|===
+
+== Notes
+
+* The Ruby extension (`lutaml_rs_native`) bundles `lutaml-rs` for the native
+  KV lane; non-shareable/unsupported shapes and non-main Ractors use the
+  pure-Ruby lane.
+* Python and TypeScript packages are separate repositories
+  (`lutaml/lutaml-py`, `lutaml/lutaml-ts`); report issues there.
+* Feature parity between runtimes is deliberately tracked rather than
+  assumed: see `docs/parity/` in `lutaml/lutaml-rs`.
