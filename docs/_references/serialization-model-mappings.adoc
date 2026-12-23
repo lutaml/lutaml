@@ -14,7 +14,7 @@ defining serialization and deserialization mappings.
 A serialization model mapping is defined using a format-specific DSL block
 in this syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class Example < Lutaml::Model::Serializable
   {format-short-name} do <1>

@@ -202,9 +202,9 @@ other validations of these values.
 XSD "ComplexTypes":: converted into classes that inherit from
 `Lutaml::Model::Serializable` that model according to the defined structure.
 
-Lutaml::Model uses the https://github.com/lutaml/lutaml-xsd[`lutaml-xsd` gem] to
-automatically resolve the `include` and `import` elements, enabling
-*Lutaml-Model* to generate the corresponding model files.
+Lutaml::Model resolves the `include` and `import` elements itself (the XSD
+schema support was integrated from the former `lutaml-xsd` gem in v0.8.0),
+enabling *Lutaml-Model* to generate the corresponding model files.
 
 This auto-resolving feature allows seamless integration of these files into your
 models without the need for manual resolution of includes and imports.
@@ -286,7 +286,7 @@ require_relative 'path/to/directory/*.rb'
 ----
 ====
 
-For detailed XSD schema parsing (inspecting and manipulating XSD schemas as Ruby objects, including round-tripping), see the link:./_references/xsd-schema-parsing.adoc[XSD Schema Parsing Reference].
+For detailed XSD schema parsing (inspecting and manipulating XSD schemas as Ruby objects, including round-tripping), see the link:../../references/xsd-schema-parsing[XSD Schema Parsing Reference].
 
 === RELAX NG import
 
@@ -725,5 +725,5 @@ Structure your schemas for optimal code generation:
 
 == See Also
 
-* link:./_references/xsd-schema-parsing.adoc[XSD Schema Parsing] - Parse XSD schemas into Ruby objects
-* link:./_references/xsd-generation-with-namespace-support.adoc[XSD Generation] - Generate XSD from LutaML models
+* link:../../references/xsd-schema-parsing[XSD Schema Parsing] - Parse XSD schemas into Ruby objects
+* link:../../references/xsd-generation-with-namespace-support[XSD Generation] - Generate XSD from LutaML models

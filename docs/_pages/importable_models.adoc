@@ -305,7 +305,7 @@ transformation `Proc` for the attribute value.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeObject < Lutaml::Model::Serializable
   attribute :attribute_name, {attr_type}, transform: {
@@ -374,7 +374,7 @@ any other value is given, a `Lutaml::Model::InvalidValueError` will be raised.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 attribute :name_of_attribute, Type, values: [value1, value2, ...]
 ----
@@ -586,7 +586,7 @@ For the following XML snippet:
 </Person>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > Person.from_xml(xml)
 > # <Person:0x0000000107a3ca70

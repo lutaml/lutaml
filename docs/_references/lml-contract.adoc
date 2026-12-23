@@ -256,7 +256,7 @@ materializer, and mapping compiler are separate opt-in capabilities. The Ruby
 bundle APIs (`Lml.export_bundle`, `Lml.import_bundle`,
 `Lml.verify_materialization`) and the `lutaml-lml export`, `verify` and `import`
 commands are shipped. Complete runnable examples, with the fixture models,
-are in the link:../_guides/lml-cross-language[cross-language guide]. Import must validate first, then materialize models and apply
+are in the link:../../guides/lml-cross-language[cross-language guide]. Import must validate first, then materialize models and apply
 mappings; it must not evaluate document-provided code.
 
 == Target-local behavior and package boundaries

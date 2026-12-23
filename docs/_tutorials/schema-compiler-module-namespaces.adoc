@@ -115,7 +115,7 @@ Lutaml::Model::Schema::XmlCompiler.to_models(
 
 The generated `{module_name}_registry.rb` file provides:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 module UnitsMLV0919
   autoload :UnitsMLType, "unitsml/units_ml_type"  # <1>
@@ -149,7 +149,7 @@ end
 
 Ruby's `autoload` mechanism loads files only when constants are first accessed:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 require "unitsml/unitsmlv0919_registry"
 
@@ -203,7 +203,7 @@ doc = UnitsMLV0919::UnitsMLType.from_xml(xml_content)
 
 Models are accessed through their module namespace:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Direct class access
 unit = UnitsMLV0919::UnitType.new(...)
@@ -222,7 +222,7 @@ unit = klass.new(...)
 Models in the namespaced register can resolve both domain-specific and common
 types:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # UnitsMLV0919 models resolve:
 # 1. Domain types from :unitsmlv0919 register
@@ -339,7 +339,7 @@ The `@register` instance variable approach is thread-safe:
 * No shared `@@` class variables
 * Safe for concurrent usage across threads
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Thread-safe usage
 threads = 10.times.map do
@@ -430,7 +430,7 @@ register.fallback  # Should include [:default] unless isolated
 
 **Solution**: Use distinct module namespaces and register IDs:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Bad - same module name
 module_namespace: "MathML"   # Conflict!
@@ -445,11 +445,9 @@ module_namespace: "MathMLV4"
 
 After mastering module namespaces, explore:
 
-* link:../../_references/custom_registers[Custom Registers Reference] - Deep
+* link:../../references/custom_registers[Custom Registers Reference] - Deep
 dive into register functionality
-* link:../../plans/register-fallback-architecture.md[Register Fallback
-Architecture] - Architectural patterns
-* link:../../_guides/creating-xsd.adoc[Creating XSD Schemas] - Generate schemas
+* link:../../guides/creating-xsd[Creating XSD Schemas] - Generate schemas
 from models
 
 == Complete example

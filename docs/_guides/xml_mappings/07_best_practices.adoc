@@ -15,7 +15,7 @@ parent: XML Mappings Guide
 [source,ruby]
 ----
 # Define namespace once
-class ProjectNamespace < Lutaml::Model::XmlNamespace
+class ProjectNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/project/v1'
   prefix_default 'proj'
   element_form_default :qualified
@@ -65,7 +65,7 @@ end
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schema'
   prefix_default 'pfx'
   element_form_default :qualified    # Typical for complex schemas
@@ -78,7 +78,7 @@ end
 [source,ruby]
 ----
 # Avoid qualifying attributes unless absolutely necessary
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   attribute_form_default :qualified  # Unusual, avoid unless required
 end
 ----
@@ -89,7 +89,7 @@ end
 
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'  # Versioned, descriptive
   schema_location 'https://example.com/schemas/contact/v1/contact.xsd'
 end
@@ -99,7 +99,7 @@ end
 
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com'  # Too generic
   uri 'urn:x-example:contact'  # Non-standard format without good reason
 end
@@ -112,7 +112,7 @@ end
 [source,ruby]
 ----
 # Define namespace for Dublin Core
-class DublinCoreNamespace < Lutaml::Model::XmlNamespace
+class DublinCoreNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/elements/1.1/'
   prefix_default 'dc'
 end
@@ -490,7 +490,7 @@ end
 
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/contact/v1'
   version '1.0'
   documentation "Contact information schema for Example Corp"
@@ -555,7 +555,7 @@ end
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schema'
   element_form_default :qualified  # Set once, applies to all
 end
@@ -605,7 +605,7 @@ end
 [source,ruby]
 ----
 # Set namespace-level defaults, override only when needed
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   element_form_default :qualified
 end
 
@@ -706,7 +706,7 @@ end
 ----
 RSpec.describe "XSD generation" do
   it "generates valid XSD" do
-    xsd = Lutaml::Model::Schema.to_xml(Contact)
+    xsd = Lutaml::Model::Schema.to_xsd(Contact)
 
     expect(xsd).to include('<xs:schema')
     expect(xsd).to include('targetNamespace')
@@ -779,12 +779,12 @@ end
 # lib/my_project/namespaces.rb
 module MyProject
   module Namespaces
-    class Contact < Lutaml::Model::XmlNamespace
+    class Contact < Lutaml::Xml::Namespace
       uri 'https://example.com/contact/v1'
       prefix_default 'contact'
     end
 
-    class Address < Lutaml::Model::XmlNamespace
+    class Address < Lutaml::Xml::Namespace
       uri 'https://example.com/address/v1'
       prefix_default 'addr'
     end
@@ -891,7 +891,7 @@ end
 
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'  # Version in URI
   version '1.0'  # Also track in metadata
 end
@@ -903,12 +903,12 @@ end
 
 [source,ruby]
 ----
-class ContactNamespaceV1 < Lutaml::Model::XmlNamespace
+class ContactNamespaceV1 < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   version '1.0'
 end
 
-class ContactNamespaceV2 < Lutaml::Model::XmlNamespace
+class ContactNamespaceV2 < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v2'
   version '2.0'
 end

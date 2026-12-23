@@ -96,6 +96,13 @@ Fundamental concepts, configuration, and essential features.
 * link:runtime-matrix.adoc[Runtime and package compatibility]
 * link:deprecations.adoc[Deprecated APIs and compatibility policy]
 * link:performance.adoc[Performance, benchmarks, and native lanes]
+* link:attributes[Attributes] and link:value_types[Value types]
+* link:validation[Validation] and link:collection_validation.adoc[Collection validations]
+* link:xml-pipeline[XML pipeline] and link:references/three-phase-namespace-architecture[Namespace architecture]
+* link:references/architecture[Architecture reference]
+* link:guides/schema-generation[Schema generation] and link:guides/schema-import[Schema import]
+* link:guides/lml-cross-language[LML cross-language contract] and link:guides/grammar-backed-formats[Grammar-backed string formats]
+* link:https://lutaml.github.io/lutaml-store/[Lutaml::Store -- storage, sources, caching]
 
 === link:tutorials/index[Tutorials]
 

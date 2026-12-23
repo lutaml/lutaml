@@ -1,6 +1,6 @@
 = lutaml-model-rs plan schema — requirements specification
 
-Status: **draft 1** for review (maintainer + #1033 card owner).
+Status: **Draft** design specification (not a shipped API) for review (maintainer + #1033 card owner). Last reviewed 2026-12-23.
 Sources of record: the shipped machinery this spec extracts — the
 key-value compiled plans (`lib/lutaml/key_value/transform.rb`,
 `kv_group_plan`/`build_kv_group_plan`/`kv_group_build`), the XML plan

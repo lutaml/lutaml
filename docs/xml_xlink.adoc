@@ -512,6 +512,8 @@ When building an XLink processor:
 
 == Implementation Status in lutaml-model
 
+Status re-audited against the codebase on 2026-12-23 (owner: LutaML maintainers).
+
 [cols="1,1,1", options="header"]
 
 |===
@@ -519,21 +521,21 @@ When building an XLink processor:
 | Feature/Requirement | Status | Notes
 
 | XLink element recognition (`xlink:type`, `xlink:href`) | Not implemented | No dedicated XLink element detection
-| XLink namespace declaration validation | Not implemented | No XLink-specific namespace checks
-| XLink global attributes (`type`, `href`, `role`, `arcrole`, `title`, `show`, `actuate`, `label`, `from`, `to`) | Not implemented | No attribute validation or mapping for XLink
+| XLink namespace declaration validation | Partially implemented | `Lutaml::Xml::W3c::XlinkNamespace` defines the XLink namespace URI and default prefix; standard namespace machinery applies; no XLink-specific declaration checks
+| XLink global attributes (`type`, `href`, `role`, `arcrole`, `title`, `show`, `actuate`, `label`, `from`, `to`) | Partially implemented | Typed attribute classes in `lib/lutaml/xml/w3c.rb`: `XlinkHrefType`, `XlinkRoleType`, `XlinkArcroleType`, `XlinkTitleType`, plus validating types for `type`, `show`, and `actuate`; `label`, `from`, `to` have no dedicated type
 | XLink element type identification (simple, extended, locator, arc, resource, title, none) | Not implemented | No logic for XLink element types
 | Attribute usage validation per XLink type | Not implemented | No enforcement of attribute constraints
 | Parent-child element type relationships | Not implemented | No validation of allowed child types
 | Arc traversal logic (`from`, `to`, label matching) | Not implemented | No arc or traversal processing
-| Behavior attributes (`show`, `actuate`) | Not implemented | No behavior attribute support
+| Behavior attributes (`show`, `actuate`) | Partially implemented | `XlinkShowType` validates `new`/`replace`/`embed`/`other`/`none`; `XlinkActuateType` validates `onLoad`/`onRequest`/`other`/`none`; no behavior application
 | Linkbase processing (`arcrole` special value) | Not implemented | No linkbase or arcrole logic
 | LEIRI/IRI resolution, XML Base integration | Not implemented | No XLink-specific IRI resolution
-| Title element handling (internationalization) | Not implemented | No dedicated title element logic
+| Title element handling (internationalization) | Not implemented | No dedicated title element logic (the `xlink:title` attribute has `XlinkTitleType`)
 | Markup conformance testing | Not implemented | No XLink conformance checks
-| Error handling for XLink constraints | Not implemented | No XLink-specific error handling
-| Documentation of conformance level | Not implemented | No XLink conformance documentation
+| Error handling for XLink constraints | Partially implemented | Invalid `xlink:type`, `xlink:show`, and `xlink:actuate` values raise `ArgumentError` on cast
+| Documentation of conformance level | Implemented | This document
 |===
 
-*Summary*: The lutaml-model codebase does not currently implement any XLink 1.1 features, validation, or processing logic. All XLink-related requirements are unimplemented as of this review.
+*Summary*: lutaml-model provides the W3C XLink namespace and typed attribute definitions (`lib/lutaml/xml/w3c.rb`), including enumeration validation for the `type`, `show`, and `actuate` attributes. It does not implement an XLink processor: element-type detection, arc traversal, linkbase processing, and XML Base resolution are not provided.
 
 ---

@@ -1,5 +1,7 @@
 # Performance Enhancement Methodology for lutaml-model
 
+> **Status:** Internal engineering methodology (working document). Not part of the user-facing API documentation; see [Performance](performance.html) for the published performance documentation.
+
 This document defines the process for iteratively improving lutaml-model's
 XML deserialization performance. It is the canonical reference for how the
 team plans, measures, implements, and verifies performance work.
@@ -321,7 +323,7 @@ def elements(register_id = nil)
   reg_key = register_id || :default
   cached = @cached_elements[reg_key]
   return cached if cached
-  result = mapping_elements_hash(register_id).values.flat_map { ... }
+  result = mapping_elements_hash(register_id).values.flat_map { |list| list }
   @cached_elements[reg_key] = result.freeze if @finalized
   result
 end

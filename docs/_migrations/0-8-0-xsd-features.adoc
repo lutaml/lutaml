@@ -177,7 +177,7 @@ XSD generation respects `XmlNamespace` declarations:
 
 [source,ruby]
 ----
-class PoNamespace < Lutaml::Model::XmlNamespace
+class PoNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/po"
   prefix_default "po"
   element_form_default :qualified
@@ -402,7 +402,7 @@ For a complex XSD, the generator creates:
 
 1. **Model classes** - `Lutaml::Model::Serializable` subclasses with attributes and mappings
 2. **Type classes** - `Lutaml::Model::Type::Value` subclasses for restricted simple types
-3. **Namespace classes** - `Lutaml::Model::XmlNamespace` subclasses
+3. **Namespace classes** - `Lutaml::Xml::Namespace` subclasses
 4. **Registry file** - Central registry with autoload and `register_all` method
 
 === Handling Imports and Includes
@@ -563,7 +563,7 @@ attributes were incorrectly serialized **without** namespace prefixes.
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "ex"
   attribute_form_default :qualified  # Now WORKS correctly
@@ -724,6 +724,6 @@ MyApp.register_all
 
 == See Also
 
-* link:0-8-0-namespace-restructuring.adoc[v0.8.0 Namespace Restructuring]
-* link:../_references/xsd-generation.adoc[XSD Schema Generation Reference]
-* link:../_guides/xml-namespaces.adoc[XML Namespaces Complete Guide]
+* link:../0-8-0-namespace-restructuring[v0.8.0 Namespace Restructuring]
+* link:../../guides/schema-generation[XSD Schema Generation Reference]
+* link:../../guides/xml-namespaces[XML Namespaces Complete Guide]

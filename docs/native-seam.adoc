@@ -225,4 +225,8 @@ lutaml/lutaml-rs#78.
 | engine error during hydrate/emit
 | Extension raises an error
 | Auto: warn + Ruby lane; strict: `FallbackError`
+
+| `native KV lane runs only in the main Ractor`
+| Native lane invoked from a non-main Ractor
+| Auto: Ruby lane; strict: `FallbackError`
 |===

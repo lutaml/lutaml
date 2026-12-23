@@ -166,6 +166,15 @@ Lutaml::Model::Config.toml_adapter_type = :teptris
   and column, wrapped as `InvalidFormatError` like the other TOML
   adapters.
 
+== Ractors
+
+The native key-value lane runs only in the main Ractor. A worker Ractor
+that reaches the native lane falls back to the Ruby lane under the auto
+configuration; a strict `:native` configuration raises
+`Lutaml::Native::FallbackError` ("native KV lane runs only in the main
+Ractor"). The Ruby-lane features remain available to workers; see the
+Ractor support document for the concurrency model.
+
 == Precompiled platform gems
 
 Every Rust-engine Ruby gem publishes a precompiled platform gem for the

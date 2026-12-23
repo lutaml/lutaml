@@ -187,7 +187,7 @@ Each primitive type includes:
 
 = Implementation Status in lutaml-model
 
-This section documents the current implementation status of XML Schema constraining facets and primitive datatypes in the lutaml-model project.
+This section documents the current implementation status of XML Schema constraining facets and primitive datatypes in the lutaml-model project. Status re-audited against the codebase on 2026-12-23 (owner: LutaML maintainers).
 
 == Constraining Facets Implementation Status
 
@@ -195,18 +195,18 @@ This section documents the current implementation status of XML Schema constrain
 |===
 | Facet | Status | Implementation | Notes
 
-| **length** | ❌ **NOT IMPLEMENTED** | - | Exact length validation not available
+| **length** | ✅ **IMPLEMENTED** | `Lutaml::Model::RestrictionValidation#validate_exact_length!` | Exact-length validation (raises `LengthError`)
 | **minLength** | ✅ **IMPLEMENTED** | `Lutaml::Model::Services::Type::Validator::String.validate_min_length!` | Full support for string minimum length
 | **maxLength** | ✅ **IMPLEMENTED** | `Lutaml::Model::Services::Type::Validator::String.validate_max_length!` | Full support for string maximum length
 | **pattern** | ✅ **IMPLEMENTED** | `Lutaml::Model::Services::Type::Validator::String.validate_pattern!` | Full regex pattern validation
 | **enumeration** | ✅ **IMPLEMENTED** | `Lutaml::Model::Services::Type::Validator.validate_values!` | Full enumeration support
-| **whiteSpace** | ⚠️ **PARTIALLY IMPLEMENTED** | `normalizedString` type with transform | Only basic normalization via transform
+| **whiteSpace** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::String.white_space_mode` | `preserve`, `replace`, and `collapse` modes
 | **minInclusive** | ✅ **IMPLEMENTED** | `Lutaml::Model::Services::Type::Validator.validate_min_bound!` | Full support for inclusive minimum bounds
 | **maxInclusive** | ✅ **IMPLEMENTED** | `Lutaml::Model::Services::Type::Validator.validate_max_bound!` | Full support for inclusive maximum bounds
 | **minExclusive** | ✅ **IMPLEMENTED** | `Lutaml::Model::Services::Type::Validator.validate_min_bound!` | Full support for exclusive minimum bounds
 | **maxExclusive** | ✅ **IMPLEMENTED** | `Lutaml::Model::Services::Type::Validator.validate_max_bound!` | Full support for exclusive maximum bounds
-| **totalDigits** | ❌ **NOT IMPLEMENTED** | - | Total digit count validation not available
-| **fractionDigits** | ❌ **NOT IMPLEMENTED** | - | Fractional digit count validation not available
+| **totalDigits** | ✅ **IMPLEMENTED** | `Lutaml::Model::RestrictionValidation#validate_digit_bounds!` | Significant-digit count (raises `TotalDigitsError`)
+| **fractionDigits** | ✅ **IMPLEMENTED** | `Lutaml::Model::RestrictionValidation#validate_digit_bounds!` | Fractional-digit count (raises `FractionDigitsError`)
 |===
 
 === Primitive Datatypes Implementation Status
@@ -224,40 +224,27 @@ This section documents the current implementation status of XML Schema constrain
 | **dateTime** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::DateTime` | ISO 8601 format with timezone support
 | **time** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::Time`, `Lutaml::Model::Type::TimeWithoutDate` | Full time support, specialized TimeWithoutDate
 | **date** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::Date` | ISO 8601 date format
-| **duration** | ❌ **NOT IMPLEMENTED** | - | ISO 8601 duration format not supported
-| **gYearMonth** | ❌ **NOT IMPLEMENTED** | - | Gregorian year-month not supported
-| **gYear** | ❌ **NOT IMPLEMENTED** | - | Gregorian year not supported
-| **gMonthDay** | ❌ **NOT IMPLEMENTED** | - | Gregorian month-day not supported
-| **gDay** | ❌ **NOT IMPLEMENTED** | - | Gregorian day not supported
-| **gMonth** | ❌ **NOT IMPLEMENTED** | - | Gregorian month not supported
-| **hexBinary** | ⚠️ **PARTIALLY IMPLEMENTED** | `Lutaml::Model::Type::String` with pattern | Via XML compiler with pattern validation
-| **base64Binary** | ⚠️ **PARTIALLY IMPLEMENTED** | `Lutaml::Model::Type::String` with pattern | Via XML compiler with pattern validation
-| **anyURI** | ⚠️ **PARTIALLY IMPLEMENTED** | `Lutaml::Model::Type::String` with pattern | Via XML compiler with URI pattern
-| **QName** | ❌ **NOT IMPLEMENTED** | - | Qualified names not supported
+| **duration** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::Duration` | ISO 8601 duration, plus `DayTimeDuration` and `YearMonthDuration`
+| **gYearMonth** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::GYearMonth` | Gregorian year-month
+| **gYear** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::GYear` | Gregorian year
+| **gMonthDay** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::GMonthDay` | Gregorian month-day
+| **gDay** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::GDay` | Gregorian day
+| **gMonth** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::GMonth` | Gregorian month
+| **hexBinary** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::HexBinary` | Dedicated type with validation
+| **base64Binary** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::Base64Binary` | Dedicated type with validation
+| **anyURI** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::Uri`, `Lutaml::Model::Type::UriReference` | Dedicated URI types (absolute URI and URI reference)
+| **QName** | ✅ **IMPLEMENTED** | `Lutaml::Model::Type::QName` | Qualified names
 | **NOTATION** | ❌ **NOT IMPLEMENTED** | - | Notation declarations not supported
 |===
 
 === Missing Features and Limitations
 
-==== Not Implemented Constraining Facets
-- `length` (exact length validation)
-- `totalDigits` (total digit count for decimals)
-- `fractionDigits` (fractional digit count for decimals) 
-- Complete `whiteSpace` facet (only basic normalization via `normalizedString`)
-
 ==== Not Implemented Primitive Types
-- `duration` (ISO 8601 duration format)
-- `gYearMonth`, `gYear`, `gMonthDay`, `gDay`, `gMonth` (Gregorian calendar fragments)
-- `QName` (qualified names)
 - `NOTATION` (notation declarations)
-
-==== Partially Implemented Types
-- `hexBinary` and `base64Binary` are implemented as string types with pattern validation
-- `anyURI` is implemented as string type with URI pattern validation
 
 ==== Implementation Notes
 - The project uses Ruby's native types where possible (`Time`, `Date`, `DateTime`, `BigDecimal`)
-- Validation is performed through the `Lutaml::Model::Services::Type::Validator` hierarchy
+- Validation is performed through the `Lutaml::Model::Services::Type::Validator` hierarchy, with XSD restriction facets applied by `Lutaml::Model::RestrictionValidation`
 - XML Schema compilation generates appropriate type mappings with validation constraints
 - Custom types can extend base types for specialized behavior (see documentation examples)
-- Error handling is provided through specific error classes like `MinLengthError`, `MaxLengthError`, `PatternNotMatchedError`, etc.
+- Error handling is provided through specific error classes like `MinLengthError`, `MaxLengthError`, `PatternNotMatchedError`, `LengthError`, `TotalDigitsError`, `FractionDigitsError`, etc.

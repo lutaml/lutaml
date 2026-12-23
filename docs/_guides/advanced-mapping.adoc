@@ -209,7 +209,7 @@ xml do
     to: :method_name_to_serialize,
     from: :method_name_to_deserialize
   }
-  map_content, to: :name_of_content, with: {
+  map_content to: :name_of_content, with: {
     to: :method_name_to_serialize,
     from: :method_name_to_deserialize
   }
@@ -301,7 +301,7 @@ end
 </CustomCeramic>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > CustomCeramic.from_xml(xml)
 > #<CustomCeramic:0x0000000108d0e1f8
@@ -530,7 +530,7 @@ end
 </CustomCeramic>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > CustomCeramic.from_xml(xml)
 > #<CustomCeramic:0x0000000108d0e1f8
