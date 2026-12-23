@@ -585,10 +585,6 @@ module Lutaml
     class Register
       autoload :NotRegistrableClassError,
                "#{File.dirname(__FILE__)}/error/register/not_registrable_class_error"
-      autoload :NamespaceBinding,
-               "#{File.dirname(__FILE__)}/register/namespace_binding"
-      autoload :ModelTreeImporter,
-               "#{File.dirname(__FILE__)}/register/model_tree_importer"
     end
   end
 end
