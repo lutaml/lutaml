@@ -308,6 +308,29 @@ module ComplementSpec
     end
   end
 
+  # A mixed-content child whose plan has only content rows (plus
+  # attributes): every child element is unknown to it.
+  class ContentOnlyChild < Lutaml::Model::Serializable
+    attribute :text, :string, collection: true
+    attribute :lang, :string
+
+    xml do
+      element "child"
+      mixed_content
+      map_attribute "lang", to: :lang
+      map_content to: :text
+    end
+  end
+
+  class ContentOnlyParent < Lutaml::Model::Serializable
+    attribute :child, ContentOnlyChild
+
+    xml do
+      element "parent"
+      map_element "child", to: :child
+    end
+  end
+
   def self.canonical?(left, right)
     return true if left == right
 
@@ -476,6 +499,19 @@ RSpec.describe "first-class Complement" do
 
       expect(ComplementSpec.canonical?(output, xml)).to be(true)
       expect(output).to include("<zzz/>")
+    end
+
+    it "keeps an unknown element inside a content-only mixed child" do
+      [
+        '<parent><child lang="x">hi<extra/></child></parent>',
+        '<parent><child lang="x"><extra>e</extra></child></parent>',
+        "<parent><child>a<b>bold</b>c</child></parent>",
+      ].each do |xml|
+        output = ComplementSpec::ContentOnlyParent.from_xml(xml).to_xml
+
+        expect(ComplementSpec.canonical?(output, xml))
+          .to be(true), "dropped the unknown element: #{output}"
+      end
     end
 
     it "re-entangles ordered residue around a programmatic append" do
@@ -700,6 +736,24 @@ RSpec.describe "first-class Complement" do
 
       expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats[
         :complement_unknown_children]).to eq(2)
+    end
+
+    it "records the fallback clause for an element in a content-only mixed child" do
+      ComplementSpec::ContentOnlyParent.from_xml(
+        '<parent><child lang="x">hi<extra/></child></parent>',
+      )
+
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats)
+        .to include(:complement_unknown_children)
+    end
+
+    it "keeps a clean content-only mixed child on the plan lane" do
+      ComplementSpec::ContentOnlyParent.from_xml(
+        '<parent><child lang="x">hi</child></parent>',
+      )
+
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats.keys)
+        .not_to include(:complement_unknown_children)
     end
 
     it "keeps a clean ordered child on the plan lane" do
