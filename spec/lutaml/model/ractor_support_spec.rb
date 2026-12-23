@@ -118,3 +118,39 @@ RSpec.describe "Ractor-safe configuration and generated methods" do
     expect(ractor_result(:model_items_untouched)).to be(false)
   end
 end
+
+module RactorSupportSpecCollectionProbe
+  class Localized
+    include Lutaml::Model::Serialize
+
+    attribute :language_code, :string
+  end
+
+  class Localizations < Lutaml::Model::Collection
+    instances :localized_concepts, Localized
+
+    index_by :language_code
+  end
+
+  def self.run
+    localizations = Localizations.new
+    localizations.collection = [Localized.new(language_code: "eng")]
+
+    [localizations.find_by(:language_code, "eng")&.language_code,
+     localizations.size]
+  end
+end
+
+RSpec.describe "Collection class-level configuration in a Ractor (lutaml#1854)" do
+  before do
+    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+  end
+
+  it "builds an indexed collection in a non-main Ractor" do
+    value = ractor_value(Ractor.new do
+      RactorSupportSpecCollectionProbe.run
+    end)
+
+    expect(value).to eq(["eng", 1])
+  end
+end
