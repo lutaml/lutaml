@@ -1619,7 +1619,7 @@ impl<'r> ModelBuilder<'r> {
             if let Some(result) = complement.check_funcall::<_, _, Value>("unknown_fields", ()) {
                 let unknown = result?;
                 if let Some(hash) = RHash::from_value(unknown) {
-                    if hash.len() != 0 {
+                    if !hash.is_empty() {
                         let mut entries = Vec::new();
                         hash.foreach(|key: Value, value: Value| -> Result<ForEach, Error> {
                             let key = ruby_key_to_string(ruby, key)?;
@@ -1756,12 +1756,14 @@ fn compute_string_fast(ruby: &Ruby, cache: &mut HostCache) -> Result<Option<usiz
     Ok(Some(cache.anchor(type_string)?))
 }
 
+type ModelComplements = HashMap<usize, Vec<(String, Neutral)>>;
+
 fn build_model_document(
     ruby: &Ruby,
     entry: &PlanEntry,
     instance: Value,
     format: PlanFormat,
-) -> Result<(HydratedDocument, HashMap<usize, Vec<(String, Neutral)>>), Error> {
+) -> Result<(HydratedDocument, ModelComplements), Error> {
     let json = matches!(format, PlanFormat::Json);
     let anchors = ruby.ary_new();
     anchors.push(instance)?;
@@ -2281,8 +2283,7 @@ fn convert_wire_for_json<'a>(
                     .ok_or_else(|| "wire conversion result underflow".to_owned())?;
                 let values: Vec<Neutral> = results.drain(start..).collect();
                 let mut map = ObjectMap::new();
-                for ((key, value), drop) in keys.into_iter().zip(values).zip(drop_empty.into_iter())
-                {
+                for ((key, value), drop) in keys.into_iter().zip(values).zip(drop_empty) {
                     if drop && is_empty_object(&value) {
                         continue;
                     }
@@ -2577,7 +2578,7 @@ fn convert_wire_for_ruby<'a>(
                             continue;
                         }
                         if let Some(hash) = RHash::from_value(item) {
-                            if hash.len() == 0 {
+                            if hash.is_empty() {
                                 continue;
                             }
                         }
@@ -2594,13 +2595,11 @@ fn convert_wire_for_ruby<'a>(
                     .checked_sub(len)
                     .ok_or_else(|| argument(ruby, "wire conversion result underflow"))?;
                 let hash = ruby.hash_new();
-                for (offset, (key, drop)) in
-                    keys.into_iter().zip(drop_empty.into_iter()).enumerate()
-                {
+                for (offset, (key, drop)) in keys.into_iter().zip(drop_empty).enumerate() {
                     let value: Value = results.entry((start + offset) as isize)?;
                     if drop {
                         if let Some(child_hash) = RHash::from_value(value) {
-                            if child_hash.len() == 0 {
+                            if child_hash.is_empty() {
                                 continue;
                             }
                         }
