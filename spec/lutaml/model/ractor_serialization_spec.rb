@@ -237,6 +237,9 @@ RSpec.describe "Ractor-safe serialization and schema generation" do
       RactorSerializationSpecProbe::ForwardChild,
       RactorSerializationSpecProbe::NamespacedPerson,
     ].each(&:publish_ractor_state!)
+    # The XML adapter is global read-only content too: load it in the
+    # main Ractor, because Ruby < 4.0 cannot require it in a worker.
+    Lutaml::Model::Config.adapter_for(:xml)
   end
 
   around do |example|

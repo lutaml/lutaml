@@ -332,6 +332,20 @@ module Lutaml
           sparse_state_defaults_name!(register_id)
           walk_state_defaults_name!(register_id)
           lutaml_content_scanner_name!(register_id)
+          publish_xml_ractor_state!(register_id)
+          nil
+        end
+
+        # The XML transform compiles its deserialization seeds on the
+        # model class too (Lutaml::Xml::ModelTransform#publish_ractor_state!),
+        # so they publish with the state seeds. A class with no XML
+        # mapping has nothing to publish there.
+        def publish_xml_ractor_state!(register_id)
+          return unless mappings[:xml]
+
+          register = Lutaml::Model::Register.resolve_for_child(self, register_id)
+          ::Lutaml::Xml::ModelTransform.cached_transform(self, register)
+            .publish_ractor_state!
           nil
         end
 

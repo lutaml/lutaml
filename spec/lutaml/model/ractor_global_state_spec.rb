@@ -43,11 +43,49 @@ module RactorGlobalStateSpecProbe
     end
   end
 
+  # The XML transform compiles its own seeds on the model class — the
+  # unmatched-rule nil seed and the unmapped absent seed — which publish
+  # with the state seeds.
+  class XmlPublished
+    include Lutaml::Model::Serialize
+
+    attribute :name, :string
+    attribute :age, :integer
+
+    xml do
+      root "thing"
+      map_element "name", to: :name
+      map_element "age", to: :age
+    end
+  end
+
+  class XmlUnpublished
+    include Lutaml::Model::Serialize
+
+    attribute :name, :string
+
+    xml do
+      root "thing"
+      map_element "name", to: :name
+    end
+  end
+
   WALK_SEED = :__init_walk_state_defaults_default
 
   def self.hydrate_published
     model = Published.from_hash({ "name" => "worker", "items" => ["a"] })
     [model.name, model.items, Published.walk_state_defaults_name!(:default)]
+  end
+
+  def self.parse_published
+    model = XmlPublished.from_xml("<thing><name>worker</name></thing>")
+    [model.name, model.age]
+  end
+
+  def self.parse_unpublished
+    XmlUnpublished.from_xml("<thing><name>worker</name></thing>").name
+  rescue Lutaml::Model::Error => e
+    e.message
   end
 end
 
@@ -122,6 +160,34 @@ RSpec.describe "global read-only model state across Ractors" do
       expect(klass.method_defined?(seed, false)).to be(true)
     end
     expect(klass.publish_ractor_state!).to be_nil
+  end
+
+  it "publishes the XML transform's seeds with the state seeds" do
+    klass = RactorGlobalStateSpecProbe::XmlPublished
+    klass.publish_ractor_state!
+    expect(klass.instance_methods(false).grep(/\A__lutaml_xml_/)).not_to be_empty
+
+    got = ractor_value(Ractor.new do
+      RactorGlobalStateSpecProbe.parse_published
+    end)
+
+    expect(got).to eq(["worker", nil])
+  end
+
+  it "instructs publication when a worker reaches an unpublished XML seed" do
+    outcome = ractor_value(Ractor.new do
+      RactorGlobalStateSpecProbe.parse_unpublished
+    end)
+    expect(outcome).to eq("worker").or(include("main Ractor"))
+
+    # Publishing from main is the fix, exactly as for the state seeds.
+    RactorGlobalStateSpecProbe::XmlUnpublished.publish_ractor_state!
+    expect(
+      ractor_value(Ractor.new do
+        RactorGlobalStateSpecProbe::XmlUnpublished
+          .from_xml("<thing><name>worker</name></thing>").name
+      end),
+    ).to eq("worker")
   end
 
   it "recompiles every seed after a late attribute declaration" do
