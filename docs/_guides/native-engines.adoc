@@ -175,7 +175,7 @@ the source gem and compiles the extension on a user's machine
 parsanol/unibuf protocol:
 
 * the platform matrix comes from `oxidize-rb/actions/fetch-ci-data@v1`
-  over the Ruby 3.2-4.0 support window (`x64-mingw32` excluded: Ruby >=
+  over the Ruby 3.2-4.1 support window (`x64-mingw32` excluded: Ruby >=
   3.2 never shipped a legacy-MinGW build); each platform gem is built by
   `oxidize-rb/actions/cross-gem@v1.5.0` in rake-compiler-dock
   containers, with `RUSTFLAGS=-C target-feature=-crt-static` for the
