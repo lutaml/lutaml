@@ -2,6 +2,25 @@
 
 module Lutaml
   module Model
+    # Builds the implicit empty-collection attribute default as a shareable
+    # Proc. The Proc is defined inside this module, so its `self` is the
+    # module (shareable): one defined in Attribute instance state captures
+    # the attribute object, cannot be made shareable, and fails the whole
+    # model's Ractor metadata publish — leaving non-main Ractors without
+    # attribute descriptors (`nil.cast_value` in a generated setter).
+    module ImplicitCollectionDefault
+      module_function
+
+      # @param collection_class [Class] the attribute's collection class
+      # @return [Proc] answers `collection_class.new([])`; the default runs
+      #   without a register, which is exactly the `build_collection` path
+      #   it replaces, so a custom Collection class keeps its type
+      def proc_for(collection_class)
+        cc = collection_class
+        -> { cc.new([]) }
+      end
+    end
+
     class Attribute
       attr_reader :name, :options
       # The class whose `attribute` call declared this attribute: the
@@ -1894,9 +1913,8 @@ instance_object = nil)
 
       def set_default_for_collection
         validate_collection_range
-        attr = self
         if initialize_empty? && !@options[:default]
-          @options[:default] = -> { attr.build_collection }
+          @options[:default] = ImplicitCollectionDefault.proc_for(collection_class)
           @implicit_collection_default = true
         end
       end
