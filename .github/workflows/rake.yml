@@ -71,6 +71,12 @@ jobs:
       - name: Run Clippy
         run: cargo clippy --locked --manifest-path ext/lutaml_rs_native/Cargo.toml --all-targets -- -D warnings
 
+      - name: Install dependencies
+        run: bundle install
+
+      - name: Run the extension Ruby specs
+        run: bundle exec rspec ext/lutaml_rs_native/spec
+
   pure-ruby:
     runs-on: ubuntu-latest
     steps:
