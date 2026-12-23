@@ -258,11 +258,13 @@ module Lutaml
           # complement; its element_order replays comments and text, but
           # a processing instruction anywhere below it would be dropped
           # on put (sts-ruby #1977), and so would an element its plan
-          # has no row for, so either takes the interpretive lane. With
-          # no tree (an unresolvable or unmapped subtree) only PIs are
-          # looked for.
+          # has no row for, so either takes the interpretive lane. A
+          # mixed-content tree whose rows are all content rows has no
+          # row for any element, so every element below it counts. With
+          # no tree (an unresolvable or unmapped subtree, or a text-only
+          # content model) only PIs are looked for.
           def scan_ordered_deferred(node, tree)
-            rows = tree && !content_only?(tree) ? (tree[:children] || []) : nil
+            rows = tree && !text_only?(tree) ? (tree[:children] || []) : nil
             node.children.each do |child|
               case child
               when ::Leptris::XML::ProcessingInstruction
@@ -297,12 +299,12 @@ module Lutaml
               end
           end
 
-          def content_only?(tree)
+          # A non-mixed tree with a content row reads its node as text,
+          # so child elements are not residue it could replay.
+          def text_only?(tree)
             rows = tree[:children] || []
-            return false unless rows.any? { |row| row[:kind] == :content }
-
-            !Array(tree[:flags]).include?(:mixed_content) ||
-              rows.all? { |row| row[:kind] == :content }
+            rows.any? { |row| row[:kind] == :content } &&
+              !Array(tree[:flags]).include?(:mixed_content)
           end
 
           def scan_unmatched_element(child, root:)
