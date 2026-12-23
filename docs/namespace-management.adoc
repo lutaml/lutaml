@@ -686,6 +686,11 @@ NOTE: Child uses xmlns="" to explicitly declare blank namespace (opt out of pare
 
 Lutaml::Model preserves the exact namespace format (default vs prefix) from input XML during round-trip serialization.
 
+Namespace declaration placement on round-trip is decided by the declaration plan and the decision engine
+(the same machinery that applies `namespace_scope`) and is covered by the namespace round-trip specs
+(for example `spec/lutaml/xml/namespace_no_hoisting_spec.rb`). There is no separate `hoisting_algorithm`
+option: an earlier `HoistingAlgorithm` module was never wired into serialization and has been removed.
+
 === Declaration Plan Modes
 
 The `import_declaration_plan:` option on `from_xml` controls how namespace
