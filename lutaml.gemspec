@@ -20,9 +20,21 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = Gem::Requirement.new(">= 3.0.0")
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
-    `git ls-files -z`.split("\x0").reject do |f|
-      f.match(%r{^(test|features|vendor|ext/lutaml_rs_native/spec)/})
+    root_files = %w[
+      README.adoc RELEASE_NOTES.adoc LICENSE.md CODE_OF_CONDUCT.md
+    ].select { |f| File.file?(f) }
+    tree = Dir.glob(
+      "{lib,exe,ext,schema,schemas,sig}/**/*",
+      File::FNM_DOTMATCH,
+    ).reject do |f|
+      File.directory?(f) ||
+        f.start_with?(
+          "ext/lutaml_rs_native/spec/",
+          "ext/lutaml_rs_native/target/",
+          "ext/lutaml_rs_native/tmp/",
+        )
     end
+    (root_files + tree).sort
   end
   spec.executables = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
 
