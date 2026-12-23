@@ -221,20 +221,6 @@ RSpec.describe Lutaml::KeyValue::Transformation do
       expect(result).to be_a(Hash)
       expect(result).to eq("name" => "John", "age" => 30, "active" => true)
     end
-
-    it "separates content (KeyValueElement) from presentation (Hash)" do
-      skip "superseded by hash-direct emission (TODO.perf 19)"
-      model = KVSimpleModel.new(name: "John", age: 30, active: true)
-      mapping = KVSimpleModel.mappings_for(:json)
-      transformation = described_class.new(KVSimpleModel, mapping, :json, nil)
-
-      # Transformation produces content model
-      result = transformation.transform(model)
-      expect(result).to be_a(Lutaml::KeyValue::DataModel::Element)
-
-      # Presentation happens via to_hash, not during transformation
-      expect(hash).to be_a(Hash)
-    end
   end
 
   describe "immutability" do
