@@ -486,10 +486,25 @@ RSpec.describe "Lutaml::Native key-value seam" do
         .to raise_error(Lutaml::Native::FallbackError, /custom serialization/)
     end
 
+    it "falls back silently for interpretive-walk plan shapes" do
+      Lutaml::Model::Config.native_kv_lane = :native
+      model = nil
+      expect do
+        model = NativeSeamSpec::WalkDefault.from_json('{"name":"x"}')
+      end.not_to output.to_stderr
+      expect(model.child.label).to eq("d")
+
+      expect do
+        model = NativeSeamSpec::WalkDefault.from_yaml("---\nname: x\n")
+      end.not_to output.to_stderr
+      expect(model.child.label).to eq("d")
+    end
+
     it "raises in strict mode when the engine falls back per parse" do
       Lutaml::Model::Config.native_strict = true
       expect { NativeSeamSpec::WalkDefault.from_json('{"name":"x"}') }
-        .to raise_error(Lutaml::Native::FallbackError, /native KV fallback/)
+        .to raise_error(Lutaml::Native::FallbackError,
+                        /native KV plan unavailable/)
       model = NativeSeamSpec::WalkDefault.from_json(
         '{"name":"x","child":{"label":"c"}}',
       )
