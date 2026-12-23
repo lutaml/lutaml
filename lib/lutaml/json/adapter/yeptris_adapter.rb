@@ -35,7 +35,7 @@ module Lutaml
         def self.parse(json, _options = {})
           # The yeptris native methods are not declared Ractor-safe:
           # non-main Ractors ride the standard adapter.
-          return super if !Lutaml::Model::RactorContext.main?
+          return super if !Lutaml::Context.main?
 
           require_engine
           ::Yeptris::JSON.load(json)
@@ -104,7 +104,7 @@ module Lutaml
         def self.available?
           # The yeptris native methods are not declared Ractor-safe:
           # non-main Ractors ride the standard adapter.
-          return false unless Lutaml::Model::RactorContext.main?
+          return false unless Lutaml::Context.main?
 
           require_engine
           native_ready?
@@ -113,7 +113,7 @@ module Lutaml
         end
 
         def self.native_ready?
-          cache = (Lutaml::Model::RactorContext.local_read(:__lutaml_yeptris_json_native_ready__) if !Lutaml::Model::RactorContext.main?)
+          cache = (Lutaml::Context.local_read(:__lutaml_yeptris_json_native_ready__) if !Lutaml::Context.main?)
           return cache unless cache.nil?
 
           ready = begin
@@ -122,10 +122,10 @@ module Lutaml
           rescue StandardError
             false
           end
-          if Lutaml::Model::RactorContext.main?
+          if Lutaml::Context.main?
             @native_ready = ready
           else
-            Lutaml::Model::RactorContext.local_set(:__lutaml_yeptris_json_native_ready__, ready)
+            Lutaml::Context.local_set(:__lutaml_yeptris_json_native_ready__, ready)
           end
           ready
         end

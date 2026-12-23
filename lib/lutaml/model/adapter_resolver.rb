@@ -32,7 +32,7 @@ module Lutaml
       STATE_KEYS = %i[
         metadata configured_types resolved detected_types detected_formats
       ].freeze
-      @shared_state = Lutaml::Model::RactorContext.publish(
+      @shared_state = Lutaml::Context.publish(
         STATE_KEYS.to_h { |key| [key, {}] }.freeze,
       )
 
@@ -56,7 +56,7 @@ module Lutaml
         # Per-Ractor resolver state, seeded from the main Ractor's published
         # snapshot on first access.
         def state
-          Lutaml::Model::RactorContext.local(STATE_SLOT, seed_state)
+          Lutaml::Context.local(STATE_SLOT, seed_state)
         end
 
         # Shareable snapshot published by the main Ractor.
@@ -66,11 +66,11 @@ module Lutaml
 
         # Republish the shareable snapshot after resolver state changes.
         def publish_state!
-          return unless Lutaml::Model::RactorContext.main?
+          return unless Lutaml::Context.main?
 
           current = state
           snapshot = STATE_KEYS.to_h { |key| [key, current[key]] }
-          @shared_state = Lutaml::Model::RactorContext.publish(snapshot)
+          @shared_state = Lutaml::Context.publish(snapshot)
         end
 
         # --- Resolution ---

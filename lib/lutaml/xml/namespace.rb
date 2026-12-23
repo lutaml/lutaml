@@ -116,7 +116,7 @@ module Lutaml
           return @all_uris if defined?(@all_uris) && @all_uris
 
           result = ([uri].compact + uri_aliases).freeze
-          @all_uris = result if Lutaml::Model::RactorContext.main?
+          @all_uris = result if Lutaml::Context.main?
           result
         end
 
@@ -304,7 +304,7 @@ module Lutaml
                 else
                   ":#{namespace_uri}".freeze
                 end
-          @to_key = key if Lutaml::Model::RactorContext.main?
+          @to_key = key if Lutaml::Context.main?
           key
         end
 
@@ -318,7 +318,7 @@ module Lutaml
         private
 
         def shareable_meta(value)
-          Lutaml::Model::RactorContext.publish(value)
+          Lutaml::Context.publish(value)
         rescue StandardError
           value
         end

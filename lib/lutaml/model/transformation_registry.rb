@@ -32,15 +32,15 @@ module Lutaml
     class TransformationRegistry
       INSTANCE_SLOT = :__lutaml_transformation_registry_instance__
       BUILDERS_SLOT = :__lutaml_transformation_registry_builders__
-      @shared_builders = Lutaml::Model::RactorContext.publish({})
+      @shared_builders = Lutaml::Context.publish({})
 
       class << self
         # Get singleton instance
         def instance
-          if Lutaml::Model::RactorContext.main?
+          if Lutaml::Context.main?
             @instance ||= new
           else
-            Lutaml::Model::RactorContext.local(INSTANCE_SLOT, new)
+            Lutaml::Context.local(INSTANCE_SLOT, new)
           end
         end
 
@@ -65,7 +65,7 @@ module Lutaml
                   "Builder must inherit from TransformationBuilder"
           end
 
-          if Lutaml::Model::RactorContext.main?
+          if Lutaml::Context.main?
             @builders ||= {}
             @builders[format] = builder
 
@@ -73,10 +73,10 @@ module Lutaml
             # Only record the first registration per format as the default
             @default_builders ||= {}
             @default_builders[format] ||= builder
-            @shared_builders = Lutaml::Model::RactorContext.publish(@builders)
+            @shared_builders = Lutaml::Context.publish(@builders)
           else
-            Lutaml::Model::RactorContext.local(BUILDERS_SLOT, @shared_builders.dup)
-            Lutaml::Model::RactorContext.local_read(BUILDERS_SLOT)[format] = builder
+            Lutaml::Context.local(BUILDERS_SLOT, @shared_builders.dup)
+            Lutaml::Context.local_read(BUILDERS_SLOT)[format] = builder
           end
           builder
         end
@@ -86,10 +86,10 @@ module Lutaml
         # @param format [Symbol] The format
         # @return [Class, nil] The builder class or nil
         def builder_for(format)
-          builders = if Lutaml::Model::RactorContext.main?
+          builders = if Lutaml::Context.main?
                        @builders ||= {}
                      else
-                       Lutaml::Model::RactorContext.local_read(BUILDERS_SLOT) || @shared_builders
+                       Lutaml::Context.local_read(BUILDERS_SLOT) || @shared_builders
                      end
           builders[format]
         end
@@ -101,11 +101,11 @@ module Lutaml
         #
         # @return [void]
         def reset_builders!
-          if Lutaml::Model::RactorContext.main?
+          if Lutaml::Context.main?
             @builders = (@default_builders || {}).dup
-            @shared_builders = Lutaml::Model::RactorContext.publish(@builders)
+            @shared_builders = Lutaml::Context.publish(@builders)
           else
-            Lutaml::Model::RactorContext.local_set(BUILDERS_SLOT, @shared_builders.dup)
+            Lutaml::Context.local_set(BUILDERS_SLOT, @shared_builders.dup)
           end
           nil
         end

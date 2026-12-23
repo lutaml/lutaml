@@ -31,7 +31,7 @@ module Lutaml
     # rung (v2).
     class GrammarLens
       RACTOR_LENS_SLOT = :__lutaml_grammar_lens_ractor_cache__
-      @shared_descriptors = Lutaml::Model::RactorContext.publish({})
+      @shared_descriptors = Lutaml::Context.publish({})
 
       class Error < ::Lutaml::Lml::Error; end
 
@@ -54,9 +54,9 @@ module Lutaml
         # from the shareable bind descriptor in non-main Ractors.
         def lens_for(format)
           format = format.to_sym
-          return lenses[format] if Lutaml::Model::RactorContext.main?
+          return lenses[format] if Lutaml::Context.main?
 
-          cache = Lutaml::Model::RactorContext.local(RACTOR_LENS_SLOT, {})
+          cache = Lutaml::Context.local(RACTOR_LENS_SLOT, {})
           cache[format] ||= build_lens(shared_descriptors.fetch(format))
         end
 
@@ -162,14 +162,14 @@ module Lutaml
             entry: entry.to_s.dup.freeze,
             mode: mode,
             put: (put || {}).to_h { |key, template| [key.to_s.dup.freeze, template.to_s.dup.freeze] },
-            envelope: Lutaml::Model::RactorSupport.shareable_copy(lens.artifact.envelope),
+            envelope: Lutaml::Context.shareable_copy(lens.artifact.envelope),
           }
         end
 
         def publish_shared_descriptors!
-          return unless Lutaml::Model::RactorContext.main?
+          return unless Lutaml::Context.main?
 
-          @shared_descriptors = Lutaml::Model::RactorContext.publish(lens_descriptors)
+          @shared_descriptors = Lutaml::Context.publish(lens_descriptors)
         end
 
         def build_lens(descriptor)
@@ -243,7 +243,7 @@ module Lutaml
         adapter = Class.new do
           fmt = format_name
 
-          Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+          Lutaml::Context.define_shareable_singleton_method(
             self, :parse
           ) do |data, _options = {}|
             Lutaml::Lml::GrammarLens.lens_for(format_name).values(data)
@@ -251,7 +251,7 @@ module Lutaml
 
           # AdapterResolver derives the adapter type from the class
           # name: "...::IniAdapter" resolves to :ini.
-          Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+          Lutaml::Context.define_shareable_singleton_method(
             self, :name
           ) do
             "Lutaml::Lml::GrammarLens::#{format_name.to_s.capitalize}Adapter"
@@ -260,13 +260,13 @@ module Lutaml
           # The document role the writer flow needs: the transformer's
           # model_to_data already produced the text; the adapter wraps
           # it and hands it back through to_<format>.
-          Lutaml::Model::RactorSupport.define_shareable_method(
+          Lutaml::Context.define_shareable_method(
             self, :initialize
           ) do |value, **|
             @value = value
           end
 
-          Lutaml::Model::RactorSupport.define_shareable_method(
+          Lutaml::Context.define_shareable_method(
             self, :"to_#{fmt}"
           ) do |*_options|
             @value
@@ -274,14 +274,14 @@ module Lutaml
         end
 
         transformer = Class.new do
-          Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+          Lutaml::Context.define_shareable_singleton_method(
             self, :data_to_model
           ) do |model_class, data, _format, options = {}|
             Lutaml::Model::Config.transformer_for(:hash)
               .data_to_model(model_class, data, :hash, options)
           end
 
-          Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+          Lutaml::Context.define_shareable_singleton_method(
             self, :model_to_data
           ) do |_model_class, instance, _lens_format, _options = {}|
             lens = Lutaml::Lml::GrammarLens.lens_for(format_name)
@@ -296,10 +296,10 @@ module Lutaml
         end
 
         mapping_class = Class.new(Lutaml::KeyValue::Mapping) do
-          Lutaml::Model::RactorSupport.define_shareable_method(
+          Lutaml::Context.define_shareable_method(
             self, :initialize
           ) { super(format_name) }
-          Lutaml::Model::RactorSupport.define_shareable_method(
+          Lutaml::Context.define_shareable_method(
             self, :dup_instance
           ) { self.class.new }
         end

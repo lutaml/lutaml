@@ -201,10 +201,10 @@ module Lutaml
       end
 
       def rule_local_names(rule)
-        cache = if Lutaml::Model::RactorContext.main?
+        cache = if Lutaml::Context.main?
                   @rule_local_names ||= {}.compare_by_identity
                 else
-                  Lutaml::Model::RactorContext.local(:__lutaml_complement_rule_local_names__,
+                  Lutaml::Context.local(:__lutaml_complement_rule_local_names__,
                     {}.compare_by_identity)
                 end
         cache[rule] ||= begin

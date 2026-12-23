@@ -39,7 +39,7 @@ module Lutaml
       ALLOWED_OPTIONS.each do |key, values|
         attribute_name = key.to_s.freeze
         values.each do |value|
-          Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{attribute_name}_#{value}?") do
+          Lutaml::Context.define_shareable_method(self, :"#{attribute_name}_#{value}?") do
             send(attribute_name) == value
           end
         end
@@ -313,10 +313,10 @@ module Lutaml
       # per value in the serialize/deserialize hot loops (42% of a
       # custom-heavy to_json profile).
       def self.custom_method_arity(klass, method_name)
-        per_klass = if Lutaml::Model::RactorContext.main?
+        per_klass = if Lutaml::Context.main?
                       (@custom_method_arities ||= {}.compare_by_identity)
                     else
-                      Lutaml::Model::RactorContext.local(CUSTOM_METHOD_ARITY_CACHE_SLOT,
+                      Lutaml::Context.local(CUSTOM_METHOD_ARITY_CACHE_SLOT,
                         {}.compare_by_identity)
                     end
         cache = (per_klass[klass] ||= {}.compare_by_identity)
@@ -491,10 +491,10 @@ context = nil, pre_cast: false)
       TRANSFORM_DISPATCH = {}.compare_by_identity
 
       def self.parsed_assign_writer(model_class, target)
-        writers = if Lutaml::Model::RactorContext.main?
+        writers = if Lutaml::Context.main?
                     PARSED_ASSIGN_WRITERS
                   else
-                    Lutaml::Model::RactorContext.local(:__lutaml_parsed_assign_writers__, {})
+                    Lutaml::Context.local(:__lutaml_parsed_assign_writers__, {})
                   end
         key = [model_class, target]
         writer = writers[key]
@@ -518,10 +518,10 @@ context = nil, pre_cast: false)
       end
 
       def self.transform_dispatch(rule, attr)
-        dispatch = if Lutaml::Model::RactorContext.main?
+        dispatch = if Lutaml::Context.main?
                      TRANSFORM_DISPATCH
                    else
-                     Lutaml::Model::RactorContext.local(:__lutaml_transform_dispatch__,
+                     Lutaml::Context.local(:__lutaml_transform_dispatch__,
                        {}.compare_by_identity)
                    end
         per_attr = dispatch[rule]

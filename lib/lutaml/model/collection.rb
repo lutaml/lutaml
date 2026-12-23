@@ -100,7 +100,7 @@ module Lutaml
           @instance_type = Lutaml::Model::Attribute.cast_type!(type)
           @instance_name = name
 
-          Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{name}=") do |collection|
+          Lutaml::Context.define_shareable_method(self, :"#{name}=") do |collection|
             self.collection = collection
           end
         end

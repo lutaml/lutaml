@@ -599,8 +599,8 @@ module Lutaml
             # DOM-lane fallback.
             return nil if cyclic_emission?(plan, register)
 
-            buf = (Thread.current[OP_BUFFER_KEY] ||= [])
-            base = (Thread.current[OP_BUFFER_BASE_KEY] ||= 0)
+            buf = Lutaml::Context.current.stack(OP_BUFFER_KEY)
+            base = Lutaml::Context.current.read(OP_BUFFER_BASE_KEY) || 0
             len = base
             result = nil
             begin
@@ -664,7 +664,7 @@ module Lutaml
               end
             ensure
               buf.slice!(len..) if buf.size > len
-              Thread.current[OP_BUFFER_BASE_KEY] = base
+              Lutaml::Context.current.write(OP_BUFFER_BASE_KEY, base)
             end
             result
           end
@@ -964,7 +964,7 @@ module Lutaml
           # to_xml from that code must append after every written op,
           # never overlap this emission's slots.
           def op_slot(buf, len)
-            Thread.current[OP_BUFFER_BASE_KEY] = len + 1
+            Lutaml::Context.current.write(OP_BUFFER_BASE_KEY, len + 1)
             (buf[len] ||= {}).clear
           end
 

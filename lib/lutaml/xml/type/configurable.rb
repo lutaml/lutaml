@@ -55,7 +55,7 @@ module Lutaml
             # The mapping object itself is the published content (no
             # mutable source is kept behind it), so it is made shareable
             # in place rather than snapshotted.
-            @xml_mapping = if defined?(Ractor) && Lutaml::Model::RactorContext.main?
+            @xml_mapping = if defined?(Ractor) && Lutaml::Context.main?
                              Ractor.make_shareable(mapping)
                            else
                              mapping

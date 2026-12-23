@@ -92,7 +92,7 @@ module Lutaml
       def self.register_format_mapping_method(format)
         method_name = format == :hash ? :hsh : format
 
-        Lutaml::Model::RactorSupport.define_shareable_method(
+        Lutaml::Context.define_shareable_method(
           ::Lutaml::Model::Serialize::ClassMethods, method_name
         ) do |*args, &block|
           process_mapping(format, *args, &block)
@@ -100,7 +100,7 @@ module Lutaml
       end
 
       def self.register_from_format_method(format)
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"from_#{format}") do |data, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"from_#{format}") do |data, options = {}|
           # #265 version routing: with a family detector declared, the
           # document's version picks the family class that parses it.
           # Terminates because the routed class resolves the same
@@ -116,7 +116,7 @@ module Lutaml
           from(format, data, options)
         end
 
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"of_#{format}") do |doc, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"of_#{format}") do |doc, options = {}|
           of(format, doc, options)
         end
 
@@ -124,7 +124,7 @@ module Lutaml
         # yields both the model and the complement that carries the
         # document's unmodeled residue. The same complement is also
         # available on the instance as `model.complement`.
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"from_#{format}_with_complement") do |data, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"from_#{format}_with_complement") do |data, options = {}|
           instance = public_send(:"from_#{format}", data, options)
           complement = if instance.is_a?(Lutaml::Model::Complementable)
                          instance.complement ||
@@ -140,7 +140,7 @@ module Lutaml
       # enabling polymorphic streams. `to_<f>_stream` joins instances
       # into one stream document.
       def self.register_stream_methods(format)
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"from_#{format}_stream") do |data, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"from_#{format}_stream") do |data, options = {}|
           docs = Lutaml::Model::Serialize.stream_documents(data, format, options)
           discriminator = options[:discriminator]
           docs.map do |doc|
@@ -149,7 +149,7 @@ module Lutaml
           end
         end
 
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"to_#{format}_stream") do |instances, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"to_#{format}_stream") do |instances, options = {}|
           instances.map do |instance|
             instance.send(:"to_#{format}", options)
           end.join("---\n")
@@ -178,19 +178,19 @@ module Lutaml
       end
 
       def self.register_to_format_method(format)
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"to_#{format}") do |instance, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"to_#{format}") do |instance, options = {}|
           to(format, instance, options)
         end
 
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"as_#{format}") do |instance, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"as_#{format}") do |instance, options = {}|
           as(format, instance, options)
         end
 
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"to_#{format}_with_complement") do |instance, complement, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"to_#{format}_with_complement") do |instance, complement, options = {}|
           to(format, instance, options.merge(complement: complement))
         end
 
-        Lutaml::Model::RactorSupport.define_shareable_method(self, :"to_#{format}") do |options = {}|
+        Lutaml::Context.define_shareable_method(self, :"to_#{format}") do |options = {}|
           to_format(format, options)
         end
       end
@@ -480,10 +480,10 @@ module Lutaml
       # Ractor memoizes per-Ractor instead, because the shared table is
       # not shareable (lutaml/lutaml#1753).
       def lutaml_attribute_ivar(name)
-        if Lutaml::Model::RactorContext.main?
+        if Lutaml::Context.main?
           ATTRIBUTE_IVAR[name] ||= :"@#{name}"
         else
-          cache = Lutaml::Model::RactorContext.local(RACTOR_ATTRIBUTE_IVAR_SLOT, {})
+          cache = Lutaml::Context.local(RACTOR_ATTRIBUTE_IVAR_SLOT, {})
           cache[name] ||= :"@#{name}"
         end
       end
@@ -569,7 +569,7 @@ module Lutaml
       def each_lutaml_content_attribute(&block)
         return enum_for(:each_lutaml_content_attribute) unless block
 
-        if Lutaml::Model::RactorContext.main?
+        if Lutaml::Context.main?
           public_send(self.class.lutaml_content_scanner_name!(lutaml_register),
                       &block)
         else
@@ -741,7 +741,7 @@ module Lutaml
       end
 
       def register_in_reference_store
-        return unless Lutaml::Model::RactorContext.main?
+        return unless Lutaml::Context.main?
 
         Lutaml::Model::Store.register(self) if self.class.reference_resolvable?
       end
@@ -752,7 +752,7 @@ module Lutaml
       # Used by class-level setter methods to get the correct Attribute
       # for the instance's active register.
       def resolve_register_attr(name)
-        if !Lutaml::Model::RactorContext.main?
+        if !Lutaml::Context.main?
           return self.class.attributes(lutaml_register)[name]
         end
 

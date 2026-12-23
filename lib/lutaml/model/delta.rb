@@ -255,7 +255,7 @@ module Lutaml
         # Mirrors the opt-out histogram convention used by the XML plan
         # compiler; the count is cheap and only touched on fallback.
         def opt_out!(clause)
-          return nil unless Lutaml::Model::RactorContext.main?
+          return nil unless Lutaml::Context.main?
 
           opt_out_stats[clause] += 1
           nil
@@ -275,20 +275,20 @@ module Lutaml
         # document can never be spliced against a changed mapping — the
         # delta put falls back to a full emission instead.
         def epoch
-          if Lutaml::Model::RactorContext.main?
+          if Lutaml::Context.main?
             @epoch ||= @shared_epoch
           else
-            Lutaml::Model::RactorContext.local(EPOCH_SLOT, @shared_epoch)
+            Lutaml::Context.local(EPOCH_SLOT, @shared_epoch)
           end
         end
 
         def invalidate!
-          if Lutaml::Model::RactorContext.main?
+          if Lutaml::Context.main?
             @epoch = epoch + 1
             @shared_epoch = @epoch
             reset_opt_out_stats!
           else
-            Lutaml::Model::RactorContext.local_set(EPOCH_SLOT, epoch + 1)
+            Lutaml::Context.local_set(EPOCH_SLOT, epoch + 1)
           end
           nil
         end

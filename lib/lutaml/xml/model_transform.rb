@@ -65,26 +65,26 @@ module Lutaml
       COLON_BYTE = 58
 
       def namespaced_name_parts_cache
-        if Lutaml::Model::RactorContext.main?
+        if Lutaml::Context.main?
           NAMESPACED_NAME_PARTS
         else
-          Lutaml::Model::RactorContext.local(:__lutaml_namespaced_name_parts__, {})
+          Lutaml::Context.local(:__lutaml_namespaced_name_parts__, {})
         end
       end
 
       def rule_local_names_cache
-        if Lutaml::Model::RactorContext.main?
+        if Lutaml::Context.main?
           RULE_LOCAL_NAMES
         else
-          Lutaml::Model::RactorContext.local(:__lutaml_rule_local_names__, {})
+          Lutaml::Context.local(:__lutaml_rule_local_names__, {})
         end
       end
 
       def rule_records_cache_store
-        if Lutaml::Model::RactorContext.main?
+        if Lutaml::Context.main?
           RULE_RECORDS
         else
-          Lutaml::Model::RactorContext.local(:__lutaml_xml_rule_records__, {})
+          Lutaml::Context.local(:__lutaml_xml_rule_records__, {})
         end
       end
 
@@ -1245,7 +1245,7 @@ _effective_register)
         method_name = :"__lutaml_xml_unmapped_absent_#{register_name}_v#{mapping.rule_records_version}"
         return method_name if model_class.method_defined?(method_name, false)
 
-        Lutaml::Model::RactorContext.compile_global_state!(
+        Lutaml::Context.compile_global_state!(
           model_class, "unmapped absent seed (#{register_id.inspect})"
         ) do
           model_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
@@ -1313,7 +1313,7 @@ _effective_register)
             "end\n" \
             "end"
         end
-        Lutaml::Model::RactorContext.compile_global_state!(
+        Lutaml::Context.compile_global_state!(
           model_class, "unmatched nil seed (#{register_id.inspect})"
         ) do
           model_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
@@ -1335,7 +1335,7 @@ _effective_register)
         store = rule_records_cache_store
         per_class = store[model_class.object_id] # rubocop:disable Lint/HashCompareByIdentity
         unless per_class
-          per_class = if Lutaml::Model::RactorContext.main?
+          per_class = if Lutaml::Context.main?
                         Concurrent::Map.new
                       else
                         {}
@@ -1489,7 +1489,7 @@ _effective_register)
         return nil unless child_names_set && attribute_local_names
         return nil unless dispatch.eligible && dispatch.rules.equal?(base_rules)
 
-        visit = (Thread.current[RULE_VISIT_POOL] ||= []).pop || []
+        visit = Lutaml::Context.current.stack(RULE_VISIT_POOL).pop || []
         visit.concat(dispatch.always_visited)
         child_names_set.each do |name|
           hits = dispatch.name_index[name]
@@ -1506,7 +1506,7 @@ _effective_register)
 
       def release_visit(visit)
         visit.clear
-        (Thread.current[RULE_VISIT_POOL] ||= []).push(visit)
+        Lutaml::Context.current.stack(RULE_VISIT_POOL).push(visit)
       end
 
       def attribute_for_rule_static(model_class, rule, register)

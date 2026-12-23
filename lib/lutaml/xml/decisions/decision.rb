@@ -50,7 +50,7 @@ reason: nil)
 
         class << self
           def interned
-            Lutaml::Model::RactorContext.local(INTERNED_SLOT, {})
+            Lutaml::Context.local(INTERNED_SLOT, {})
           end
         end
 

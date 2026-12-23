@@ -178,7 +178,7 @@ module Lutaml
             # it a cyclic graph (uniword pict↔shape, sdt→sdt) reads as
             # "nil with an empty histogram", indistinguishable from a
             # silent build failure.
-            stack = (Thread.current[:plan_compiler_stack] ||= [])
+            stack = Lutaml::Context.current.stack(:plan_compiler_stack)
             return opt_out!(:cycle) if stack.include?(key)
 
             stack.push(key)
@@ -197,7 +197,7 @@ module Lutaml
           def cycle_point?(model_class, register)
             register = Lutaml::Model::Register.resolve_for_child(model_class,
                                                                  register)
-            stack = Thread.current[:plan_compiler_stack]
+            stack = Lutaml::Context.current.stack_read(:plan_compiler_stack)
             !stack.nil? && stack.include?([model_class, register])
           end
 
