@@ -32,7 +32,7 @@ RSpec.describe "XML prolog residue engine selection" do
   end
 
   it "never selects Nokogiri for prolog residue in a worker Ractor" do
-    skip "Ractor is required" unless defined?(::Ractor) && ::Ractor.respond_to?(:new)
+    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
 
     port = defined?(Ractor::Port) ? Ractor::Port.new : nil
     ractor = Ractor.new(port) do |result_port|
