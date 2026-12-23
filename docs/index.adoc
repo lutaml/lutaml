@@ -4,12 +4,12 @@ nav_order: 1
 ---
 :page-layout: home
 
-= Lutaml::Model: Ruby data modeler
+= LutaML: Ruby data modeller
 
-image:https://img.shields.io/gem/v/lutaml-model.svg[RubyGems Version]
-image:https://img.shields.io/github/license/lutaml/lutaml-model.svg[License]
-image:https://github.com/lutaml/lutaml-model/actions/workflows/rake.yml/badge.svg["Build", link="https://github.com/lutaml/lutaml-model/actions/workflows/rake.yml"]
-image:https://github.com/lutaml/lutaml-model/actions/workflows/dependent-tests.yml/badge.svg["Dependent tests", link="https://github.com/lutaml/lutaml-model/actions/workflows/dependent-tests.yml"]
+image:https://img.shields.io/gem/v/lutaml.svg[RubyGems Version]
+image:https://img.shields.io/github/license/lutaml/lutaml.svg[License]
+image:https://github.com/lutaml/lutaml/actions/workflows/rake.yml/badge.svg["Build", link="https://github.com/lutaml/lutaml/actions/workflows/rake.yml"]
+image:https://github.com/lutaml/lutaml/actions/workflows/dependent-tests.yml/badge.svg["Dependent tests", link="https://github.com/lutaml/lutaml/actions/workflows/dependent-tests.yml"]
 
 Lutaml::Model is a Ruby library for creating information models with attributes and types, providing flexible and comprehensive mechanisms for serializing to and from multiple formats including XML, JSON, YAML, TOML, JSON-LD, Turtle, and Hash.
 
@@ -102,9 +102,9 @@ Technical reference, architecture, and implementation details.
 
 == Community
 
-* link:https://github.com/lutaml/lutaml-model[GitHub Repository]
-* link:https://github.com/lutaml/lutaml-model/issues[Issue Tracker]
-* link:https://rubygems.org/gems/lutaml-model[RubyGems Page]
+* link:https://github.com/lutaml/lutaml[GitHub Repository]
+* link:https://github.com/lutaml/lutaml/issues[Issue Tracker]
+* link:https://rubygems.org/gems/lutaml[RubyGems Page]
 
 == License
 

@@ -1,5 +1,5 @@
 # Site settings
-title: "LutaML Model"
+title: "LutaML"
 description: >-
   Ruby data modeling with multi-format serialization support
 baseurl: "/lutaml-model"
@@ -29,9 +29,9 @@ heading_anchors: true
 # Aux links for the upper right navigation
 aux_links:
   "GitHub":
-    - "https://github.com/lutaml/lutaml-model"
+    - "https://github.com/lutaml/lutaml"
   "RubyGems":
-    - "https://rubygems.org/gems/lutaml-model"
+    - "https://rubygems.org/gems/lutaml"
 
 # Makes Aux links open in a new tab
 aux_links_new_tab: true
@@ -43,7 +43,7 @@ back_to_top_text: "Back to top"
 # Footer content
 footer_content: >-
   Copyright &copy; 2025 Ribose. Distributed by a
-  <a href="https://github.com/lutaml/lutaml-model/blob/main/LICENSE.md">BSD-2-Clause license</a>.
+  <a href="https://github.com/lutaml/lutaml/blob/main/LICENSE.md">BSD-2-Clause license</a>.
 
 # Footer last edit timestamp
 last_edit_timestamp: true

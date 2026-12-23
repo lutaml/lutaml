@@ -1,11 +1,11 @@
 = LutaML Ruby modeller
 
-image:https://img.shields.io/gem/v/lutaml-model.svg[RubyGems Version]
-image:https://img.shields.io/github/license/lutaml/lutaml-model.svg[License]
-image:https://github.com/lutaml/lutaml-model/actions/workflows/rake.yml/badge.svg["Build", link="https://github.com/lutaml/lutaml-model/actions/workflows/rake.yml"]
-image:https://github.com/lutaml/lutaml-model/actions/workflows/dependent-tests.yml/badge.svg["Dependent tests", link="https://github.com/lutaml/lutaml-model/actions/workflows/dependent-tests.yml"]
+image:https://img.shields.io/gem/v/lutaml.svg[RubyGems Version]
+image:https://img.shields.io/github/license/lutaml/lutaml.svg[License]
+image:https://github.com/lutaml/lutaml/actions/workflows/rake.yml/badge.svg["Build", link="https://github.com/lutaml/lutaml/actions/workflows/rake.yml"]
+image:https://github.com/lutaml/lutaml/actions/workflows/dependent-tests.yml/badge.svg["Dependent tests", link="https://github.com/lutaml/lutaml/actions/workflows/dependent-tests.yml"]
 
-IMPORTANT: See breaking changes in link:docs/breaking-changes.adoc[]
+IMPORTANT: See breaking changes in link:docs/_pages/breaking-changes.adoc[]
 
 This project is licensed under the BSD 2-clause License.
 For more information, see the link:LICENSE.md[] file.
@@ -42,7 +42,7 @@ compatible with the data modeling DSL of https://www.shalerb.org[Shale], a data
 modeller for Ruby, but has since diverged significantly. Lutaml::Model is meant
 to address advanced needs not currently addressed by Shale. A migration guide
 from Shale to Lutaml::Model is provided at
-link:docs/migration-guides/0-1-0-migrate-from-shale.adoc[Migrating from Shale to Lutaml::Model].
+link:docs/_migrations/0-1-0-migrate-from-shale.adoc[Migrating from Shale to Lutaml::Model].
 
 
 == Features
@@ -75,7 +75,7 @@ link:docs/migration-guides/0-1-0-migrate-from-shale.adoc[Migrating from Shale to
 
 Lutaml::Model aims for broad XML compatibility, but some advanced XML features are not yet fully supported. For a detailed overview of missing or partially implemented XML features—including XML 1.0, XML Base, XML Schema datatypes and structures, XML Namespaces, and XLink—see:
 
-link:docs/missing_xml_features.adoc[Missing XML Features in lutaml-model]
+link:docs/missing_xml_features.adoc[Missing XML Features in lutaml]
 
 This document summarizes gaps in XML support, such as DTD validation, advanced schema constraints, xml:base resolution, XLink, and more.
 
@@ -292,7 +292,7 @@ Add this line to your application's Gemfile:
 
 [source,ruby]
 ----
-gem 'lutaml-model'
+gem 'lutaml'
 ----
 
 And then execute:
@@ -306,7 +306,7 @@ Or install it yourself as:
 
 [source,shell]
 ----
-gem install lutaml-model
+gem install lutaml
 ----
 
 
@@ -320,7 +320,7 @@ The npm package `@lutaml/lutaml-model` was built by compiling this gem
 with Opal. That compilation layer has been removed from this gem, so
 the package is no longer rebuilt from this repository's `main` branch
 or from gem releases. The cross-language realization of lutaml-model
-declarations (https://github.com/lutaml/lutaml-model/issues/1033[issue
+declarations (https://github.com/lutaml/lutaml/issues/1033[issue
 #1033]) is the successor for JavaScript consumers.
 
 === Compare Command
@@ -16263,7 +16263,7 @@ that is not a serialization format.
 
 Users can extend LutaML by creating custom adapters for other serialization
 formats or for other data formats. The
-link:docs/custom_adapters.adoc[Custom Adapters Guide] describes this process in
+link:docs/_references/custom_adapters.adoc[Custom Adapters Guide] describes this process in
 detail.
 
 For certain serialization formats, LutaML provides multiple adapters to support
@@ -16789,7 +16789,7 @@ properties) without writing text.
 Lutaml::Model provides a flexible system for creating custom adapters to handle
 different data formats.
 
-Please refer to link:docs/custom_adapters.adoc[Custom adapters] for details
+Please refer to link:docs/_references/custom_adapters.adoc[Custom adapters] for details
 and examples.
 
 
@@ -16812,7 +16812,7 @@ The schema generation supports advanced features such as:
 * Polymorphic types with oneOf validation
 * Collection constraints with minItems/maxItems
 
-Please refer to link:docs/schema_generation.adoc[Schema Generation] for details
+Please refer to link:docs/_guides/schema-generation.adoc[Schema Generation] for details
 and examples.
 
 
@@ -16824,7 +16824,7 @@ and examples.
 
 Consolidation mapping groups flat sibling XML elements into structured model
 instances based on attribute values. See
-link:docs/_pages/consolidation-mapping.html[Consolidation Mapping guide] for
+link:docs/_pages/consolidation-mapping.adoc[Consolidation Mapping guide] for
 full documentation.
 
 .Lutaml::Model provides functionality to import schema definitions into LutaML
@@ -16836,7 +16836,7 @@ Currently, the following schema formats are supported:
 * RELAX NG (https://relaxng.org/[RELAX NG], see <<rng-schema-compilation>>)
 * JSON/YAML Schema
 
-Please refer to link:docs/schema_import.adoc[Schema Import] for details
+Please refer to link:docs/_guides/schema-import.adoc[Schema Import] for details
 and examples.
 
 NOTE: There are two XSD-related features in lutaml-model:
@@ -17590,7 +17590,7 @@ For generating Ruby model classes from XSD schemas, use the
 
 A *LutaML::Model* *Register* allows for dynamic modification and reconfiguration
 of model hierarchies without altering the original model definitions.
-For more information, refer to the link:docs/custom_registers.adoc[Custom Registers Guide].
+For more information, refer to the link:docs/_references/custom_registers.adoc[Custom Registers Guide].
 
 NOTE: Before using the `Lutaml::Model::Register` instance, make sure to register
 it in `Lutaml::Model::GlobalRegister`.
@@ -18006,7 +18006,7 @@ Lutaml::Model is a modelling library that offers a superset of features that
 Shale provides. Its API is similar but has several key differences.
 
 A migration guide from Shale to Lutaml::Model is provided at
-link:docs/migration-guides/0-1-0-migrate-from-shale.adoc[Migrating from Shale to Lutaml::Model].
+link:docs/_migrations/0-1-0-migrate-from-shale.adoc[Migrating from Shale to Lutaml::Model].
 
 [cols="a,a,a,a",options="header"]
 |===
