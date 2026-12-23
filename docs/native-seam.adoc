@@ -14,12 +14,15 @@ gems; install `lutaml` normally:
 gem install lutaml
 ----
 
-When `require "lutaml_rs"` succeeds, `Lutaml::Native` advertises the capability
-atoms from `Lutaml::Native.capabilities` and the key-value lane uses the Rust
-plan executor automatically (no environment variables). When the extension is
-absent, below `MIN_NATIVE_VERSION`, or a plan shape is ineligible, the permanent
-pure-Ruby lane executes and a structured warning is emitted unless strict mode
-is enabled.
+When `require "lutaml_rs/lutaml_rs_native"` succeeds, `Lutaml::Native`
+advertises the capability atoms from `Lutaml::Native.capabilities` and the
+key-value lane uses the Rust plan executor automatically (no environment
+variables). When the extension is absent, below `MIN_NATIVE_VERSION`, or a plan
+shape is ineligible, the permanent pure-Ruby lane executes. Expected plan-shape
+fallbacks (for example a missing attribute that needs the interpretive walk)
+are silent; genuine engine errors emit a structured warning unless strict mode
+is enabled. `Lutaml::Native.extension_load_error` reports the exception that
+prevented the bundled extension from loading.
 
 Rollback is configuration-only:
 
@@ -167,9 +170,8 @@ bundles its fixtures. The `release.yml` workflow builds the full precompiled pla
 matrix (`aarch64-linux`, `aarch64-linux-musl`, `arm-linux`, `arm-linux-musl`,
 `x86_64-linux`, `x86_64-linux-musl`, `arm64-darwin`, `x86_64-darwin`,
 `x64-mingw-ucrt`, `aarch64-mingw-ucrt`), the lib-only `x64-mingw32` stub, and
-the source gem; smoke jobs verify installed gems on real runners, writes
-per-platform SHA-512 checksums into a combined `CHECKSUMS` manifest, and
-publishes through RubyGems OIDC trusted publishing. The gem version is the
+the source gem; smoke jobs verify installed gems on real runners before
+publishing through RubyGems OIDC trusted publishing. The gem version is the
 owner-selected version in `lutaml.gemspec`.
 
 == Companion gems
