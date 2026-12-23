@@ -95,6 +95,7 @@ Fundamental concepts, configuration, and essential features.
 * link:missing_xml_features.adoc[Missing XML features]
 * link:runtime-matrix.adoc[Runtime and package compatibility]
 * link:deprecations.adoc[Deprecated APIs and compatibility policy]
+* link:performance.adoc[Performance, benchmarks, and native lanes]
 
 === link:tutorials/index[Tutorials]
 
