@@ -196,7 +196,7 @@ imports.pending_classes  #=> [MyClass, OtherClass]
 **Responsibility**: Named context store.
 
 ```ruby
-registry = Lutaml::ContextRegistry.new
+registry = Lutaml::Model::ContextRegistry.new
 registry.register(context)
 registry.lookup(:my_app)
 registry.unregister(:my_app)

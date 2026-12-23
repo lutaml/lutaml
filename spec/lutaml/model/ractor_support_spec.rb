@@ -48,6 +48,12 @@ module RactorSupportSpecProbe
     when :isolated
       Lutaml::Model::Config.instance.default_register = :worker_only
       Lutaml::Model::Config.instance.default_register
+    when :native_strict
+      Lutaml::Model::Config.native_kv_lane = :native
+      Lutaml::Model::Config.native_strict = true
+      Lutaml::Native.hydrate_model(
+        Model, :default, { "title" => "x" }, :json, {}
+      )
     end
   end
 end
@@ -116,5 +122,23 @@ RSpec.describe "Ractor-safe configuration and generated methods" do
     )
     expect(ractor_result(:model_items_push)).to eq(["a", "b"])
     expect(ractor_result(:model_items_untouched)).to be(false)
+  end
+
+  it "exposes Context availability helpers" do
+    expect(Lutaml::Context.available?).to be(true)
+    expect(Lutaml::Context.main?).to be(true)
+  end
+
+  it "fails loudly for strict native lane in a worker Ractor" do
+    raised = nil
+    begin
+      ractor_result(:native_strict)
+    rescue StandardError => e
+      raised = e
+    end
+    expect(raised).not_to be_nil
+    cause = raised.cause || raised
+    expect(cause).to be_a(Lutaml::Native::FallbackError)
+    expect(cause.message).to match(/native KV lane runs only in the main Ractor/)
   end
 end

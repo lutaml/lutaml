@@ -167,7 +167,7 @@ module Lutaml
       # should run (unavailable/ineligible/fallback).
       def hydrate_model(model_class, register, data, format, options,
 mapping_override: nil)
-        return NOT_HANDLED unless Lutaml::Context.main?
+        return NOT_HANDLED unless native_lane_ractor_available?
 
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
@@ -227,7 +227,7 @@ mapping_override: nil)
       # the Ruby adapter materializing an intermediate Hash. Returns the
       # model instance or NOT_HANDLED when the standard path should run.
       def hydrate_json_source(model_class, register, data, options = {})
-        return NOT_HANDLED unless Lutaml::Context.main?
+        return NOT_HANDLED unless native_lane_ractor_available?
 
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
@@ -271,7 +271,7 @@ mapping_override: nil)
       # Returns the wire Hash, or NOT_HANDLED when the Ruby lane should run.
       def emit_model(model_class, register, instance, format, options,
 mapping_override: nil)
-        return NOT_HANDLED unless Lutaml::Context.main?
+        return NOT_HANDLED unless native_lane_ractor_available?
 
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
@@ -379,7 +379,7 @@ mapping_override: nil)
       # path, bypassing both the intermediate Ruby wire Hash and the Ruby
       # JSON adapter. Returns NOT_HANDLED when the standard path should run.
       def emit_json_source(model_class, register, instance, options = {})
-        return NOT_HANDLED unless Lutaml::Context.main?
+        return NOT_HANDLED unless native_lane_ractor_available?
 
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
@@ -506,6 +506,19 @@ mapping_override: nil)
 
       def configured_strict?
         Lutaml::Model::Config.native_strict
+      end
+
+      # Whether the native lane may run in this Ractor. Strict `:native`
+      # mode raises in a worker instead of silently degrading to the
+      # pure-Ruby lane.
+      def native_lane_ractor_available?
+        return true if Lutaml::Context.main?
+
+        if configured_strict? && configured_lane == :native
+          raise FallbackError, "native KV lane runs only in the main Ractor"
+        end
+
+        false
       end
 
       def fused_kv_lane?

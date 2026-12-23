@@ -16,7 +16,7 @@ RSpec.describe Lutaml::Model::GlobalContext do
 
   describe "#initialize" do
     it "creates a ContextRegistry" do
-      expect(described_class.registry).to be_a(Lutaml::ContextRegistry)
+      expect(described_class.registry).to be_a(Lutaml::Model::ContextRegistry)
     end
 
     it "creates a CachedTypeResolver" do
@@ -400,7 +400,7 @@ RSpec.describe Lutaml::Model::GlobalContext do
 
   describe "Single Entry Point Architecture" do
     it "provides access to all global registries through GlobalContext" do
-      expect(described_class.registry).to be_a(Lutaml::ContextRegistry)
+      expect(described_class.registry).to be_a(Lutaml::Model::ContextRegistry)
       expect(described_class.resolver).to be_a(Lutaml::Model::CachedTypeResolver)
       expect(described_class.imports).to be_a(Lutaml::Model::ImportRegistry)
       expect(described_class.xml_namespace_registry).to be_a(Lutaml::Xml::NamespaceClassRegistry)

@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-RSpec.describe Lutaml::ContextRegistry do
+RSpec.describe Lutaml::Model::ContextRegistry do
   let(:registry) { described_class.new }
 
   describe "#initialize" do
