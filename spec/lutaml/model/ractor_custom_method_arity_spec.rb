@@ -28,6 +28,9 @@ end
 RSpec.describe "Ractor-safe MappingRule.custom_method_arity" do
   before do
     skip "Ractor::Port is required" unless defined?(Ractor::Port)
+    # Publish the model's global read-only state in the main Ractor: a
+    # worker may not modify a class another Ractor created (Ruby 4.1).
+    RactorCustomMethodAritySpecProbe::Model.publish_ractor_state!
   end
 
   it "computes a custom method arity in a non-main Ractor" do

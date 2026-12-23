@@ -50,6 +50,9 @@ RSpec.describe "Ractor-safe GlobalContext seeding" do
     end
     context = Lutaml::Model::GlobalContext.context(:ractor_probe)
     context.registry.register(:thing, RactorContextSpecProbe::Thing)
+    # Publish the model's global read-only state in the main Ractor: a
+    # worker may not modify a class another Ractor created (Ruby 4.1).
+    RactorContextSpecProbe::Thing.publish_ractor_state!(:ractor_probe)
   end
 
   after do

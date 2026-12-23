@@ -225,6 +225,18 @@ end
 RSpec.describe "Ractor-safe serialization and schema generation" do
   before do
     skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    # Publish the probe models' global read-only state in the main
+    # Ractor: a worker may not modify a class another Ractor created
+    # (Ruby 4.1 raises Ractor::IsolationError).
+    [
+      RactorSerializationSpecProbe::Address,
+      RactorSerializationSpecProbe::Person,
+      RactorSerializationSpecProbe::SequencedChoice,
+      RactorSerializationSpecProbe::Carrier,
+      RactorSerializationSpecProbe::ForwardParent,
+      RactorSerializationSpecProbe::ForwardChild,
+      RactorSerializationSpecProbe::NamespacedPerson,
+    ].each(&:publish_ractor_state!)
   end
 
   around do |example|

@@ -110,6 +110,20 @@ RSpec.describe "global read-only model state across Ractors" do
     ).to eq("worker")
   end
 
+  it "publishes every seed with publish_ractor_state!" do
+    klass = RactorGlobalStateSpecProbe::Published
+    klass.publish_ractor_state!
+    %i[
+      __init_state_defaults_default
+      __init_sparse_state_defaults_default
+      __init_walk_state_defaults_default
+      __lutaml_content_scan_default
+    ].each do |seed|
+      expect(klass.method_defined?(seed, false)).to be(true)
+    end
+    expect(klass.publish_ractor_state!).to be_nil
+  end
+
   it "recompiles every seed after a late attribute declaration" do
     grown = RactorGlobalStateSpecProbe::Grown
     grown.from_hash({ "name" => "first" })

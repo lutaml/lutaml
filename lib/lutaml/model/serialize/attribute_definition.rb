@@ -319,6 +319,22 @@ module Lutaml
           cache[register_id] = method_name
         end
 
+        # Publishes this model class's global read-only state for Ractors:
+        # compiles the state seeds, raw readers and content scanner in the
+        # main Ractor, so worker Ractors read the defined methods instead of
+        # compiling them (a worker may not modify a class another Ractor
+        # created — Ruby 4.1 raises Ractor::IsolationError). Call it in the
+        # main Ractor before spawning workers; safe to call again. The
+        # register-qualified overload is `publish_ractor_state!(:register)`.
+        def publish_ractor_state!(register = nil)
+          register_id = extract_register_id(register)
+          compiled_state_defaults_name!(register_id)
+          sparse_state_defaults_name!(register_id)
+          walk_state_defaults_name!(register_id)
+          lutaml_content_scanner_name!(register_id)
+          nil
+        end
+
         # The stored state carries content unless it is nil, the
         # uninitialized marker, the lazy-collection sentinel, or an
         # empty Array, String or Hash; `false` and `0` carry content.
