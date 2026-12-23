@@ -41,6 +41,12 @@ Deep dives into specific features:
 * link:../parent-root-context[Parent and Root Context] - Model hierarchy navigation
 * link:../rdf-namespaces[RDF Namespaces] - Namespace, NamespaceSet, Iri, Literal
 
+== Draft specifications
+
+Design material that is not yet a shipped API:
+
+* link:../plan-schema-spec[Plan schema requirements (draft)] - Design specification for the native plan wire format
+
 == See also
 
 * link:../../index[Core Topics] - Fundamental concepts

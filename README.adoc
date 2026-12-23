@@ -2173,7 +2173,7 @@ The polymorphic attribute class is a class that has a polymorphic attribute.
 At this level, the `polymorphic` option is used to specify the types that the
 polymorphic attribute can accept.
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class PolymorphicAttributeClass < Lutaml::Model::Serializable
   attribute :attribute_name, <1>
@@ -2298,7 +2298,7 @@ polymorphic superclass can be modified.
 Syntax:
 
 .Setting the polymorphic differentiator in the superclass
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class PolymorphicSuperclass < Lutaml::Model::Serializable
   attribute :{_polymorphic_differentiator}, <1>
@@ -2323,7 +2323,7 @@ the polymorphic superclass cannot be modified.
 Syntax:
 
 .Setting the polymorphic differentiator in the subclass
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # No modification to the superclass is needed.
 class PolymorphicSuperclass < Lutaml::Model::Serializable
@@ -2373,7 +2373,7 @@ inside the polymorphic attribute class.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class PolymorphicSuperclass < Lutaml::Model::Serializable
   attribute :{_polymorphic_differentiator}, :string, polymorphic_class: true
@@ -2546,7 +2546,7 @@ be so in the XML of all polymorphic subclasses.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Assume that we have no access to the base class and we need to define
 # polymorphism in the sub-classes.
@@ -2921,7 +2921,7 @@ then 5 or greater then 10, the `CollectionCountOutOfRangeError` will be raised.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 attribute :name_of_attribute, Type, collection: true
 attribute :name_of_attribute, Type, collection: {min}..{max}
@@ -3064,7 +3064,7 @@ NOTE: Attribute-level definitions are supported. This can be used with both
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 choice(min: {min}, max: {max}) do
   {block}
@@ -3167,7 +3167,7 @@ When deciding how to implement value transformations, consider:
 * One-off, non-reusable transformation
 * Combined with attribute-level transforms for multi-stage processing
 
-See link:docs/value_transformations.adoc[Value Transformations Guide] for complete decision matrix and examples.
+See link:docs/_guides/value-transformations.adoc[Value Transformations Guide] for complete decision matrix and examples.
 
 NOTE: The `choice` directive can be used with `import_model_attributes`. For more details, see <<import-model-attributes-inside-choice, Using import_model_attributes inside a choice block>>.
 
@@ -3534,7 +3534,7 @@ transformation `Proc` for the attribute value.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeObject < Lutaml::Model::Serializable
   attribute :attribute_name, {attr_type}, transform: {
@@ -3603,7 +3603,7 @@ any other value is given, a `Lutaml::Model::InvalidValueError` will be raised.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 attribute :name_of_attribute, Type, values: [value1, value2, ...]
 ----
@@ -3816,7 +3816,7 @@ For the following XML snippet:
 </Person>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > Person.from_xml(xml)
 > # <Person:0x0000000107a3ca70
@@ -3858,7 +3858,7 @@ define the collection attribute and the model type of the collection elements.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, {ModelType}
@@ -3877,7 +3877,7 @@ The `map_instances` directive is only used in the `key_value` block.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -3907,7 +3907,7 @@ as Enumerable elements.
 
 Syntax for an element collection:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -3925,7 +3925,7 @@ Where,
 
 Syntax for an attribute collection:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -4516,7 +4516,7 @@ collection inside a non-collection model, with attributes using
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyModel < Lutaml::Model::Serializable
   attribute {model-attribute}, ModelType, collection: MyCollection
@@ -4702,7 +4702,7 @@ attribute belonging to the instance model.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 key_value do
   map_key to_instance: {instance-attribute-name}
@@ -4722,7 +4722,7 @@ unique key) is to be moved into an attribute belonging to the instance model.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 key_value do
   # basic pattern
@@ -5090,7 +5090,7 @@ end
 
 [example]
 ====
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class ComprehensiveCollection < Lutaml::Model::Collection
   # Instance-level validations (for each item)
@@ -5281,7 +5281,7 @@ Collections that maintain a specific ordering of elements.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {instances-name}, ModelType
@@ -5590,7 +5590,7 @@ defining serialization and deserialization mappings.
 A serialization model mapping is defined using a format-specific DSL block
 in this syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class Example < Lutaml::Model::Serializable
   {format-short-name} do <1>
@@ -5838,14 +5838,14 @@ This approach centralizes namespace configuration and enables:
 
 ==== Creating namespace classes
 
-A namespace class inherits from `Lutaml::Model::XmlNamespace`
+A namespace class inherits from `Lutaml::Xml::Namespace`
 and uses a DSL to declare metadata.
 
 Syntax:
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'namespace-uri'                    # Required: namespace URI
   schema_location 'schema-url'           # Optional: XSD location
   prefix_default 'default-prefix'        # Optional: default prefix
@@ -5879,7 +5879,7 @@ declarations.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
 end
 
@@ -5912,7 +5912,7 @@ When any namespace in scope defines `schema_location`, the DeclarationPlanner:
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   schema_location 'https://example.com/schemas/ceramic/v1/ceramic.xsd'
 end
@@ -5951,7 +5951,7 @@ The prefix can be overridden at runtime when creating namespace instances.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
 end
@@ -6017,7 +6017,7 @@ Values:
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
   element_form_default :qualified  # Explicitly set to match XSD
@@ -6077,7 +6077,7 @@ Values:
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
   attribute_form_default :unqualified  # Typically left unqualified
@@ -6091,7 +6091,7 @@ Declares dependencies on other namespaces via XSD `import` directive.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 imports OtherNamespace1, OtherNamespace2, ...
 ----
@@ -6103,12 +6103,12 @@ Used when referencing types from other namespaces.
 ====
 [source,ruby]
 ----
-class AddressNamespace < Lutaml::Model::XmlNamespace
+class AddressNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/address/v1'
   prefix_default 'addr'
 end
 
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   prefix_default 'contact'
   imports AddressNamespace  # Import address namespace
@@ -6126,7 +6126,7 @@ Declares schema components from the same namespace via XSD `include` directive.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 includes 'schema-file.xsd', 'another-file.xsd', ...
 ----
@@ -6138,7 +6138,7 @@ Used for modular schema organization within the same namespace.
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   prefix_default 'contact'
   includes 'contact-common.xsd', 'contact-extensions.xsd'
@@ -6166,7 +6166,7 @@ version 'version-string'
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   version '1.0.0'
 end
@@ -6191,7 +6191,7 @@ documentation 'description text'
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   documentation "Contact information schema for Example Corp"
 end
@@ -6211,14 +6211,14 @@ end
 [source,ruby]
 ----
 # Define dependent namespace
-class AddressNamespace < Lutaml::Model::XmlNamespace
+class AddressNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/address/v1'
   schema_location 'https://example.com/schemas/address/v1/address.xsd'
   prefix_default 'addr'
 end
 
 # Define main namespace with all features
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   schema_location 'https://example.com/schemas/contact/v1/contact.xsd'
   prefix_default 'contact'
@@ -7178,12 +7178,12 @@ additional namespaces to be included in the output.
 ====
 [source,ruby]
 ----
-class AppNamespace < Lutaml::Model::XmlNamespace
+class AppNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'
   prefix_default 'app'
 end
 
-class VtNamespace < Lutaml::Model::XmlNamespace
+class VtNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes'
   prefix_default 'vt'
 end
@@ -7249,7 +7249,7 @@ Namespace prefixes can be overridden when building namespace instances.
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   prefix_default 'contact'
 end
@@ -7338,17 +7338,17 @@ mode.
 ====
 [source,ruby]
 ----
-class VcardNamespace < Lutaml::Model::XmlNamespace
+class VcardNamespace < Lutaml::Xml::Namespace
   uri "urn:ietf:params:xml:ns:vcard-4.0"
   prefix_default "vcard"
 end
 
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   prefix_default "dc"
 end
 
-class DctermsNamespace < Lutaml::Model::XmlNamespace
+class DctermsNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/terms/"
   prefix_default "dcterms"
 end
@@ -7421,12 +7421,12 @@ Use `declare: :always` to force namespace declarations even when not used:
 ====
 [source,ruby]
 ----
-class AppNamespace < Lutaml::Model::XmlNamespace
+class AppNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'
   prefix_default 'app'
 end
 
-class VtNamespace < Lutaml::Model::XmlNamespace
+class VtNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes'
   prefix_default 'vt'
 end
@@ -7474,17 +7474,17 @@ Use Hash format for fine-grained control over individual namespaces:
 ====
 [source,ruby]
 ----
-class CorePropertiesNamespace < Lutaml::Model::XmlNamespace
+class CorePropertiesNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties'
   prefix_default 'cp'
 end
 
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/elements/1.1/'
   prefix_default 'dc'
 end
 
-class XsiNamespace < Lutaml::Model::XmlNamespace
+class XsiNamespace < Lutaml::Xml::Namespace
   uri 'http://www.w3.org/2001/XMLSchema-instance'
   prefix_default 'xsi'
 end
@@ -7798,12 +7798,12 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
 end
 
-class GlazeNamespace < Lutaml::Model::XmlNamespace
+class GlazeNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/glaze'
   prefix_default 'glz'
 end
@@ -7853,7 +7853,7 @@ elements inherit the parent namespace.
 .Syntax:
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/my'
   prefix_default 'my'
   element_form_default :qualified  # Children inherit namespace
@@ -7866,7 +7866,7 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :qualified  # All child elements inherit namespace
@@ -7902,13 +7902,13 @@ by default. To have qualified elements, create child model classes.
 
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :unqualified  # Local elements unqualified
 end
 
-class GlazeNamespace < Lutaml::Model::XmlNamespace
+class GlazeNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/glaze'
   prefix_default 'glz'
   element_form_default :qualified
@@ -8082,17 +8082,17 @@ In this example, `glz` will be used for `Glaze` if it is added inside the
 
 [source,ruby]
 ----
-class GlazeXmlNamespace < Lutaml::Model::XmlNamespace
+class GlazeXmlNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/glaze'
   default_prefix 'glz'
 end
 
-class CeramicXmlNamespace < Lutaml::Model::XmlNamespace
+class CeramicXmlNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/ceramic'
   default_prefix 'cera'
 end
 
-class OldGlazeXmlNamespace < Lutaml::Model::XmlNamespace
+class OldGlazeXmlNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/old_glaze'
   default_prefix 'glaze'
 end
@@ -8497,7 +8497,7 @@ end
 > #<Example:0x0000000104ac7240 @name="John" @description="here is the description" @title="Lutaml" @note="Careful">
 > Example.new(name: "John", description: "here is the description", title: "Lutaml", note: "Careful").to_xml
 > #<example><name><![CDATA[John]]></name><![CDATA[here is the description]]><title>Lutaml</title><note>Careful</note></example>
-====
+----
 ====
 
 ==== Mapping processing instructions (`map_processing_instruction`)
@@ -8688,7 +8688,7 @@ end
 </collection>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > parsed = Kiln.from_xml(xml)
 # => [
@@ -8766,22 +8766,35 @@ round-trip serialization.
 
 [source,ruby]
 ----
-class ColorXmlNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
+  uri 'http://example.com/ceramic'
+  prefix_default 'cera'
+  schema_location 'http://example.com/ceramic.xsd'
+end
+
+class ColorNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/color'
-  default_prefix 'clr'
+  prefix_default 'clr'
+  schema_location 'http://example.com/color.xsd'
+end
+
+class ColorType < Lutaml::Model::Type::String
+  xml do
+    namespace ColorNamespace
+  end
 end
 
 class Ceramic < Lutaml::Model::Serializable
   attribute :type, :string
   attribute :glaze, :string
-  attribute :color, :string
+  attribute :color, ColorType
 
   xml do
     element "Ceramic"
-    namespace 'http://example.com/ceramic', 'cera'
-    map_element 'Type', to: :type, namespace: :inherit
+    namespace CeramicNamespace
+    map_element 'Type', to: :type
     map_element 'Glaze', to: :glaze
-    map_attribute 'color', to: :color, ColorXmlNamespace
+    map_attribute 'color', to: :color
   end
 end
 
@@ -8795,7 +8808,7 @@ xml_content = <<~HERE
     http://example.com/ceramic http://example.com/ceramic.xsd
     http://example.com/color http://example.com/color.xsd
   ">
-  <cera:Type>Porcelain</cera:Type>
+  <Type>Porcelain</Type>
   <Glaze>Clear</Glaze>
 </cera:Ceramic>
 HERE
@@ -8804,34 +8817,18 @@ HERE
 [source,ruby]
 ----
 > c = Ceramic.from_xml(xml_content)
-=>
-#<Ceramic:0x00000001222bdd60
-...
-> schema_loc = c.schema_location
-#<Lutaml::Model::SchemaLocation:0x0000000122773760
-...
-> schema_loc
-=>
-#<Lutaml::Model::SchemaLocation:0x0000000122773760
- @namespace="http://www.w3.org/2001/XMLSchema-instance",
- @original_schema_location="http://example.com/ceramic http://example.com/ceramic.xsd http://example.com/color http://example.com/color.xsd",
- @prefix="xsi",
- @schema_location=
-  [#<Lutaml::Model::Location:0x00000001222bd018 @location="http://example.com/ceramic.xsd", @namespace="http://example.com/ceramic">,
-   #<Lutaml::Model::Location:0x00000001222bcfc8 @location="http://example.com/color.xsd", @namespace="http://example.com/color">]>
-> new_c = Ceramic.new(type: "Porcelain", glaze: "Clear", color: "navy-blue", schema_location: schema_loc).to_xml
-> puts new_c
+> c.type  # => "Porcelain"
+> c.glaze # => "Clear"
+> c.color # => "navy-blue"
+> puts c.to_xml
 # <cera:Ceramic
 #   xmlns:cera="http://example.com/ceramic"
 #   xmlns:clr="http://example.com/color"
 #   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-#   clr:color="navy-blue"
-#   xsi:schemaLocation="
-#     http://example.com/ceramic http://example.com/ceramic.xsd
-#     http://example.com/color http://example.com/color.xsd
-#   ">
-#   <cera:Type>Porcelain</cera:Type>
-#   <cera:Glaze>Clear</cera:Glaze>
+#   xsi:schemaLocation="http://example.com/ceramic http://example.com/ceramic.xsd http://example.com/color http://example.com/color.xsd"
+#   clr:color="navy-blue">
+#   <Type>Porcelain</Type>
+#   <Glaze>Clear</Glaze>
 # </cera:Ceramic>
 ----
 ====
@@ -8957,7 +8954,7 @@ Type-level namespaces are resolved during both serialization and deserialization
 ====
 [source,ruby]
 ----
-class EmailNamespace < Lutaml::Model::XmlNamespace
+class EmailNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/types/email'
   prefix_default 'email'
 end
@@ -9060,7 +9057,7 @@ instance.to_xml  # <1>
 ====
 [source,ruby]
 ----
-class AppNamespace < Lutaml::Model::XmlNamespace
+class AppNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'
   prefix_default 'app'
 end
@@ -9236,7 +9233,7 @@ even when the parent element is.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   # element_form_default defaults to :unqualified
@@ -9277,7 +9274,7 @@ namespace.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :qualified  # All local elements must be qualified
@@ -9325,7 +9322,7 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :unqualified  # Default: no prefix on local elements
@@ -9428,7 +9425,7 @@ Form takes highest priority in namespace resolution:
 ====
 [source,ruby]
 ----
-class ProductNamespace < Lutaml::Model::XmlNamespace
+class ProductNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/products"
   prefix_default "prod"
   element_form_default :qualified  # Default: all elements qualified
@@ -9571,22 +9568,22 @@ Type-level namespaces excel when working with multi-namespace documents:
 [source,ruby]
 ----
 # 1. Define namespace classes
-class CorePropertiesNamespace < Lutaml::Model::XmlNamespace
+class CorePropertiesNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties'
   prefix_default 'cp'
 end
 
-class DublinCoreNamespace < Lutaml::Model::XmlNamespace
+class DublinCoreNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/elements/1.1/'
   prefix_default 'dc'
 end
 
-class DCTermsNamespace < Lutaml::Model::XmlNamespace
+class DCTermsNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/terms/'
   prefix_default 'dcterms'
 end
 
-class XsiNamespace < Lutaml::Model::XmlNamespace
+class XsiNamespace < Lutaml::Xml::Namespace
   uri 'http://www.w3.org/2001/XMLSchema-instance'
   prefix_default 'xsi'
 end
@@ -9967,7 +9964,7 @@ document during serialization.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClassInstance.encoding = {encoding_value}
 ----
@@ -10025,7 +10022,7 @@ The per-export encoding setting supersedes the instance-level encoding setting.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClassInstance.to_xml(encoding: {encoding_value})
 ----
@@ -10135,7 +10132,7 @@ The character encoding of the XML document being parsed is specified using the
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClass.from_{format}(string_in_format, encoding: {encoding_value})
 ----
@@ -10627,7 +10624,7 @@ The `map` method is used to define key-value mappings.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 {key_value_type_short} do <1>
   map 'key_value_model_attribute_name', to: :name_of_attribute
@@ -10980,7 +10977,7 @@ identical (except when serialized).
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeKeyedCollection < Lutaml::Model::Serializable
   attribute :name_of_attribute, AttributeValueType, collection: true
@@ -11123,7 +11120,7 @@ class CeramicCollection < Lutaml::Model::Serializable
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Parsing the YAML collection with dynamic data keys
 > ceramic_collection = CeramicCollection.from_yaml(yaml)
@@ -11192,7 +11189,7 @@ the mapping rules leading **to the `:key` keyword**.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeKeyedCollection < Lutaml::Model::Serializable
   attribute :name_of_attribute, AttributeValueType, collection: true
@@ -11307,7 +11304,7 @@ end
 
 The output becomes:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > ceramics_collection = CeramicCollection.from_yaml(yaml)
 => #<CeramicCollection:0x0000000107a2cf30
@@ -11493,7 +11490,7 @@ class CeramicCollection < Lutaml::Model::Serializable
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Parsing the YAML collection with dynamic data keys
 > ceramic_collection = CeramicCollection.from_yaml(yaml)
@@ -11575,7 +11572,7 @@ provided.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeObject < Lutaml::Model::Serializable
   attribute :name_of_attribute, AttributeValueType, collection: true
@@ -11734,7 +11731,7 @@ end
 
 The output becomes:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > ChildMappingClass.from_json(json)
 > #<ChildMappingClass:0x0000000104ac7240
@@ -11773,7 +11770,7 @@ mappings.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MySerializedCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -11797,7 +11794,7 @@ A singular model may also utilize collection data models in the following manner
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MySerializedCollection < Lutaml::Model::Serializeable
   attribute {attribute}, ModelType, collection: true
@@ -12338,7 +12335,7 @@ level. They can also be applied together.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeObject < Lutaml::Model::Serializable
   # Attribute-level transformation
@@ -12595,7 +12592,7 @@ capabilities compared to inline proc transformations.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class CustomTransformer < Lutaml::Model::ValueTransformer
   def to_json
@@ -13213,7 +13210,7 @@ xml do
     to: :method_name_to_serialize,
     from: :method_name_to_deserialize
   }
-  map_content, to: :name_of_content, with: {
+  map_content to: :name_of_content, with: {
     to: :method_name_to_serialize,
     from: :method_name_to_deserialize
   }
@@ -13305,7 +13302,7 @@ end
 </CustomCeramic>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > CustomCeramic.from_xml(xml)
 > #<CustomCeramic:0x0000000108d0e1f8
@@ -13534,7 +13531,7 @@ end
 </CustomCeramic>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > CustomCeramic.from_xml(xml)
 > #<CustomCeramic:0x0000000108d0e1f8
@@ -13857,7 +13854,7 @@ serialized format.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 {map_command} 'format-key', to: :attribute_name, value_map: { <1>
   from: {
@@ -14584,7 +14581,7 @@ value map provided for the different serialization formats.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 {map_command} 'format-key', to: :attribute_name, <1>
   :render_{model-value}: :as_{format-value}, <2>
@@ -14688,14 +14685,14 @@ For key-value formats, this behaves like `:as_empty`.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 xml do
   map_element 'key_value_model_attribute_name', to: :name_of_attribute, render_nil: {option}
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 hsh | json | yaml | toml do
   map 'key_value_model_attribute_name', to: :name_of_attribute, render_nil: {option}
@@ -14944,14 +14941,14 @@ mappings → Error: "`:as_blank` is not supported for key-value mappings. Use
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 xml do
   map_element 'key_value_model_attribute_name', to: :name_of_attribute, render_empty: {option}
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 hsh | json | yaml | toml do
   map 'key_value_model_attribute_name', to: :name_of_attribute, render_empty: {option}
@@ -15405,9 +15402,9 @@ other validations of these values.
 XSD "ComplexTypes":: converted into classes that inherit from
 `Lutaml::Model::Serializable` that model according to the defined structure.
 
-Lutaml::Model uses the https://github.com/lutaml/lutaml-xsd[`lutaml-xsd` gem] to
-automatically resolve the `include` and `import` elements, enabling
-*Lutaml-Model* to generate the corresponding model files.
+Lutaml::Model resolves the `include` and `import` elements itself (the XSD
+schema support was integrated from the former `lutaml-xsd` gem in v0.8.0),
+enabling *Lutaml-Model* to generate the corresponding model files.
 
 This auto-resolving feature allows seamless integration of these files into your
 models without the need for manual resolution of includes and imports.
@@ -15523,7 +15520,7 @@ The central registry file (`{module_name}_registry.rb`) provides:
 * **Thread-safe**: Uses `@register` instance variable per class
 
 .Generated registry file structure
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 module UnitsMLV0919
   autoload :UnitsMLType, "unitsml/units_ml_type"
@@ -16856,7 +16853,7 @@ Use Schema import when you want to create serializable Ruby classes from XSD.
 
 === General
 
-The `Lutaml::Model::Schema.to_xml` method
+The `Lutaml::Model::Schema.to_xsd` method
 generates W3C XML Schema (XSD) from LutaML models with full namespace support.
 
 Generated XSD includes:
@@ -16871,7 +16868,7 @@ Generated XSD includes:
 
 [source,ruby]
 ----
-xsd_string = Lutaml::Model::Schema.to_xml(ModelClass, options)
+xsd_string = Lutaml::Model::Schema.to_xsd(ModelClass, options)
 ----
 
 Options:
@@ -16913,7 +16910,7 @@ engine. Both produce identical, standards-compliant XSD output.
 [source,ruby]
 ----
 # Define namespace
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   schema_location 'https://example.com/schemas/contact/v1/contact.xsd'
   prefix_default 'contact'
@@ -16924,7 +16921,7 @@ class ContactNamespace < Lutaml::Model::XmlNamespace
 end
 
 # Define address namespace (imported)
-class AddressNamespace < Lutaml::Model::XmlNamespace
+class AddressNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/address/v1'
   schema_location 'https://example.com/schemas/address/v1/address.xsd'
   prefix_default 'addr'
@@ -16971,7 +16968,7 @@ class Contact < Lutaml::Model::Serializable
 end
 
 # Generate XSD
-xsd = Lutaml::Model::Schema.to_xml(
+xsd = Lutaml::Model::Schema.to_xsd(
   Contact,
   namespace: ContactNamespace.uri,
   prefix: ContactNamespace.prefix_default,
@@ -17957,8 +17954,8 @@ profiles = { "basic" => basic, "strict" => strict }
 
 rules = strict.resolve(registry, profiles)  # returns all 4 rule instances
 
-// Circular imports are detected and raise ArgumentError.
-// Profile YAML is validated: missing `name` key raises ArgumentError.
+# Circular imports are detected and raise ArgumentError.
+# Profile YAML is validated: missing `name` key raises ArgumentError.
 ----
 
 === Remediation (auto-fix)

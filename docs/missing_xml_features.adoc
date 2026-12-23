@@ -2,7 +2,9 @@
 :toc:
 :toclevels: 2
 
-This page summarizes major XML-related topics and specifications that are not fully supported in lutaml-model. Each section links to a dedicated reference document and provides a brief overview of the topic and its relevance.
+This page summarizes major XML-related topics and specifications that are not fully supported in lutaml-model. Each section links to a dedicated reference document and provides a brief overview of the topic and its relevance. The implementation-status tables in the linked documents were re-audited against the codebase on 2026-12-23 (owner: LutaML maintainers).
+
+Some of these topics are partially implemented: XSD parsing/emission covers most of Structures Part 1, and the XLink namespace and typed attributes exist. The sections below name the known gaps explicitly; see each linked document for the detailed status.
 
 == XML 1.0 — Core Specification
 link:xml_1.0.adoc[XML 1.0 Specification]
@@ -32,4 +34,12 @@ Provides a comprehensive reference for XML Schema structures, including type def
 == XLink 1.1 — XML Linking Language
 link:xml_xlink.adoc[XLink 1.1 Specification]
 [.description]
-Overviews the XML Linking Language (XLink), which enables both simple and complex links between resources in XML documents. Topics include global attributes, link types (simple, extended, locator, arc, resource, title), traversal rules, linkbase processing, conformance requirements, and integration with XML Base and namespaces. lutaml-model does not currently implement any XLink features, element recognition, or validation logic.
+Overviews the XML Linking Language (XLink), which enables both simple and complex links between resources in XML documents. Topics include global attributes, link types (simple, extended, locator, arc, resource, title), traversal rules, linkbase processing, conformance requirements, and integration with XML Base and namespaces. lutaml-model provides the XLink namespace and typed attribute definitions (`lib/lutaml/xml/w3c.rb`) with enumeration validation for `xlink:type`, `xlink:show`, and `xlink:actuate`; element-type detection, arc traversal, and linkbase processing are not implemented.
+
+== XInclude
+
+XInclude (`<xi:include href="..."/>` transclusion) is not implemented: lutaml-model does not resolve, expand, or emit XInclude elements. Included documents must be assembled by the caller before parsing.
+
+== Namespace declaration placement
+
+Namespace qualification and declaration semantics are fully supported (see `docs/namespace-management.adoc`). The exact placement of declarations in the source document is not preserved as a separate feature: serialization derives declaration placement from the namespace plan and decision engine, which may hoist declarations relative to the input.

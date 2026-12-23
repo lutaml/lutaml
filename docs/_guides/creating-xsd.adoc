@@ -516,7 +516,7 @@ end
 
 **Collection Ranges**:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 collection: true      # minOccurs="0" maxOccurs="unbounded"
 collection: 1..      # minOccurs="1" maxOccurs="unbounded"
@@ -530,7 +530,7 @@ collection: 3..10    # minOccurs="3" maxOccurs="10"
 
 [source,ruby]
 ----
-class ProductNamespace < Lutaml::Model::XmlNamespace
+class ProductNamespace < Lutaml::Xml::Namespace
   uri "https://example.com/product"
   prefix_default "prod"
   element_form_default :qualified
@@ -566,7 +566,7 @@ Value types can declare their own namespaces:
 
 [source,ruby]
 ----
-class CustomTypeNamespace < Lutaml::Model::XmlNamespace
+class CustomTypeNamespace < Lutaml::Xml::Namespace
   uri "https://example.com/types"
   prefix_default "ct"
 end
@@ -587,7 +587,7 @@ This generates import declarations in the schema.
 [source,ruby]
 ----
 # Namespace definition
-class CatalogNamespace < Lutaml::Model::XmlNamespace
+class CatalogNamespace < Lutaml::Xml::Namespace
   uri "https://example.com/catalog"
   prefix_default "cat"
   element_form_default :qualified
@@ -890,7 +890,7 @@ end
 
 [source,ruby]
 ----
-class TypeNamespace < Lutaml::Model::XmlNamespace
+class TypeNamespace < Lutaml::Xml::Namespace
   uri "https://example.com/types"
   schema_location "types.xsd"  # ← Enables import
 end

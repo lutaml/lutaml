@@ -981,7 +981,7 @@ end
 
 Test end-to-end serialization:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 RSpec.describe "KeyValueDataModel Integration" do
   it "round-trips through JSON" do
@@ -1249,8 +1249,8 @@ print_tree(kv_element)
 === Documentation
 
 * link:../README.adoc#keyvaluedatamodel-architecture[README - KeyValueDataModel Architecture]
-* link:_guides/keyvalue-serialization.adoc[Key-Value Serialization Guide]
-* link:_references/architecture.adoc[Complete Architecture Reference]
+* link:guides/keyvalue-serialization[Key-Value Serialization Guide]
+* link:references/architecture[Complete Architecture Reference]
 
 == History
 

@@ -1,5 +1,7 @@
 = PARG ⇄ LML — the grammar block: the design record (v1-v4)
 
+Status:: Draft design record (not a shipped-API reference). The shipped grammar-backed format path is documented in link:guides/grammar-backed-formats[Grammar-backed string formats]. Last reviewed 2026-12-23.
+
 The design history behind the grammar-defined lenses (issues
 https://github.com/lutaml/lutaml/issues/1437[#1437] (umbrella and plan
 of record), https://github.com/lutaml/lutaml/issues/1438[#1438],

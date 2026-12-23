@@ -122,6 +122,9 @@ exclude:
   - Rakefile
   - .rubocop.yml
   - .rubocop_todo.yml
+  # The store documentation is a standalone Astro site (docs/store), built and
+  # link-checked separately; keep its sources out of the Jekyll site.
+  - store
 
 # Enable code copy button
 enable_copy_code_button: true

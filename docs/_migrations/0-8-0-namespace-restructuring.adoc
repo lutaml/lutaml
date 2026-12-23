@@ -181,7 +181,7 @@ To get prefixed attributes:
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "my"
   attribute_form_default :qualified  # All attributes prefixed
@@ -1062,12 +1062,12 @@ end
 
 == See Also
 
-* link:../_pages/breaking-changes.adoc[Breaking Changes]
-* link:../_pages/configuration.adoc[Configuration Documentation]
-* link:../_pages/serialization_adapters.adoc[Serialization Adapters]
-* link:../_references/custom_registers.adoc[Custom Registers Guide]
-* link:../_references/xsd-generation.adoc[XSD Schema Generation]
-* link:../_guides/xml-namespaces.adoc[XML Namespaces Complete Guide]
+* link:../../breaking-changes[Breaking Changes]
+* link:../../configuration[Configuration Documentation]
+* link:../../serialization_adapters[Serialization Adapters]
+* link:../../references/custom_registers[Custom Registers Guide]
+* link:../../guides/schema-generation[XSD Schema Generation]
+* link:../../guides/xml-namespaces[XML Namespaces Complete Guide]
 
 == New XML Architecture Concepts
 
@@ -1287,10 +1287,10 @@ prefix = register.prefix_for(PoNamespace)  # => "po"
 
 For comprehensive details on the new architecture:
 
-* link:../_references/three-phase-namespace-architecture.adoc[Three-Phase Namespace Architecture]
-* link:../_tutorials/lutaml-xml-architecture.adoc[LutaML XML Architecture Reference]
-* link:../_guides/xml-namespace-declarations.adoc[XML Namespace Declarations Guide]
-* link:../_guides/xml-namespaces.adoc[XML Namespaces Complete Guide]
+* link:../../references/three-phase-namespace-architecture[Three-Phase Namespace Architecture]
+* link:../../tutorials/lutaml-xml-architecture[LutaML XML Architecture Reference]
+* link:../../guides/xml-namespace-declarations[XML Namespace Declarations Guide]
+* link:../../guides/xml-namespaces[XML Namespaces Complete Guide]
 
 == DataModel Transformation Architecture
 
@@ -1412,7 +1412,7 @@ Version 0.8.0 aligns Lutaml::Model concepts with W3C XML Schema (XSD) terminolog
 
 An **Element** is a model that can be serialized as a standalone XML document with a root element.
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class PurchaseOrder < Lutaml::Model::Serializable
   attribute :order_date, :date
@@ -1435,7 +1435,7 @@ order.to_xml  # => <purchaseOrder>...</purchaseOrder>
 
 A **ComplexType** is a model that defines a type structure but cannot be serialized as a standalone document. It must be embedded in another model.
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # No element() declaration = ComplexType (type-only)
 class Address < Lutaml::Model::Serializable
@@ -1585,7 +1585,7 @@ domain_register.resolve_type(:custom_id)  # => From domain_register
 
 Multiple registers can be composed together:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Create specialized registers
 core_types = Lutaml::Model::Register.new { ... }
@@ -1635,7 +1635,7 @@ Version 0.8.0 integrates XSD schema capabilities from lutaml-xsd directly into
 lutaml-model, enabling both generation and parsing of XML Schema documents.
 
 This is a major new feature. For full documentation, see the dedicated
-link:0-8-0-xsd-features.adoc[XSD Features Migration Guide].
+link:../0-8-0-xsd-features[XSD Features Migration Guide].
 
 === Quick Start
 
@@ -1658,5 +1658,5 @@ Lutaml::Model::Schema.from_xml(xsd_content, output_dir: "models", create_files: 
 * **XSD validation** - Pre-parsing validation of XSD documents
 
 For migration details and comprehensive examples, see
-link:0-8-0-xsd-features.adoc[XSD Features Migration Guide].
+link:../0-8-0-xsd-features[XSD Features Migration Guide].
 

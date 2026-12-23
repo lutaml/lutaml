@@ -69,7 +69,7 @@ The `XmlNamespace` class encapsulates all namespace metadata following W3C speci
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'namespace-uri'                    # Required: namespace URI
   prefix_default 'prefix'                # Optional: default prefix
   element_form_default :qualified        # Optional: element qualification
@@ -90,7 +90,7 @@ Sets the namespace URI that uniquely identifies this namespace.
 
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
 end
 ----
@@ -103,7 +103,7 @@ Sets the default prefix for this namespace.
 
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
 end
@@ -117,7 +117,7 @@ Controls whether locally declared elements must be namespace-qualified by defaul
 
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
   element_form_default :qualified   # or :unqualified (default)
@@ -135,7 +135,7 @@ Controls whether locally declared attributes must be namespace-qualified by defa
 
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
   attribute_form_default :qualified   # or :unqualified (default)
@@ -162,7 +162,7 @@ NOTE: Per W3C conventions, attributes are typically unqualified. The `:qualified
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   schema_location 'https://example.com/schemas/contact/v1/contact.xsd'
   prefix_default 'contact'
@@ -412,7 +412,7 @@ end
 
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/ceramic'
   prefix_default 'cer'
 end
@@ -555,7 +555,7 @@ end
 [source,ruby]
 ----
 # Option 2: Qualified child (inherits parent namespace)
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   element_form_default :qualified  # <1>
 end
 
@@ -592,7 +592,7 @@ This means models correctly parse XML documents regardless of which prefix (or n
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/ceramic'
   prefix_default 'cer'
 end
@@ -875,7 +875,7 @@ All XML adapters use the three-phase architecture via consistent interfaces:
 
 [source,ruby]
 ----
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/elements/1.1/'
   prefix_default 'dc'
 end
@@ -1036,12 +1036,12 @@ namespace_scope [
 ====
 [source,ruby]
 ----
-class AppNamespace < Lutaml::Model::XmlNamespace
+class AppNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'
   prefix_default 'app'
 end
 
-class VtNamespace < Lutaml::Model::XmlNamespace
+class VtNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes'
   prefix_default 'vt'
 end
@@ -1163,7 +1163,7 @@ end
 
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/contact'
   prefix_default 'contact'
   element_form_default :qualified
@@ -1269,7 +1269,7 @@ end
 attribute :child, OtherType
 
 # Option 2: Use qualification
-class ParentNamespace < Lutaml::Model::XmlNamespace
+class ParentNamespace < Lutaml::Xml::Namespace
   element_form_default :qualified
 end
 
@@ -1326,7 +1326,7 @@ end
 .After (0.8.0)
 [source,ruby]
 ----
-class DocNamespace < Lutaml::Model::XmlNamespace
+class DocNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/doc'
   prefix_default 'doc'
   element_form_default :qualified
@@ -1403,7 +1403,7 @@ end
 [source,ruby]
 ----
 # GOOD: Centralized, reusable, full XSD support
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/contact'
   prefix_default 'contact'
   element_form_default :qualified
@@ -1418,12 +1418,12 @@ namespace 'https://example.com/contact', 'contact'
 [source,ruby]
 ----
 # GOOD: Clear intent
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   element_form_default :qualified  # or :unqualified
 end
 
 # AVOID: Relying on default
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   # Defaults to :unqualified, but intent unclear
 end
 ----
@@ -1448,7 +1448,7 @@ end
 
 [source,ruby]
 ----
-class ProductNamespace < Lutaml::Model::XmlNamespace
+class ProductNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/product/v1'
   version '1.0'
   documentation "Product catalog schema for Example Corp"
@@ -1476,7 +1476,7 @@ end
 [source,ruby]
 ----
 # Option 1: Schema-level
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   element_form_default :qualified
 end
 
@@ -1510,7 +1510,7 @@ puts MyNamespace.uri
 [source,ruby]
 ----
 # This now works correctly:
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   attribute_form_default :qualified
 end
 ----
@@ -1521,7 +1521,7 @@ end
 
 *Solution*: Replace with `xml_namespace`:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Before
 class CustomType < Lutaml::Model::Type::String
@@ -1534,10 +1534,10 @@ class CustomType < Lutaml::Model::Type::String
 
 == See Also
 
-* link:xml-namespaces[XML Namespaces Guide]
-* link:xml-namespace-qualification[XML Namespace Qualification]
+* link:../xml-namespaces[XML Namespaces Guide]
+* link:../xml-namespace-qualification[XML Namespace Qualification]
 * link:../xml_mappings/06_migration_guide[XML Mappings Migration Guide]
-* link:../../_migrations/xsd-type-migration[XSD Type Architecture]
+* link:../../migrations/xsd-type-migration[XSD Type Architecture]
 * link:../../_pages/breaking-changes[Breaking Changes]
 
 == References

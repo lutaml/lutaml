@@ -358,7 +358,7 @@ transparently behind the scenes to ensure optimal namespace declarations.
 
 [source,ruby]
 ----
-class ExampleNamespaceClass < Lutaml::Model::XmlNamespace
+class ExampleNamespaceClass < Lutaml::Xml::Namespace
   uri "http://example.com/schema"
   prefix "ex"
 end
@@ -463,7 +463,7 @@ The three-phase architecture includes comprehensive testing:
 
 For comprehensive user-facing documentation on namespace declaration strategies:
 
-- link:../guides/xml-namespace-declarations.adoc[XML Namespace Declarations Guide] -
+- link:../../guides/xml-namespace-declarations[XML Namespace Declarations Guide] -
   Comprehensive guide to declaration strategies and best practices
-- link:../guides/xml-namespaces.adoc[XML Namespaces Guide] -
+- link:../../guides/xml-namespaces[XML Namespaces Guide] -
   Complete namespace feature documentation

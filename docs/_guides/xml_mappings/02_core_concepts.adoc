@@ -83,7 +83,7 @@ namespace**:
 
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'  # The true identifier
 end
 ----
@@ -97,7 +97,7 @@ are in the same namespace if they have the same URI, regardless of prefix.
 
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   prefix_default 'contact'  # Default label, can be overridden
 end

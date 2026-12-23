@@ -55,7 +55,7 @@ document during serialization.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClassInstance.encoding = {encoding_value}
 ----
@@ -113,7 +113,7 @@ The per-export encoding setting supersedes the instance-level encoding setting.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClassInstance.to_xml(encoding: {encoding_value})
 ----
@@ -223,7 +223,7 @@ The character encoding of the XML document being parsed is specified using the
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClass.from_{format}(string_in_format, encoding: {encoding_value})
 ----

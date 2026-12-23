@@ -23,7 +23,7 @@ This guide provides a comprehensive introduction to XML modeling with LutaML::Mo
 
 * Basic Ruby knowledge
 * Familiarity with XML concepts
-* Understanding of link:../README.adoc[LutaML::Model basics]
+* Understanding of link:../../quick-start[LutaML::Model basics]
 
 == Section 1: Basic Concepts - The Purchase Order
 
@@ -441,7 +441,7 @@ end
 
 NOTE: The `<comment>` element uses `xmlns=""` to explicitly declare blank namespace (form: :unqualified override).
 
-TIP: The `form:` option also works on attributes whose value type is a nested `Serializable` model, not just simple types like `:string`. It is a per-rule override and does not propagate transitively to grandchildren. For the full qualification precedence ladder and worked nested-model examples, see link:../_guides/xml-namespace-qualification/#form-override-on-serializable-children[XML Namespace Qualification and Prefix Control].
+TIP: The `form:` option also works on attributes whose value type is a nested `Serializable` model, not just simple types like `:string`. It is a per-rule override and does not propagate transitively to grandchildren. For the full qualification precedence ladder and worked nested-model examples, see link:../../guides/xml-namespace-qualification#form-override-on-serializable-children[XML Namespace Qualification and Prefix Control].
 
 == Section 3: Type Namespaces
 
@@ -1158,7 +1158,7 @@ ship = Shipment.new(
 )
 ----
 
-NOTE: Full xsi:type support requires additional configuration. See link:../README.adoc[README] for details.
+NOTE: Full xsi:type support requires additional configuration. See link:../../guides/xml-namespaces[XML Namespaces Guide] for details.
 
 == Section 8: Best Practices
 
@@ -1390,7 +1390,6 @@ NOTE: Per W3C spec, qualified attributes MUST use prefix (cannot use default xml
 
 == Related Documentation
 
-* link:../README.adoc[LutaML::Model README]
-* link:namespace-management.adoc[Namespace Management Guide]
-* link:xml-namespaces-basics.adoc[XML Namespaces Basics Tutorial]
-* link:../plans/2025-01-16-w3c-schema-compliance-analysis.md[W3C Schema Compliance Analysis]
+* link:../../quick-start[LutaML::Model Quick Start]
+* link:../../namespace-management.html[Namespace Management Guide]
+* link:../xml-namespaces-basics[XML Namespaces Basics Tutorial]
