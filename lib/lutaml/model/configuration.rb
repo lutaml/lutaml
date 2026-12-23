@@ -202,7 +202,8 @@ module Lutaml
       def snapshot_state
         {
           default_register: @default_register,
-          conversion_cache: (@conversion_cache if Ractor.shareable?(@conversion_cache)),
+          conversion_cache: (@conversion_cache if !Lutaml::Model::RactorSupport.available? ||
+            Ractor.shareable?(@conversion_cache)),
           configured: @configured,
           xml_plan_fast_path: @xml_plan_fast_path,
           xml_plan_ordered_path: @xml_plan_ordered_path,

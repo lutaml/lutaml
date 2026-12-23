@@ -6,19 +6,36 @@ module Lutaml
     module RactorSupport
       module_function
 
+      # Whether this Ruby provides the Ractor API (MRI >= 3.0; non-MRI
+      # engines skip the native extension and need no Ractor isolation).
+      def available?
+        defined?(::Ractor) && ::Ractor.respond_to?(:current) &&
+          ::Ractor.respond_to?(:main)
+      end
+
+      # Whether the current execution context is the main Ractor (or a
+      # non-Ractor engine, which behaves as a single main context).
+      def main?
+        !available? || ::Ractor.current == ::Ractor.main
+      end
+
       # Define a method whose defining Proc is shareable so the method can be
       # called from any Ractor.
       def define_shareable_method(target, name, &block)
-        target.define_method(name, &Ractor.make_shareable(block))
+        shareable = available? ? ::Ractor.make_shareable(block) : block
+        target.define_method(name, &shareable)
       end
 
       # Define a singleton method whose defining Proc is shareable.
       def define_shareable_singleton_method(target, name, &block)
-        target.define_singleton_method(name, &Ractor.make_shareable(block))
+        shareable = available? ? ::Ractor.make_shareable(block) : block
+        target.define_singleton_method(name, &shareable)
       end
 
       # Build a deeply frozen, Ractor-shareable copy of configuration state.
       def shareable_copy(value)
+        return value unless available?
+
         copied = case value
                  when ::Hash
                    value.each_with_object({}) do |(key, item), hash|
