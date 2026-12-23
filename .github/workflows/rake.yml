@@ -76,3 +76,37 @@ jobs:
 
       - name: Run Clippy
         run: cargo clippy --locked --manifest-path ext/lutaml_rs_native/Cargo.toml --all-targets -- -D warnings
+
+  pure-ruby:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: false
+
+      - name: Build source gem
+        run: |
+          mkdir -p pkg
+          gem build lutaml.gemspec --output pkg/lutaml-source.gem
+
+      - name: Install source gem without native extension
+        env:
+          LUTAML_PURE_RUBY: "1"
+        run: gem install --local pkg/lutaml-source.gem --no-document
+
+      - name: Smoke test pure-Ruby install
+        run: |
+          ruby -e '
+            require "lutaml/model"
+            abort "version missing" unless Lutaml::Model::VERSION
+            abort "native extension loaded" if Lutaml::Native.extension_loaded?
+            class PureRubySmoke < Lutaml::Model::Serializable
+              attribute :name, :string
+            end
+            abort "serialize failed" unless PureRubySmoke.new(name: "ok").to_json.include?("ok")
+            puts "pure Ruby install ok"
+          '
