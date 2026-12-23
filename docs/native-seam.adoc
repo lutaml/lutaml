@@ -165,6 +165,14 @@ cycles, and `UnsupportedPlanShapeError` for refused shapes.
 
 == Extension distribution and CHECKSUMS
 
+The shipped platform gems build `ext/lutaml_rs_native` with its default
+Cargo features only: the KV plan lanes, graph and registry capabilities.
+The optional `grammar` and `canon` features (`grammar = ["lutaml-rs/grammar"]`,
+`canon = ["lutaml-rs/canon"]` in `ext/lutaml_rs_native/Cargo.toml`) are not
+enabled in release builds; a consumer that compiles the extension itself can
+enable them, and the seam claims only the capabilities the loaded extension
+advertises (`Lutaml::Native.capabilities`).
+
 `ext/lutaml_rs_native` builds against the published Rust crate and
 bundles its fixtures. The `release.yml` workflow builds the full precompiled platform
 matrix (`aarch64-linux`, `aarch64-linux-musl`, `arm-linux`, `arm-linux-musl`,
