@@ -71,6 +71,27 @@ module Lutaml
         !available? || ::Ractor.shareable?(value)
       end
 
+      # Run a class modification that produces global read-only content
+      # (compiled seeds, register accessors, XML dispatch seeds). Ruby
+      # permits it from a worker when nothing forbids it and refuses on
+      # 4.1 when the main Ractor created the class (lutaml/lutaml#1853);
+      # the refusal becomes the instruction to publish from the main
+      # context instead of a raw Ractor::IsolationError.
+      def compile_global_state!(klass, what)
+        yield
+      rescue StandardError => e
+        raise unless defined?(::Ractor::IsolationError) &&
+          e.is_a?(::Ractor::IsolationError)
+
+        raise Lutaml::Model::Error,
+              "#{what} for #{klass} is global read-only model state and " \
+              "Ruby refused to compile it from a non-main Ractor (the " \
+              "class already has instances in the main Ractor): publish " \
+              "it from the main Ractor — instantiate or hydrate the " \
+              "model once in main, or call publish_ractor_state!, before " \
+              "spawning workers"
+      end
+
       # ---- Context ------------------------------------------------------
 
       # Per-Ractor context for `slot`, seeded with `initial` when the

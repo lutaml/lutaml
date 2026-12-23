@@ -199,6 +199,33 @@ module Lutaml
           instance.lutaml_seed_walk_state(walk_state_plan(register_id))
         end
 
+        # Explicit publication of a model's global read-only state in the
+        # main Ractor: compile the state seeds, raw readers, content
+        # scanner and the XML transform's seeds so every worker reads
+        # them. Safe to re-run.
+        def publish_ractor_state!(register = nil)
+          register_id = extract_register_id(register)
+          compiled_state_defaults_name!(register_id)
+          sparse_state_defaults_name!(register_id)
+          walk_state_defaults_name!(register_id)
+          lutaml_content_scanner_name!(register_id)
+          publish_xml_ractor_state!(register_id)
+          nil
+        end
+
+        # The XML transform compiles its deserialization seeds on the
+        # model class too (Lutaml::Xml::ModelTransform#publish_ractor_state!),
+        # so they publish with the state seeds. A class with no XML
+        # mapping has nothing to publish there.
+        def publish_xml_ractor_state!(register_id)
+          return unless mappings[:xml]
+
+          register = Lutaml::Model::Register.resolve_for_child(self, register_id)
+          ::Lutaml::Xml::ModelTransform.cached_transform(self, register)
+            .publish_ractor_state!
+          nil
+        end
+
         def compile_state_defaults!(method_name, register_id = nil)
           lazy_ivars, scalar_ivars = dense_state_plan(register_id)
 

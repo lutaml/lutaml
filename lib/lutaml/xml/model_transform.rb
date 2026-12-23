@@ -311,6 +311,24 @@ module Lutaml
         self.class.collect_element_namespaces(...)
       end
 
+      # The XML transform's share of a model's global read-only state:
+      # the rule records with their unmatched-nil and unmapped-absent
+      # seeds, compiled on the model class. The model class's
+      # publish_ractor_state! calls this from the main Ractor, so a
+      # worker reads the defined seed methods instead of compiling them.
+      def publish_ractor_state!
+        return self unless model_class.include?(::Lutaml::Model::Serialize)
+
+        register = Lutaml::Model::Register.resolve_for_child(model_class,
+                                                              lutaml_register)
+        mapping = model_class.mappings_for(:xml, register)
+        return self unless mapping
+
+        compiled_rule_records(model_class, register,
+                              mapping.plain_element_rules_by_attr(register))
+        self
+      end
+
       def model_to_data(model, _format, options = {})
         # Check if model class has a pre-compiled transformation
         model_class = model.class
@@ -1227,13 +1245,17 @@ _effective_register)
         method_name = :"__lutaml_xml_unmapped_absent_#{register_name}_v#{mapping.rule_records_version}"
         return method_name if model_class.method_defined?(method_name, false)
 
-        model_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
-          # frozen_string_literal: true
-          def #{method_name}
-            #{(plain + seeded).join("\n")}
-            nil
-          end
-        RUBY
+        Lutaml::Model::RactorContext.compile_global_state!(
+          model_class, "unmapped absent seed (#{register_id.inspect})"
+        ) do
+          model_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+            # frozen_string_literal: true
+            def #{method_name}
+              #{(plain + seeded).join("\n")}
+              nil
+            end
+          RUBY
+        end
         method_name
       end
 
@@ -1291,13 +1313,17 @@ _effective_register)
             "end\n" \
             "end"
         end
-        model_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
-          # frozen_string_literal: true
-          def #{method_name}(visit)
-            #{lines.join("\n")}
-            nil
-          end
-        RUBY
+        Lutaml::Model::RactorContext.compile_global_state!(
+          model_class, "unmatched nil seed (#{register_id.inspect})"
+        ) do
+          model_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+            # frozen_string_literal: true
+            def #{method_name}(visit)
+              #{lines.join("\n")}
+              nil
+            end
+          RUBY
+        end
         method_name
       end
 
