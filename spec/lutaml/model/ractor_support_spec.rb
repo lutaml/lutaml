@@ -52,22 +52,19 @@ module RactorSupportSpecProbe
   end
 end
 
-def ractor_result(which)
-  port = Ractor::Port.new
-  Ractor.new(port, which) do |result_port, method_name|
-    result_port.send([:ok, RactorSupportSpecProbe.run(method_name)])
-  rescue Exception => e # rubocop:disable Lint/RescueException
-    result_port.send([:err, e.class, e.message])
-  end
-  status, *payload = port.receive
-  raise payload.join(": ") if status == :err
+def ractor_value(ractor)
+  ractor.respond_to?(:value) ? ractor.value : ractor.take
+end
 
-  payload.first
+def ractor_result(which)
+  ractor_value(Ractor.new(which) do |method_name|
+    RactorSupportSpecProbe.run(method_name)
+  end)
 end
 
 RSpec.describe "Ractor-safe configuration and generated methods" do
   before do
-    skip "Ractor::Port is required" unless defined?(Ractor::Port)
+    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
   end
 
   around do |example|
