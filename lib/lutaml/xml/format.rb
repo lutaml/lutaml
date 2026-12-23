@@ -161,7 +161,6 @@ module Lutaml
              "#{__dir__}/namespace_declaration_builder"
     autoload :ElementPrefixResolver, "#{__dir__}/element_prefix_resolver"
     autoload :FormatChooser, "#{__dir__}/format_chooser"
-    autoload :HoistingAlgorithm, "#{__dir__}/hoisting_algorithm"
     autoload :NamespaceInheritanceResolver,
              "#{__dir__}/namespace_inheritance_resolver"
     autoload :NamespaceScopeConfig, "#{__dir__}/namespace_scope_config"
