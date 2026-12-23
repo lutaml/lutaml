@@ -49,7 +49,7 @@ module Lutaml
           return method_name if method_defined?(method_name, false)
 
           Lutaml::Model::RactorSupport.compile_global_state!(
-            self, "state defaults (#{register_id.inspect})",
+            self, "state defaults (#{register_id.inspect})"
           ) do
             compile_state_defaults!(method_name, register_id)
           end
@@ -69,7 +69,7 @@ module Lutaml
           return method_name if method_defined?(method_name, false)
 
           Lutaml::Model::RactorSupport.compile_global_state!(
-            self, "sparse state defaults (#{register_id.inspect})",
+            self, "sparse state defaults (#{register_id.inspect})"
           ) do
             compile_sparse_state_defaults!(method_name, register_id)
           end
@@ -163,7 +163,7 @@ module Lutaml
           return method_name if method_defined?(method_name, false)
 
           Lutaml::Model::RactorSupport.compile_global_state!(
-            self, "walk state defaults (#{register_id.inspect})",
+            self, "walk state defaults (#{register_id.inspect})"
           ) do
             compile_walk_state_defaults!(method_name, register_id)
           end
@@ -298,7 +298,7 @@ module Lutaml
           return method_name if method_defined?(method_name, false)
 
           Lutaml::Model::RactorSupport.compile_global_state!(
-            self, "content scanner (#{register_id.inspect})",
+            self, "content scanner (#{register_id.inspect})"
           ) do
             compile_lutaml_content_scanner!(register_id)
           end

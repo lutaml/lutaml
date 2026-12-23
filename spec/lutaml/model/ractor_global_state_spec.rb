@@ -49,7 +49,6 @@ module RactorGlobalStateSpecProbe
     model = Published.from_hash({ "name" => "worker", "items" => ["a"] })
     [model.name, model.items, Published.walk_state_defaults_name!(:default)]
   end
-
 end
 
 def ractor_value(ractor)
@@ -93,13 +92,13 @@ RSpec.describe "global read-only model state across Ractors" do
     # the same: success, or the instruction to publish from main.
     RactorGlobalStateSpecProbe::Unpublished.new(name: "main")
     outcome = ractor_value(Ractor.new do
-      begin
-        RactorGlobalStateSpecProbe::Unpublished.from_hash({ "name" => "worker" }).name
-      rescue Lutaml::Model::Error => e
-        e.message
-      end
+      
+      RactorGlobalStateSpecProbe::Unpublished.from_hash({ "name" => "worker" }).name
+    rescue Lutaml::Model::Error => e
+      e.message
+      
     end)
-    expect(outcome).to eq("worker").or(match(/main Ractor/))
+    expect(outcome).to eq("worker").or(include("main Ractor"))
 
     # Publishing from main is the fix: hydrate once in main, then the
     # worker reads the compiled seed without compiling.

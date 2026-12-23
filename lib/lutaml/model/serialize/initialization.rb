@@ -1148,7 +1148,7 @@ module Lutaml
             next if method_defined?(name, false)
 
             Lutaml::Model::RactorSupport.compile_global_state!(
-              self, "register accessor #{name} (#{register_id.inspect})",
+              self, "register accessor #{name} (#{register_id.inspect})"
             ) do
               if attr.collection?
                 define_collection_register_methods(name)
