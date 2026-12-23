@@ -17,10 +17,10 @@ module Lutaml
         # W3c::XsNamespace binds "xs" (matching the built-in xs:-prefixed type
         # references) and opts out of the W3C-reserved-prefix warning.
         def self.xsd_ns
-          if Ractor.current == Ractor.main
+          if Lutaml::Model::RactorContext.main?
             @xsd_ns ||= Lutaml::Xml::W3c::XsNamespace.new
           else
-            Ractor.current[:__lutaml_xsd_ns__] ||= Lutaml::Xml::W3c::XsNamespace.new
+            Lutaml::Model::RactorContext.local(:__lutaml_xsd_ns__, Lutaml::Xml::W3c::XsNamespace.new)
           end
         end
 

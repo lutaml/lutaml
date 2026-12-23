@@ -29,7 +29,7 @@ module Lutaml
       # own Configuration seeded from the shareable snapshot published by the
       # main Ractor.
       def instance
-        Ractor.current[CONFIG_SLOT] ||= new_instance
+        Lutaml::Model::RactorContext.local(CONFIG_SLOT, new_instance)
       end
 
       # Shareable snapshot of the main Ractor's configuration settings.
@@ -40,11 +40,11 @@ module Lutaml
       # Republish the shareable snapshot after the main Ractor's
       # configuration changes.
       def refresh_shared_state!(configuration = nil)
-        return unless Ractor.current == Ractor.main
+        return unless Lutaml::Model::RactorContext.main?
 
-        configuration ||= Ractor.current[CONFIG_SLOT]
+        configuration ||= Lutaml::Model::RactorContext.local_read(CONFIG_SLOT)
         state = configuration ? configuration.snapshot_state : Configuration.new.snapshot_state
-        @shared_state = Lutaml::Model::RactorSupport.shareable_copy(state)
+        @shared_state = Lutaml::Model::RactorContext.publish(state)
       end
 
       # Block-scoped adapter override (thread-safe).
@@ -252,13 +252,13 @@ module Lutaml
 
       def new_instance
         configuration = Configuration.new
-        if Ractor.current != Ractor.main
+        if !Lutaml::Model::RactorContext.main?
           configuration.restore_shared_state(shared_state)
         end
         configuration
       end
 
-      @shared_state = Lutaml::Model::RactorSupport.shareable_copy(
+      @shared_state = Lutaml::Model::RactorContext.publish(
         Configuration.new.snapshot_state,
       )
     end

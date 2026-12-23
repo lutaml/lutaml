@@ -1040,11 +1040,11 @@ module Lutaml
           # [attribute name, serialized name] -> CompiledRule for one
           # transformation, identity-keyed by its frozen rule array.
           def compiled_rule_index_cache
-            if Ractor.current == Ractor.main
+            if Lutaml::Model::RactorContext.main?
               COMPILED_RULE_INDEX
             else
-              Ractor.current[:__lutaml_compiled_rule_index__] ||=
-                {}.compare_by_identity
+              Lutaml::Model::RactorContext.local(:__lutaml_compiled_rule_index__,
+                {}.compare_by_identity)
             end
           end
 
@@ -1588,11 +1588,11 @@ module Lutaml
             return false unless type.is_a?(Class) &&
               type < ::Lutaml::Model::Type::Value
 
-            cache = if Ractor.current == Ractor.main
+            cache = if Lutaml::Model::RactorContext.main?
                       CUSTOM_XML_TYPE
                     else
-                      Ractor.current[:__lutaml_custom_xml_type__] ||=
-                        {}.compare_by_identity
+                      Lutaml::Model::RactorContext.local(:__lutaml_custom_xml_type__,
+                        {}.compare_by_identity)
                     end
             return cache[type] if cache.key?(type)
 

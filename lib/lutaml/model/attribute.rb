@@ -73,7 +73,7 @@ module Lutaml
       TypeProbeCache = ::Class.new do
         class << self
           def cache
-            return {} unless Ractor.current == Ractor.main
+            return {} unless Lutaml::Model::RactorContext.main?
 
             @cache ||= {}
           end
@@ -158,7 +158,7 @@ module Lutaml
       @shared_format_specific_warn_names = [].freeze
 
       def self.format_specific_warn_names
-        if !defined?(Ractor) || Ractor.current == Ractor.main
+        if !defined?(Ractor) || Lutaml::Model::RactorContext.main?
           @format_specific_warn_names ||= WarnNamesList.new
         else
           @shared_format_specific_warn_names || [].freeze
@@ -170,10 +170,10 @@ module Lutaml
       end
 
       def self.refresh_format_specific_warn_names!
-        return unless !defined?(Ractor) || Ractor.current == Ractor.main
+        return unless !defined?(Ractor) || Lutaml::Model::RactorContext.main?
 
         @shared_format_specific_warn_names =
-          Ractor.make_shareable(@format_specific_warn_names.to_a.freeze)
+          Lutaml::Model::RactorContext.publish(@format_specific_warn_names.to_a)
       end
 
       def self.warn_on_override_names
@@ -181,10 +181,10 @@ module Lutaml
       end
 
       def self.namespace_eager_state
-        if !defined?(Ractor) || Ractor.current == Ractor.main
+        if !defined?(Ractor) || Lutaml::Model::RactorContext.main?
           @namespace_eager_state ||= { loaded: {}, mutex: Mutex.new }
         else
-          Ractor.current[:lutaml_namespace_eager_state] ||= { loaded: {}, mutex: Mutex.new }
+          Lutaml::Model::RactorContext.local(:lutaml_namespace_eager_state, { loaded: {}, mutex: Mutex.new })
         end
       end
 
@@ -381,7 +381,7 @@ module Lutaml
         # runs register type substitutions over it (a flavour replacing a
         # base model type). Non-main Ractors read the shareable attribute
         # snapshot and must not touch the resolution caches.
-        if Ractor.current != Ractor.main
+        if !Lutaml::Model::RactorContext.main?
           return unresolved_type if unresolved_type.is_a?(Class)
 
           context_id = case context_or_register
@@ -480,7 +480,7 @@ module Lutaml
         # The namespace-aware lookup resolves the register through
         # GlobalRegister, which is main-Ractor state: a non-main Ractor
         # falls back to the standard type resolution.
-        return type(register) unless Ractor.current == Ractor.main
+        return type(register) unless Lutaml::Model::RactorContext.main?
 
         # Performance: Memoize type resolution per (register, namespace_uri) pair
         # This avoids repeated resolve_in_namespace calls for the same attribute

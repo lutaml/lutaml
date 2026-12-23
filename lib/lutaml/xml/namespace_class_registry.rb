@@ -18,7 +18,7 @@ module Lutaml
 
       # Get singleton instance (per Ractor)
       def self.instance
-        Ractor.current[INSTANCE_SLOT] ||= new
+        Lutaml::Model::RactorContext.local(INSTANCE_SLOT, new)
       end
 
       def initialize

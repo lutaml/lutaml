@@ -32,7 +32,7 @@ module Lutaml
       # per call — visible in the niso ordered-lane allocation profile.
       # The loaded gem cannot change mid-process.
       def self.plan_path_compatible?
-        return false unless Ractor.current == Ractor.main
+        return false unless Lutaml::Model::RactorContext.main?
         return @plan_path_compatible if defined?(@plan_path_compatible)
 
         @plan_path_compatible =

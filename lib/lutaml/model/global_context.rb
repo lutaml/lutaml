@@ -43,16 +43,16 @@ module Lutaml
       # its mutable state is not shareable. Each Ractor gets its own context
       # store, seeded from the shareable snapshot the main Ractor publishes.
       def self.instance
-        if !defined?(Ractor) || Ractor.current == Ractor.main
+        if !defined?(Ractor) || Lutaml::Model::RactorContext.main?
           @singleton__instance__ ||= new
         else
           snapshot = @shared_snapshot
-          current = Ractor.current[:lutaml_global_context]
+          current = Lutaml::Model::RactorContext.local_read(:lutaml_global_context)
           if current.nil? ||
               (snapshot && current.snapshot_generation != snapshot[:generation])
             current = new
             current.load_snapshot(snapshot) if snapshot
-            Ractor.current[:lutaml_global_context] = current
+            Lutaml::Model::RactorContext.local_set(:lutaml_global_context, current)
           end
           current
         end
@@ -62,7 +62,7 @@ module Lutaml
       # they change (context registration, type registration, namespace
       # bindings, default context).
       def self.publish_snapshot!
-        return if defined?(Ractor) && Ractor.current != Ractor.main
+        return if defined?(Ractor) && !Lutaml::Model::RactorContext.main?
 
         context = @singleton__instance__
         return unless context
@@ -70,7 +70,7 @@ module Lutaml
         generation = (@snapshot_generation || 0) + 1
         data = context.snapshot_data
         data[:generation] = generation
-        @shared_snapshot = Lutaml::Model::RactorSupport.shareable_copy(data)
+        @shared_snapshot = Lutaml::Model::RactorContext.publish(data)
         @snapshot_generation = generation
       end
 
@@ -437,9 +437,9 @@ context_id = nil)
       private
 
       def shareable_type_value(value)
-        return value if !defined?(Ractor) || Ractor.shareable?(value)
+        return value if Lutaml::Model::RactorContext.published?(value)
 
-        Ractor.make_shareable(value)
+        Lutaml::Model::RactorContext.publish(value)
       rescue StandardError
         nil
       end
@@ -511,17 +511,17 @@ context_id = nil)
           end
 
           def context_generation
-            if !defined?(Ractor) || Ractor.current == Ractor.main
+            if !defined?(Ractor) || Lutaml::Model::RactorContext.main?
               return instance.context_generation
             end
 
-            Ractor.current[:lutaml_context_generation] ||
+            Lutaml::Model::RactorContext.local_read(:lutaml_context_generation) ||
               @shared_context_generation || 0
           end
 
           def publish_context_generation!(generation)
-            if defined?(Ractor) && Ractor.current != Ractor.main
-              Ractor.current[:lutaml_context_generation] = generation
+            if defined?(Ractor) && !Lutaml::Model::RactorContext.main?
+              Lutaml::Model::RactorContext.local_set(:lutaml_context_generation, generation)
             else
               @shared_context_generation = generation
             end
@@ -566,7 +566,7 @@ context_id = nil)
           def resolve_type(name, ctx = nil)
             instance.resolve_type(name, ctx)
           rescue Lutaml::Model::UnknownTypeError => e
-            if defined?(Ractor) && Ractor.current != Ractor.main
+            if defined?(Ractor) && !Lutaml::Model::RactorContext.main?
               return name if name.is_a?(Class)
 
               code = Lutaml::Model::Type::TYPE_CODES[name.to_sym]

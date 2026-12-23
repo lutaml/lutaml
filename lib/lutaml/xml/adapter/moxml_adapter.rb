@@ -66,14 +66,14 @@ module Lutaml
             engine = engine.to_sym
             return self if engine == :moxml
 
-            if Ractor.current == Ractor.main
+            if Lutaml::Model::RactorContext.main?
               @for_engine_mutex ||= Mutex.new
               @for_engine_mutex.synchronize do
                 @for_engine ||= {}
                 @for_engine[engine] ||= build_engine_adapter(engine)
               end
             else
-              cache = (Ractor.current[:__lutaml_moxml_engine_adapters__] ||= {})
+              cache = Lutaml::Model::RactorContext.local(:__lutaml_moxml_engine_adapters__, {})
               cache[engine] ||= build_engine_adapter(engine)
             end
           end
@@ -118,7 +118,7 @@ module Lutaml
 
           def moxml_adapter_class
             config = ENGINE_CONFIGS.fetch(engine_name)
-            if !defined?(Ractor) || Ractor.current == Ractor.main
+            if !defined?(Ractor) || Lutaml::Model::RactorContext.main?
               config[:requires].each { |path| require path }
             end
             Object.const_get(config[:moxml_adapter])

@@ -244,9 +244,7 @@ module Lutaml
         @using_default = nil
         @lutaml_register = register
         @lutaml_sparse_state = true
-        public_send(self.class.sparse_state_defaults_name!(
-                      self.class.extract_register_id(register),
-                    ))
+        self.class.seed_sparse_state(self, self.class.extract_register_id(register))
       end
 
       # Whether this instance was seeded sparse (#1358): an attribute
@@ -268,9 +266,31 @@ module Lutaml
       def reset_deserialization_state(register)
         @using_default = nil
         @lutaml_register = register
-        public_send(self.class.compiled_state_defaults_name!(
-                      self.class.extract_register_id(register),
-                    ))
+        self.class.seed_dense_state(self, self.class.extract_register_id(register))
+      end
+
+      # Worker-side application of the dense seed plan (#1853): a
+      # non-main Ractor cannot define methods on a main-Ractor class, so
+      # it applies the plan the compiled method was built from. Same
+      # end state, interpreted instead of compiled.
+      def lutaml_seed_dense_state(lazy_ivars, scalar_ivars)
+        lazy_ivars.each { |ivar| instance_variable_set(ivar, LAZY_EMPTY_COLLECTION) }
+        scalar_ivars.each { |ivar| instance_variable_set(ivar, UninitializedClass.instance) }
+      end
+
+      # Worker-side application of the walk seed plan (#1003, #1853).
+      def lutaml_seed_walk_state(plan)
+        marks, simple_ivars, lazy_ivars, complex_names = plan
+        @using_default = marks.dup
+        simple_ivars.each { |ivar| instance_variable_set(ivar, nil) }
+        lazy_ivars.each { |ivar| instance_variable_set(ivar, LAZY_EMPTY_COLLECTION) }
+        complex_names.each do |name|
+          initialize_single_attribute(
+            {}, name,
+            self.class.attributes(@lutaml_register)[name],
+            DEFAULT_VALUE_MAP
+          )
+        end
       end
 
       # Complete deserialization initialization after allocation.
@@ -301,7 +321,7 @@ module Lutaml
       # Walk-state initialization for an already-resolved register id.
       def walk_init_fast(register_id)
         @lutaml_register = register_id
-        public_send(self.class.walk_state_defaults_name!(register_id))
+        self.class.seed_walk_state(self, register_id)
         define_singleton_attribute_methods
         register_in_reference_store
       end
@@ -460,10 +480,10 @@ module Lutaml
       # Ractor memoizes per-Ractor instead, because the shared table is
       # not shareable (lutaml/lutaml#1753).
       def lutaml_attribute_ivar(name)
-        if Ractor.current == Ractor.main
+        if Lutaml::Model::RactorContext.main?
           ATTRIBUTE_IVAR[name] ||= :"@#{name}"
         else
-          cache = (Ractor.current[RACTOR_ATTRIBUTE_IVAR_SLOT] ||= {})
+          cache = Lutaml::Model::RactorContext.local(RACTOR_ATTRIBUTE_IVAR_SLOT, {})
           cache[name] ||= :"@#{name}"
         end
       end
@@ -549,9 +569,45 @@ module Lutaml
       def each_lutaml_content_attribute(&block)
         return enum_for(:each_lutaml_content_attribute) unless block
 
-        public_send(self.class.lutaml_content_scanner_name!(lutaml_register),
-                    &block)
+        if Lutaml::Model::RactorContext.main?
+          public_send(self.class.lutaml_content_scanner_name!(lutaml_register),
+                      &block)
+        else
+          # A worker cannot compile the scanner (#1853); it walks the
+          # same plan the compiled method was built from.
+          each_lutaml_content_attribute_from_plan(
+            self.class.lutaml_content_scanner_plan(lutaml_register),
+            &block
+          )
+        end
         self
+      end
+
+      # Worker-side application of the content-scanner plan (#1853):
+      # each entry is `[name, ivar]` — the ivar symbol for a stored-state
+      # read, nil for a read through the attribute's reader.
+      def each_lutaml_content_attribute_from_plan(plan)
+        plan.each do |name, ivar|
+          value = if ivar
+                    instance_variable_get(ivar) if instance_variable_defined?(ivar)
+                  else
+                    public_send(name)
+                  end
+          yield name, value if lutaml_content_carries?(value)
+        end
+        nil
+      end
+
+      # The stored state carries content unless it is nil, the
+      # uninitialized marker, the lazy-collection sentinel, or an empty
+      # Array, String or Hash; `false` and `0` carry content.
+      def lutaml_content_carries?(value)
+        !value.nil? &&
+          !value.equal?(Lutaml::Model::UninitializedClass.instance) &&
+          !value.equal?(LAZY_EMPTY_COLLECTION) &&
+          !(value.is_a?(::Array) && value.empty?) &&
+          !(value.is_a?(::String) && value.empty?) &&
+          !(value.is_a?(::Hash) && value.empty?)
       end
 
       # The attributes of this instance that carry content, as
@@ -685,7 +741,7 @@ module Lutaml
       end
 
       def register_in_reference_store
-        return unless Ractor.current == Ractor.main
+        return unless Lutaml::Model::RactorContext.main?
 
         Lutaml::Model::Store.register(self) if self.class.reference_resolvable?
       end
@@ -696,7 +752,7 @@ module Lutaml
       # Used by class-level setter methods to get the correct Attribute
       # for the instance's active register.
       def resolve_register_attr(name)
-        if Ractor.current != Ractor.main
+        if !Lutaml::Model::RactorContext.main?
           return self.class.attributes(lutaml_register)[name]
         end
 

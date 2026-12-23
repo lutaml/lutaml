@@ -313,11 +313,11 @@ module Lutaml
       # per value in the serialize/deserialize hot loops (42% of a
       # custom-heavy to_json profile).
       def self.custom_method_arity(klass, method_name)
-        per_klass = if Ractor.current == Ractor.main
+        per_klass = if Lutaml::Model::RactorContext.main?
                       (@custom_method_arities ||= {}.compare_by_identity)
                     else
-                      Ractor.current[CUSTOM_METHOD_ARITY_CACHE_SLOT] ||=
-                        {}.compare_by_identity
+                      Lutaml::Model::RactorContext.local(CUSTOM_METHOD_ARITY_CACHE_SLOT,
+                        {}.compare_by_identity)
                     end
         cache = (per_klass[klass] ||= {}.compare_by_identity)
         cached = cache[method_name]
@@ -491,10 +491,10 @@ context = nil, pre_cast: false)
       TRANSFORM_DISPATCH = {}.compare_by_identity
 
       def self.parsed_assign_writer(model_class, target)
-        writers = if Ractor.current == Ractor.main
+        writers = if Lutaml::Model::RactorContext.main?
                     PARSED_ASSIGN_WRITERS
                   else
-                    Ractor.current[:__lutaml_parsed_assign_writers__] ||= {}
+                    Lutaml::Model::RactorContext.local(:__lutaml_parsed_assign_writers__, {})
                   end
         key = [model_class, target]
         writer = writers[key]
@@ -518,11 +518,11 @@ context = nil, pre_cast: false)
       end
 
       def self.transform_dispatch(rule, attr)
-        dispatch = if Ractor.current == Ractor.main
+        dispatch = if Lutaml::Model::RactorContext.main?
                      TRANSFORM_DISPATCH
                    else
-                     Ractor.current[:__lutaml_transform_dispatch__] ||=
-                       {}.compare_by_identity
+                     Lutaml::Model::RactorContext.local(:__lutaml_transform_dispatch__,
+                       {}.compare_by_identity)
                    end
         per_attr = dispatch[rule]
         if per_attr.nil?

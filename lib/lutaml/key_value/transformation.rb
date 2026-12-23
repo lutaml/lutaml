@@ -34,11 +34,11 @@ module Lutaml
       # per-type mapping fact. Keyed by type only; register-specific
       # content mappings are not a supported combination.
       def self.content_attribute_for(type)
-        cache = if Ractor.current == Ractor.main
+        cache = if Lutaml::Model::RactorContext.main?
                   @content_attributes
                 else
-                  Ractor.current[:__lutaml_nested_value_content_attributes__] ||=
-                    {}.compare_by_identity
+                  Lutaml::Model::RactorContext.local(:__lutaml_nested_value_content_attributes__,
+                    {}.compare_by_identity)
                 end
         cache[type] ||= begin
           mapping = type.mappings_for(:xml)
@@ -216,7 +216,7 @@ register = self.register)
       #
       # @return [Symbol, nil] The register ID
       def type_substitutions_for(type)
-        return [] unless Ractor.current == Ractor.main
+        return [] unless Lutaml::Model::RactorContext.main?
 
         context = Lutaml::Model::GlobalContext.context(register_id)
         context ? context.substitution_for(type) : []
