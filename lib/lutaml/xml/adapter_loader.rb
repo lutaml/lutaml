@@ -20,8 +20,14 @@ module Lutaml
       #   "nokogiri_adapter") — informational; all types share the
       #   one adapter file
       def self.load_adapter_file(_adapter, _type)
-        adapter_path = File.join(File.dirname(__FILE__), "adapter", ADAPTER_FILE)
-        require adapter_path
+        # Older Rubies cannot require inside a non-main Ractor (#1799):
+        # the adapter file is loaded in the main Ractor and a worker
+        # Ractor resolves the already-loaded class.
+        unless defined?(Ractor) && Ractor.current != Ractor.main
+          adapter_path = File.join(File.dirname(__FILE__), "adapter",
+                                   ADAPTER_FILE)
+          require adapter_path
+        end
       rescue LoadError => e
         raise Lutaml::Model::UnknownAdapterTypeError.new("xml", ADAPTER_FILE),
               cause: e
