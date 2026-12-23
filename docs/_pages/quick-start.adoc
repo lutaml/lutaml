@@ -33,7 +33,7 @@ Add to your Gemfile:
 
 [source,ruby]
 ----
-gem 'lutaml-model'
+gem 'lutaml'
 ----
 
 Then run:
