@@ -81,8 +81,8 @@ RSpec.describe "global read-only model state across Ractors" do
     expect(got[2]).to eq(:__init_walk_state_defaults_default)
     # The worker compiled nothing: the seeds it read are the ones the main
     # Ractor defined (the names hash is main-only bookkeeping).
-    expect(RactorGlobalStateSpecProbe::Published.instance_variable_get(:@state_defaults_names))
-      .to include(RactorGlobalStateSpecProbe::WALK_SEED)
+    expect(RactorGlobalStateSpecProbe::Published.instance_variable_get(:@state_defaults_names)[:walk])
+      .to include(default: RactorGlobalStateSpecProbe::WALK_SEED)
   end
 
   it "never leaks a raw IsolationError when a worker must compile" do
