@@ -86,7 +86,6 @@ Fundamental concepts, configuration, and essential features.
 * link:incremental-projection.adoc[Incremental projection (delta put) -- Rung 3]
 * link:complement.adoc[First-class Complement (residue preservation) -- Rung 1]
 * link:native-seam.adoc[Native key-value lane and the lutaml-rs extension]
-* link:ractor.adoc[Ractor support]
 
 === link:tutorials/index[Tutorials]
 
