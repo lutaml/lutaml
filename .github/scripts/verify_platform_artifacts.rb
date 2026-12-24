@@ -7,11 +7,11 @@
 require "rubygems/package"
 
 EXPECTED_PLATFORMS = %w[
-  aarch64-linux
+  aarch64-linux-gnu
   aarch64-linux-musl
-  arm-linux
+  arm-linux-gnu
   arm-linux-musl
-  x86_64-linux
+  x86_64-linux-gnu
   x86_64-linux-musl
   arm64-darwin
   x86_64-darwin
