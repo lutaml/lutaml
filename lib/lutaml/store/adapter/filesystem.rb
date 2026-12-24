@@ -38,8 +38,33 @@ module Lutaml
         class << self
           # One Monitor per lock file, shared by every adapter instance in
           # the process, so two instances on one root exclude each other.
+          # A worker Ractor cannot read the class-level map: it keeps its
+          # own per-Ractor map in the Lutaml::Context runtime.
           def monitor_for(lock_path)
-            @monitors_guard.synchronize { @monitors[lock_path] ||= ::Monitor.new }
+            if worker_ractor?
+              state = lutaml_ractor_monitor_state
+              state[:guard].synchronize do
+                state[:monitors][lock_path] ||= ::Monitor.new
+              end
+            else
+              @monitors_guard.synchronize { @monitors[lock_path] ||= ::Monitor.new }
+            end
+          end
+
+          private
+
+          def worker_ractor?
+            defined?(Lutaml::Context) &&
+              Lutaml::Context.respond_to?(:main?) &&
+              !Lutaml::Context.main?
+          end
+
+          def lutaml_ractor_monitor_state
+            Lutaml::Context.runtime.fetch(
+              :lutaml_store_filesystem_monitors,
+            ) do
+              { guard: Mutex.new, monitors: {} }
+            end
           end
         end
 
