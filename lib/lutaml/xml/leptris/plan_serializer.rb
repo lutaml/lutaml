@@ -598,6 +598,12 @@ module Lutaml
                   # nested item (round-9 emission audit, #1359).
                   child_plan = nested_plans[item.class] ||
                     (nested_plans[item.class] = PlanCompiler.compile(item.class, reg))
+                  # A cycle-point row's class can resolve to no plan
+                  # once its outermost compile opts out (a ListItem
+                  # under the UnorderedList that embedded it as the
+                  # cyclic row): the interpretive writer owns it.
+                  return nil unless child_plan
+
                   row_ns = nested_child_ns(child_plan, ns_index[name],
                                            inherited_ns, plan[:tree][:ns],
                                            rule)
@@ -895,6 +901,9 @@ module Lutaml
                   # Class-keyed memo — see #build's nested case (#1359).
                   child_plan = nested_plans_for(plan)[item.class] ||
                     (nested_plans_for(plan)[item.class] = PlanCompiler.compile(item.class, reg))
+                  # A plan-less cycle-point class — see #build.
+                  return nil unless child_plan
+
                   child_ns = nested_child_ns(child_plan, row_ns, inherited_ns,
                                              plan[:tree][:ns], row_rule)
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])
@@ -1151,6 +1160,9 @@ module Lutaml
                     nested_plans_for(plan)[item.class] ||
                     (nested_plans_for(plan)[item.class] =
                        PlanCompiler.compile(item.class, reg))
+                  # A plan-less cycle-point class — see #build.
+                  return nil unless child_plan
+
                   child_ns = nested_child_ns(child_plan, ns_form, inherited_ns,
                                              plan[:tree][:ns], row_rule)
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])
