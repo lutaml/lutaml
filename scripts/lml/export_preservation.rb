@@ -111,6 +111,13 @@ module LmlPreservation
     JSON.generate(canonical(value))
   end
 
+  def yaml(value)
+    # Some Psych builds link a pre-fix libyaml whose block-mode emitter
+    # writes a trailing space after an empty scalar ("key: " for nil);
+    # strip it so the pinned package bytes are host-independent.
+    YAML.safe_dump(canonical(value)).gsub(/[ \t]+$/, "")
+  end
+
   def digest(bytes)
     "sha256:#{Digest::SHA256.hexdigest(bytes)}"
   end
@@ -311,7 +318,7 @@ module LmlPreservation
               "xml_canon_profile" => XML_PROFILE, "wire_profile" => "ruby-native",
               "data_profile" => "exact-values-decimal-v1",
               "source_expectations" => source_expectations, "cases" => cases }
-    payload = { "index.json" => json(index), "schema.json" => json(schema), "schema.yaml" => YAML.safe_dump(canonical(schema)) }
+    payload = { "index.json" => json(index), "schema.json" => json(schema), "schema.yaml" => yaml(schema) }
     manifest = { "manifest" => 1, "lml_checksum" => checksum, "schema_version" => 2,
                  "generator_version" => "ruby-preservation-oracle-v1", "target" => "ruby", "capabilities" => %w[json xml],
                  "corpora" => [{ "generation" => GENERATION, "sha256" => digest(payload.fetch("index.json")) }],

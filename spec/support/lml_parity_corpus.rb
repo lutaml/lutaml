@@ -243,7 +243,7 @@ module LmlParityCorpus
               "inventory_revision" => INVENTORY_REVISION, "xml_canon_profile" => LmlConformance::XML_PROFILE,
               "cases" => cases, "refused" => refused }
     payload = { "index.json" => LmlConformance.json(index), "schema.json" => LmlConformance.json(declaration),
-                "schema.yaml" => YAML.safe_dump(LmlConformance.canonical(declaration)) }
+                "schema.yaml" => LmlConformance.yaml(declaration) }
     manifest = { "manifest" => 1, "lml_checksum" => checksum, "schema_version" => 2,
                  "generator_version" => "ruby-parity-oracle-v1", "target" => "ruby",
                  "capabilities" => declaration.fetch("capabilities"),
