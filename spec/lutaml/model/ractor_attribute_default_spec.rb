@@ -22,7 +22,7 @@ end
 
 RSpec.describe "Ractor-safe attribute option defaults" do
   before do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    skip_without_ractor_workers
   end
 
   it "evaluates a Proc default in a worker Ractor" do

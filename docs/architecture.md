@@ -4,7 +4,16 @@ This document describes the architecture of the LutaML Model library, focusing o
 
 ## Overview
 
-LutaML Model provides a declarative DSL for defining data models that can be serialized to and from multiple formats (XML, JSON, YAML, TOML).
+LutaML Model provides a declarative DSL for defining data models that can be serialized to and from multiple formats (XML, JSON, YAML, TOML, and others).
+
+This document covers the type resolution system and global state management introduced in version 0.7+. The other shipped subsystems have their own references:
+
+- **Ractor context** — `Lutaml::Context` owns the global read-only / per-Ractor split; see [Ractor support](ractor.html).
+- **XML namespace pipeline** — [Three-Phase Namespace Architecture](references/three-phase-namespace-architecture/) and [Namespace Management](namespace-management.html).
+- **Native engine seam** — [Native key-value lane](native-seam.html).
+- **LML (cross-language model declarations)** — [LML cross-language contract](guides/lml-cross-language/).
+- **Validation** — [Validation](validation/).
+- **Lutaml::Store** — model registry, composite relationships, and storage backends built into the `lutaml` gem (`lib/lutaml/store/`; see the Store documentation in `docs/store/`).
 
 ### Key Design Principles
 
@@ -205,9 +214,11 @@ registry.context_ids  #=> [:default, :my_app]
 
 ## Migration Guide
 
-### From Register to GlobalContext
+### Register and type-resolution contexts
 
-**Before (deprecated):**
+`Lutaml::Model::Register` (backed by `Lutaml::Model::GlobalRegister`) is an active API: a register is a named collection of models with model-tree versioning, substitution, and namespace binding. `Lutaml::Model::GlobalContext` manages the type-resolution contexts (`TypeRegistry`, `TypeResolver`, substitutions, imports). The two are complementary; neither is deprecated.
+
+**Using a register:**
 ```ruby
 # Create a register
 register = Lutaml::Model::Register.new(:my_app)
@@ -222,7 +233,7 @@ klass = register.get_class_without_register(:my_class)
 Lutaml::Model::GlobalRegister.instance.clear_all_model_caches
 ```
 
-**After (recommended):**
+**Using a type-resolution context:**
 ```ruby
 # Create a context
 context = Lutaml::Model::GlobalContext.create_context(
@@ -242,7 +253,7 @@ Lutaml::Model::GlobalContext.reset!
 
 ### Test Isolation
 
-**Before (complex):**
+**Full reset (teardown):**
 ```ruby
 config.before do
   Lutaml::Model::GlobalRegister.instance.reset
@@ -256,7 +267,7 @@ config.after do
 end
 ```
 
-**After (recommended):**
+**Per-test isolation:**
 ```ruby
 config.before do
   Lutaml::Model::GlobalContext.clear_caches
@@ -365,16 +376,16 @@ if value.respond_to?(:empty?) && value.empty?
 end
 ```
 
-## Deprecated APIs
+## Active API map
 
-The following APIs are deprecated and will be removed in a future version:
+Both register and context APIs are active; they serve different layers:
 
-| Deprecated API | Replacement |
-|---------------|-------------|
-| `Lutaml::Model::Register` | `Lutaml::Model::GlobalContext.create_context` |
-| `Lutaml::Model::GlobalRegister` | `Lutaml::Model::GlobalContext` |
-| `register.lookup_type(name)` | `GlobalContext.resolve_type(name, context_id)` |
-| `GlobalRegister.instance.clear_all_model_caches` | `GlobalContext.reset!` |
+| API | Purpose |
+|-----|---------|
+| `Lutaml::Model::Register` | Model-tree registration, versioning, substitution, and namespace binding |
+| `Lutaml::Model::GlobalRegister` | Singleton facade over the named registers |
+| `Lutaml::Model::GlobalContext` | Type-resolution contexts (`create_context`, `resolve_type`, `clear_caches`, `reset!`) |
+| `Lutaml::Model::TypeRegistry` | Symbol-to-class type store used by contexts |
 
 ## Troubleshooting
 

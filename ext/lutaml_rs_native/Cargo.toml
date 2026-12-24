@@ -20,7 +20,7 @@ canon = ["lutaml-rs/canon"]
 [dependencies]
 lutaml-rs = { version = "=0.1.4", default-features = false, features = ["runtime"] }
 magnus = "=0.9.4"
-rb-sys = { version = "=0.9.130", default-features = false, features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api"] }
+rb-sys = { version = "=0.9.130", default-features = false, features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api", "stable-api-compiled-fallback"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["arbitrary_precision", "preserve_order"] }
 num-bigint = "=0.4.6"

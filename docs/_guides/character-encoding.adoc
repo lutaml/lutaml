@@ -25,9 +25,6 @@ on the adapter used.
 ** Nokogiri: `UTF-8`. The encoding is set to the default encoding of the Nokogiri library,
 which is `UTF-8`.
 
-** Ox: `ASCII-8bit`. The encoding is set to the default encoding of the Ox library, which uses
-`ASCII-8bit`.
-
 When the `encoding` option is not set, the default encoding of `UTF-8` is
 used.
 
@@ -55,7 +52,7 @@ document during serialization.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClassInstance.encoding = {encoding_value}
 ----
@@ -113,7 +110,7 @@ The per-export encoding setting supersedes the instance-level encoding setting.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClassInstance.to_xml(encoding: {encoding_value})
 ----
@@ -223,7 +220,7 @@ The character encoding of the XML document being parsed is specified using the
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClass.from_{format}(string_in_format, encoding: {encoding_value})
 ----

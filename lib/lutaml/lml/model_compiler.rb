@@ -361,7 +361,7 @@ module Lutaml
 
       # L7b: default <literal> and render_nil true|false ride the
       # keyword-attribute properties (bare name-value lines). Defaults
-      # fire only on ABSENT input; render_nil mirrors lutaml-model.
+      # fire only on ABSENT input; render_nil mirrors lutaml.
       def declared_attribute_options(attr)
         options = {}
         Array(attr.properties).each do |prop|
@@ -374,7 +374,7 @@ module Lutaml
         options
       end
 
-      # render_nil is a lutaml-model MAPPING option, not an attribute
+      # render_nil is a lutaml MAPPING option, not an attribute
       # option: collect the declaration for the mapping passes
       def declared_render_nil(attr)
         prop = Array(attr.properties).find { |prop| prop.name.to_s == "render_nil" }
@@ -457,7 +457,7 @@ module Lutaml
       end
 
       # Without a target namespace the class stays anonymous, and
-      # lutaml-model's schema generators need a class name for $defs/$ref.
+      # lutaml's schema generators need a class name for $defs/$ref.
       def name_anonymous_class(klass, name)
         klass.singleton_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
           def name

@@ -6,9 +6,12 @@ Gem::Specification.new do |spec|
   spec.authors = ["Ribose Inc."]
   spec.email = ["open.source@ribose.com"]
 
-  spec.summary = "LutaML creating data models in Ruby"
+  spec.summary = "LutaML: declarative data models and multi-format serialization for Ruby"
   spec.description = <<~DESCRIPTION
-    LutaML creating data models in Ruby
+    LutaML is a universal bidirectional layer between information models and
+    their representations: declarative Ruby models, XML/JSON/YAML/TOML/Hash
+    serialization, schema generation, validation, executable lens laws, and a
+    bundled Rust native lane.
   DESCRIPTION
 
   spec.homepage = "https://github.com/lutaml/lutaml"
@@ -20,9 +23,21 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = Gem::Requirement.new(">= 3.0.0")
 
   spec.files = Dir.chdir(File.expand_path(__dir__)) do
-    `git ls-files -z`.split("\x0").reject do |f|
-      f.match(%r{^(test|features|vendor|ext/lutaml_rs_native/spec)/})
+    root_files = %w[
+      README.adoc RELEASE_NOTES.adoc LICENSE.md CODE_OF_CONDUCT.md
+    ].select { |f| File.file?(f) }
+    tree = Dir.glob(
+      "{lib,exe,ext,schema,schemas,sig}/**/*",
+      File::FNM_DOTMATCH,
+    ).reject do |f|
+      File.directory?(f) ||
+        f.start_with?(
+          "ext/lutaml_rs_native/spec/",
+          "ext/lutaml_rs_native/target/",
+          "ext/lutaml_rs_native/tmp/",
+        )
     end
+    (root_files + tree).sort
   end
   spec.executables = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
 
@@ -39,4 +54,9 @@ Gem::Specification.new do |spec|
   spec.add_dependency "thor", "~> 1.4"
 
   spec.metadata["rubygems_mfa_required"] = "true"
+  spec.metadata["homepage_uri"] = spec.homepage
+  spec.metadata["source_code_uri"] = "https://github.com/lutaml/lutaml"
+  spec.metadata["bug_tracker_uri"] = "https://github.com/lutaml/lutaml/issues"
+  spec.metadata["changelog_uri"] = "https://github.com/lutaml/lutaml/releases"
+  spec.metadata["documentation_uri"] = "https://www.lutaml.org/guide/"
 end

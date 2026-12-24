@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe "XML plan fast path: type-namespaced attribute rows" do
-  # Attribute identity is (URI, local) (lutaml-model#744). A map_attribute
+  # Attribute identity is (URI, local) (lutaml#744). A map_attribute
   # whose TYPE carries a namespace class used to opt the whole model out
   # of the plan path; it now compiles into an exact-URI AttrPlan ns row
   # (libleptris 1.9.289) with the sole-claimant lenient recovery keeping
@@ -71,7 +71,7 @@ RSpec.describe "XML plan fast path: type-namespaced attribute rows" do
 
   # The interpretive matcher refuses an ambiguous local name outright:
   # a foreign spelling alongside the canonical one binds nothing. The
-  # exact-URI row mirrors that refusal (lutaml-model#744).
+  # exact-URI row mirrors that refusal (lutaml#744).
   it "refuses to bind when a foreign spelling accompanies the canonical one" do
     doc = '<w:keepNext xmlns:w="http://example.com/type-ns/wml" ' \
           'xmlns:f="http://example.com/foreign" val="foreign" w:val="canonical"/>'

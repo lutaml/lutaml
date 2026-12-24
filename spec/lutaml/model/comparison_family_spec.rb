@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#17 (order-insensitive equality) and #18 (structured
+# lutaml#17 (order-insensitive equality) and #18 (structured
 # diff), on top of the existing eql?/diff_with_score machinery.
 RSpec.describe "Comparison family" do
   let(:phone_a) { Phone.new(kind: "home", number: "555-0100") }

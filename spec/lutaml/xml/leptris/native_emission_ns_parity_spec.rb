@@ -12,8 +12,9 @@ require "lutaml/model"
 require "lutaml/xml/leptris"
 
 RSpec.describe Lutaml::Xml::Leptris::NativeEmission do
-  # The leptris gem can install without a native library for this
-  # platform; requiring the FFI binding then raises LoadError.
+  # The gem can install without a native library for this platform
+  # (no arm64-darwin build of leptris 1.10.9.0); a top-level require
+  # then failed the whole file at load time.
   before do
     require "leptris/xml/ffi"
   rescue LoadError

@@ -421,27 +421,12 @@ RSpec.describe "MixedContent" do
         parsed.content.each_with_index do |content, index|
           expected_output = expected_content[index]
 
-          # due to the difference in capturing
-          # newlines in ox and nokogiri adapters
-          if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-            expected_output = expected_output.gsub(/\n\s*/, " ")
-          end
-
           expect(content).to eq(expected_output)
         end
 
         serialized = parsed.to_xml
 
-        # Ox normalizes whitespace in mixed content per XML spec (semantically equivalent)
-        # Canon can't compare whitespace-normalized XML, so we normalize both sides for Ox
-        if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-          normalize = ->(str) {
-            str.gsub(/\s+/, " ").gsub(/\s*</, "<").gsub(/>\s*/, ">").strip
-          }
-          expect(normalize.call(serialized)).to eq(normalize.call(xml))
-        else
-          expect(serialized).to be_xml_equivalent_to(xml)
-        end
+        expect(serialized).to be_xml_equivalent_to(xml)
       end
     end
 
@@ -482,12 +467,6 @@ RSpec.describe "MixedContent" do
         parsed.content.each_with_index do |content, index|
           expected_output = expected_content[index]
 
-          # due to the difference in capturing
-          # newlines in ox and nokogiri adapters
-          if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-            expected_output = expected_output.gsub(/\n\s*/, " ")
-          end
-
           expect(content).to eq(expected_output)
         end
 
@@ -496,16 +475,7 @@ RSpec.describe "MixedContent" do
 
         serialized = parsed.to_xml
 
-        # Ox normalizes whitespace in mixed content per XML spec (semantically equivalent)
-        # Canon can't compare whitespace-normalized XML, so we normalize both sides for Ox
-        if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-          normalize = ->(str) {
-            str.gsub(/\s+/, " ").gsub(/\s*</, "<").gsub(/>\s*/, ">").strip
-          }
-          expect(normalize.call(serialized)).to eq(normalize.call(xml))
-        else
-          expect(serialized).to be_xml_equivalent_to(xml)
-        end
+        expect(serialized).to be_xml_equivalent_to(xml)
       end
     end
 
@@ -555,12 +525,6 @@ RSpec.describe "MixedContent" do
           parsed.content.content.each_with_index do |content, index|
             expected_output = expected_content[index]
 
-            # due to the difference in capturing
-            # newlines in ox and nokogiri adapters
-            if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-              expected_output = expected_output.gsub(/\n\s*/, " ")
-            end
-
             expect(content).to eq(expected_output)
           end
         else
@@ -568,16 +532,7 @@ RSpec.describe "MixedContent" do
         end
         serialized = parsed.to_xml
 
-        # Ox normalizes whitespace in mixed content per XML spec (semantically equivalent)
-        # Canon can't compare whitespace-normalized XML, so we normalize both sides for Ox
-        if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-          normalize = ->(str) {
-            str.gsub(/\s+/, " ").gsub(/\s*</, "<").gsub(/>\s*/, ">").strip
-          }
-          expect(normalize.call(serialized)).to eq(normalize.call(xml))
-        else
-          expect(serialized).to be_xml_equivalent_to(xml)
-        end
+        expect(serialized).to be_xml_equivalent_to(xml)
       end
     end
 
@@ -638,12 +593,6 @@ RSpec.describe "MixedContent" do
           parsed.content.content.each_with_index do |content, index|
             expected_output = expected_content[index]
 
-            # due to the difference in capturing
-            # newlines in ox and nokogiri adapters
-            if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-              expected_output = expected_output.gsub(/\n\s*/, " ")
-            end
-
             expect(content).to eq(expected_output)
           end
         else
@@ -655,21 +604,12 @@ RSpec.describe "MixedContent" do
 
         serialized = parsed.to_xml
 
-        # Ox normalizes whitespace in mixed content per XML spec (semantically equivalent)
-        # Canon can't compare whitespace-normalized XML, so we normalize both sides for Ox
-        if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-          normalize = ->(str) {
-            str.gsub(/\s+/, " ").gsub(/\s*</, "<").gsub(/>\s*/, ">").strip
-          }
-          expect(normalize.call(serialized)).to eq(normalize.call(xml))
-        else
-          expect(serialized).to be_xml_equivalent_to(xml)
-        end
+        expect(serialized).to be_xml_equivalent_to(xml)
       end
     end
 
     context "when a built model holds a run of consecutive map_content entries" do
-      # lutaml-model#1164: the interleaving slots are element-shaped;
+      # lutaml#1164: the interleaving slots are element-shaped;
       # a trailing run of text entries had no slots and was silently
       # dropped.
       it "serializes every consecutive text entry" do
@@ -808,9 +748,6 @@ RSpec.describe "MixedContent" do
           # form is semantically identical.
           "B <p>R&amp;C</p>\n    C <p>J\u{2014}C</p>\n    O <p>A &amp; B </p>\n    F <p>Z \u{A9}S</p>"
         end
-        let(:expected_ox_content) do
-          "B <p>R&amp;C</p> C <p>J—C</p> O <p>A &amp; B </p> F <p>Z ©S</p>"
-        end
         let(:expected_rexml_content) do
           "B <p>R&amp;C</p>\n    C <p>J—C</p>\n    O <p>A &amp; B </p>\n    F <p>Z ©S</p>"
         end
@@ -836,18 +773,6 @@ RSpec.describe "MixedContent" do
           XML
         end
 
-        let(:expected_ox_xml) do
-          <<~XML
-            <SpecialCharContentWithRawOptionAndMixedOption>
-              <special> B <p>R&amp;C</p>
-                C <p>J—C</p>
-                O <p>A &amp; B </p>
-                F <p>Z ©S</p>
-              </special>
-              </SpecialCharContentWithRawOptionAndMixedOption>
-          XML
-        end
-
         let(:expected_rexml_xml) do
           <<~XML
             <SpecialCharContentWithRawOptionAndMixedOption>
@@ -866,16 +791,7 @@ RSpec.describe "MixedContent" do
 
           expected_xml = send(:"expected_#{adapter_class.type}_xml")
 
-          # Ox normalizes whitespace in mixed content per XML spec (semantically equivalent)
-          # Canon can't compare whitespace-normalized XML, so we normalize both sides
-          if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-            normalize = ->(str) {
-              str.gsub(/\s+/, " ").gsub(/\s*</, "<").gsub(/>\s*/, ">").strip
-            }
-            expect(normalize.call(serialized)).to eq(normalize.call(expected_xml))
-          else
-            expect(serialized).to be_xml_equivalent_to(expected_xml)
-          end
+          expect(serialized).to be_xml_equivalent_to(expected_xml)
         end
       end
     end
@@ -893,19 +809,16 @@ RSpec.describe "MixedContent" do
 
       describe ".from_xml" do
         let(:expected_nokogiri_content) { "B <p>R&amp;C</p>" }
-        let(:expected_ox_content) { "B <p>R&amp;C</p>" }
 
         it "deserializes special char mixed content correctly" do
           parsed = MixedContentSpec::SpecialCharContentWithRawAndMixedOption.from_xml(xml)
 
-          expected_output = adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri) ? expected_nokogiri_content : expected_ox_content
-          expect(parsed.special.strip).to eq(expected_output)
+          expect(parsed.special.strip).to eq(expected_nokogiri_content)
         end
       end
 
       describe ".to_xml" do
         let(:expected_nokogiri_xml) { "B <p>R&amp;C</p>" }
-        let(:expected_ox_xml) { "B <p>R&amp;C</p>" }
         let(:expected_rexml_xml) { "B <p>R&amp;C</p>" }
 
         it "serializes special char mixed content correctly" do
@@ -991,28 +904,15 @@ RSpec.describe "MixedContent" do
             # Moxml resolves numeric character references to Unicode.
             "\u{2211}computer security\u{220F} type of \u{200B} operation specified \u{B5} by an access right"
           end
-          let(:expected_encoding_nil_ox_xml) do
-            "<HexCode> \xE2\x88\x91computer security\xE2\x88\x8F type of \xE2\x80\x8B operation specified \xC2\xB5 by an access right </HexCode>\n".force_encoding("ASCII-8BIT")
-          end
 
           it "serializes special char mixed content correctly with encoding: nil to get hexcode" do
             parsed = MixedContentSpec::HexCode.from_xml(xml, encoding: nil)
             serialized = parsed.to_xml(encoding: nil)
 
-            expected_output = if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri)
-                                expected_encoding_nil_nokogiri_xml
-                              elsif adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-                                expected_encoding_nil_ox_xml
-                              end
-
             expect(parsed.encoding).to be_nil
-            expect(serialized.strip).to include(expected_output.strip)
+            expect(serialized.strip).to include(expected_encoding_nil_nokogiri_xml.strip)
 
-            if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-              expect(serialized.encoding.to_s).to eq("ASCII-8BIT")
-            else
-              expect(serialized.encoding.to_s).to eq("UTF-8")
-            end
+            expect(serialized.encoding.to_s).to eq("UTF-8")
           end
         end
       end
@@ -1074,8 +974,6 @@ RSpec.describe "MixedContent" do
             serialized = parsed.to_xml(encoding: "Shift_JIS")
 
             expected_content = if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri)
-                                 "<root>\n  <FieldName>手書き英字１</FieldName>\n  <FieldName>123456</FieldName>\n</root>"
-                               elsif adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
                                  "<root>\n  <FieldName>手書き英字１</FieldName>\n  <FieldName>123456</FieldName>\n</root>"
                                else
                                  "<root><FieldName>手書き英字１</FieldName><FieldName>123456</FieldName></root>"
@@ -1474,13 +1372,6 @@ RSpec.describe "MixedContent" do
       expect do
         parsed.to_xml(encoding: "ABC")
       end.to raise_error(StandardError, /ABC/)
-    end
-  end
-
-  describe Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox) do
-    if TestAdapterConfig.adapter_enabled?(:ox)
-      it_behaves_like "mixed content behavior",
-                      described_class
     end
   end
 

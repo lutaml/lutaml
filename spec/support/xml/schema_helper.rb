@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Check if XSD support is available (now integrated into lutaml-model)
+# Check if XSD support is available (now integrated into lutaml)
 begin
   require "lutaml/xml/schema/xsd"
   XSD_AVAILABLE = defined?(Lutaml::Xml::Schema::Xsd) ? true : false

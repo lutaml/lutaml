@@ -10,7 +10,7 @@ module Lutaml
     #
     class FormatRegistry
       STATE_SLOT = :__lutaml_format_registry_state__
-      @shared_formats = Ractor.make_shareable({}.freeze)
+      @shared_formats = Lutaml::Context.publish({})
 
       class << self
         # Register a new format with its associated components.
@@ -157,7 +157,7 @@ module Lutaml
         end
 
         def reset!
-          Ractor.current[STATE_SLOT] = {}
+          Lutaml::Context.local_set(STATE_SLOT, {})
           publish_formats!
           nil
         end
@@ -165,13 +165,13 @@ module Lutaml
         private
 
         def registered_formats
-          Ractor.current[STATE_SLOT] ||= @shared_formats.dup
+          Lutaml::Context.local(STATE_SLOT, @shared_formats.dup)
         end
 
         def publish_formats!
-          return unless Ractor.current == Ractor.main
+          return unless Lutaml::Context.main?
 
-          @shared_formats = Lutaml::Model::RactorSupport.shareable_copy(registered_formats)
+          @shared_formats = Lutaml::Context.publish(registered_formats)
         end
 
         def define_configuration_adapter_methods(format, adapter_options)
@@ -181,12 +181,12 @@ module Lutaml
           adapter_options&.dig(:default)
 
           # Adapter class getter on Configuration instance
-          Lutaml::Model::RactorSupport.define_shareable_method(cfg, :"#{format}_adapter") do
+          Lutaml::Context.define_shareable_method(cfg, :"#{format}_adapter") do
             AdapterResolver.adapter_for(format)
           end
 
           # Adapter type name setter on Configuration instance
-          Lutaml::Model::RactorSupport.define_shareable_method(cfg, :"#{format}_adapter=") do |adapter_type|
+          Lutaml::Context.define_shareable_method(cfg, :"#{format}_adapter=") do |adapter_type|
             set_adapter(format, adapter_type)
           end
 

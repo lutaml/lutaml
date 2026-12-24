@@ -61,7 +61,7 @@ module Lutaml
       end
     end
 
-    # Rebuilds lutaml-model Serializable values embedded in patch data.
+    # Rebuilds lutaml Serializable values embedded in patch data.
     module PatchModelCodec
       module_function
 
@@ -103,7 +103,7 @@ module Lutaml
       def resolve_model_class(name)
         validate_class_name!(name)
         constant = constant_scope(name)
-        raise PatchError, "#{name} is not a lutaml-model Serializable class" unless model_class?(constant)
+        raise PatchError, "#{name} is not a lutaml Serializable class" unless model_class?(constant)
 
         constant
       rescue ::NameError
@@ -491,7 +491,7 @@ module Lutaml
     #
     # Every operation addresses its target with a compiled Lens, so
     # applying a patch reuses the compiled path; no path is evaluated as
-    # code. Values use JSON-compatible data types; lutaml-model
+    # code. Values use JSON-compatible data types; lutaml
     # Serializable values are encoded as a tagged class name plus their
     # framework-provided `to_hash`, and rebuilt via `from_hash`.
     class Patch

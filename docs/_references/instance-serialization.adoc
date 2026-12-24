@@ -117,4 +117,4 @@ model.to_xml(prefix: "custom")
 
 For comprehensive coverage of namespace prefix customization including inheritance
 and semantic vs presentation distinction, see:
-link:../_guides/xml-namespaces.adoc#custom-prefixes[Custom Namespace Prefixes].
+link:../../guides/xml-namespaces#custom-prefixes[Custom Namespace Prefixes].

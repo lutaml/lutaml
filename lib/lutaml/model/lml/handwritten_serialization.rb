@@ -4,7 +4,7 @@ module Lutaml
   module Model
     module Lml
       # The integration point of a materialized class whose key-value rules
-      # carry `custom: {to:, from:}` hook names (lutaml-model#1033). The
+      # carry `custom: {to:, from:}` hook names (lutaml#1033). The
       # document names the hooks; it never carries their bodies, and no
       # source method is called, translated or looked up.
       #
@@ -38,7 +38,7 @@ module Lutaml
           table.each do |name, direction|
             hook = name.to_s.dup.freeze
             lml_serialization_hooks[hook] = direction
-            Lutaml::Model::RactorSupport.define_shareable_method(self, hook) do |model, payload|
+            Lutaml::Context.define_shareable_method(self, hook) do |model, payload|
               self.class.lml_run_serialization_hook(hook, model, payload)
             end
           end

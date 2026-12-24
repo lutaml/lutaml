@@ -14,7 +14,7 @@ Lutaml::Model implements W3C XML Namespace specification with a focus on
 **attribute-based namespace resolution**. Each XML element's namespace is
 determined by its attribute's type and parent context, following clear and
 
-NOTE: This document covers the *core namespace resolution principles*. For the `form:` override option, the full qualification precedence ladder, and `form:` behavior on nested `Serializable` children, see the companion guide: link:../xml-namespace-qualification[XML Namespace Qualification and Prefix Control].
+NOTE: This document covers the *core namespace resolution principles*. For the `form:` override option, the full qualification precedence ladder, and `form:` behavior on nested `Serializable` children, see the companion guide: link:../../xml-namespace-qualification[XML Namespace Qualification and Prefix Control].
 consistent rules.
 
 This document explains the core namespace principles that govern how namespaces
@@ -36,7 +36,7 @@ the parent model's configuration.
 
 [source,ruby]
 ----
-class FirstItemNamespace < Lutaml::Model::XmlNamespace
+class FirstItemNamespace < Lutaml::Xml::Namespace
   prefix_default "first"
   uri "http://example.com/first"
 end
@@ -76,12 +76,12 @@ When an attribute's type is a `Type::Value` subclass with its own namespace decl
 
 [source,ruby]
 ----
-class FirstNamespace < Lutaml::Model::XmlNamespace
+class FirstNamespace < Lutaml::Xml::Namespace
   prefix_default "first"
   uri "http://example.com/first"
 end
 
-class SecondNamespace < Lutaml::Model::XmlNamespace
+class SecondNamespace < Lutaml::Xml::Namespace
   prefix_default "second"
   uri "http://example.com/second"
 end
@@ -190,7 +190,7 @@ This follows the W3C XML Schema convention where local attributes are typically 
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "ex"
   element_form_default :qualified
@@ -248,7 +248,7 @@ the namespace prefix.
 .Ruby Implementation
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "ex"
   element_form_default :qualified
@@ -269,7 +269,7 @@ SpreadsheetML, and PresentationML namespaces:
 
 [source,ruby]
 ----
-class WordProcessingML < Lutaml::Model::XmlNamespace
+class WordProcessingML < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
   prefix_default 'w'
   element_form_default :qualified
@@ -316,13 +316,13 @@ For XML attributes, namespace is resolved with the following priority:
 
 [source,ruby]
 ----
-class Namespace1 < Lutaml::Model::XmlNamespace
+class Namespace1 < Lutaml::Xml::Namespace
   uri "http://example.com/ns1"
   prefix_default "ns1"
   attribute_form_default :unqualified
 end
 
-class Namespace2 < Lutaml::Model::XmlNamespace
+class Namespace2 < Lutaml::Xml::Namespace
   uri "http://example.com/ns2"
   prefix_default "ns2"
 end
@@ -541,7 +541,7 @@ Configure via `XmlNamespace`:
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   element_form_default :qualified    # Explicitly set
   # or

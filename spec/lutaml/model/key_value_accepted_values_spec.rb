@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1089: the KeyValue serializer raised IncorrectModelError
+# lutaml#1089: the KeyValue serializer raised IncorrectModelError
 # on values the model layer had accepted — raw scalars and hashes
 # stored through the cast chain's pass-through, and Serializable
 # siblings accepted at construction via already-serialized pass-through.

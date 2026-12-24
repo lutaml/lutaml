@@ -60,7 +60,7 @@ Define `schema_location` on your namespace class:
 
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   schema_location 'https://example.com/schemas/ceramic/v1/ceramic.xsd'
 end
@@ -73,13 +73,13 @@ When multiple namespaces define `schema_location`, all are included in a single
 
 [source,ruby]
 ----
-class DocNamespace < Lutaml::Model::XmlNamespace
+class DocNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/document/v1'
   schema_location 'https://example.com/schemas/document/v1/document.xsd'
   prefix_default 'doc'
 end
 
-class MetaNamespace < Lutaml::Model::XmlNamespace
+class MetaNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/metadata/v1'
   schema_location 'https://example.com/schemas/metadata/v1/metadata.xsd'
   prefix_default 'meta'
@@ -103,13 +103,13 @@ end
 [source,ruby]
 ----
 # Define namespaces with schema locations
-class OrderNamespace < Lutaml::Model::XmlNamespace
+class OrderNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/orders/v1'
   schema_location 'https://example.com/orders/v1/order.xsd'
   prefix_default 'ord'
 end
 
-class CustomerNamespace < Lutaml::Model::XmlNamespace
+class CustomerNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/customer/v1'
   schema_location 'https://example.com/customer/v1/customer.xsd'
   prefix_default 'cust'
@@ -165,7 +165,7 @@ added to the hoisted declarations when any namespace in scope has a `schema_loca
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/ns'
   schema_location 'http://example.com/ns/schema.xsd'
 end
@@ -240,6 +240,6 @@ in your namespace configuration if needed:
 
 == Related Documentation
 
-* link:xml-namespace-declarations.adoc[XML Namespace Declarations] - Declaration strategies
-* link:xml-namespaces.adoc[XML Namespaces] - Complete namespace feature documentation
-* link:../references/three-phase-namespace-architecture.adoc[Three-Phase Namespace Architecture] - Architecture details
+* link:../../xml-namespace-declarations[XML Namespace Declarations] - Declaration strategies
+* link:../../xml-namespaces[XML Namespaces] - Complete namespace feature documentation
+* link:../../../references/three-phase-namespace-architecture[Three-Phase Namespace Architecture] - Architecture details

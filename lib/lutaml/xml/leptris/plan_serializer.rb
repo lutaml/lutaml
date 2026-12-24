@@ -561,7 +561,7 @@ module Lutaml
                 end
               when :collection_native, :collection_cb
                 # A collection several rows feeds holds one merged value
-                # (lutaml-model#1356): the walk's writer emits it under
+                # (lutaml#1356): the walk's writer emits it under
                 # the first of its rows and nothing under the rest.
                 if shared_collections&.include?(attr.name)
                   next if (emitted ||= {})[attr.name]
@@ -1023,7 +1023,7 @@ module Lutaml
 
           # Whether an instance serializes through the ordered walk: an
           # ordered/mixed plan, or an instance carrying a programmatically
-          # tracked element_order (the order-tracker pattern, lutaml-model
+          # tracked element_order (the order-tracker pattern, lutaml
           # #977) whatever its mapping declares. A parse-built record on
           # an unordered plan does not reroute — sequence validation reads
           # it, and the interpretive writer emits mapping order there. The
@@ -1040,11 +1040,11 @@ module Lutaml
           # [attribute name, serialized name] -> CompiledRule for one
           # transformation, identity-keyed by its frozen rule array.
           def compiled_rule_index_cache
-            if Ractor.current == Ractor.main
+            if Lutaml::Context.main?
               COMPILED_RULE_INDEX
             else
-              Ractor.current[:__lutaml_compiled_rule_index__] ||=
-                {}.compare_by_identity
+              Lutaml::Context.local(:__lutaml_compiled_rule_index__,
+                {}.compare_by_identity)
             end
           end
 
@@ -1335,7 +1335,7 @@ module Lutaml
             return form unless form == :blank
 
             # A :blank row is in NO namespace — it spells bare, never
-            # through the enclosing prefix (lutaml-model#1398): under a
+            # through the enclosing prefix (lutaml#1398): under a
             # prefixed parent the old form re-derived the hoisted
             # prefix, binding the element to the parent's URI; the
             # qualify! opt-out (xmlns="") then applies exactly when a
@@ -1588,11 +1588,11 @@ module Lutaml
             return false unless type.is_a?(Class) &&
               type < ::Lutaml::Model::Type::Value
 
-            cache = if Ractor.current == Ractor.main
+            cache = if Lutaml::Context.main?
                       CUSTOM_XML_TYPE
                     else
-                      Ractor.current[:__lutaml_custom_xml_type__] ||=
-                        {}.compare_by_identity
+                      Lutaml::Context.local(:__lutaml_custom_xml_type__,
+                        {}.compare_by_identity)
                     end
             return cache[type] if cache.key?(type)
 

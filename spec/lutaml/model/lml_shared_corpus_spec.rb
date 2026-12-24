@@ -5,7 +5,7 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 
-# lutaml-model#1033: Ruby owns the cross-language LML corpora. The TS and Rust
+# lutaml#1033: Ruby owns the cross-language LML corpora. The TS and Rust
 # ports copy these goldens byte for byte, so a Ruby validator or float-wire
 # change must fail here (regenerate the goldens deliberately, then re-copy).
 RSpec.describe "LML shared conformance corpora" do

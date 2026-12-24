@@ -126,7 +126,7 @@ module Lutaml
 
       attr_accessor :importable_mappings
 
-      # lutaml-model#88: attribute-value discriminator. Keys are wire
+      # lutaml#88: attribute-value discriminator. Keys are wire
       # names (an XML attribute, or an object key in key-value formats),
       # values the expected string value. Shared by the XML and KV DSLs.
       def validate_when_attribute!(when_attribute)
@@ -141,7 +141,7 @@ module Lutaml
         end
       end
 
-      # lutaml-model#88: what a parse does with an occurrence that no
+      # lutaml#88: what a parse does with an occurrence that no
       # rule on the wire name claims — :drop it (default) or :raise
       # UnknownDiscriminatorError. Only meaningful on discriminator rules.
       def validate_unmatched!(unmatched, when_attribute)
@@ -156,7 +156,7 @@ module Lutaml
               "unmatched only applies to rules declared with when_attribute"
       end
 
-      # lutaml-model#88: grouped discriminator form.
+      # lutaml#88: grouped discriminator form.
       # `when_attribute: "type"` names the discriminator key; `to:` maps
       # each wire value to its target attribute. Validates the shape and
       # returns the group pairs — the DSL then expands one rule per
@@ -207,8 +207,8 @@ module Lutaml
 
       def register(register_id = nil)
         register_id ||= Lutaml::Model::Config.default_register
-        if Ractor.current != Ractor.main
-          cache = (Ractor.current[:__lutaml_worker_registers__] ||= {})
+        if !Lutaml::Context.main?
+          cache = Lutaml::Context.local(:__lutaml_worker_registers__, {})
           return cache[register_id] ||= WorkerRegister.new(register_id)
         end
         Lutaml::Model::GlobalRegister.lookup(register_id)

@@ -230,7 +230,7 @@ module Lutaml
 
           # The attribute's value type, as a Symbol. An attribute in a foreign
           # namespace (a prefix other than the built-in "xml") must carry that
-          # namespace, which lutaml-model expresses only through a Type::Value
+          # namespace, which lutaml expresses only through a Type::Value
           # subclass — so wrap the value in a generated namespaced type.
           def attribute_type_symbol(child)
             base = @value_type_resolver.resolve(child) || :string

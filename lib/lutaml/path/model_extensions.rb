@@ -2,7 +2,7 @@
 
 module Lutaml
   module Path
-    # Adds `model.at(path)` to lutaml-model Serializable instances, returning
+    # Adds `model.at(path)` to lutaml Serializable instances, returning
     # a Lutaml::Path::View bound to that model and path.
     module ModelExtensions
       # Returns a View bound to this model at `path`.

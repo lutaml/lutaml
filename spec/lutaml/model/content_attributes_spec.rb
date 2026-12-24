@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1345: the content-bearing attributes of an instance,
+# lutaml#1345: the content-bearing attributes of an instance,
 # enumerated from stored state.
 #
 # A class declares hundreds of attributes and an instance carries a few.

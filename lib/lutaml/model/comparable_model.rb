@@ -32,7 +32,7 @@ module Lutaml
 
       alias == eql?
 
-      # Order-insensitive equality (lutaml-model#17): collection
+      # Order-insensitive equality (lutaml#17): collection
       # attributes compare as multisets — document order within a
       # collection does not affect the result. Non-collection
       # attributes and nested models keep strict equality.
@@ -48,7 +48,7 @@ module Lutaml
         unordered_eql?(self, other, {}, ignore_element_order)
       end
 
-      # Structured diff (lutaml-model#18): returns one entry per
+      # Structured diff (lutaml#18): returns one entry per
       # differing attribute path, recursively through nested models
       # and collections. Equal objects diff to [].
       #
@@ -172,7 +172,7 @@ module Lutaml
       end
 
       # Structured, path-addressed diff between two model trees
-      # (lutaml-model#18). Used by ComparableModel#diff.
+      # (lutaml#18). Used by ComparableModel#diff.
       module StructuralDiff
         Entry = ::Struct.new(:path, :left, :right)
 

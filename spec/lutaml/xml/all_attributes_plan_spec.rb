@@ -122,7 +122,7 @@ RSpec.describe "map_all_attributes on the plan lane" do
 
     # Neither lane assigns a remainder. The absent state's spelling
     # differs by lane (the walk leaves the attribute at the
-    # uninitialized sentinel, the plan lane at nil — lutaml-model#1354);
+    # uninitialized sentinel, the plan lane at nil — lutaml#1354);
     # emission omits it either way.
     expect(plan_model.data_attributes).to be_nil
     expect(plan_model.to_xml).not_to include("data-")

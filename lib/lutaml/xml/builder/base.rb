@@ -25,7 +25,8 @@ module Lutaml
 
           doc = context.create_document
 
-          # Capture doctype — added after root to avoid Ox incompatibility
+          # Capture doctype — added after root so the doctype is emitted
+          # in document order once the root exists
           doctype = options.delete(:doctype)
 
           instance = new(doc, context, options)

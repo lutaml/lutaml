@@ -14,7 +14,7 @@ end
 
 RSpec.describe "Lutaml::Path patches" do
   before do
-    skip "lutaml-model is not loadable in this bundle" unless LUTAML_MODEL_FOR_PATCH_SPEC
+    skip "lutaml is not loadable in this bundle" unless LUTAML_MODEL_FOR_PATCH_SPEC
   end
 
   let(:item_class) do

@@ -3,7 +3,7 @@
 require "spec_helper"
 require "lutaml/model/schema"
 
-# lutaml-model#1308: a String entry in an attribute's `polymorphic:` list
+# lutaml#1308: a String entry in an attribute's `polymorphic:` list
 # is the lazy type-name form. It resolves at first use through the path a
 # String attribute type takes — the registries, then the declaring
 # class's namespace for a leaf name — so a name list restricts like a

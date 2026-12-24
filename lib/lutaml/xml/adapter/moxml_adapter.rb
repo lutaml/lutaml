@@ -14,8 +14,8 @@ module Lutaml
       #   engine resolves at call time from moxml's runtime answer.
       # - `for_engine(engine)` returns a memoized pinned subclass for
       #   an explicit engine selection (AdapterResolver type pins such
-      #   as :nokogiri, and per-operation overrides such as
-      #   `from_xml ..., adapter: :ox`).
+      #   as :nokogiri or :leptris, and per-operation overrides such as
+      #   `from_xml ..., adapter: :nokogiri`).
       #
       # The per-engine adapter classes this replaces were constant
       # shells differing only in the engine triple (moxml adapter,
@@ -42,11 +42,6 @@ module Lutaml
               moxml_adapter: "Moxml::Adapter::Leptris",
               parse_error: "Moxml::ParseError",
             },
-            ox: {
-              requires: ["moxml/adapter/ox"],
-              moxml_adapter: "Moxml::Adapter::Ox",
-              parse_error: "Moxml::ParseError",
-            },
             rexml: {
               requires: ["rexml/document", "moxml/adapter/rexml"],
               moxml_adapter: "Moxml::Adapter::Rexml",
@@ -66,14 +61,14 @@ module Lutaml
             engine = engine.to_sym
             return self if engine == :moxml
 
-            if Ractor.current == Ractor.main
+            if Lutaml::Context.main?
               @for_engine_mutex ||= Mutex.new
               @for_engine_mutex.synchronize do
                 @for_engine ||= {}
                 @for_engine[engine] ||= build_engine_adapter(engine)
               end
             else
-              cache = (Ractor.current[:__lutaml_moxml_engine_adapters__] ||= {})
+              cache = Lutaml::Context.local(:__lutaml_moxml_engine_adapters__, {})
               cache[engine] ||= build_engine_adapter(engine)
             end
           end
@@ -86,7 +81,7 @@ module Lutaml
             end
 
             klass = Class.new(self)
-            Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+            Lutaml::Context.define_shareable_singleton_method(
               klass, :engine_name
             ) { engine }
             klass
@@ -118,7 +113,9 @@ module Lutaml
 
           def moxml_adapter_class
             config = ENGINE_CONFIGS.fetch(engine_name)
-            config[:requires].each { |path| require path }
+            if !defined?(Ractor) || Lutaml::Context.main?
+              config[:requires].each { |path| require path }
+            end
             Object.const_get(config[:moxml_adapter])
           end
 

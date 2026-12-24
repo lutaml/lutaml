@@ -1444,7 +1444,7 @@ module SotaLensLaws
     # Availability probes: optional engines are skipped when they cannot be
     # loaded on this platform, never failed.
     def available_xml_engines
-      %i[leptris nokogiri ox rexml].select do |engine|
+      %i[leptris nokogiri rexml].select do |engine|
         
         Lutaml::Model::AdapterResolver.resolved_adapter_class(:xml, engine)
         Lutaml::Model::Config.with_adapter(xml: engine) do

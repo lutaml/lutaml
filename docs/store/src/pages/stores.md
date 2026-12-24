@@ -31,6 +31,7 @@ store.destroy(model: Studio, studio_key: "st-001")
 
 Registering multiple models against the same key attribute enables polymorphic storage: fetching returns whichever registered model was stored under the key. Configure per-registration:
 
+<!-- docs-snippet: schematic -->
 ```ruby
 models: [
   { model: Person, key: :email },

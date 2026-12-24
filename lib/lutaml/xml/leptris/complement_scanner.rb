@@ -142,7 +142,11 @@ module Lutaml
             check_prefix(node)
             rows = tree ? (tree[:children] || []) : []
             content_rows = rows.any? { |row| row[:kind] == :content }
-            mixed_content = Array(tree && tree[:flags]).include?(:mixed_content)
+            # The mapping's mixed_content?, not the engine flag (set for
+            # every content row): a content-mapped, non-mixed element
+            # owns its child nodes and captures no residue, as on the
+            # interpretive lane (ComplementSupport.capture_element).
+            mixed_content = tree && tree[:mixed_mapping]
             content_only = content_rows &&
               (!mixed_content ||
                 rows.none? { |row| row[:kind] != :content })
@@ -247,8 +251,26 @@ module Lutaml
             add_root_entry(root_entry_for(child)) if root
             if row[:plan]
               scan_element(child, row[:plan])
+            elsif row[:deferred] == :ordered
+              scan_ordered_deferred(child)
             elsif row[:kind] != :raw
               scan_subtree_for_comments(child)
+            end
+          end
+
+          # An ordered child hydrates natively from its node and gets no
+          # complement; its element_order replays comments and text, but
+          # a processing instruction anywhere below it would be dropped
+          # on put (sts-ruby #1977), so it takes the interpretive lane.
+          def scan_ordered_deferred(node)
+            node.children.each do |child|
+              case child
+              when ::Leptris::XML::ProcessingInstruction
+                add_clause(:complement_processing_instructions)
+                return
+              when ::Leptris::XML::Element
+                scan_ordered_deferred(child)
+              end
             end
           end
 

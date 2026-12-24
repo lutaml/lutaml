@@ -9,7 +9,7 @@
 #   BENCH_JSON=/tmp/results.json bundle exec ruby bench/bench_niso.rb
 #
 # NOTE: Must run from the niso-jats bundle:
-#   cd $NISO_DIR && bundle exec ruby /path/to/lutaml-model/bench/bench_niso.rb
+#   cd $NISO_DIR && bundle exec ruby /path/to/lutaml/bench/bench_niso.rb
 
 require_relative "bench_common"
 include BenchCommon
