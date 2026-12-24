@@ -69,6 +69,7 @@ module Lutaml
           # Ensure @models_imported is a hash; migrate from legacy nil/false state
           @models_imported ||= {}
           @models_imported[reg] = true
+          publish_ractor_metadata!
         end
 
         # Import mappings from another model
@@ -90,6 +91,7 @@ module Lutaml
                                             register_id)
             end
           end
+          publish_ractor_metadata!
         end
 
         # Import both attributes and mappings from another model
@@ -133,6 +135,7 @@ module Lutaml
           # See import_model_attributes: late-registered attributes
           # must recompile the register's state defaults (#933).
           invalidate_state_defaults!
+          publish_ractor_metadata!
         end
         private :register_only_import_model_attributes
 
