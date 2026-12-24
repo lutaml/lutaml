@@ -750,6 +750,8 @@ module Lutaml
             copy[:children] = (tree[:children] || []).map do |row|
               if PLANNED_TREE_ROW_KINDS.include?(row[:kind]) && row[:plan]
                 row.merge(plan: engine_plan(row[:plan], lenient, memo))
+              elsif row.key?(:scan_tree)
+                row.except(:scan_tree)
               else
                 row
               end
@@ -943,8 +945,13 @@ module Lutaml
               [[rule, attr, :child_deferred, nil, delegate_ref, type],
                { name: rule.name.to_s, kind: :raw }]
             elsif child[:ordered]
+              # scan_tree: the child's own tree, so the scanner can tell
+              # an unknown element inside the ordered child (native
+              # hydration drops it) from a modeled one. engine_plan
+              # strips it.
               [[rule, attr, :ordered_deferred, nil, delegate_ref, type],
-               { name: rule.name.to_s, kind: :raw, deferred: :ordered }]
+               { name: rule.name.to_s, kind: :raw, deferred: :ordered,
+                 scan_tree: child[:tree] }]
             else
               row = { name: rule.name.to_s, kind: :nested,
                       plan: child[:tree] }
