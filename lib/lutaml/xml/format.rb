@@ -324,10 +324,6 @@ Lutaml::Model::GlobalContext.register_format_registry(
   :xml, Lutaml::Xml::NamespaceClassRegistry.new
 )
 
-# Publish the named namespace classes for every Ractor, and seed a
-# worker's own registry with them (lutaml/lutaml#1917).
-require_relative "namespace_class_seeding"
-
 # Eagerly load W3C namespace definitions (has registration side effects)
 require_relative "w3c"
 
