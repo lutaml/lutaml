@@ -295,16 +295,31 @@ module Lutaml
 
       # Clear caches only (keep registrations).
       #
+      # The first four caches are already per Ractor — this context's own
+      # resolver, the register resolution cache, the transform caches and
+      # the delta epoch all answer the current Ractor's Context-local copy
+      # in a worker — so both contexts clear them.
+      #
+      # The compiled plans are different: the native plan registry and the
+      # leptris plan tables are MAIN Ractor caches (both plan lanes opt out
+      # in a worker), so a worker can neither reach nor invalidate them.
+      # The main Ractor clears them and republishes the context snapshot; a
+      # worker clears its own caches and stops there, instead of writing
+      # class-held state it does not own (lutaml/lutaml#1915).
+      #
       # @return [void]
       def clear_caches
         @resolver.clear_all_caches
         Register.clear_resolve_cache
         Transform.clear_cache!
         Lutaml::Model::Delta.invalidate!
+        return unless Lutaml::Context.main?
+
         Lutaml::Native.clear_cached_plans!
         Lutaml::Xml::Leptris::PlanCompiler.invalidate_all! if
           defined?(Lutaml::Xml::Leptris::PlanCompiler)
         self.class.publish_snapshot!
+        nil
       end
 
       # =====================================================================

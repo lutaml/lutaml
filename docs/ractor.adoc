@@ -38,6 +38,10 @@ run in the main context.
 
 * Configuration is per-Ractor and seeded from the main Ractor's shareable
   snapshot; a worker can change its own adapters/options without affecting main.
+  The legacy module-level API (`Lutaml::Model.configuration`, `.configure`,
+  `.reset_configuration!`) answers that same per-Ractor instance (#1913): a
+  worker's reset drops its own instance and re-seeds from the published
+  snapshot, and only the main Ractor republishes on reset.
 * Model mappings are published as shareable per-format snapshots; workers
   reconstruct their own mapping objects.
 * Format type serializers registered with shareable callables are visible in
