@@ -131,9 +131,10 @@ module Lutaml
 
       # Store used by classes that declare `cache_conversions`.
       # Duck-typed: anything responding to #get(key) and #set(key, value).
-      # Defaults to a memory-backed Lutaml::Store::BasicStore when the
-      # lutaml-store gem is loaded; assign false to disable caching, or
-      # nil to return to auto-detection.
+      # Defaults to a memory-backed Lutaml::Store::BasicStore when
+      # Lutaml::Store is loaded (built into lutaml since 0.12.23);
+      # assign false to disable caching, or nil to return to
+      # auto-detection.
       def conversion_cache
         instance.conversion_cache
       end
