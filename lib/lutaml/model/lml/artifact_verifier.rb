@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-# digest and pathname are required lazily: Opal boots this file and ships
-# neither.
+# digest and pathname are required lazily, at the points that use them.
 
 module Lutaml
   module Model

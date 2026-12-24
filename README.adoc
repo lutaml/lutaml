@@ -317,7 +317,7 @@ Lutaml::Model includes a command line interface (CLI) that provides useful tools
 == JavaScript (npm) package
 
 The npm package `@lutaml/lutaml-model` was built by compiling this gem
-with Opal. That compilation layer has been removed from this gem, so
+to JavaScript. That compilation layer has been removed from this gem, so
 the package is no longer rebuilt from this repository's `main` branch
 or from gem releases. The cross-language realization of lutaml-model
 declarations (https://github.com/lutaml/lutaml/issues/1033[issue

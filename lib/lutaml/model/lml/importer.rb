@@ -16,8 +16,8 @@ module Lutaml
       # document, and the source constants are never consulted.
       class Importer
         # A bounded run of string body (plain characters and escapes). The
-        # repetition cap keeps a JavaScript regexp engine from recursing
-        # once per escape on a huge string (Opal); the caller loops over runs.
+        # repetition cap keeps a regexp engine from recursing once per
+        # escape on a huge string; the caller loops over runs.
         STRING_RUN = /[^"\\]*(?:\\.[^"\\]*){0,1000}/m
         private_constant :STRING_RUN
 
