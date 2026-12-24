@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "lutaml/lml/grammar"
-require "tmpdir"
+require "lutaml/lml"
+require "lutaml/xml/schema/xsd"
 
 module RactorWorkerStateSpecProbe
   class Target < Lutaml::Model::Serializable
@@ -89,5 +89,22 @@ RSpec.describe "Worker-Ractor module state" do
        RactorWorkerStateSpecProbe::Document.from_json('{"thing":"t2"}').thing]
     end
     expect(resolved).to eq(["t1", nil])
+  end
+
+  it "reads the LML builder registry in a worker" do
+    registry = Lutaml::Lml::DocumentBuilder.default_registry
+
+    expect(worker_state_result do
+      Lutaml::Lml::DocumentBuilder.default_registry.keys
+    end).to eq(registry.keys)
+  end
+
+  it "keeps the XSD schema import bookkeeping per Ractor" do
+    Lutaml::Xml::Schema::Xsd::Schema.processed_schemas
+
+    expect(worker_state_result do
+      [Lutaml::Xml::Schema::Xsd::Schema.processed_schemas,
+       Lutaml::Xml::Schema::Xsd::Schema.in_progress]
+    end).to eq([{}, []])
   end
 end
