@@ -46,6 +46,27 @@ run in the main context.
   keeps the original entry; older Rubies keep those entries main-only.
 * Schema/type/rule/namespace caches and register resolution caches are
   per-Ractor.
+* Module-level memos answer in a worker from its own Context: name
+  conversion (`Utils.camel_case`/`snake_case`), the XSD validator's moxml
+  context and compiled schemas, the LML grammar version and artifact
+  (loaded once per Ractor), and the reference store (#1900-#1904).
+* The XML dispatch seeds (the unmatched-nil and unmapped-absent enders)
+  are compiled on the class by the main Ractor; a worker without a
+  compiled seed interprets the same plan and never modifies the class
+  (#1898), like the state seeds below.
+
+== What stays main-only
+
+* The declaration DSL (attributes, mappings, namespaces, registers,
+  `Type.register`): a worker reads the published declarations and never
+  defines. Ruby refuses the class modification; publish from main first.
+* Instrumentation subscribers and recorded events: a worker runs an
+  instrumented block uninstrumented (#1903).
+* The Nokogiri XML engine: `Nokogiri::XML::Document.new` is flagged
+  Ractor-unsafe, so worker XML needs the leptris engine (#1906).
+* Reference attributes resolve within the Ractor that parsed the
+  target; a target parsed in another Ractor answers nil — the object
+  graph is never shared across Ractors (#1904).
 
 == Native KV lane limits
 
