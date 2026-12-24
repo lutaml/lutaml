@@ -148,7 +148,10 @@ RSpec.describe "ValueMap" do
     end
 
     it "serializes correctly" do
-      expect(parsed.to_yaml).to eq(expected_yaml)
+      # Some Psych builds link a pre-fix libyaml whose block-mode emitter
+      # leaves a trailing space after an empty scalar ("key: " for nil;
+      # libyaml emitter.c now skips it) — host-emitter cosmetics.
+      expect(parsed.to_yaml.gsub(/[ \t]+$/, "")).to eq(expected_yaml)
     end
 
     it "deserializes correctly" do

@@ -74,6 +74,9 @@ jobs:
       - name: Install dependencies
         run: bundle install
 
+      - name: Compile the native extension
+        run: bundle exec rake compile
+
       - name: Run the extension Ruby specs
         run: bundle exec rspec ext/lutaml_rs_native/spec
 
@@ -96,7 +99,7 @@ jobs:
       - name: Install source gem without native extension
         env:
           LUTAML_PURE_RUBY: "1"
-        run: gem install --local pkg/lutaml-source.gem --no-document
+        run: gem install pkg/lutaml-source.gem --no-document
 
       - name: Smoke test pure-Ruby install
         run: |
