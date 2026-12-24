@@ -100,7 +100,15 @@ module Lutaml
         class << self
           # Drop every compiled plan of a model class: its caches were
           # cleared (Serialization#clear_cache).
+          #
+          # Main Ractor state (lutaml/lutaml#1915): plans compile only
+          # where the plan path runs, and `compile` opts out in a worker
+          # (Leptris.plan_path_compatible? is false there), so a worker
+          # holds no compiled plan and cannot touch these main-created
+          # tables. Its call is a no-op; main owns the invalidation.
           def invalidate!(model_class)
+            return unless Lutaml::Context.main?
+
             PLAN_CACHE.each_key.to_a.each do |key|
               next unless key.first.equal?(model_class)
 
@@ -115,7 +123,12 @@ module Lutaml
           # context registry changes: a context rebuilt under the same
           # id resolves the same model's attribute types differently
           # while attribute/rule counts stay equal (#1720).
+          #
+          # Main Ractor state, like #invalidate!: a worker compiled no
+          # plan, so it clears nothing and writes no class-held table.
           def invalidate_all!
+            return unless Lutaml::Context.main?
+
             PLAN_CACHE.clear
             PLAN_SIGNATURES.clear
             COMPILE_KEYS.clear

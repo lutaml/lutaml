@@ -280,7 +280,8 @@ from: nil)
           # self is main) via Ractor.shareable_lambda; entries with
           # unshareable captures cannot be converted and stay main-only.
           def shareable_format_serializer_entry(entry)
-            return nil unless Ractor.respond_to?(:shareable_lambda)
+            return nil unless defined?(Ractor) &&
+              Ractor.respond_to?(:shareable_lambda)
 
             converted = entry.each_with_object({}) do |(direction, callable), result|
               shared = shareable_serializer_callable(callable)

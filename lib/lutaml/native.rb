@@ -165,7 +165,17 @@ module Lutaml
       # Drop every cached Ruby plan entry and clear the extension's plan
       # registry. Called by GlobalContext.clear_caches and whenever the
       # context generation changes.
+      #
+      # Main Ractor state (lutaml/lutaml#1915): the plan lane is gated
+      # off in a worker (`native_lane_ractor_available?`), so a worker
+      # never compiles a plan and holds nothing to drop — and neither
+      # this module's ivars nor the extension's registry may be written
+      # from there. A worker's call is therefore a no-op rather than a
+      # Ractor::IsolationError; the main Ractor keeps ownership of the
+      # invalidation.
       def clear_cached_plans!
+        return unless Lutaml::Context.main?
+
         @plan_entries = {}
         @plan_model_ids = {}
         @plan_last_entry = nil

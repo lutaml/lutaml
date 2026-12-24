@@ -248,6 +248,12 @@ module Lutaml
 
     # Module-level configuration
     #
+    # Delegates to `Config`, the Ractor-aware entry point: the
+    # Configuration yielded here is the current Ractor's own instance
+    # (a worker's is seeded from the snapshot the main Ractor
+    # published), never a module ivar — `Lutaml::Model` holds no
+    # configuration state of its own (lutaml/lutaml#1913).
+    #
     # @example
     #   Lutaml::Model.configure do |config|
     #     config.xml_adapter = :nokogiri
@@ -257,23 +263,31 @@ module Lutaml
     # @yield [Configuration] the configuration object
     # @return [Configuration] the configuration object
     def self.configure
-      @configuration ||= Configuration.new
-      yield @configuration if block_given?
-      @configuration
+      configuration = Config.instance
+      yield configuration if block_given?
+      # Whatever the block changed is published here as shareable global
+      # read-only content, so the workers spawned next seed from it.
+      Config.refresh_shared_state!(configuration)
+      configuration
     end
 
     # Get the current configuration
     #
     # @return [Configuration] the current configuration
     def self.configuration
-      @configuration ||= Configuration.new
+      Config.instance
     end
 
     # Reset configuration to defaults
     #
+    # Resets the CURRENT Ractor's configuration. The main Ractor also
+    # republishes the defaults as global read-only content, so workers
+    # spawned afterwards seed from them; a worker's reset stays
+    # Context-local, because only the main Ractor publishes.
+    #
     # @return [void]
     def self.reset_configuration!
-      @configuration = nil
+      Config.reset!
     end
 
     # Platform detection, delegated to RuntimeCompatibility so call sites
@@ -289,6 +303,11 @@ module Lutaml
   # refuses `require` by an autoload in a non-main Ractor
   # (`Ractor::UnsafeError`, lutaml/lutaml#1866).
   #
+  # Also republishes the configuration as global read-only content: a
+  # worker seeds its own Configuration from that snapshot, so the
+  # workers spawned after this call inherit what main configured
+  # (lutaml/lutaml#1913).
+  #
   # Call once in the main Ractor before spawning workers. Walks the
   # autoload tables of `Lutaml::Model` and `Lutaml::Xml` (recursing into
   # the nested namespaces) and resolves every entry; optional or missing
@@ -302,6 +321,7 @@ module Lutaml
     [Lutaml::Model, Lutaml::Xml].each do |namespace|
       warm_autoloads(namespace, seen, 3)
     end
+    Lutaml::Model::Config.refresh_shared_state!
     nil
   end
 
