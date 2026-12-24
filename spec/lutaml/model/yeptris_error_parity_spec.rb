@@ -18,7 +18,7 @@ RSpec.describe "yeptris adapter error parity" do
   # mangles the command. Open3 with array arguments is shell-free on
   # every platform.
   subject(:outcomes) do
-    libs = %w[lutaml-model yeptris yeptris-ruby moxml leptris].filter_map do |g|
+    libs = %w[lutaml yeptris yeptris-ruby moxml leptris].filter_map do |g|
       "#{Gem::Specification.find_by_name(g).gem_dir}/lib"
     rescue Gem::LoadError
       nil
@@ -82,7 +82,7 @@ RSpec.describe "yeptris adapter error parity" do
   end
 
   def yeptris_native_available?
-    libs = %w[lutaml-model yeptris moxml leptris].filter_map do |g|
+    libs = %w[lutaml yeptris moxml leptris].filter_map do |g|
       "#{Gem::Specification.find_by_name(g).gem_dir}/lib"
     rescue Gem::LoadError
       nil

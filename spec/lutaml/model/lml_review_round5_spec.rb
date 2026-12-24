@@ -85,7 +85,7 @@ RSpec.describe "LML review round-4 probe fixes (encoding, float enums, bundle in
   describe "Bundle construction" do
     # The sets are large enough that a build takes tens of milliseconds: at
     # 1000/4000 models the builds took 5-25 ms, and a shared runner could
-    # report a 14x ratio for the same linear code (lutaml-model#1328). The
+    # report a 14x ratio for the same linear code (lutaml#1328). The
     # best of three drops the stragglers.
     it "scales linearly with the number of models" do
       build = lambda do |count|

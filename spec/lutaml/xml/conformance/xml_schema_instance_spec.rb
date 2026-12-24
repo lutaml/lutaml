@@ -79,7 +79,7 @@ RSpec.describe "XML Schema Instance Conformance" do
     end
 
     # XSI-TYPE-3: xsi:type is NOT automatically inferred or validated
-    # lutaml-model does not perform type substitution based on xsi:type
+    # lutaml does not perform type substitution based on xsi:type
     it "XSI-TYPE-3: xsi:type is stored as string, not used for type substitution" do
       stub_const("XsiTypeNoSubModel", Class.new(Lutaml::Model::Serializable) do
         attribute :type, Lutaml::Xml::W3c::XsiType

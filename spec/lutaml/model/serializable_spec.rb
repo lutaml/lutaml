@@ -564,7 +564,6 @@ RSpec.describe Lutaml::Model::Serializable do
       {
         xml: {
           nokogiri: "<<<<name>John Doe</name>",
-          ox: "<<<<name>John Doe</name>",
           rexml: "<root><tag></root>",
         },
         json: {
@@ -606,7 +605,6 @@ RSpec.describe Lutaml::Model::Serializable do
 
     describe "invalid format handling for XML" do
       it_behaves_like "invalid format error", :xml, :nokogiri, :from_xml, :xml
-      it_behaves_like "invalid format error", :xml, :ox, :from_xml, :xml
       it_behaves_like "invalid format error", :xml, :rexml, :from_xml, :xml
     end
 
@@ -654,7 +652,7 @@ RSpec.describe Lutaml::Model::Serializable do
         NOTE: For using XML and TOML adapters, install the respective gems.
 
         For more details, check the configuration guide:
-        https://github.com/lutaml/lutaml-model#configuration-1
+        https://github.com/lutaml/lutaml#configuration-1
       MSG
     end
 

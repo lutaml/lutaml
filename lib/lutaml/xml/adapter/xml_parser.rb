@@ -97,6 +97,8 @@ module Lutaml
           when Moxml::Comment
             { kind: :comment, text: child.content.to_s, location: location }
           when Moxml::ProcessingInstruction
+            return nil if declaration_processing_instruction?(child)
+
             { kind: :processing_instruction, name: child.target.to_s,
               text: child.content.to_s.sub(/\A\s+/, ""), location: location }
           when Moxml::Text

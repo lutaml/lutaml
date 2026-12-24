@@ -6,12 +6,12 @@ module Lutaml
     #
     # This module provides a shared method to extract DOCTYPE declarations
     # from raw XML strings when the XML library doesn't directly expose this
-    # information (as is the case with Moxml and Ox).
+    # information (as is the case with Moxml).
     #
     # Nokogiri provides native access to DOCTYPE via `parsed.internal_subset`,
     # so it doesn't need this extraction method.
     #
-    # This logic is shared by the Ox path and has been extracted here
+    # This logic is shared by the extraction path and has been extracted here
     # to maintain DRY principles.
     module DocTypeExtractor
       # Extract DOCTYPE information from raw XML string

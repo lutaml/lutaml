@@ -1962,7 +1962,7 @@ module SotaLensLaws
       policies = {}
       case [shape.name, feature]
       when %i[content comment_inside]
-        %i[nokogiri ox rexml].each do |engine|
+        %i[nokogiri rexml].each do |engine|
           policies[engine] = { put_get: :content_child_text_array }
         end
       when %i[wildcard comment_inside]
@@ -1974,11 +1974,6 @@ module SotaLensLaws
         }
       when %i[processing_instruction pi_top]
         nil
-      when %i[processing_instruction model_sample]
-        policies[:ox] = {
-          put_get: :processing_instruction_unreadable,
-          edit_aware_put: :processing_instruction_unreadable,
-        }
       end
       policies
     end

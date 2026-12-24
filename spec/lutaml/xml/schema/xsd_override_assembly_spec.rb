@@ -4,7 +4,7 @@ require "spec_helper"
 require "tmpdir"
 require "fileutils"
 
-# lutaml-model#1286 part 2: override COMPOSITION in the schema assembly.
+# lutaml#1286 part 2: override COMPOSITION in the schema assembly.
 # The Override model (the parse substrate) is pinned in xsd_override_spec;
 # these cells pin the composition — the referenced document's same-named
 # components are replaced by the override's children (XSD 1.1 §4.2.4) in

@@ -49,7 +49,7 @@ call_counts = Hash.new(0)
 Hash.new(0.0)
 
 trace = TracePoint.new(:call, :c_call) do |tp|
-  # Only trace lutaml-model code
+  # Only trace lutaml code
   next unless tp.path&.include?("lutaml")
 
   method_name = "#{tp.defined_class}##{tp.method_id}"
@@ -202,7 +202,7 @@ puts "=" * 80
 puts "Total method calls traced: #{call_counts.values.sum}"
 puts "Unique methods called: #{call_counts.size}"
 puts
-puts "To share this profile with the lutaml-model team:"
+puts "To share this profile with the lutaml team:"
 puts "  ruby profile_xmi_simple.rb > profile_output.txt 2>&1"
 puts
 puts "For more detailed profiling, install stackprof:"

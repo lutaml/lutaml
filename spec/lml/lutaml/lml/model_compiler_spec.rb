@@ -181,7 +181,7 @@ RSpec.describe Lutaml::Lml::ModelCompiler do
       file.close!
     end
 
-    it "offers no lutaml-model :hash mapping for any DSL type name" do
+    it "offers no lutaml :hash mapping for any DSL type name" do
       expect(described_class::TYPE_MAP.values).not_to include(:hash)
     end
 
@@ -525,7 +525,7 @@ RSpec.describe Lutaml::Lml::ModelCompiler do
   end
 
   describe "declared mapping blocks" do
-    it "emits lutaml-model wire-name mappings" do
+    it "emits lutaml wire-name mappings" do
       file = Tempfile.new(%w[test .lml])
       file.write("models M {\n  class Widget {\n    attribute name { type String cardinality 1 }\n    mapping yaml { map \"full-name\", to: \"name\" }\n  }\n}")
       file.rewind

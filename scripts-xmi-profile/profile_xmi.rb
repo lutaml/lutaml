@@ -3,7 +3,7 @@
 
 # XMI Performance Profiling Script
 #
-# This script helps identify performance bottlenecks in lutaml-model when used
+# This script helps identify performance bottlenecks in lutaml when used
 # with complex XML models like those in the xmi gem.
 #
 # Usage:
@@ -150,7 +150,7 @@ if defined?(StackProf)
   puts "  stackprof --method='ClassName#method' #{profile_file}"
   puts
 
-  # Check for specific lutaml-model methods
+  # Check for specific lutaml methods
   puts "-" * 40
   puts "Lutaml::Model specific hotspots"
   puts "-" * 40

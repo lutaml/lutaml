@@ -20,7 +20,7 @@ module Lutaml
           end
         end
 
-        # Emit the lutaml-model mapping blocks declared in the LML source:
+        # Emit the lutaml mapping blocks declared in the LML source:
         #   mapping yaml { map "full-name", to: "name" }
         # becomes klass.yml do |m| m.map "full-name", to: :name end
         def apply_declared_mappings(compiled_klass, def_obj)
@@ -35,7 +35,7 @@ module Lutaml
           end
         end
 
-        # Apply a lutaml-model XML mapping to each compiled class so they
+        # Apply a lutaml XML mapping to each compiled class so they
         # support from_xml/to_xml. Runs after forward references are resolved
         # so all attributes (immediate + deferred) get element mappings.
         def apply_xml_mappings
@@ -95,10 +95,10 @@ module Lutaml
         end
 
         # RS 3010 extension: key-value mapping blocks for the declared
-        # formats (yaml/json/toml share lutaml-model's key_value model).
+        # formats (yaml/json/toml share lutaml's key_value model).
 
         # RS 3010 extension: key-value mapping blocks for the declared
-        # formats (yaml/json/toml share lutaml-model's key_value model).
+        # formats (yaml/json/toml share lutaml's key_value model).
         def apply_key_value_mappings
           @compiled.each do |name, klass|
             next if @enum_names.include?(name)

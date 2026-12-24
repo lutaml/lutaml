@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1355: a self- or mutually-referential model used to be
+# lutaml#1355: a self- or mutually-referential model used to be
 # refused by the plan compiler as a whole (the cycle guard), and every
 # row pointing at it bridged each source node into the interpretive
 # walk. The cycle point is now a native per-node row: the back-edge

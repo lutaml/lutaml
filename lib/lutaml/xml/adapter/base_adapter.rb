@@ -62,12 +62,23 @@ module Lutaml
           uri.is_a?(String) && uri.start_with?("-//", "+//")
         end
 
+        # A `<?xml ...?>` processing instruction is the XML declaration by
+        # spec; a parser may surface a misplaced one (e.g. after a
+        # comment) as a PI. It is never a document-level PI nor residue —
+        # re-emitting it as a PI turns into a second declaration (or a
+        # conflict with the one the serializer adds).
+        def self.declaration_processing_instruction?(child)
+          child.is_a?(Moxml::ProcessingInstruction) &&
+            child.target.to_s.casecmp("xml").zero?
+        end
+
         def self.extract_document_processing_instructions(moxml_doc)
           pis = []
           root = moxml_doc.root
           moxml_doc.children.each do |child|
             break if child == root
             next unless child.is_a?(Moxml::ProcessingInstruction)
+            next if declaration_processing_instruction?(child)
 
             pis << Lutaml::Xml::DataModel::XmlProcessingInstruction.new(
               child.target, child.content.to_s.strip

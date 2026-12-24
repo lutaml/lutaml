@@ -561,7 +561,7 @@ module Lutaml
                 end
               when :collection_native, :collection_cb
                 # A collection several rows feeds holds one merged value
-                # (lutaml-model#1356): the walk's writer emits it under
+                # (lutaml#1356): the walk's writer emits it under
                 # the first of its rows and nothing under the rest.
                 if shared_collections&.include?(attr.name)
                   next if (emitted ||= {})[attr.name]
@@ -596,8 +596,9 @@ module Lutaml
                   # own wire name is spelled separately — the old
                   # [class, name] pair minted one Array per emitted
                   # nested item (round-9 emission audit, #1359).
-                  child_plan = nested_plans[item.class] ||
-                    (nested_plans[item.class] = PlanCompiler.compile(item.class, reg))
+                  child_plan = nested_child_plan(nested_plans, item.class, reg)
+                  return nil unless child_plan
+
                   row_ns = nested_child_ns(child_plan, ns_index[name],
                                            inherited_ns, plan[:tree][:ns],
                                            rule)
@@ -671,6 +672,16 @@ module Lutaml
           # finding, #1359).
           def nested_plans_for(plan)
             plan[:nested_plans] ||= {}
+          end
+
+          # The compiled child plan for a nested item, memoised per
+          # plan. PlanCompiler.compile answers nil for an opted-out
+          # child; the caller hands the document to the interpretive
+          # writer (lutaml#1886).
+          def nested_child_plan(nested_plans, child_class, reg)
+            nested_plans[child_class] ||
+              (nested_plans[child_class] =
+                 PlanCompiler.compile(child_class, reg))
           end
 
           # The row's exact element URI — the child type's namespace,
@@ -893,8 +904,9 @@ module Lutaml
                   end
 
                   # Class-keyed memo — see #build's nested case (#1359).
-                  child_plan = nested_plans_for(plan)[item.class] ||
-                    (nested_plans_for(plan)[item.class] = PlanCompiler.compile(item.class, reg))
+                  child_plan = nested_child_plan(nested_plans_for(plan), item.class, reg)
+                  return nil unless child_plan
+
                   child_ns = nested_child_ns(child_plan, row_ns, inherited_ns,
                                              plan[:tree][:ns], row_rule)
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])
@@ -1023,7 +1035,7 @@ module Lutaml
 
           # Whether an instance serializes through the ordered walk: an
           # ordered/mixed plan, or an instance carrying a programmatically
-          # tracked element_order (the order-tracker pattern, lutaml-model
+          # tracked element_order (the order-tracker pattern, lutaml
           # #977) whatever its mapping declares. A parse-built record on
           # an unordered plan does not reroute — sequence validation reads
           # it, and the interpretive writer emits mapping order there. The
@@ -1040,11 +1052,11 @@ module Lutaml
           # [attribute name, serialized name] -> CompiledRule for one
           # transformation, identity-keyed by its frozen rule array.
           def compiled_rule_index_cache
-            if Ractor.current == Ractor.main
+            if Lutaml::Context.main?
               COMPILED_RULE_INDEX
             else
-              Ractor.current[:__lutaml_compiled_rule_index__] ||=
-                {}.compare_by_identity
+              Lutaml::Context.local(:__lutaml_compiled_rule_index__,
+                {}.compare_by_identity)
             end
           end
 
@@ -1147,10 +1159,10 @@ module Lutaml
                   next if item.nil?
 
                   # Class-keyed memo — see #build's nested case (#1359).
-                  child_plan =
-                    nested_plans_for(plan)[item.class] ||
-                    (nested_plans_for(plan)[item.class] =
-                       PlanCompiler.compile(item.class, reg))
+                  child_plan = nested_child_plan(nested_plans_for(plan),
+                                                 item.class, reg)
+                  return false unless child_plan
+
                   child_ns = nested_child_ns(child_plan, ns_form, inherited_ns,
                                              plan[:tree][:ns], row_rule)
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])
@@ -1335,7 +1347,7 @@ module Lutaml
             return form unless form == :blank
 
             # A :blank row is in NO namespace — it spells bare, never
-            # through the enclosing prefix (lutaml-model#1398): under a
+            # through the enclosing prefix (lutaml#1398): under a
             # prefixed parent the old form re-derived the hoisted
             # prefix, binding the element to the parent's URI; the
             # qualify! opt-out (xmlns="") then applies exactly when a
@@ -1588,11 +1600,11 @@ module Lutaml
             return false unless type.is_a?(Class) &&
               type < ::Lutaml::Model::Type::Value
 
-            cache = if Ractor.current == Ractor.main
+            cache = if Lutaml::Context.main?
                       CUSTOM_XML_TYPE
                     else
-                      Ractor.current[:__lutaml_custom_xml_type__] ||=
-                        {}.compare_by_identity
+                      Lutaml::Context.local(:__lutaml_custom_xml_type__,
+                        {}.compare_by_identity)
                     end
             return cache[type] if cache.key?(type)
 

@@ -19,7 +19,7 @@ module Lutaml
       # WeakMap holds keys weakly with zero Ruby-level allocation per
       # insert and no per-object finalizer — the WeakRef approach
       # allocated one finalizer-registering object per instance
-      # (lutaml-model#695) and dominated GC cycles on instance-heavy
+      # (lutaml#695) and dominated GC cycles on instance-heavy
       # parses.
       #
       # Ruby < 3.4 does not get the WeakMap: its teardown at process
@@ -83,7 +83,7 @@ module Lutaml
           @instance ||= new
         end
 
-        # lutaml-model#808: Ruby 3.3's GC has a WeakMap-mark hazard under
+        # lutaml#808: Ruby 3.3's GC has a WeakMap-mark hazard under
         # heavy insert churn (freed slot dereferenced at wmap mark time).
         # Registration is only ever consumed by `ref:` resolution — when
         # no Reference-typed attribute exists anywhere, nothing can
@@ -125,7 +125,7 @@ module Lutaml
 
       def initialize
         # WeakMap-based buckets: value presence marks liveness, no
-        # per-instance allocation (lutaml-model#695).
+        # per-instance allocation (lutaml#695).
         @store = ::Hash.new { |hash, key| hash[key] = WeakBucket.new }
         # Nested index: { model_key => { reference_key => { value => object } } }
         # Grouped by model_key so register only iterates this class's own indices.

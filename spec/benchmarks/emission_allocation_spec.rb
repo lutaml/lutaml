@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# Emission allocation audit (lutaml-model#1359): to_xml allocations per
+# Emission allocation audit (lutaml#1359): to_xml allocations per
 # row against to_json per row, on the plan lane's ops path. Tagged
 # :benchmark and excluded from the default suite — run with:
 #

@@ -40,8 +40,15 @@ module Lutaml
       # @param block [Proc] The implementation
       def self.register_method(name, &block)
         @registered_methods[name] = block
-        RactorSupport.define_shareable_singleton_method(self, name, &block)
-      rescue Ractor::IsolationError, ArgumentError, TypeError
+        Lutaml::Context.define_shareable_singleton_method(self, name, &block)
+      rescue ArgumentError, TypeError
+        define_singleton_method(name, &block)
+      rescue StandardError => e
+        # Engines without Ractor (JRuby) leave the constant undefined:
+        # only a real IsolationError takes the fallback there.
+        raise unless defined?(Ractor::IsolationError) &&
+          e.is_a?(Ractor::IsolationError)
+
         define_singleton_method(name, &block)
       end
 
@@ -65,29 +72,35 @@ module Lutaml
 
       # XML-specific methods (to_xsd, to_relaxng, from_xml) are registered
       # by Lutaml::Xml at load time via register_method.
-      # If called without XML loaded, raise a helpful error.
+      # If called before the XML format is loaded, raise a helpful error.
       def self.to_xsd(_klass, _options = {})
-        raise "XSD schema generation requires lutaml-xml. Add it to your Gemfile."
+        raise "XSD schema generation requires the XML format; " \
+              "require \"lutaml/xml\" first."
       end
 
       def self.to_relaxng(_klass, _options = {})
-        raise "RELAX NG schema generation requires lutaml-xml. Add it to your Gemfile."
+        raise "RELAX NG schema generation requires the XML format; " \
+              "require \"lutaml/xml\" first."
       end
 
       def self.from_xml(_xml, _options = {})
-        raise "XML schema compilation requires lutaml-xml. Add it to your Gemfile."
+        raise "XML schema compilation requires the XML format; " \
+              "require \"lutaml/xml\" first."
       end
 
       def self.target_namespace(_xml)
-        raise "XML schema compilation requires lutaml-xml. Add it to your Gemfile."
+        raise "XML schema target namespace resolution requires the XML format; " \
+              "require \"lutaml/xml\" first."
       end
 
       def self.from_relaxng(_rng, _options = {})
-        raise "RELAX NG schema compilation requires lutaml-xml. Add it to your Gemfile."
+        raise "RELAX NG schema compilation requires the XML format; " \
+              "require \"lutaml/xml\" first."
       end
 
       def self.from_rnc(_rnc, _options = {})
-        raise "RNC schema compilation requires lutaml-xml. Add it to your Gemfile."
+        raise "RNC schema compilation requires the XML format; " \
+              "require \"lutaml/xml\" first."
       end
     end
   end

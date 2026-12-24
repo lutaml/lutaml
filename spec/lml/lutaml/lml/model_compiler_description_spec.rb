@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Prefer the checkout over the published lutaml-model compatibility gem.
+# Prefer the checkout over the published lutaml compatibility gem.
 $LOAD_PATH.unshift(File.expand_path("../../../../lib", __dir__))
 
 require "spec_helper"

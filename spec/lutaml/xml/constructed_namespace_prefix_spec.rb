@@ -49,7 +49,7 @@ module ConstructedNs1124
 end
 
 RSpec.describe "constructed models serialize foreign namespaces prefixed" do
-  # lutaml-model#1124: a constructed (never-parsed) model must serialize
+  # lutaml#1124: a constructed (never-parsed) model must serialize
   # child elements in foreign namespaces with their declared prefix,
   # matching the parsed-and-reserialized form — not the default-namespace
   # form. The wire-form signal is attribute qualification: namespaces

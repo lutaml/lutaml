@@ -35,7 +35,7 @@ module Lutaml
       end
 
       # Resolves this path against model instance data: a
-      # lutaml-model Serializable instance, a hash, or collections
+      # lutaml Serializable instance, a hash, or collections
       # thereof. Plain single-segment paths resolve to a single value;
       # filters, wildcards, and collections return arrays.
       def resolve(root)

@@ -137,11 +137,11 @@ module Lutaml
       end
 
       # Store consulted by classes that declare `cache_conversions`.
-      # Defaults to a memory-backed Lutaml::Store::BasicStore when the
-      # lutaml-store gem is loaded (the application opts in by adding it
-      # to its Gemfile and requiring "lutaml/store"). Assign any object
-      # responding to #get/#set to override, false to disable caching
-      # entirely, or nil to return to auto-detection.
+      # Defaults to a memory-backed Lutaml::Store::BasicStore when
+      # Lutaml::Store is loaded (require "lutaml/store"; the store is
+      # built into lutaml since 0.12.23). Assign any object responding
+      # to #get/#set to override, false to disable caching entirely,
+      # or nil to return to auto-detection.
       def conversion_cache
         return if @conversion_cache == false
 
@@ -202,7 +202,8 @@ module Lutaml
       def snapshot_state
         {
           default_register: @default_register,
-          conversion_cache: (@conversion_cache if Ractor.shareable?(@conversion_cache)),
+          conversion_cache: (@conversion_cache if !Lutaml::Context.available? ||
+            Ractor.shareable?(@conversion_cache)),
           configured: @configured,
           xml_plan_fast_path: @xml_plan_fast_path,
           xml_plan_ordered_path: @xml_plan_ordered_path,

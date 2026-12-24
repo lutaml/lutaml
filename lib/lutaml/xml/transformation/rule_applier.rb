@@ -236,11 +236,11 @@ register_id)
         # (240k calls → ~one computation per rule on the ISO-13849
         # serialize profile, TODO.max-perf/20).
         def custom_method_only?(rule)
-          cache = if Ractor.current == Ractor.main
+          cache = if Lutaml::Context.main?
                     CUSTOM_ONLY_CACHE
                   else
-                    Ractor.current[:__lutaml_xml_custom_only_cache__] ||=
-                      {}.compare_by_identity
+                    Lutaml::Context.local(:__lutaml_xml_custom_only_cache__,
+                      {}.compare_by_identity)
                   end
           cache[rule] ||= rule.custom_method_only?
         end

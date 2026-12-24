@@ -38,7 +38,7 @@ module EntityFragmentationSpec
 end
 
 # Issue #5: HTML Entity Fragmentation in Mixed Content
-# Related to: https://github.com/lutaml/lutaml-model/issues/XXX
+# Related to: https://github.com/lutaml/lutaml/issues/XXX
 # NISO-JATS Issue: Entities in mixed content cause text loss
 RSpec.shared_examples "XML entity preservation" do |adapter_name|
   before(:all) do
@@ -396,8 +396,6 @@ RSpec.shared_examples "XML entity preservation" do |adapter_name|
     # &apos; (standard XML entity) resolves to ' during parse
     # &nbsp; (non-standard) must be preserved as &nbsp; in output
     it "preserves mixed entities in namespaced map_content" do
-      skip "Ox adapter does not support OfficeMathNamespace" if adapter_name == :ox
-
       omml = <<~OMML
         <m:oMathPara xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math">
           <m:r>
@@ -560,12 +558,6 @@ RSpec.describe "XML Entity Fragmentation Issue #5" do
         expect(output).to include("&lt;")    # standard entity preserved
         expect(output).not_to include("&amp;copy;") # not double-escaped
       end
-    end
-  end
-
-  describe "with Ox adapter" do
-    if TestAdapterConfig.adapter_enabled?(:ox)
-      it_behaves_like "XML entity preservation", :ox
     end
   end
 

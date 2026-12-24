@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1297: a recursive model graph (a tree) compiles as a
+# lutaml#1297: a recursive model graph (a tree) compiles as a
 # self-referential plan instead of being refused to the interpretive
 # walk, and the compiled executor hydrates on an explicit frame stack —
 # hydration depth is bound by the heap, not the VM stack.
@@ -224,7 +224,7 @@ RSpec.describe "recursive model graphs on the compiled KV plan" do
     expect(RecursivePlanNode.from_hash({ "name" => "root" }).child).to be_nil
   end
 
-  # lutaml-model#1303: a present empty collection left its row pending
+  # lutaml#1303: a present empty collection left its row pending
   # with no document to request, which the frame step read as an uncovered
   # shape — the whole document went down the recursive walk.
   it "hydrates a chain carrying a collection at every level past the VM stack depth" do
@@ -243,7 +243,7 @@ RSpec.describe "recursive model graphs on the compiled KV plan" do
     expect(depth).to eq(9_999)
   end
 
-  # lutaml-model#1303: emission runs over an explicit frame stack, the
+  # lutaml#1303: emission runs over an explicit frame stack, the
   # mirror of the hydration's group build — a nested model's container is
   # inserted at its rule's position and a child frame fills it. A model
   # that hydrates emits; emission depth is bound by the heap, not the VM

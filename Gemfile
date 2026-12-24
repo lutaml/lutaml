@@ -2,7 +2,7 @@
 
 source "https://rubygems.org"
 
-# Specify your gem's dependencies in lutaml-model.gemspec
+# Specify your gem's dependencies in lutaml.gemspec
 gemspec
 
 # needed for liquid with ruby 3.4
@@ -17,7 +17,6 @@ gem "multi_json"
 gem "nokogiri"
 gem "oj"
 gem "openssl", "~> 3.0"
-gem "ox"
 gem "rake"
 gem "rake-compiler", "~> 1.3"
 gem "rb_sys", "~> 0.9.130"

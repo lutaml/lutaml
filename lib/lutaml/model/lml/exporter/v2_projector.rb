@@ -4,7 +4,7 @@ module Lutaml
   module Model
     module Lml
       class Exporter
-        # The portable v2 model document (lutaml-model#1033 contract in
+        # The portable v2 model document (lutaml#1033 contract in
         # 01-DOCUMENT-CONTRACT): tagged types, typed defaults, resolved
         # render policies, namespace modes, discriminators and the
         # ordered-content descriptor. Everything with no portable slot is

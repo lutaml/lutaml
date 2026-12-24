@@ -26,7 +26,7 @@ guesses which layer answered.
 The same read API whether the data lives in the cloud, a local package, or a
 downloaded `.zip` — backends are configured, never guessed:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 require "lutaml/store"
 
@@ -718,7 +718,7 @@ cache.fetch("key3") { expensive_compute }  # computes and caches
 
 === Memory
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 store = Lutaml::Store.new(adapter: :memory, models: [...])
 ----
@@ -727,7 +727,7 @@ Fast in-memory storage. Data lost on process exit. Thread-safe via mutex.
 
 === FileSystem
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 store = Lutaml::Store.new(
   adapter: { type: :filesystem, path: "./data", extension: ".json" },
@@ -755,7 +755,7 @@ by key in subdirectories.
 
 === SQLite
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 store = Lutaml::Store.new(
   adapter: { type: :sqlite, path: "./store.db" },
@@ -824,7 +824,7 @@ Ruby >= 3.1 required.
 == Contributing
 
 Bug reports and pull requests are welcome on GitHub at
-https://github.com/lutaml/lutaml-store.
+https://github.com/lutaml/lutaml.
 
 == License
 

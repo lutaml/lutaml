@@ -92,7 +92,7 @@ module Lutaml
             return [] unless types_data
 
             # Create stub objects that respond to common type methods
-            # This avoids circular references and lutaml-model initialization issues
+            # This avoids circular references and lutaml initialization issues
             types_data.map do |type_data|
               class_name = type_data["class"]
               type_name = type_data["name"]

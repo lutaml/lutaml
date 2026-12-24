@@ -10,14 +10,14 @@ module Lutaml
   module Model
     module Lml
       # Imports a neutral LML bundle into a fresh Ruby declaration graph
-      # (lutaml-model#1033, card 03c): validate, allocate and link the
+      # (lutaml#1033, card 03c): validate, allocate and link the
       # attributes (Materialization), then declare the xml/json/yaml
       # mappings (MappingCompiler). Nothing is evaluated from the
       # document, and the source constants are never consulted.
       class Importer
         # A bounded run of string body (plain characters and escapes). The
-        # repetition cap keeps a JavaScript regexp engine from recursing
-        # once per escape on a huge string (Opal); the caller loops over runs.
+        # repetition cap keeps a regexp engine from recursing once per
+        # escape on a huge string; the caller loops over runs.
         STRING_RUN = /[^"\\]*(?:\\.[^"\\]*){0,1000}/m
         private_constant :STRING_RUN
 

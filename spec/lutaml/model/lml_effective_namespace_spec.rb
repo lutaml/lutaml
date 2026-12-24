@@ -5,7 +5,7 @@ require "nokogiri"
 require_relative "../../fixtures/lml_effective_namespace/models"
 
 # The exported XML rule namespace must be the namespace Ruby's serializer
-# really gives that member (lutaml-model#1033; Ruby is canonical).
+# really gives that member (lutaml#1033; Ruby is canonical).
 RSpec.describe "LML effective XML namespaces" do
   let(:fx) { LmlEffectiveNamespaceFixtures }
   let(:lml) { Lutaml::Model::Lml }
@@ -28,7 +28,7 @@ RSpec.describe "LML effective XML namespaces" do
   end
 
   # name => namespace URI ("" for none), as Ruby really serializes the
-  # sample on the ambient (default plan) lane. lutaml-model#1398: the
+  # sample on the ambient (default plan) lane. lutaml#1398: the
   # plan lane used to drop a rule-level `form: :unqualified` element
   # into the parent's default namespace (and a :blank row under a
   # prefixed parent kept the prefix) — the lane now converges with the

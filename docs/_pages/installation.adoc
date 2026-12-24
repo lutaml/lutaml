@@ -9,7 +9,7 @@ Add this line to your application's Gemfile:
 
 [source,ruby]
 ----
-gem 'lutaml-model'
+gem 'lutaml'
 ----
 
 And then execute:
@@ -23,7 +23,7 @@ Or install it yourself as:
 
 [source,shell]
 ----
-gem install lutaml-model
+gem install lutaml
 ----
 
 == Next steps

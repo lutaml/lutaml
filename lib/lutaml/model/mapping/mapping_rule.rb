@@ -39,7 +39,7 @@ module Lutaml
       ALLOWED_OPTIONS.each do |key, values|
         attribute_name = key.to_s.freeze
         values.each do |value|
-          Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{attribute_name}_#{value}?") do
+          Lutaml::Context.define_shareable_method(self, :"#{attribute_name}_#{value}?") do
             send(attribute_name) == value
           end
         end
@@ -95,7 +95,7 @@ module Lutaml
         @polymorphic_map = polymorphic_map
         @transform = transform
         @serialize_mapping = serialize
-        # Attribute-value discriminator (lutaml-model#88): select this
+        # Attribute-value discriminator (lutaml#88): select this
         # rule's wire occurrences by a sibling attribute value, e.g.
         # `when_attribute: { "type" => "guidance" }`.
         @when_attribute = (when_attribute || {}).freeze
@@ -306,12 +306,19 @@ module Lutaml
         end
       end
 
+      CUSTOM_METHOD_ARITY_CACHE_SLOT = :__lutaml_custom_method_arity_cache__
+
       # Arity of a custom (from:/to:) method, memoized per class+method:
       # the reflection (method()/parameters) allocated per call and ran
       # per value in the serialize/deserialize hot loops (42% of a
       # custom-heavy to_json profile).
       def self.custom_method_arity(klass, method_name)
-        per_klass = (@custom_method_arities ||= {}.compare_by_identity)
+        per_klass = if Lutaml::Context.main?
+                      (@custom_method_arities ||= {}.compare_by_identity)
+                    else
+                      Lutaml::Context.local(CUSTOM_METHOD_ARITY_CACHE_SLOT,
+                        {}.compare_by_identity)
+                    end
         cache = (per_klass[klass] ||= {}.compare_by_identity)
         cached = cache[method_name]
         return cached if cached
@@ -328,7 +335,7 @@ module Lutaml
       def serialize(model, parent = nil, doc = nil, context = nil)
         if custom_methods[:to]
           to_method = custom_methods[:to]
-          # lutaml-model#550: custom methods may declare a fourth
+          # lutaml#550: custom methods may declare a fourth
           # context parameter to receive the options passed to `to_*`.
           if self.class.custom_method_arity(model.class, to_method).to_i >= 4
             model.public_send(to_method, model, parent, doc, context)
@@ -484,10 +491,10 @@ context = nil, pre_cast: false)
       TRANSFORM_DISPATCH = {}.compare_by_identity
 
       def self.parsed_assign_writer(model_class, target)
-        writers = if Ractor.current == Ractor.main
+        writers = if Lutaml::Context.main?
                     PARSED_ASSIGN_WRITERS
                   else
-                    Ractor.current[:__lutaml_parsed_assign_writers__] ||= {}
+                    Lutaml::Context.local(:__lutaml_parsed_assign_writers__, {})
                   end
         key = [model_class, target]
         writer = writers[key]
@@ -511,11 +518,11 @@ context = nil, pre_cast: false)
       end
 
       def self.transform_dispatch(rule, attr)
-        dispatch = if Ractor.current == Ractor.main
+        dispatch = if Lutaml::Context.main?
                      TRANSFORM_DISPATCH
                    else
-                     Ractor.current[:__lutaml_transform_dispatch__] ||=
-                       {}.compare_by_identity
+                     Lutaml::Context.local(:__lutaml_transform_dispatch__,
+                       {}.compare_by_identity)
                    end
         per_attr = dispatch[rule]
         if per_attr.nil?
@@ -614,7 +621,7 @@ context = nil, pre_cast: false)
 
         if custom.is_a?(String) || custom.is_a?(Symbol)
           invoker = custom_method_invoker(mapper_class, custom)
-          # lutaml-model#550: custom methods may declare a third context
+          # lutaml#550: custom methods may declare a third context
           # parameter to receive the options passed to `from_*`.
           if invoker[:context_arity]
             invoker[:receiver].public_send(custom, model, value, context)

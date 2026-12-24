@@ -3,7 +3,7 @@
 require "spec_helper"
 require "tmpdir"
 
-# Test model using lutaml-model
+# Test model using lutaml
 class TestItem < Lutaml::Model::Serializable
   attribute :name, :string
   attribute :value, :string

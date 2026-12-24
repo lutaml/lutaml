@@ -329,7 +329,7 @@ RSpec.describe Lutaml::Model::Serializable do
         nil
       end
 
-      expect(Thread.current[Lutaml::Model::Validation::VALIDATING_KEY])
+      expect(Lutaml::Context.current.read(Lutaml::Model::Validation::VALIDATING_KEY))
         .to be_nil
     end
 

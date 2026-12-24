@@ -10,7 +10,7 @@ module Lutaml
       #
       # Registered for format "xml" via FormatAdapter::BUILTIN_ADAPTERS.
       #
-      # Element-to-attribute mapping is provided by the lutaml-model XML
+      # Element-to-attribute mapping is provided by the lutaml XML
       # mapping generated on each compiled class by ModelCompiler. This
       # adapter only selects which XML elements correspond to records
       # (via the `where` XPath from the import definition) and hands
@@ -82,7 +82,7 @@ module Lutaml
 
           # Builds the export XML by parsing each instance's `to_xml`
           # output, then grafting its root element under a single
-          # configurable root. lutaml-model handles per-record
+          # configurable root. lutaml handles per-record
           # serialization via the generated XML mapping.
           def build_export_xml(instances, options)
             doc = Moxml.parse("<#{options[:root]}/>")

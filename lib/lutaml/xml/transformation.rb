@@ -348,7 +348,7 @@ module Lutaml
         @duplicate_element_rules
       end
 
-      # lutaml-model#765: several element rules may target one attribute
+      # lutaml#765: several element rules may target one attribute
       # (spelling tolerance, e.g. editorial-group vs editorialgroup). The
       # extra spellings exist for parse tolerance only — serialization
       # emits the value once, under the first declared spelling. Derived

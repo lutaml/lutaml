@@ -68,7 +68,7 @@ module Lutaml
         # Store original namespace parameter to preserve :inherit symbol
         @namespace_param = namespace
 
-        # lutaml-model#88: policy for occurrences claimed by no rule
+        # lutaml#88: policy for occurrences claimed by no rule
         @unmatched = unmatched
 
         # Normalize namespace to XmlNamespace class
@@ -337,13 +337,13 @@ module Lutaml
         # under :qualified schema defaults). Without this gate, a plain
         # attribute rule on an element-namespaced class inherits the
         # element's namespace as default_namespace and steals a
-        # namespaced-sibling attribute whose local name matches (lutaml-model#758).
+        # namespaced-sibling attribute whose local name matches (lutaml#758).
         strict_match = uri && ns_info[:prefix] &&
           !ns_info[:unqualified_same_ns] && !ns_info[:via_schema_default]
         if strict_match
           # Type-level qualification stays lenient on parse: a W3C
           # unprefixed attribute carries no namespace, and 0.8.19 bound
-          # it to the type-qualified rule (lutaml-model#786). Only rule
+          # it to the type-qualified rule (lutaml#786). Only rule
           # and schema-level qualification is strictly prefixed-only.
           names = ["#{uri}:#{name}"]
           names << name.to_s if ns_info[:via_type_namespace]

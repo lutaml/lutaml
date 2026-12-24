@@ -22,7 +22,7 @@ The auto-detection order for each format:
 [cols="1,2",options="header"]
 |===
 | Format | Detection order
-| XML | `:nokogiri` → `:ox` → `:rexml`
+| XML | `:leptris` → `:nokogiri`
 | TOML | `:teptris` → `:tomlib` → `:toml_rb` (Windows: `:teptris` → `:toml_rb`)
 | JSON | `:standard` (always available)
 | YAML | `:standard` (always available)
@@ -67,8 +67,8 @@ When an adapter is needed for a format, `AdapterResolver` follows this chain:
 | `:nokogiri` (default)
 | Most compatible, based on libxml2. Requires native extensions.
 
-| `:ox`
-| Fastest performance. Native C extensions.
+| `:leptris`
+| Native engine driven through moxml. Preferred when the gem is bundled.
 
 | `:rexml`
 | Pure Ruby. Bundled with Ruby (default gem).
@@ -124,8 +124,8 @@ Override the adapter for a single serialization/deserialization call using the `
 
 [source,ruby]
 ----
-# Parse with Ox for this call only
-model = MyClass.from_xml(xml_string, adapter: :ox)
+# Parse with leptris for this call only
+model = MyClass.from_xml(xml_string, adapter: :leptris)
 
 # Serialize with REXML for this call only
 output = model.to_xml(adapter: :rexml)
@@ -143,10 +143,10 @@ Use `Config.with_adapter` for thread-safe, block-scoped adapter overrides:
 
 [source,ruby]
 ----
-# All XML operations in this block use Ox
-Lutaml::Model::Config.with_adapter(xml: :ox) do
+# All XML operations in this block use leptris
+Lutaml::Model::Config.with_adapter(xml: :leptris) do
   model = MyClass.from_xml(data)
-  model.to_xml  # also uses Ox
+  model.to_xml  # also uses leptris
 end
 # Outside the block, reverts to the configured default
 
@@ -164,7 +164,7 @@ TIP: `with_adapter` is thread-safe — each thread has its own scope stack. Use 
 # Instead of this:
 around do |example|
   old = Config.xml_adapter
-  Config.xml_adapter_type = :ox
+  Config.xml_adapter_type = :leptris
   example.run
 ensure
   Config.xml_adapter = old
@@ -172,13 +172,13 @@ end
 
 # Prefer this:
 around do |example|
-  Config.with_adapter(xml: :ox) { example.run }
+  Config.with_adapter(xml: :leptris) { example.run }
 end
 ----
 
 == Library stacking
 
-When multiple libraries depend on lutaml-model, each can set its preferred adapter within a scoped context:
+When multiple libraries depend on lutaml, each can set its preferred adapter within a scoped context:
 
 [source,ruby]
 ----
@@ -193,9 +193,9 @@ module MyXmlLibrary
 end
 
 # The end-user's adapter choice is not affected
-Config.xml_adapter_type = :ox  # user prefers Ox
+Config.xml_adapter_type = :leptris  # user prefers leptris
 result = MyXmlLibrary.parse(data)  # uses Nokogiri inside
-my_model.to_xml  # uses Ox (user's choice)
+my_model.to_xml  # uses leptris (user's choice)
 ----
 
 == Configuration with class references
@@ -222,7 +222,7 @@ end
 
 If not explicitly configured, Lutaml::Model auto-detects on first use:
 
-* XML: `:nokogiri` if available, else `:ox` → `:rexml`
+* XML: `:leptris` when available, else `:nokogiri` (moxml runtime default)
 * JSON: `:standard` (alias: `:standard_json`)
 * YAML: `:standard` (alias: `:standard_yaml`)
 * Hash: `:standard` (alias: `:standard_hash`)
@@ -260,7 +260,7 @@ end
 === Choose XML adapter based on
 
 * **Nokogiri**: Most projects (default, best compatibility)
-* **Ox**: Performance-critical applications
+* **leptris**: Performance-critical applications when the gem is bundled
 * **REXML**: No extra gems, pure Ruby (bundled with Ruby).
 
 === Choose JSON adapter based on

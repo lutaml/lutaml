@@ -27,7 +27,7 @@ This document explains the critical distinction between namespace *qualification
 *Example*:
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "ex"
   element_form_default :qualified  # Children inherit namespace
@@ -267,7 +267,7 @@ When `element_form_default` is NOT set:
 [source,ruby]
 ----
 # Match: <xs:schema elementFormDefault="unqualified">
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   element_form_default :unqualified  # EXPLICITLY SET THIS
 end
 ----
@@ -294,7 +294,7 @@ ELSE
 ====
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "ex"
   # element_form_default NOT set → defaults to :unqualified
@@ -329,7 +329,7 @@ Parent.new(value: "test").to_xml(prefix: true)
 ====
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "ex"
   element_form_default :qualified  # Children inherit namespace
@@ -367,7 +367,7 @@ Parent.new(value: "test").to_xml(prefix: true)
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "ex"
   element_form_default :qualified
@@ -419,7 +419,7 @@ NOTE: All three approaches produce identical results when used with `prefix:` op
 [source,ruby]
 ----
 # Define namespace with element_form_default
-MyNS = Class.new(Lutaml::Model::XmlNamespace) do
+MyNS = Class.new(Lutaml::Xml::Namespace) do
   uri "http://example.com"
   prefix_default "ex"
   element_form_default :qualified
@@ -435,7 +435,7 @@ instance.to_xml(prefix: true)
 [source,ruby]
 ----
 # No element_form_default (defaults to unqualified)
-MyNS = Class.new(Lutaml::Model::XmlNamespace) do
+MyNS = Class.new(Lutaml::Xml::Namespace) do
   uri "http://example.com"
   prefix_default "ex"
 end
@@ -470,7 +470,7 @@ When models are nested, namespace qualification rules apply recursively:
 
 [source,ruby]
 ----
-NS = Class.new(Lutaml::Model::XmlNamespace) do
+NS = Class.new(Lutaml::Xml::Namespace) do
   uri "http://example.com"
   prefix_default "ex"
   element_form_default :qualified
@@ -518,7 +518,7 @@ The `form:` option works on attributes of any type — including attributes whos
 ====
 [source,ruby]
 ----
-NS = Class.new(Lutaml::Model::XmlNamespace) do
+NS = Class.new(Lutaml::Xml::Namespace) do
   uri "https://example.com/ns"
   prefix_default "ex"
   element_form_default :unqualified  # W3C default for local elements
@@ -567,7 +567,7 @@ The `ex:` prefix on `<child>` is forced by `form: :qualified`, overriding the pa
 ====
 [source,ruby]
 ----
-NS = Class.new(Lutaml::Model::XmlNamespace) do
+NS = Class.new(Lutaml::Xml::Namespace) do
   uri "https://example.com/ns"
   prefix_default "ex"
   element_form_default :unqualified
@@ -686,7 +686,7 @@ If type's namespace matches parent's namespace and parent uses prefix, the eleme
 [source,ruby]
 ----
 # Option 1: Schema-level
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   element_form_default :qualified  # ADD THIS
 end
 
@@ -708,7 +708,7 @@ map_element "child", to: :value, form: :qualified
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   element_form_default :unqualified  # EXPLICITLY SET THIS
 end
 
@@ -727,12 +727,12 @@ map_element "value", to: :value, form: :unqualified
 [source,ruby]
 ----
 # CORRECT: Explicitly set
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   element_form_default :unqualified  # Explicitly set
 end
 
 # INCORRECT: Relies on default (may not work predictably)
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   # element_form_default NOT called
   # May not produce expected unqualified behavior
 end
@@ -759,17 +759,17 @@ The distinction between "explicitly set" and "default value" matters because:
 [source,ruby]
 ----
 # GOOD: Clear intent, matches XSD
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   element_form_default :qualified  # Explicitly set
 end
 
 # GOOD: Explicitly set to unqualified
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   element_form_default :unqualified  # Explicitly set
 end
 
 # AVOID: Relying on default
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   # Defaults to :unqualified, but intent unclear
   # May not behave predictably in all contexts
 end
@@ -783,7 +783,7 @@ rules.
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/v1"
   prefix_default "v1"
 
@@ -824,7 +824,7 @@ When implementing an external schema (XSD), match its `elementFormDefault`:
 [source,ruby]
 ----
 # Your namespace should match
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   element_form_default :qualified  # Matches schema
 end
 ----

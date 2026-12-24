@@ -202,7 +202,7 @@ MyNamespace["term"]  # => "http://example.org/vocab/term"
 and JSON-LD format adapters. It provides the `rdf` DSL for defining
 predicate-based mappings once and using them for both output formats.
 
-See link:../_guides/rdf-serialization.adoc[Unified RDF Serialization] for the
+See link:../../guides/rdf-serialization[Unified RDF Serialization] for the
 complete guide.
 
 === MappingRule
