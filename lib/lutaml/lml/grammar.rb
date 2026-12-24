@@ -16,15 +16,26 @@ module Lutaml
     # compiling (the sync spec keeps the pair honest in CI).
     module Grammar
       ENTRY = "diagram"
-      GRAMMAR_PATH = File.expand_path("grammar/lml.parg", __dir__)
-      ARTIFACT_PATH = File.expand_path("grammar/lml.artifact.json", __dir__)
+      # Frozen: a non-main Ractor may only read shareable constants
+      # (lutaml/lutaml#1902), and both paths are immutable.
+      GRAMMAR_PATH = File.expand_path("grammar/lml.parg", __dir__).freeze
+      ARTIFACT_PATH = File.expand_path("grammar/lml.artifact.json", __dir__).freeze
+
+      # The grammar is global read-only content derived from the shipped
+      # files, but the loaded artifact is a live Parsanol object a worker
+      # cannot read off the module's ivar (lutaml/lutaml#1902). The main
+      # Ractor keeps its memo; a worker loads its own copy once into its
+      # Context (the cached_state_plan pattern).
+      def self.cached(key, &loader)
+        Lutaml::Context.global(self, -> { @lutaml_grammar_cache ||= {} }, key, &loader)
+      end
 
       # The language version this build implements, read from the
       # compiled artifact (falling back to the grammar text when the
       # artifact is absent). Version negotiation compares document
       # prologues against it.
       def self.version
-        @version ||= begin
+        cached(:version) do
           envelope = json_adapter.parse(File.read(ARTIFACT_PATH, encoding: "UTF-8"))
           envelope["version"].to_s
         rescue StandardError
@@ -33,7 +44,7 @@ module Lutaml
       end
 
       def self.artifact
-        @artifact ||= load_artifact || compile_artifact
+        cached(:artifact) { load_artifact || compile_artifact }
       end
 
       # The grammar text and artifact carry UTF-8 (em-dashes in

@@ -77,12 +77,17 @@ module Lutaml
 
         # Instrument a block of code
         #
+        # Instrumentation is main-Ractor state: the subscribers and the
+        # recorded events are module ivars a worker cannot read
+        # (lutaml/lutaml#1903), so a non-main Ractor runs the block
+        # uninstrumented — an instrumented host keeps its workers.
+        #
         # @param name [Symbol] the operation name
         # @param payload [Hash] additional payload data
         # @yield the block to instrument
         # @return [Object] the block's return value
         def instrument(name, payload = {})
-          return yield unless enabled?
+          return yield unless Lutaml::Context.main? && enabled?
 
           start_time = monotonic_time
           start_mem = memory_usage if payload[:track_memory]

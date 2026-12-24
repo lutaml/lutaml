@@ -753,9 +753,10 @@ module Lutaml
         self.class.ensure_register_methods_defined(lutaml_register)
       end
 
+      # Every Ractor registers what it parses into its own reference store
+      # (lutaml/lutaml#1904): a reference resolves within the Ractor that
+      # parsed its target; the object graph is never shared across Ractors.
       def register_in_reference_store
-        return unless Lutaml::Context.main?
-
         Lutaml::Model::Store.register(self) if self.class.reference_resolvable?
       end
 
