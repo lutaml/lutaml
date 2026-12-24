@@ -95,7 +95,7 @@ module Lutaml
         @polymorphic_map = polymorphic_map
         @transform = transform
         @serialize_mapping = serialize
-        # Attribute-value discriminator (lutaml-model#88): select this
+        # Attribute-value discriminator (lutaml#88): select this
         # rule's wire occurrences by a sibling attribute value, e.g.
         # `when_attribute: { "type" => "guidance" }`.
         @when_attribute = (when_attribute || {}).freeze
@@ -335,7 +335,7 @@ module Lutaml
       def serialize(model, parent = nil, doc = nil, context = nil)
         if custom_methods[:to]
           to_method = custom_methods[:to]
-          # lutaml-model#550: custom methods may declare a fourth
+          # lutaml#550: custom methods may declare a fourth
           # context parameter to receive the options passed to `to_*`.
           if self.class.custom_method_arity(model.class, to_method).to_i >= 4
             model.public_send(to_method, model, parent, doc, context)
@@ -621,7 +621,7 @@ context = nil, pre_cast: false)
 
         if custom.is_a?(String) || custom.is_a?(Symbol)
           invoker = custom_method_invoker(mapper_class, custom)
-          # lutaml-model#550: custom methods may declare a third context
+          # lutaml#550: custom methods may declare a third context
           # parameter to receive the options passed to `from_*`.
           if invoker[:context_arity]
             invoker[:receiver].public_send(custom, model, value, context)

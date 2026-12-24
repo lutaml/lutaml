@@ -1,6 +1,6 @@
 = Native engines (leptris / yeptris / teptris)
 
-By default, `lutaml-model` serializes through the same engines every Ruby
+By default, `lutaml` serializes through the same engines every Ruby
 install already has: Nokogiri (via moxml) for XML, Psych for YAML, the
 `json` gem for JSON.
 
@@ -10,7 +10,7 @@ The leptris family of native engines is a drop-in performance upgrade:
   your bundle, moxml prefers it over Nokogiri for parsing and
   serialization.
 * **yeptris** — the YAML/JSON engine. When the `yeptris` gem is in your
-  bundle, lutaml-model's YAML and JSON adapters resolve to the yeptris
+  bundle, lutaml's YAML and JSON adapters resolve to the yeptris
   engine.
 * **teptris** — the TOML engine. When the `teptris` gem is in your
   bundle it becomes the TOML default on every platform (0.2.12+ parses
@@ -28,7 +28,7 @@ bundle add leptris yeptris teptris
 
 leptris and yeptris ship prebuilt platform gems for Linux and macOS
 (yeptris has no Windows prebuilts). teptris ships prebuilt gems for
-every platform, including Windows. When a gem is absent, lutaml-model
+every platform, including Windows. When a gem is absent, lutaml
 automatically falls back to the standard engine for that format.
 
 == YJIT doubles the model pipeline

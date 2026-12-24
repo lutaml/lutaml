@@ -5,7 +5,7 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 
-# lutaml-model#1033: ruby_portable_interop.json is the Lml.portable_json output
+# lutaml#1033: ruby_portable_interop.json is the Lml.portable_json output
 # the generated TS and Rust JSON codecs must read and write back identically.
 # The TS and Rust repos copy it byte for byte; a Ruby writer change fails here.
 RSpec.describe "LML Ruby portable_json interop fixture" do

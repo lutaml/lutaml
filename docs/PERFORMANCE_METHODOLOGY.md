@@ -1,8 +1,8 @@
-# Performance Enhancement Methodology for lutaml-model
+# Performance Enhancement Methodology for lutaml
 
 > **Status:** Internal engineering methodology (working document). Not part of the user-facing API documentation; see [Performance](performance.html) for the published performance documentation.
 
-This document defines the process for iteratively improving lutaml-model's
+This document defines the process for iteratively improving lutaml's
 XML deserialization performance. It is the canonical reference for how the
 team plans, measures, implements, and verifies performance work.
 
@@ -16,7 +16,7 @@ is attempted without a profiling trace that proves it targets a real hotspot.
 
 ## 1. The Downstream Fleet
 
-lutaml-model is a library, not an application. Performance improvements can
+lutaml is a library, not an application. Performance improvements can
 only be measured against real downstream consumers. We maintain a **fleet of
 6 downstream users** that represent different XML workloads, sizes, and
 namespace complexities. Every optimization must be verified against all of
@@ -44,7 +44,7 @@ Each downstream has:
 ### Directory Layout
 
 ```
-lutaml-model/
+lutaml/
   bench/                         Benchmark scripts (tracked in git)
     bench_common.rb              Shared measurement + profiling infrastructure
     bench_compare.rb             A/B comparison tool (ratio-based gating)
@@ -145,7 +145,7 @@ ruby bench/bench_compare.rb bench/baselines/main_xmi.json /tmp/bench_current.jso
 The workflow runs on every push/PR and uses a matrix strategy to test each
 downstream in parallel:
 
-1. Checks out lutaml-model with full history (`fetch-depth: 0`)
+1. Checks out lutaml with full history (`fetch-depth: 0`)
 2. Creates a git worktree at `origin/main` for baseline comparison
 3. Checks out the downstream repo (with submodules for MML)
 4. Runs the benchmark against main branch code (baseline)
@@ -238,7 +238,7 @@ Apply the optimization. Follow these rules:
 2. **Make the minimal change.** Do not refactor surrounding code, do not add
    comments, do not rename variables. Only the specific optimization.
 
-3. **Run lutaml-model specs** after the change:
+3. **Run lutaml specs** after the change:
    ```bash
    bundle exec rspec --format progress
    ```
@@ -253,7 +253,7 @@ Apply the optimization. Follow these rules:
 Run the full verification chain:
 
 ```bash
-# 1. lutaml-model specs
+# 1. lutaml specs
 bundle exec rspec --format progress
 
 # 2. Downstream benchmarks with JSON output
@@ -276,7 +276,7 @@ in the PR description.
 
 ## 6. Caching Patterns
 
-Most optimizations in lutaml-model are some form of caching. Here are the
+Most optimizations in lutaml are some form of caching. Here are the
 proven patterns, when to use them, and their invalidation strategies.
 
 ### Pattern A: Per-Context Instance Variable Cache
@@ -498,12 +498,12 @@ The benchmark scripts include built-in StackProf integration via
 Each downstream library has its own Gemfile. The GHA workflow handles this
 automatically. For local testing:
 
-1. Point the downstream Gemfile to your local lutaml-model checkout
+1. Point the downstream Gemfile to your local lutaml checkout
 2. Run benchmarks with the `*_DIR` environment variable
 3. Do NOT commit Gemfile changes to the downstream repo
 
 For the GHA workflow, the checkout step automatically overrides the Gemfile
-to use the current lutaml-model checkout via `path:`.
+to use the current lutaml checkout via `path:`.
 
 ---
 
@@ -547,7 +547,7 @@ Example: `perf: cache Attribute#type resolution per TypeContext`
 | ... | ... | ... | ... | ... |
 
 ## Downstream Verification
-- [ ] lutaml-model: {N} examples, 0 failures
+- [ ] lutaml: {N} examples, 0 failures
 - [ ] XMI: {N} examples, 0 failures
 - [ ] STS: {N} examples, 0 failures
 - [ ] MML: {N} examples, 0 failures
@@ -669,7 +669,7 @@ Before starting each optimization cycle, confirm:
 
 After completing each optimization cycle, confirm:
 
-- [ ] lutaml-model specs pass (0 failures)
+- [ ] lutaml specs pass (0 failures)
 - [ ] Downstream test suites pass (0 failures)
 - [ ] Rubocop passes (with updated `.rubocop_todo.yml` if needed)
 - [ ] Gate comparison shows PASS on all fixtures

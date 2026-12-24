@@ -721,7 +721,7 @@ end
 
 **XML adapters:**
 
-* **Ox**: Fastest, use for performance-critical applications
+* **leptris**: Fastest, use for performance-critical applications when the gem is bundled
 * **Nokogiri**: Most compatible, good balance
 * **REXML**: Pure Ruby (bundled with Ruby)
 
@@ -730,7 +730,7 @@ end
 [source,ruby]
 ----
 Lutaml::Model::Config.configure do |config|
-  config.xml_adapter_type = :ox  # or :nokogiri
+  config.xml_adapter_type = :leptris  # or :nokogiri
 end
 ----
 

@@ -1026,10 +1026,10 @@ This follows W3C XML Namespaces 1.0 §6.2 which states that child elements inher
 
 == Adapter Compatibility
 
-All XML adapters (Nokogiri, Ox, REXML) support the same namespace features:
+All XML adapters (Nokogiri, leptris, REXML) support the same namespace features:
 
 [cols="1,1,1,1"]|===
-| Feature | Nokogiri | Ox | REXML
+| Feature | Nokogiri | leptris | REXML
 
 | Default namespace format
 | ✓

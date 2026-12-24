@@ -7,7 +7,7 @@ require "tmpdir"
 require_relative "../../support/lml_import_fixtures"
 require_relative "../../support/lml_materialization_fixtures"
 
-# lutaml-model#1033 card 03c: additive export_bundle / import_bundle /
+# lutaml#1033 card 03c: additive export_bundle / import_bundle /
 # verify_materialization, and a true round trip in a fresh process that
 # has none of the source constants.
 RSpec.describe "LML bundle import/export" do

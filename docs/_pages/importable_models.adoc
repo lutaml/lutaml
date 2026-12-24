@@ -383,7 +383,7 @@ The values set inside the `values:` option can be of any type, but they must
 match the type of the attribute. The values are compared using the `==` operator,
 so the type must implement the `==` method.
 
-Also, If all the elements in `values` directive are strings then `lutaml-model`
+Also, If all the elements in `values` directive are strings then `lutaml`
 add some enum convenience methods, for each of the value the following three
 methods are added
 

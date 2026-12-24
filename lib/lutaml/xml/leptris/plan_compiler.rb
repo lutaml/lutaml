@@ -249,7 +249,7 @@ module Lutaml
             # map_all (map_all_content) under a declared element
             # hydrates content nil on the plan lane: the engine
             # materializes raw captures only for element-less models,
-            # so the shape silently dropped content (lutaml-model#1167).
+            # so the shape silently dropped content (lutaml#1167).
             # The interpretive path's scoped capture handles it;
             # per-element raw captures (map_element with raw: :element)
             # keep the fast lane.
@@ -433,7 +433,7 @@ module Lutaml
                   return opt_out!(:elem_type_ns_aliases) if ns == :bail_aliases
 
                   row[:ns] = ns if ns
-                  # lutaml-model#88: same-name rows partitioned by the
+                  # lutaml#88: same-name rows partitioned by the
                   # rule's discriminator ride the engine's exclusive
                   # predicate match (leptris 1.9.221+, #1272).
                   row[:when] = rule.when_attribute unless rule.when_attribute.empty?
@@ -467,7 +467,7 @@ module Lutaml
             needs_nodes = true unless contested.empty?
 
             # Several element rows on one collection attribute merge in
-            # document order on the walk (lutaml-model#1356): the
+            # document order on the walk (lutaml#1356): the
             # hydrator merges such a target by the captures' document
             # order. A target with a row the merge cannot order (a raw
             # capture, a callback) stays with the walk.
@@ -476,7 +476,7 @@ module Lutaml
 
             # The plan serializer does not emit namespace declarations —
             # namespaced models serialize through the interpretive
-            # writer (lutaml-model#847: standalone to_xml under leptris
+            # writer (lutaml#847: standalone to_xml under leptris
             # dropped the element xmlns entirely).
             # Exact-URI attribute rows include their namespaced spelling
             # here: the plan serializer writes attributes by local name
@@ -543,7 +543,7 @@ module Lutaml
             # local name alone: a PREFIXED child binds no namespace-less
             # rule, while an UNPREFIXED one binds at any URI — a
             # default-xmlns document keeps its children (#932,
-            # lutaml-model#1360). Rows with an explicit form (rule ns,
+            # lutaml#1360). Rows with an explicit form (rule ns,
             # type ns, :none, :any) are untouched.
             #
             # The plan graph is walked first: a nested row's engine form
@@ -751,7 +751,7 @@ module Lutaml
             copy
           end
 
-          # Attribute rows: identity is (URI, local) (lutaml-model#744).
+          # Attribute rows: identity is (URI, local) (lutaml#744).
           # A type-level namespace compiles into an exact-URI AttrPlan ns
           # row (libleptris 1.9.289): the walk captures the (URI, local)
           # match and the sole-claimant lenient recovery in PlanHydrator
@@ -834,7 +834,7 @@ module Lutaml
           # The collection attributes more than one element row feeds.
           # The walk merges such a target's captures in document order;
           # the hydrator does the same off the captures' order index
-          # (lutaml-model#1356). :unsafe when a row among them cannot be
+          # (lutaml#1356). :unsafe when a row among them cannot be
           # ordered that way — the model stays with the walk.
           def shared_collection_targets(compiled)
             by_attr = ::Hash.new.compare_by_identity
@@ -987,7 +987,7 @@ module Lutaml
             # form (determine_element_namespace priority 3), whatever
             # the parent's form declares — :blank, so the writer opts
             # the element out of an in-scope default xmlns
-            # (lutaml-model#1398). The :unqualified spelling stays for
+            # (lutaml#1398). The :unqualified spelling stays for
             # the form derived from an explicit elementFormDefault,
             # which the walk spells bare WITHOUT the opt-out.
             return :blank if rule.form == :unqualified

@@ -64,7 +64,7 @@ Currently, the following schema formats are supported for import:
 * JSON Schema (https://json-schema.org/[JSON Schema specification])
 * YAML Schema (YAML-based JSON Schema definitions)
 
-NOTE: There are two XSD-related features in lutaml-model:
+NOTE: There are two XSD-related features in lutaml:
 
 1. *XSD Schema Import* (this section) - Generate Ruby model classes from XSD schemas
    that can be used for serialization.
@@ -204,7 +204,7 @@ XSD "ComplexTypes":: converted into classes that inherit from
 
 Lutaml::Model resolves the `include` and `import` elements itself (the XSD
 schema support was integrated from the former `lutaml-xsd` gem in v0.8.0),
-enabling *Lutaml-Model* to generate the corresponding model files.
+enabling *Lutaml* to generate the corresponding model files.
 
 This auto-resolving feature allows seamless integration of these files into your
 models without the need for manual resolution of includes and imports.

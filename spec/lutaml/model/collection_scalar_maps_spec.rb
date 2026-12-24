@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1086: on a Collection subclass, scalar `map` declarations
+# lutaml#1086: on a Collection subclass, scalar `map` declarations
 # in key_value were silently ignored alongside `instances` — the scalar
 # attributes neither serialized nor deserialized (data loss, no error).
 # The document is hash-shaped (instance key plus scalar keys) when

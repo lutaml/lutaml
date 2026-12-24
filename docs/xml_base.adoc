@@ -694,7 +694,7 @@ When XML is processed in web browsers:
   <file href="ファイル.xml"/>  <!-- Unicode filename -->
 </document>
 
-== Implementation Status in lutaml-model
+== Implementation Status in lutaml
 
 [cols="1,1,1", options="header"]
 |===
@@ -715,4 +715,4 @@ When XML is processed in web browsers:
 | Documentation of supported features/conformance | Not implemented | No documentation of xml:base support
 |===
 
-*Summary*: lutaml-model does not currently implement any XML Base (`xml:base`) features, base URI resolution, or related validation, encoding, or security logic. All XML Base requirements are unimplemented as of this review.
+*Summary*: lutaml does not currently implement any XML Base (`xml:base`) features, base URI resolution, or related validation, encoding, or security logic. All XML Base requirements are unimplemented as of this review.

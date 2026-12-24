@@ -30,7 +30,7 @@ module Lutaml
           register_liquid_drop_class
         end
 
-        # lutaml-model#800: models defined before `require "liquid"` keep
+        # lutaml#800: models defined before `require "liquid"` keep
         # their `liquid do ... end` mappings; the drop class materializes
         # on first use. Consumers that require Liquid first keep the
         # eager path unchanged.

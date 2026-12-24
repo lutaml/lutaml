@@ -165,7 +165,7 @@ module Lutaml
       end
 
       # Builds collection-shaped keys through the registry rather than
-      # letting lutaml-model cast raw hashes, so nested entities keep
+      # letting lutaml cast raw hashes, so nested entities keep
       # their non-serialized source metadata (positions).
       def apply_collection_members(model, hash)
         model.instances = build(:instance_collection, hash.delete(:instances)) if model.is_a?(Document) && hash.key?(:instances)

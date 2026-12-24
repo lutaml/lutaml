@@ -4,7 +4,7 @@ require "spec_helper"
 require "lutaml/model/lml/ordered_content"
 require_relative "../../support/lml_order_fixtures"
 
-# lutaml-model#1033 card 02c: per-instance element order as portable data.
+# lutaml#1033 card 02c: per-instance element order as portable data.
 RSpec.describe Lutaml::Model::Lml::OrderedContent do
   let(:fx) { LmlOrderFixtures }
   let(:rejected) { Lutaml::Model::Lml::RejectedError }

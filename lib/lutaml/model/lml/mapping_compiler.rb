@@ -9,7 +9,7 @@ module Lutaml
     module Lml
       # Rebuilds the XML / JSON / YAML mapping policies of a materialized
       # Ruby declaration graph from a validated neutral LML bundle
-      # (lutaml-model#1033, card 03b).
+      # (lutaml#1033, card 03b).
       #
       #   classes = Materialization.build(bundle, ...)   # attributes (03a)
       #   MappingCompiler.apply(classes, bundle)         # mappings (here)

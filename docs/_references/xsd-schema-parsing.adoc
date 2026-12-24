@@ -17,7 +17,7 @@ without generating Ruby model classes.
 The XSD parsing functionality is available in the `Lutaml::Xml::Schema::Xsd`
 namespace and provides a complete object model for XSD schema constructs.
 
-NOTE: There are two XSD-related features in lutaml-model:
+NOTE: There are two XSD-related features in lutaml:
 
 1. *XSD Schema Parsing* - Parse XSD schemas into Ruby objects for inspection
    and manipulation (this document).

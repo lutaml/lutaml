@@ -37,7 +37,7 @@ module Lutaml
           # pins every bridged document's whole tree for the life of the
           # process — one registered wrapper references its native, the
           # native its document, the document every node
-          # (lutaml-model#1335). Wrappers a model keeps stay alive
+          # (lutaml#1335). Wrappers a model keeps stay alive
           # through the model's own references; the registry's go when
           # the deserialization returns.
           def call(model_class, plan, value, **kwargs)
@@ -133,7 +133,7 @@ module Lutaml
             # hydration-heavy corpora versus the generic constructor.
             instance = model_class.instantiate(kwargs, register)
             # The walk's unmatched replay ends its plain-absent scalars
-            # through seed_absent_attribute (lutaml-model#1404): on the
+            # through seed_absent_attribute (lutaml#1404): on the
             # sparse deserialization seed (#1358) the pass-through
             # shapes keep the constructor state — no ivar — and the raw
             # reader answers the uninitialized marker. The same answer
@@ -319,7 +319,7 @@ module Lutaml
 
               # (URI, local) rows mirror the interpretive matcher's
               # ambiguity refusal: a second spelling of the same local
-              # name binds nothing (lutaml-model#744).
+              # name binds nothing (lutaml#744).
               if ns_attr_names&.include?(name) &&
                   ambiguous_local_spellings?(node, name)
                 next
@@ -567,7 +567,7 @@ module Lutaml
             # the block-backed Hash is a fresh object per hydrated row.
             spellings = nil
             # Lazy: the document-order merge of a collection several
-            # rows feeds (lutaml-model#1356) — [order index, value] pairs
+            # rows feeds (lutaml#1356) — [order index, value] pairs
             # per shared attribute, built as its rows are visited.
             shared_targets = plan[:shared_collections]
             shared = nil
@@ -894,7 +894,7 @@ module Lutaml
             # nil through the parsed writer and the default mark. The
             # sweep mirrors that for the rows no arm bound: one place
             # instead of four arm-local copies (attrs/reordered family,
-            # lutaml-model#1395).
+            # lutaml#1395).
             rows.each do |(rule, attr, _kind)|
               next if kwargs.key?(rule.to) ||
                 !plain_absent_scalar?(rule, attr, register)
@@ -1003,7 +1003,7 @@ module Lutaml
                 # The interpretive pass casts each collected element
                 # through the attribute: a Serializable type builds
                 # model instances from the wrapper; a VALUE target (a
-                # scalar, lutaml-model#1360) reads the child's text, as
+                # scalar, lutaml#1360) reads the child's text, as
                 # the interpretive catch-all does — the wrapper itself
                 # is not the value.
                 target_type = attr.type(register)
@@ -1137,7 +1137,7 @@ module Lutaml
 
           # A collection several rows feeds merges in document order,
           # as the walk's rule loop appends each capture
-          # (lutaml-model#1356): every row's captures carry the engine's
+          # (lutaml#1356): every row's captures carry the engine's
           # document-order index, so the rows' values are paired with
           # theirs and the merged, ordered list is what lands in kwargs
           # as each row is visited. Without an order to merge by (the
@@ -1302,7 +1302,7 @@ module Lutaml
           # allocation regression on element-heavy corpora (niso gate).
           #
           # A name the plan holds :unqualified (a namespace-less model's
-          # element row, lutaml-model#1360) refuses PREFIXED spellings
+          # element row, lutaml#1360) refuses PREFIXED spellings
           # here too: the row's engine capture already excludes them, and
           # the hydrator indexes this bucket by capture position (a
           # nested row's node cursor) — the two must name the same nodes.

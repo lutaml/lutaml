@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1360: element identity is (URI, local) — never the local
+# lutaml#1360: element identity is (URI, local) — never the local
 # name alone. The interpretive walk binds an UNPREFIXED child of a
 # namespace-less rule at any URI (a default-xmlns document keeps its
 # children, #932) and refuses the PREFIXED spelling: <xyz:leaf> is in the

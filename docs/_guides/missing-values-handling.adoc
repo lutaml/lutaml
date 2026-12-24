@@ -124,11 +124,11 @@ Lutaml::Model. Many schemas and systems adopt "different" conventions for
 representing missing value semantics (sometimes very awkward ones).
 
 The solution for the first challenge is to understand the behavior of the
-different technologies used. The default mappings are described in <<value_representation_in_lutaml-model>>
+different technologies used. The default mappings are described in <<value_representation_in_lutaml>>
 and <<value_representation_in_serialization_formats>>.
 
 
-[[value_representation_in_lutaml-model]]
+[[value_representation_in_lutaml]]
 === Value representation in Lutaml::Model
 
 The following table summarizes the behavior of the Lutaml::Model

@@ -10,7 +10,7 @@ module Lutaml
 
       # Rebound at mapping finalize: sequence-nested choices are built
       # against the mapping object, validation resolves through the
-      # mapper class (lutaml-model#687).
+      # mapper class (lutaml#687).
 
       INTERNAL_ATTRIBUTES = %i[@flat_attributes].freeze
 

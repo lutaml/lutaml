@@ -804,7 +804,7 @@ module Lutaml
 
         # nil reaches the type's cast — the long-shipped contract
         # ST_OnOff-style types depend on (absent attribute -> cast(nil)
-        # -> false; lutaml-model#795). What nil must NOT do is
+        # -> false; lutaml#795). What nil must NOT do is
         # manufacture a typed INSTANCE from nothing: that is the
         # phantom #793 removed, suppressed by the post-check below.
         if value.nil?
@@ -842,7 +842,7 @@ module Lutaml
         # builtin scalar Value type receiving structured data keeps the
         # data verbatim — stringifying (Type::String#cast's to_s, or a
         # wrapper holding the raw hash in @value) silently destroyed
-        # it (lutaml-model#1114, fontist's Google Fonts files map). A
+        # it (lutaml#1114, fontist's Google Fonts files map). A
         # CUSTOM Value subclass keeps the wrapper contract: its custom
         # from-shaping receives the hash deliberately (the value-policy
         # contract).
@@ -1109,7 +1109,7 @@ instance_object = nil)
       # Marks the dynamic extent in which a default proc runs against a
       # model instance, so Serialize#method_missing can fall back to the
       # model class for methods the instance does not define (0.7.x
-      # compatibility, lutaml-model#745).
+      # compatibility, lutaml#745).
       def self.evaluating_default
         previous = Lutaml::Context.current.read(:__lutaml_evaluating_default)
         Lutaml::Context.current.write(:__lutaml_evaluating_default, true)
@@ -1708,7 +1708,7 @@ instance_object = nil)
       end
 
       # Public validation contract: mappings check their targets at
-      # finalize (lutaml-model#296), the cast path checks per value.
+      # finalize (lutaml#296), the cast path checks per value.
       def validate_attr_type!(resolved_type)
         return true if resolved_type <= Serializable || resolved_type <= Type::Value
         return true if resolved_type.include?(Serialize)
@@ -1740,7 +1740,7 @@ instance_object = nil)
       end
 
       def warn_name_conflict(name)
-        # Find the first caller location outside the lutaml-model gem's lib directory
+        # Find the first caller location outside the lutaml gem's lib directory
         # This ensures we report the user's code line, not internal gem code
         gem_lib_dir = File.expand_path("../..", __dir__)
         location = caller_locations.find do |cl|

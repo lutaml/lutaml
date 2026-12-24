@@ -6,7 +6,7 @@ require "lutaml/model/lml/document_validator"
 require_relative "lml_order_fixtures"
 
 # Named source models and a fresh-graph helper for the LML
-# MappingCompiler specs (lutaml-model#1033 card 03b). The helper
+# MappingCompiler specs (lutaml#1033 card 03b). The helper
 # declares attributes the way Materialization (03a) does, so these
 # specs do not depend on 03a being merged.
 module LmlMappingFixtures

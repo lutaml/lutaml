@@ -43,7 +43,6 @@ RSpec.describe Lutaml::Xml do
     before do
       # Hide any existing constants first
       hide_const("Nokogiri") if Object.const_defined?(:Nokogiri)
-      hide_const("Ox") if Object.const_defined?(:Ox)
       hide_const("REXML") if Object.const_defined?(:REXML)
       # When the leptris gem is in the bundle, moxml prefers it over every
       # other engine; the legacy-detection contexts below must opt out to
@@ -70,16 +69,6 @@ RSpec.describe Lutaml::Xml do
       end
     end
 
-    context "when Ox is available" do
-      before do
-        stub_const("Ox", Module.new)
-      end
-
-      it "returns :ox" do
-        expect(described_class.detect_xml_adapter).to eq(:ox)
-      end
-    end
-
     context "when no adapters are detected" do
       it "falls back to moxml default (:nokogiri)" do
         expect(described_class.detect_xml_adapter).to eq(:nokogiri)
@@ -89,7 +78,7 @@ RSpec.describe Lutaml::Xml do
     context "when multiple adapters are available" do
       before do
         stub_const("Nokogiri", Module.new)
-        stub_const("Ox", Module.new)
+        stub_const("REXML", Module.new)
       end
 
       it "prefers Nokogiri" do

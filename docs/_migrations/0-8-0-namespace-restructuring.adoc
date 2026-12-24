@@ -498,7 +498,7 @@ doc.to_xml  # Format preserved from input!
 
 **Adapters never make namespace decisions.** They only apply what the DeclarationPlan decides. This ensures:
 
-- Consistent output across all XML adapters (Nokogiri, Ox, Oga, REXML)
+- Consistent output across all XML adapters (Nokogiri, leptris, REXML)
 - Predictable behavior
 - Testable decision logic
 
@@ -879,7 +879,7 @@ Custom XML methods declared via `with: { from: :foo_from_xml, to: :foo_to_xml }`
 
 === `doc` is now a `CustomMethodWrapper`
 
-In v0.7.x the third argument of `def foo_to_xml(model, parent, doc)` was the underlying adapter document (Nokogiri-, Ox-, Oga-, REXML-backed). In v0.8.0 it is a `Lutaml::Xml::CustomMethodWrapper`, and `parent` is a `Lutaml::Xml::DataModel::XmlElement` rather than an adapter element. The wrapper exposes the same `create_element` / `add_text` / `add_attribute` / `add_element` surface, so straight-line code that uses only those methods keeps working.
+In v0.7.x the third argument of `def foo_to_xml(model, parent, doc)` was the underlying adapter document (Nokogiri-, leptris-, REXML-backed). In v0.8.0 it is a `Lutaml::Xml::CustomMethodWrapper`, and `parent` is a `Lutaml::Xml::DataModel::XmlElement` rather than an adapter element. The wrapper exposes the same `create_element` / `add_text` / `add_attribute` / `add_element` surface, so straight-line code that uses only those methods keeps working.
 
 === `add_element(parent, x)` raises `TypeError` for foreign element types
 
@@ -957,7 +957,7 @@ end
 
 Audit each `with: { to: :*_to_xml }` method for the following patterns:
 
-. Does it call `Nokogiri::XML::Builder.new`, `Ox.dump`, or any other adapter-specific builder, then pass the resulting elements to `doc.add_element`? → Convert each element to a string via `.to_xml` (or equivalent) before passing.
+. Does it call `Nokogiri::XML::Builder.new`, or any other adapter-specific builder, then pass the resulting elements to `doc.add_element`? → Convert each element to a string via `.to_xml` (or equivalent) before passing.
 . Does it walk `doc.parent.elements` / `doc.parent.children`? → Translate to `doc.current_context.children`.
 . Does it cast `doc` to a specific adapter type, or call adapter-specific methods on it? → Replace with the wrapper API (`create_element`, `add_text`, `add_attribute`, `add_element`).
 
@@ -1632,7 +1632,7 @@ attribute :field, :my_type  # Resolves from global register
 == XSD Schema Generation and Parsing
 
 Version 0.8.0 integrates XSD schema capabilities from lutaml-xsd directly into
-lutaml-model, enabling both generation and parsing of XML Schema documents.
+lutaml, enabling both generation and parsing of XML Schema documents.
 
 This is a major new feature. For full documentation, see the dedicated
 link:../0-8-0-xsd-features[XSD Features Migration Guide].

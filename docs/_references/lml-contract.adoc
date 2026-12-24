@@ -322,7 +322,7 @@ binding hook details are pending until their implementation lands.
 
 Cross-language packages stay standalone: each owns its dependencies, manifest,
 corpus pins, and CI. This keeps the contract usable if packages later move out of
-`lutaml-model`.
+`lutaml`.
 
 
 == Explicit model choices (version 1)

@@ -3,7 +3,7 @@
 require "spec_helper"
 require_relative "../../support/lane_divergence_audit"
 
-# The lane divergence audit (lutaml-model #1360): every corpus row parses
+# The lane divergence audit (lutaml #1360): every corpus row parses
 # on the plan lane and on the interpretive walk, and the two must agree
 # on values, default marks, order records, document metadata, parse
 # state and serialization bytes. A row's `known` map is the allowlist of

@@ -4,7 +4,7 @@ require "spec_helper"
 require "tmpdir"
 require "fileutils"
 
-# lutaml-model#1299: a chase that revisits a location already on the
+# lutaml#1299: a chase that revisits a location already on the
 # current chain stops. A composed view belongs to its override entry and
 # is shared by every reference to that entry, so a document that
 # overrides back finds the entry either already composed or still on the

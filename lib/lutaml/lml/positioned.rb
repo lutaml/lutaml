@@ -3,7 +3,7 @@
 module Lutaml
   module Lml
     # Non-serialized source metadata carried by parsed entities. These
-    # accessors are deliberately not lutaml-model attributes: positions
+    # accessors are deliberately not lutaml attributes: positions
     # and the source path are diagnostics metadata, not document data,
     # and must not appear in to_hash/YAML/JSON output.
     module Positioned

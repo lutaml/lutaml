@@ -37,7 +37,7 @@ end
 Notes:
 
 * The `from` method *assigns* the attribute (it receives the whole model); the `to` method *writes* the output document.
-* The optional trailing `context` parameter receives the options hash passed to `Model.from_xml(data, context: {...})` / `model.to_xml(context: {...})` — it is forwarded when the method declares it (lutaml-model#550).
+* The optional trailing `context` parameter receives the options hash passed to `Model.from_xml(data, context: {...})` / `model.to_xml(context: {...})` — it is forwarded when the method declares it (lutaml#550).
 * Callables work in key-value mappings: `with: { from: ->(value) { ... } }` maps and assigns the return value; an exact-arity-2 callable receives the context as its second argument.
 
 == `transform:` — value-level transforms

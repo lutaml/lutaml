@@ -12,7 +12,7 @@ RSpec.describe Lutaml::Model::Type::Hash do
       expect(described_class.cast(hash)).to eq "content"
     end
 
-    # lutaml/lutaml-model#1013: a "text" key holding structured data
+    # lutaml/lutaml#1013: a "text" key holding structured data
     # (or appearing alongside other keys in non-XML data) is ordinary
     # data and must round-trip verbatim
     it "preserves a structured text key from a plain hash" do

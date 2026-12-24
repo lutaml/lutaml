@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # XML pipeline probe (mirrors performance_probe.rb's KV shape): quantifies
-# the lutaml-model XML layer over the moxml runtime-default engine.
+# the lutaml XML layer over the moxml runtime-default engine.
 #   ruby lib/tasks/performance_probe.rb xml
 
 require "lutaml/model"

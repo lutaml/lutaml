@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# Attribute identity is (namespace URI, local name) — lutaml-model#841.
+# Attribute identity is (namespace URI, local name) — lutaml#841.
 # Where matching previously resolved silently by order (document order
 # in the lenient recovery, array order in alias lists), several
 # distinct matches are an ambiguity: no value binds and the collision

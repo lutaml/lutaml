@@ -8,15 +8,15 @@ module Lutaml
     # Each thread has its own stack — no mutex needed.
     #
     # @example Testing with a specific adapter
-    #   Lutaml::Model::Config.with_adapter(xml: :ox) do
-    #     MyClass.from_xml(xml)  # Uses Ox
+    #   Lutaml::Model::Config.with_adapter(xml: :leptris) do
+    #     MyClass.from_xml(xml)  # Uses leptris
     #   end
     #   # Outside the block, reverts to configured default
     #
     # @example Library stacking
-    #   # Library A guarantees Ox internally
+    #   # Library A guarantees leptris internally
     #   def self.parse(data)
-    #     Config.with_adapter(xml: :nokogiri) { MyModel.from_xml(data) }
+    #     Config.with_adapter(xml: :leptris) { MyModel.from_xml(data) }
     #   end
     #
     class AdapterScope
@@ -26,7 +26,7 @@ module Lutaml
       # Push adapter overrides and yield. Restores previous scope on exit.
       #
       # @param overrides [Hash{Symbol => Symbol}] format => adapter type name
-      #   e.g., { xml: :ox, json: :oj }
+      #   e.g., { xml: :leptris, json: :oj }
       # @yield block within which overrides are active
       # @return [Object] the block's return value
       def self.with(overrides)

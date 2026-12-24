@@ -4,7 +4,7 @@ module Lutaml
   module Model
     module Lml
       # The integration point of a materialized class whose key-value rules
-      # carry `custom: {to:, from:}` hook names (lutaml-model#1033). The
+      # carry `custom: {to:, from:}` hook names (lutaml#1033). The
       # document names the hooks; it never carries their bodies, and no
       # source method is called, translated or looked up.
       #

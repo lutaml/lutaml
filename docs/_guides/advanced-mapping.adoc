@@ -366,23 +366,6 @@ NOTE: For `NokogiriAdapter`, we can also call `to_xml` on `value.node.adapter_no
 # @namespace_prefix=nil,
 # @text="\n    Metadata\n  ">
 
-# Ox Adapter Node
-
-#<Lutaml::Model::Xml::OxElement:0x0000000107584f78
-# @attributes={},
-# @children=
-#   [#<Lutaml::Model::Xml::OxElement:0x0000000107584e60
-#     @attributes={},
-#     @children=[#<Lutaml::Model::Xml::OxElement:0x0000000107584d48 @attributes={}, @children=[], @default_namespace=nil, @name="text", @namespace_prefix=nil, @text="Metadata">],
-#     @default_namespace=nil,
-#     @name="category",
-#     @namespace_prefix=nil,
-#     @text="Metadata">],
-# @default_namespace=nil,
-# @name="metadata",
-# @namespace_prefix=nil,
-# @text=nil>
-
 # Adapter Node
 
 # <Lutaml::Xml::AdapterElement:0x0000000107314158

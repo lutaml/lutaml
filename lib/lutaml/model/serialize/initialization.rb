@@ -949,7 +949,7 @@ module Lutaml
                 # initialize_attributes: every mapped attribute ends up
                 # set (nil when no default), never left as the
                 # uninitialized sentinel — readers and formatters touch
-                # absent attributes freely. lutaml-model#922: a value a
+                # absent attributes freely. lutaml#922: a value a
                 # writer assigned meanwhile stays. One entry with the
                 # interpretive XML walk (seed_absent_attribute).
                 instance.seed_absent_attribute(name, attr, register_id,

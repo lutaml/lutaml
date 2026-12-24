@@ -444,7 +444,7 @@ module Lutaml
         # hundreds of attributes and instances carry a few (the MathML
         # token classes declare ~280 and set one or two), so the
         # unmatched majority is replayed without its lookup machinery
-        # (lutaml-model#1333).
+        # (lutaml#1333).
         attribute_local_names = nil
         if doc.is_a?(::Lutaml::Xml::XmlElement) || doc.is_a?(::Lutaml::Xml::Document)
           el = doc.is_a?(::Lutaml::Xml::XmlElement) ? doc : doc.root
@@ -457,7 +457,7 @@ module Lutaml
           end
         end
 
-        # lutaml-model#765: several plain element rules may target one
+        # lutaml#765: several plain element rules may target one
         # collection attribute (spelling tolerance, e.g. editorial-group vs
         # editorialgroup). The first rule of such a group performs matching
         # widened to every spelling so content merges in document order;
@@ -481,12 +481,12 @@ module Lutaml
         decode_entities_flag = decode_html_entities_for(instance,
                                                         effective_register)
         deserialize_attributes = attributes
-        # lutaml-model#1333: with a dispatch for this class, the element
+        # lutaml#1333: with a dispatch for this class, the element
         # visits only the rules its own names select (plus the ones
         # every element visits) and the unvisited rules' replays are
         # one compiled seed after the loop; otherwise every rule is
         # visited and replays itself.
-        # lutaml-model#1333: with a dispatch for this class, the element
+        # lutaml#1333: with a dispatch for this class, the element
         # visits only the rule positions its own names select (plus the
         # ones every element visits), and the unvisited rules' replays
         # are one compiled seed after the loop; otherwise every position
@@ -598,7 +598,7 @@ module Lutaml
                     else
                       # The attribute already holds an explicit value --
                       # assigned by a matched rule or by a custom writer
-                      # mid-parse (lutaml-model#922). An unmatched rule
+                      # mid-parse (lutaml#922). An unmatched rule
                       # must not overwrite it with nil.
                       next
                     end
@@ -668,7 +668,7 @@ module Lutaml
           release_visit(visit)
         end
         # The attributes no rule covers end at the plan lane's absent
-        # state (lutaml-model#1354).
+        # state (lutaml#1354).
         if dispatch&.unmapped_seed && instance.is_a?(::Lutaml::Model::Serialize)
           instance.public_send(dispatch.unmapped_seed)
         end
@@ -852,7 +852,7 @@ _effective_register)
       # local name. A sole claimant is namespace-flexible on the local-
       # name fallback: real-world documents qualify such attributes in
       # the element's namespace, a foreign extension namespace, or not
-      # at all (OOXML w:val on w15: elements — lutaml-model#790). When
+      # at all (OOXML w:val on w15: elements — lutaml#790). When
       # a sibling claims the name, matching stays strict so each rule
       # keeps its own namespace (#744, #758).
       def attribute_rule_sole_local_claimant?(instance, rule,
@@ -1096,10 +1096,10 @@ _effective_register)
         (colon = attr.name.rindex(":")) ? attr.name[(colon + 1)..] : attr.name
       end
 
-      # lutaml-model#154: decode HTML entities for mappings that opted in
+      # lutaml#154: decode HTML entities for mappings that opted in
       # (`html_entities` in the xml block). Values stay untouched
       # otherwise — XML keeps undefined entities literal by design.
-      # lutaml-model#223: with coexisting map_all, the raw capture is
+      # lutaml#223: with coexisting map_all, the raw capture is
       # the verbatim subtree MINUS the children claimed by element
       # rules (they hydrate their own attributes). Standalone map_all
       # (no element rules) keeps the full inner_xml.
@@ -1133,7 +1133,7 @@ _effective_register)
                           :unmatched_name, :nil_casts, :replay_setter)
 
       # The name-indexed dispatch of one class's rules
-      # (lutaml-model#1333). A schema class declares hundreds of rules
+      # (lutaml#1333). A schema class declares hundreds of rules
       # and an element carries a few children; visiting every rule to
       # find them paid a record lookup and a name test per rule per
       # node, and the unmatched majority a replay apiece.
@@ -1215,7 +1215,7 @@ _effective_register)
       # through seed_absent_attribute (its default through its setter,
       # nil when it has none, marked using-default). An unmapped
       # defaulted attribute used to read as the uninitialized marker
-      # here (lutaml-model#1354).
+      # here (lutaml#1354).
       def compile_unmapped_absent_seed(model_class, register, mapping, rules)
         return nil unless model_class.include?(::Lutaml::Model::Serialize)
 
@@ -1299,7 +1299,7 @@ _effective_register)
           absent_guard = "!defined?(@#{rule.to}) || #{guard}"
 
           # Every unvisited scalar key ends through the shared absent
-          # pass (lutaml-model#1395): a plain no-default scalar marks
+          # pass (lutaml#1395): a plain no-default scalar marks
           # using-default and leaves the constructor-seeded state
           # untouched, exactly as the plan lane does; a type whose
           # absent cast is something else (an absent OnOff flag is
@@ -1425,7 +1425,7 @@ _effective_register)
           end
           # A type whose cast of nil is something else (an absent OnOff
           # flag is false) takes the absent pass on replay, not the raw
-          # nil write (lutaml-model#1357) — through the real setter.
+          # nil write (lutaml#1357) — through the real setter.
           nil_casts = !!(unmatched_mode == :write_nil && attr &&
                          !attr.collection? && !attr.cast_value(nil, register).nil?)
           records[rule] = Record.new(
@@ -1437,7 +1437,7 @@ _effective_register)
             unmatched_mode,
             replay_writer,
             unmatched_names,
-            # lutaml-model#922: raw-state reader for the attribute,
+            # lutaml#922: raw-state reader for the attribute,
             # when the compiled init seeds it (plain names -- the same
             # set compile_state_defaults! writes). Delegated rules name
             # an attribute on the delegate object, not on this
@@ -1545,7 +1545,7 @@ _effective_register)
         cache[type_class] = type_class.mappings_for(:xml)&.namespace_class
       end
 
-      # lutaml-model#88: fail closed for `unmatched: :raise`. An
+      # lutaml#88: fail closed for `unmatched: :raise`. An
       # occurrence no rule on the wire name claims — no discriminator
       # match, no plain sibling — is exactly the data the default policy
       # silently drops.
@@ -1635,7 +1635,7 @@ _effective_register)
                        resolve_rule_names_with_type(rule, attr, options,
                                                     effective_register, attr_type)
                      end
-        # lutaml-model#765: widened matching for the first rule of a
+        # lutaml#765: widened matching for the first rule of a
         # shared-attribute group — children of sibling spellings must be
         # selected too, in document order. Deduped: sibling resolution can
         # yield the same spelling twice, and the child index would then
@@ -1828,7 +1828,7 @@ _effective_register)
           end
         end
 
-        # lutaml-model#88: attribute-value discriminator — among the
+        # lutaml#88: attribute-value discriminator — among the
         # name-matched occurrences, keep only those whose sibling
         # attributes carry the expected values. A plain rule sharing the
         # name with discriminator rules gets the complement — occurrences
@@ -2248,7 +2248,7 @@ effective_register = lutaml_register)
       # (the visit ended at the omission gate or was a guarded next)
       # writes nothing; :write_nil replays the nil the default value
       # map produces, plus the flag churn. Returns true when handled.
-      # lutaml-model#922: whether the attribute holds anything other
+      # lutaml#922: whether the attribute holds anything other
       # than its initialized marker (uninitialized sentinel / lazy
       # collection) — i.e. a custom writer populated it mid-parse.
       def writer_populated?(record, instance)
@@ -2276,7 +2276,7 @@ effective_register = lutaml_register)
 
         # Attribute rules name the element's attributes, element rules
         # its children; an unmatched rule of either kind has the same
-        # two endings (lutaml-model#1333).
+        # two endings (lutaml#1333).
         if record.unmatched_kind
           return false unless attribute_local_names
 
@@ -2317,7 +2317,7 @@ effective_register = lutaml_register)
           return true
         end
 
-        # lutaml-model#922: a custom writer may have populated the
+        # lutaml#922: a custom writer may have populated the
         # attribute mid-parse without going through the tracker (the
         # compiled setters are direct ivar writes), so the tracked
         # flag above can lie. The raw state is the truth: still at its
@@ -2328,7 +2328,7 @@ effective_register = lutaml_register)
 
         defaults_used << rule_to
         # Scalars end through the shared absent pass unconditionally
-        # (lutaml-model#1395): seed_absent_attribute carries the plan
+        # (lutaml#1395): seed_absent_attribute carries the plan
         # lane's contract — cast the default through the setter when one
         # exists, otherwise mark using-default and leave the
         # constructor-seeded state untouched, so an absent plain scalar
@@ -2340,7 +2340,7 @@ effective_register = lutaml_register)
         if record.nil_casts || !record.attr.collection?
           # The writer the absent pass casts the default through: a
           # nil-casting record carries its cast setter, a plain
-          # write_nil record its replay writer (lutaml-model#1395).
+          # write_nil record its replay writer (lutaml#1395).
           instance.seed_absent_attribute(rule_to, record.attr, register,
                                          record.replay_setter ||
                                            record.replay_writer,

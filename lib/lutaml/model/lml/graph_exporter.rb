@@ -7,7 +7,7 @@ module Lutaml
   module Model
     module Lml
       # Exports the closed graph of models reachable from some roots as a
-      # Bundle (lutaml-model#1033, card 02b).
+      # Bundle (lutaml#1033, card 02b).
       #
       # One model is projected by an injected +projector+:
       #   projector.call(klass, register) -> v2 document Hash

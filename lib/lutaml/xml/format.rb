@@ -74,7 +74,7 @@ module Lutaml
 
     # Get the current XML adapter type
     #
-    # @return [Symbol] the configured XML adapter type (:nokogiri, :ox, etc.)
+    # @return [Symbol] the configured XML adapter type (:nokogiri, :leptris, etc.)
     def self.adapter_type
       Lutaml::Model::Config.xml_adapter_type
     end
@@ -183,11 +183,10 @@ Lutaml::Model::FormatRegistry.register(
   error_types: %w[
     Moxml::ParseError
     Nokogiri::XML::SyntaxError
-    Ox::ParseError
     REXML::ParseException
   ],
   adapter_options: {
-    available: %i[nokogiri ox rexml leptris moxml],
+    available: %i[nokogiri rexml leptris moxml],
     # #908: the metadata default is the LAST resort —
     # explicit configuration and moxml runtime detection
     # answer first. When resolution falls this far, prefer

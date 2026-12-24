@@ -14,7 +14,7 @@ When `render_empty: :as_blank` is set on a collection element mapping, empty col
 
 ## Environment
 
-- lutaml-model version: 0.8.0+ (main branch)
+- lutaml version: 0.8.0+ (main branch)
 - Ruby version: 3.4.8
 
 ## Steps to Reproduce

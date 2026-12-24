@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1333: `instantiate` seeds the absent half of a class of
+# lutaml#1333: `instantiate` seeds the absent half of a class of
 # plain attributes in one compiled pass, instead of walking every
 # declared attribute per instance. The examples pin that pass against
 # the per-pair walk, which a class with any other attribute still

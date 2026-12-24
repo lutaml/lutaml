@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1122: the per-register flattened-mapping memo (round 7)
+# lutaml#1122: the per-register flattened-mapping memo (round 7)
 # froze the rule list before a second DSL block (a mixin-installed
 # key_value combined with an in-class one) added its rules — the
 # InternetDraft "version" rule vanished from to_hash. Every DSL and

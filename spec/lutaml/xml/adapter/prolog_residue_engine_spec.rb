@@ -14,12 +14,12 @@ RSpec.describe "XML prolog residue engine selection" do
   end
 
   it "falls back to an engine that loads when Nokogiri does not" do
-    only_ox = Object.new.extend(Lutaml::Xml::Adapter::XmlSerializer)
-    def only_ox.engine_loads?(engine)
-      engine == :ox
+    only_rexml = Object.new.extend(Lutaml::Xml::Adapter::XmlSerializer)
+    def only_rexml.engine_loads?(engine)
+      engine == :rexml
     end
 
-    expect(only_ox.prolog_residue_engine(:leptris)).to eq(:ox)
+    expect(only_rexml.prolog_residue_engine(:leptris)).to eq(:rexml)
   end
 
   it "returns the caller's fallback when no candidate engine loads" do

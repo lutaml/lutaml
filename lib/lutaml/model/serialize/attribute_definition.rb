@@ -366,7 +366,7 @@ module Lutaml
         end
 
         # Compile (per class and register, on demand) the enumeration of
-        # an instance's content-bearing attributes (lutaml-model#1345):
+        # an instance's content-bearing attributes (lutaml#1345):
         # one inline read per declared attribute, in declaration order,
         # yielding the name and value of each one that carries content.
         # A class declares hundreds of attributes and an instance
@@ -436,7 +436,7 @@ module Lutaml
           name = attr.name
           register_id = extract_register_id(register)
 
-          # lutaml-model#922: raw-state reader for the deserializer's
+          # lutaml#922: raw-state reader for the deserializer's
           # unmatched-rule handling. A custom writer that assigns a
           # *different* attribute mid-parse (relaton's ICS Isoics
           # fallback; any derived-value pattern) is invisible to the

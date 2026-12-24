@@ -52,7 +52,7 @@ module Lutaml
 
         @child_mappings = child_mappings
         @root_mappings = root_mappings
-        # lutaml-model#88: policy for occurrences claimed by no rule
+        # lutaml#88: policy for occurrences claimed by no rule
         @unmatched = unmatched
       end
 

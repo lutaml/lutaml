@@ -12,7 +12,7 @@ require "lutaml/model"
 # `mappings_for` — so the unguarded call raised NoMethodError mid-parse
 # and every XML parse of such a document failed with
 # Lutaml::Model::InvalidFormatError. Observed consumer breakage:
-# relaton-cli's XmlToHtmlRenderer suite failed on lutaml-model 0.8.186
+# relaton-cli's XmlToHtmlRenderer suite failed on lutaml 0.8.186
 # (relaton CI, 2026-11-26).
 #
 # The fix resolves the session mapping only when the instance is a

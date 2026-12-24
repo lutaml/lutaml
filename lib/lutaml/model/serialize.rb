@@ -143,7 +143,7 @@ module Lutaml
         end
       end
 
-      # lutaml-model#436: multi-document streams. `from_<f>_stream`
+      # lutaml#436: multi-document streams. `from_<f>_stream`
       # parses each document separately; `discriminator:` receives each
       # parsed document hash and returns the model class to build with,
       # enabling polymorphic streams. `to_<f>_stream` joins instances
@@ -376,7 +376,7 @@ module Lutaml
       # collection of whatever its type casts nil into. A value a writer
       # assigned meanwhile stays (#922). The interpretive XML walk ends
       # its unmapped attributes through the same entry
-      # (lutaml-model#1354, #1357).
+      # (lutaml#1354, #1357).
       def seed_absent_attribute(name, attribute, register_id, writer, raw_reader)
         raw = public_send(raw_reader)
         unset = raw.nil? ||
@@ -559,7 +559,7 @@ module Lutaml
       end
 
       # Yields each attribute of this instance that carries content, as
-      # its name and value, in declaration order (lutaml-model#1345).
+      # its name and value, in declaration order (lutaml#1345).
       #
       # A model class declares hundreds of attributes and an instance
       # carries a few. A consumer that reads every attribute to find

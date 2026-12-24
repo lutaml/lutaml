@@ -4,9 +4,9 @@ module Lutaml
   module Path
     # A view bound to a source model at a compiled path. Reading returns
     # the value at the address; writing and collection operations mutate
-    # the underlying lutaml-model Serializable, Hash, or Array in place.
+    # the underlying lutaml Serializable, Hash, or Array in place.
     #
-    # Views are created with `model.at(path)` (when lutaml-model is
+    # Views are created with `model.at(path)` (when lutaml is
     # loaded) or `Lutaml::Path.view(model, path)`. A view compiles its
     # path once and can project subviews with `view.at(subpath)`.
     class View

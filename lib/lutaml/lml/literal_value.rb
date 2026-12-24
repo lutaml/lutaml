@@ -7,7 +7,7 @@ module Lutaml
     # The type of an LML attribute literal: a scalar, a list, or a map.
     #
     # This exists as a subclass rather than using Lutaml::Model::Type::Value
-    # directly because lutaml-model's key-value serializer tests the declared
+    # directly because lutaml's key-value serializer tests the declared
     # attribute type with a strict `attribute_type < Type::Value`. Type::Value
     # is not a strict subclass of itself, so declaring it hands the serializer
     # the raw wrapper object: JSON calls to_json(state) on it and raises
@@ -26,7 +26,7 @@ module Lutaml
 
       # The serializer re-wraps an already-wrapped value before asking it for a
       # format, so #value has to see through that extra layer. Every to_<format>
-      # method lutaml-model generates reads through here, which is why this is
+      # method lutaml generates reads through here, which is why this is
       # one override rather than one per format.
       def value
         wrapped = super

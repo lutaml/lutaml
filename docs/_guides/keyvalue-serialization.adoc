@@ -409,7 +409,7 @@ data structure in the same way that you would access / manipulate the second
 data structure, while retaining the serialization semantics of using an
 attribute as key.
 
-As a result, usage of lutaml-model across both types of collections are
+As a result, usage of lutaml across both types of collections are
 identical (except when serialized).
 
 
