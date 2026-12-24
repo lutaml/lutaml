@@ -22,7 +22,9 @@
 
 $VERBOSE = nil
 
-EXCLUDED_DIRS = %w[docs/_site docs/store/node_modules docs/store/dist].freeze
+EXCLUDED_DIRS = %w[
+  docs/_site docs/store/node_modules docs/store/dist docs/vendor
+].freeze
 ATTR_LINE = /\A\[source,\s*ruby(?:,([^\]]*))?\]\s*\z/
 CALLOUT = /[ \t]*<\d+>[ \t]*(?=\n|\z)/
 PROMPT = /\A> ?/

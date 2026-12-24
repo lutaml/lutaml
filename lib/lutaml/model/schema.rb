@@ -41,7 +41,14 @@ module Lutaml
       def self.register_method(name, &block)
         @registered_methods[name] = block
         Lutaml::Context.define_shareable_singleton_method(self, name, &block)
-      rescue Ractor::IsolationError, ArgumentError, TypeError
+      rescue ArgumentError, TypeError
+        define_singleton_method(name, &block)
+      rescue StandardError => e
+        # Engines without Ractor (JRuby) leave the constant undefined:
+        # only a real IsolationError takes the fallback there.
+        raise unless defined?(Ractor::IsolationError) &&
+          e.is_a?(Ractor::IsolationError)
+
         define_singleton_method(name, &block)
       end
 

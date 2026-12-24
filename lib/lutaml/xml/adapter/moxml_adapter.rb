@@ -31,7 +31,7 @@ module Lutaml
           # format error (nil = ride moxml's own error surface); the
           # rexml entry carries the historical empty-document error
           # contract (:parse_exception / REXML::ParseException).
-          ENGINE_CONFIGS = Ractor.make_shareable({
+          ENGINE_CONFIGS = Lutaml::Context.publish({
             nokogiri: {
               requires: ["moxml/adapter/nokogiri"],
               moxml_adapter: "Moxml::Adapter::Nokogiri",
