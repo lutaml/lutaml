@@ -165,7 +165,8 @@ module Lutaml
           return unless Lutaml::Context.main?
 
           shared = (@indexes || {}).reject { |_, target| target.is_a?(Proc) }
-          @__lutaml_index_snapshot__ = Lutaml::Context.publish(shared)
+          @__lutaml_index_snapshot__ =
+            Lutaml::Context.publish(shared)
         rescue StandardError
           nil
         end

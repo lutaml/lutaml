@@ -35,7 +35,7 @@ RSpec.describe "Lutaml.warm_for_ractors!" do
   end
 
   it "lets a worker Ractor serialize XML after the warm" do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    skip_without_ractor_workers
 
     Lutaml.warm_for_ractors!
     outcome = ractor_warm_value(Ractor.new do

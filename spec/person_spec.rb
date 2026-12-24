@@ -16,10 +16,6 @@ RSpec.describe Person do
   end
 
   let(:model) { described_class.new(attributes) }
-  # TimeWithoutDate casts onto the neutral date 0001-01-01.
-  let(:neutral_wakeup_time) do
-    Time.new(1, 1, 1, 7, 0, 0, Time.parse("07:00:00").utc_offset)
-  end
 
   let(:attributes_yaml) do
     {
@@ -73,7 +69,7 @@ RSpec.describe Person do
     expect(person.height).to eq(5.9)
     expect(person.birthdate).to eq(Date.parse("1990-01-01"))
     expect(person.last_login).to eq(DateTime.parse("2023-06-08T10:00:00+00:00"))
-    expect(person.wakeup_time).to eq(neutral_wakeup_time)
+    expect(person.wakeup_time).to eq(time_without_date(7, 0, 0))
     expect(person.active).to be true
   end
 
@@ -89,7 +85,7 @@ RSpec.describe Person do
     expect(person.height).to eq(5.9)
     expect(person.birthdate).to eq(Date.parse("1990-01-01"))
     expect(person.last_login).to eq(DateTime.parse("2023-06-08T10:00:00+00:00"))
-    expect(person.wakeup_time).to eq(neutral_wakeup_time)
+    expect(person.wakeup_time).to eq(time_without_date(7, 0, 0))
     expect(person.active).to be true
   end
 
@@ -103,7 +99,7 @@ RSpec.describe Person do
     expect(persons[0].height).to eq(5.9)
     expect(persons[0].birthdate).to eq(Date.parse("1990-01-01"))
     expect(persons[0].last_login).to eq(DateTime.parse("2023-06-08T10:00:00+00:00"))
-    expect(persons[0].wakeup_time).to eq(neutral_wakeup_time)
+    expect(persons[0].wakeup_time).to eq(time_without_date(7, 0, 0))
     expect(persons[0].active).to be true
 
     expect(persons[1].first_name).to eq("John")
@@ -111,7 +107,7 @@ RSpec.describe Person do
     expect(persons[1].height).to eq(5.9)
     expect(persons[1].birthdate).to eq(Date.parse("1990-01-01"))
     expect(persons[1].last_login).to eq(DateTime.parse("2023-06-08T10:00:00+00:00"))
-    expect(persons[1].wakeup_time).to eq(neutral_wakeup_time)
+    expect(persons[1].wakeup_time).to eq(time_without_date(7, 0, 0))
     expect(persons[1].active).to be true
   end
 
@@ -134,7 +130,7 @@ RSpec.describe Person do
     expect(person.height).to eq(5.9)
     expect(person.birthdate).to eq(Date.parse("1990-01-01"))
     expect(person.last_login).to eq(DateTime.parse("2023-06-08T10:00:00+00:00"))
-    expect(person.wakeup_time).to eq(neutral_wakeup_time)
+    expect(person.wakeup_time).to eq(time_without_date(7, 0, 0))
     expect(person.active).to be true
   end
 
@@ -149,7 +145,7 @@ RSpec.describe Person do
     expect(persons[0].height).to eq(5.9)
     expect(persons[0].birthdate).to eq(Date.parse("1990-01-01"))
     expect(persons[0].last_login).to eq(DateTime.parse("2023-06-08T10:00:00+00:00"))
-    expect(persons[0].wakeup_time).to eq(neutral_wakeup_time)
+    expect(persons[0].wakeup_time).to eq(time_without_date(7, 0, 0))
     expect(persons[0].active).to be true
 
     expect(persons[1].first_name).to eq("John")
@@ -157,7 +153,7 @@ RSpec.describe Person do
     expect(persons[1].height).to eq(5.9)
     expect(persons[1].birthdate).to eq(Date.parse("1990-01-01"))
     expect(persons[1].last_login).to eq(DateTime.parse("2023-06-08T10:00:00+00:00"))
-    expect(persons[1].wakeup_time).to eq(neutral_wakeup_time)
+    expect(persons[1].wakeup_time).to eq(time_without_date(7, 0, 0))
     expect(persons[1].active).to be true
   end
 end
