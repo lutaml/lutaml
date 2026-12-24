@@ -17,6 +17,7 @@ module Lutaml
       class Base
         def self.build(options = {})
           engine = options.delete(:engine) || Lutaml::Xml.moxml_engine
+          Lutaml::Xml.ensure_ractor_engine!(engine)
           context = Moxml.new(engine)
 
           encoding_value = options.delete(:encoding)

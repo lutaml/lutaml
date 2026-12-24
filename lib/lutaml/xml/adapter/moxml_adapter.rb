@@ -83,7 +83,10 @@ module Lutaml
             klass = Class.new(self)
             Lutaml::Context.define_shareable_singleton_method(
               klass, :engine_name
-            ) { engine }
+            ) do
+              Lutaml::Xml.ensure_ractor_engine!(engine)
+              engine
+            end
             klass
           end
           private :build_engine_adapter

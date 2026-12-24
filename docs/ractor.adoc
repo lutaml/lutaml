@@ -72,6 +72,18 @@ run in the main context.
   target; a target parsed in another Ractor answers nil — the object
   graph is never shared across Ractors (#1904).
 
+== XML engines in workers
+
+Worker XML runs on an engine declared Ractor-safe: the leptris engine (with
+the deprecated pure-Ruby REXML fallback). The nokogiri engine is not
+Ractor-safe — its document constructor is flagged unsafe by its gem — so a
+non-main Ractor that resolves it fails fast with
+`Lutaml::Xml::Error::XmlConfigurationError` (naming the engine and the
+remedy: install the leptris gem at or above its moxml floor, or run the XML
+work in the main Ractor) instead of a raw `Ractor::UnsafeError` from inside
+moxml. Worker XML therefore requires the leptris engine; the nokogiri lane
+is main-only (lutaml/lutaml#1906).
+
 == Native KV lane limits
 
 The bundled native key-value plan lane runs only in the main Ractor. Workers
