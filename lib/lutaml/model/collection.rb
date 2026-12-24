@@ -162,17 +162,17 @@ module Lutaml
         # frozen snapshot of the index configuration. Proc indexes cannot
         # be shared: a worker falls back to the uncached scan for them.
         def publish_index_snapshot!
-          return unless Lutaml::Model::RactorContext.main?
+          return unless Lutaml::Context.main?
 
           shared = (@indexes || {}).reject { |_, target| target.is_a?(Proc) }
           @__lutaml_index_snapshot__ =
-            Lutaml::Model::RactorContext.publish(shared)
+            Lutaml::Context.publish(shared)
         rescue StandardError
           nil
         end
 
         def indexes
-          return (@indexes || {}) if Lutaml::Model::RactorContext.main?
+          return @indexes || {} if Lutaml::Context.main?
 
           @__lutaml_index_snapshot__ || {}
         end

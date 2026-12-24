@@ -19,7 +19,7 @@ end
 
 RSpec.describe "Choice attributes in a non-main Ractor" do
   it "validates a model with choice groups in a worker Ractor" do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    skip_without_ractor_workers
 
     # The class is defined and instantiated in the main Ractor first: the
     # published metadata snapshot is what a worker reconstructs from.
@@ -40,7 +40,7 @@ RSpec.describe "Choice attributes in a non-main Ractor" do
   end
 
   it "reports the choice violations from a worker Ractor" do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    skip_without_ractor_workers
 
     outcome = ractor_choice_value(Ractor.new do
       model = RactorChoiceAttributesSpecProbe::DocumentState.new

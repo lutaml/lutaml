@@ -47,6 +47,7 @@ RSpec.describe Lutaml::Model::Type::Value, ".register_format_type_serializer" do
     unless Ractor.respond_to?(:shareable_lambda)
       skip "Ractor.shareable_lambda is required"
     end
+    skip_without_ractor_workers
 
     type_class = FormatSerializerRegistrationSpec::CustomString
     serializer = ->(instance) { "shared:#{instance.value}" }
