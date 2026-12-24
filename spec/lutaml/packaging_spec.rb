@@ -26,4 +26,34 @@ RSpec.describe "lutaml gem packaging" do
       "ext/lutaml_rs_native/fixtures/ruby_portable_interop.json",
     )
   end
+
+  describe "platform gem naming" do
+    let(:gnu_platforms) { %w[x86_64-linux-gnu aarch64-linux-gnu arm-linux-gnu] }
+
+    it "does not let the glibc platform names match a musl runtime" do
+      gnu_platforms.each do |platform|
+        musl = Gem::Platform.new(platform.sub(/-gnu\z/, "-musl"))
+        expect(Gem::Platform.new(platform) === musl).to be(false)
+      end
+    end
+
+    it "keeps the glibc platform names matching glibc runtimes" do
+      gnu_platforms.each do |platform|
+        generic = Gem::Platform.new(platform.delete_suffix("-gnu"))
+        expect(Gem::Platform.new(platform) === generic).to be(true)
+      end
+    end
+
+    it "lists the gnu platform names in the Rakefile and the release verifier" do
+      root = File.expand_path("../..", __dir__)
+      rake = File.read(File.join(root, "Rakefile"))
+      expect(rake[/NATIVE_PLATFORMS = %w\[([^\]]*)\]/, 1].split)
+        .to include(*gnu_platforms)
+      verifier = File.read(
+        File.join(root, ".github/scripts/verify_platform_artifacts.rb"),
+      )
+      expect(verifier[/EXPECTED_PLATFORMS = %w\[([^\]]*)\]/, 1].split)
+        .to include(*gnu_platforms)
+    end
+  end
 end

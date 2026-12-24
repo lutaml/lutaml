@@ -175,8 +175,8 @@ advertises (`Lutaml::Native.capabilities`).
 
 `ext/lutaml_rs_native` builds against the published Rust crate and
 bundles its fixtures. The `release.yml` workflow builds the full precompiled platform
-matrix (`aarch64-linux`, `aarch64-linux-musl`, `arm-linux`, `arm-linux-musl`,
-`x86_64-linux`, `x86_64-linux-musl`, `arm64-darwin`, `x86_64-darwin`,
+matrix (`aarch64-linux-gnu`, `aarch64-linux-musl`, `arm-linux-gnu`, `arm-linux-musl`,
+`x86_64-linux-gnu`, `x86_64-linux-musl`, `arm64-darwin`, `x86_64-darwin`,
 `x64-mingw-ucrt`, `aarch64-mingw-ucrt`), the lib-only `x64-mingw32` stub, and
 the source gem; smoke jobs verify installed gems on real runners before
 publishing through RubyGems OIDC trusted publishing. The gem version is the

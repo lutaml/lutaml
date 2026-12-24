@@ -199,10 +199,13 @@ parsanol/unibuf protocol:
   idempotently, skipping platform gems already on RubyGems.
 
 The standard native platform set (11 platforms plus the `ruby` source
-gem) is: `aarch64-linux`, `aarch64-linux-musl`, `aarch64-mingw-ucrt`,
-`arm-linux`, `arm-linux-musl`, `arm64-darwin`, `x64-mingw-ucrt`,
-`x64-mingw32` (stub), `x86_64-darwin`, `x86_64-linux`,
-`x86_64-linux-musl`.
+gem) is: `aarch64-linux-gnu`, `aarch64-linux-musl`, `aarch64-mingw-ucrt`,
+`arm-linux-gnu`, `arm-linux-musl`, `arm64-darwin`, `x64-mingw-ucrt`,
+`x64-mingw32` (stub), `x86_64-darwin`, `x86_64-linux-gnu`,
+`x86_64-linux-musl`. The glibc Linux gems carry the `-linux-gnu` suffix
+rather than a bare `-linux`: an unversioned `-linux` platform also matches
+a musl host (`Gem::Platform#===`), so Alpine could resolve the glibc gem
+over the `-linux-musl` one.
 
 Platform coverage audit (RubyGems, 2026-12-20):
 
