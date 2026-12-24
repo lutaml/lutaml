@@ -29,26 +29,26 @@ module Lutaml
               attribute field.to_sym, :string
             end
 
-            Lutaml::Model::RactorSupport.define_shareable_method(self, :to_s) { value }
+            Lutaml::Context.define_shareable_method(self, :to_s) { value }
           end
 
           values.each do |value|
             accessor = value.name.to_s.gsub(/[^a-zA-Z0-9_]/, "_")
-            attrs = Lutaml::Model::RactorSupport.shareable_copy(
+            attrs = Lutaml::Context.shareable_copy(
               { value: value.name, description: value.description }
                 .merge(value.payload || {}),
             )
             compiled_klass.class_eval do
-              Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+              Lutaml::Context.define_shareable_singleton_method(
                 self, accessor
               ) { new(attrs.dup) }
             end
           end
-          entries = Lutaml::Model::RactorSupport.shareable_copy(
+          entries = Lutaml::Context.shareable_copy(
             values.map { |v| [v.name, v.description, v.payload || {}] },
           )
           compiled_klass.class_eval do
-            Lutaml::Model::RactorSupport.define_shareable_singleton_method(
+            Lutaml::Context.define_shareable_singleton_method(
               self, :values
             ) do
               entries.map do |name, description, payload|

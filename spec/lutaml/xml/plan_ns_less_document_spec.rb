@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe "XML plan fast path: namespace-less models on namespaced documents" do
-  # lutaml-model#932: elements (unlike attributes) inherit the default
+  # lutaml#932: elements (unlike attributes) inherit the default
   # xmlns, so the walk's strict no-URI default dropped every child of a
   # namespaced document for models that declare no namespace. The
   # ns_lenient flag restores the interpretive matcher's behavior:
@@ -53,7 +53,7 @@ RSpec.describe "XML plan fast path: namespace-less models on namespaced document
     expect(parent.from_xml(doc).imagedata.fileref).to eq("x.png")
   end
 
-  # lutaml-model#1360: element identity is (URI, local). A PREFIXED child
+  # lutaml#1360: element identity is (URI, local). A PREFIXED child
   # is in the prefix's namespace, not in no namespace, so the walk refuses
   # it for a namespace-less rule — the plan lane's lenient capture used to
   # bind it and now agrees (an UNPREFIXED child under the same document

@@ -6,7 +6,7 @@
 
 This guide provides comprehensive information about XML namespace management in Lutaml::Model, including the `namespace_scope` directive, W3C compliance, and best practices for multi-namespace documents.
 
-NOTE: This guide focuses on namespace *declaration* and *scope*. For the `element_form_default` / `form:` qualification system — including the precedence ladder and `form:` behavior on nested `Serializable` children — see the companion guide: link:./_guides/xml-namespace-qualification[XML Namespace Qualification and Prefix Control].
+NOTE: This guide focuses on namespace *declaration* and *scope*. For the `element_form_default` / `form:` qualification system — including the precedence ladder and `form:` behavior on nested `Serializable` children — see the companion guide: link:guides/xml-namespace-qualification[XML Namespace Qualification and Prefix Control].
 
 == Understanding XML Namespaces
 
@@ -187,7 +187,7 @@ Children in the same namespace as their parent automatically inherit the parent'
 ====
 [source,ruby]
 ----
-class VcardNamespace < Lutaml::Model::XmlNamespace
+class VcardNamespace < Lutaml::Xml::Namespace
   uri "urn:ietf:params:xml:ns:vcard-4.0"
   prefix_default "vcard"
 end
@@ -259,7 +259,7 @@ When Type namespaces are used without `namespace_scope`, they are hoisted locall
 ====
 [source,ruby]
 ----
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   prefix_default "dc"
 end
@@ -379,22 +379,22 @@ This example demonstrates all namespace_scope features with four namespaces:
 [source,ruby]
 ----
 # 1. Define namespaces
-class VcardNamespace < Lutaml::Model::XmlNamespace
+class VcardNamespace < Lutaml::Xml::Namespace
   uri "urn:ietf:params:xml:ns:vcard-4.0"
   prefix_default "vcard"
 end
 
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   prefix_default "dc"
 end
 
-class DctermsNamespace < Lutaml::Model::XmlNamespace
+class DctermsNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/terms/"
   prefix_default "dcterms"
 end
 
-class XsiNamespace < Lutaml::Model::XmlNamespace
+class XsiNamespace < Lutaml::Xml::Namespace
   uri "http://www.w3.org/2001/XMLSchema-instance"
   prefix_default "xsi"
 end
@@ -649,7 +649,7 @@ When `element_form_default` is **not set** (relies on default):
 ====
 [source,ruby]
 ----
-class ParentNamespace < Lutaml::Model::XmlNamespace
+class ParentNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/parent"
   prefix_default "parent"
   element_form_default :unqualified  # EXPLICITLY SET
@@ -685,6 +685,11 @@ NOTE: Child uses xmlns="" to explicitly declare blank namespace (opt out of pare
 == Format Preservation
 
 Lutaml::Model preserves the exact namespace format (default vs prefix) from input XML during round-trip serialization.
+
+Namespace declaration placement on round-trip is decided by the declaration plan and the decision engine
+(the same machinery that applies `namespace_scope`) and is covered by the namespace round-trip specs
+(for example `spec/lutaml/xml/namespace_no_hoisting_spec.rb`). There is no separate `hoisting_algorithm`
+option: an earlier `HoistingAlgorithm` module was never wired into serialization and has been removed.
 
 === Declaration Plan Modes
 
@@ -1021,10 +1026,10 @@ This follows W3C XML Namespaces 1.0 §6.2 which states that child elements inher
 
 == Adapter Compatibility
 
-All XML adapters (Nokogiri, Ox, REXML) support the same namespace features:
+All XML adapters (Nokogiri, leptris, REXML) support the same namespace features:
 
 [cols="1,1,1,1"]|===
-| Feature | Nokogiri | Ox | REXML
+| Feature | Nokogiri | leptris | REXML
 
 | Default namespace format
 | ✓
@@ -1057,9 +1062,9 @@ NOTE: All adapters now produce identical namespace output.
 == Related Documentation
 
 * link:../README.adoc#namespace-scope[namespace_scope in README]
-* link:_guides/xml-namespaces.adoc[XML Namespaces Guide]
-* link:_references/xml-w3c-namespace-qualification.adoc[W3C Namespace Qualification Reference]
-* link:_references/three-phase-namespace-architecture.adoc[Three-Phase Namespace Architecture]
+* link:guides/xml-namespaces[XML Namespaces Guide]
+* link:references/xml-w3c-namespace-qualification[W3C Namespace Qualification Reference]
+* link:references/three-phase-namespace-architecture[Three-Phase Namespace Architecture]
 
 == Architecture Notes
 
@@ -1071,4 +1076,4 @@ For developers working on Lutaml::Model internals:
 * **XmlDataModel**: Content layer (WHAT to serialize)
 * **DeclarationPlan**: Declaration layer (WHERE and HOW to declare namespaces)
 
-See link:../.kilocode/rules/memory-bank/[Memory Bank] for detailed architecture documentation.
+See link:references/architecture[Architecture Reference] for detailed architecture documentation.

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# lutaml-model#1131: parsed schemas retain the document's xmlns
+# lutaml#1131: parsed schemas retain the document's xmlns
 # declarations so qualified QNames resolve exactly. particlesQ032's
 # chameleon-import class imports three documents each declaring a
 # global `e2`; the content model references foo:e2 / x:e2 / bar:e2 —

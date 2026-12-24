@@ -41,10 +41,40 @@ jobs:
         env:
           JEKYLL_ENV: production
 
+      - name: Check documentation links
+        run: ruby .github/scripts/check_docs_links.rb docs/_site
+
+      - name: Validate documentation Ruby snippets
+        run: ruby .github/scripts/check_docs_snippets.rb
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs/_site
+
+  store-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: docs/store/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: docs/store
+
+      - name: Build the store documentation site
+        run: npm run build
+        working-directory: docs/store
+
+      - name: Check documentation links
+        run: ruby .github/scripts/check_docs_links.rb docs/store/dist
 
   deploy:
     environment:

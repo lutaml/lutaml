@@ -209,7 +209,7 @@ xml do
     to: :method_name_to_serialize,
     from: :method_name_to_deserialize
   }
-  map_content, to: :name_of_content, with: {
+  map_content to: :name_of_content, with: {
     to: :method_name_to_serialize,
     from: :method_name_to_deserialize
   }
@@ -301,7 +301,7 @@ end
 </CustomCeramic>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > CustomCeramic.from_xml(xml)
 > #<CustomCeramic:0x0000000108d0e1f8
@@ -365,23 +365,6 @@ NOTE: For `NokogiriAdapter`, we can also call `to_xml` on `value.node.adapter_no
 # @name="metadata",
 # @namespace_prefix=nil,
 # @text="\n    Metadata\n  ">
-
-# Ox Adapter Node
-
-#<Lutaml::Model::Xml::OxElement:0x0000000107584f78
-# @attributes={},
-# @children=
-#   [#<Lutaml::Model::Xml::OxElement:0x0000000107584e60
-#     @attributes={},
-#     @children=[#<Lutaml::Model::Xml::OxElement:0x0000000107584d48 @attributes={}, @children=[], @default_namespace=nil, @name="text", @namespace_prefix=nil, @text="Metadata">],
-#     @default_namespace=nil,
-#     @name="category",
-#     @namespace_prefix=nil,
-#     @text="Metadata">],
-# @default_namespace=nil,
-# @name="metadata",
-# @namespace_prefix=nil,
-# @text=nil>
 
 # Adapter Node
 
@@ -530,7 +513,7 @@ end
 </CustomCeramic>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > CustomCeramic.from_xml(xml)
 > #<CustomCeramic:0x0000000108d0e1f8

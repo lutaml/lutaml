@@ -4,7 +4,7 @@ require "lutaml/model"
 require "lutaml/model/lml/document_validator"
 require "yaml"
 
-# lutaml-model#1033 card 01: the agreed document contract. The validator
+# lutaml#1033 card 01: the agreed document contract. The validator
 # accepts v1 unchanged and strict v2 documents/bundles/manifests, and
 # refuses everything else with a named code and a JSON-pointer location.
 RSpec.describe Lutaml::Model::Lml::DocumentValidator do

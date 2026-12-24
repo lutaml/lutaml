@@ -3,8 +3,8 @@
 require "spec_helper"
 require "lutaml/path"
 
-# The resolution specs exercise real lutaml-model instances. The gem
-# works without lutaml-model loaded (the resolver's model branch is
+# The resolution specs exercise real lutaml instances. The gem
+# works without lutaml loaded (the resolver's model branch is
 # defined?-guarded), so when the dependency cannot load — an adapter
 # gem missing on an exotic platform, say — the suite skips instead of
 # failing at file load.
@@ -16,15 +16,15 @@ rescue LoadError, StandardError
 end
 
 # Conformance corpus for RS 3002 "LutaML path for instance data",
-# resolved against real lutaml-model instances shaped like the
+# resolved against real lutaml instances shaped like the
 # specification's own examples (contributor / organization / role /
 # docidentifier / date).
 # The model-fixture stack mirrors the specification's example model
 # (contributor / organization / role / docidentifier); it is the
 # conformance corpus, not incidental setup.
-RSpec.describe "Lutaml::Path.resolve over lutaml-model instances" do
+RSpec.describe "Lutaml::Path.resolve over lutaml instances" do
   before do
-    skip "lutaml-model is not loadable in this bundle" unless LUTAML_MODEL_AVAILABLE
+    skip "lutaml is not loadable in this bundle" unless LUTAML_MODEL_AVAILABLE
   end
 
   let(:role_class) do

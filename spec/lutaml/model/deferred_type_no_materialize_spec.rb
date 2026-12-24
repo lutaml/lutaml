@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# Definition-time attribute-type validation (lutaml-model#296) must
+# Definition-time attribute-type validation (lutaml#296) must
 # resolve types WITHOUT materializing deferred model classes. Eager
 # resolution const_get-fires pending autoloads, which re-enters the
 # model file being defined, re-opens its classes, and re-evaluates an

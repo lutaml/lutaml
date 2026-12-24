@@ -86,7 +86,7 @@ module Lutaml
       # rules below are the defaults, 1:1, except for `value`.
       #
       # `value` needs custom methods because a list literal reaches the model
-      # as a bare Array, and lutaml-model refuses one on a non-collection
+      # as a bare Array, and lutaml refuses one on a non-collection
       # attribute: Attribute#cast splits it, then valid_collection! raises
       # CollectionTrueMissingError. A custom `from` returns before that check,
       # so a non-empty list survives a round trip without changing the
@@ -118,7 +118,7 @@ module Lutaml
         map "instances", to: :instances
       end
 
-      # Public because lutaml-model invokes mapping methods via public_send.
+      # Public because lutaml invokes mapping methods via public_send.
       #
       # Skipping nil keeps the key out of the output, which is what the default
       # mapping does. `false` is a real literal, so the guard tests for nil
@@ -130,7 +130,7 @@ module Lutaml
         doc["value"] = TopElementAttribute.unwrap_literal(literal)
       end
 
-      # lutaml-model runs this on a throwaway mapper instance, so `self` is not
+      # lutaml runs this on a throwaway mapper instance, so `self` is not
       # the object being deserialized - `model` is. Writing to `self.value`
       # here would update an object that is discarded a moment later.
       def value_from(model, value)

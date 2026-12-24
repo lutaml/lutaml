@@ -9,6 +9,7 @@ module Lutaml
       # Provides methods for class initialization and namespace handling.
       module Initialization
         RACTOR_ATTRIBUTES_SLOT = :__lutaml_model_ractor_attributes__
+        RACTOR_CHOICES_SLOT = :__lutaml_model_ractor_choice_attributes__
 
         # Class-level namespace getter/setter.
         #
@@ -266,7 +267,7 @@ module Lutaml
         # @param register [Symbol, nil] The register context
         # @return [Hash] The attributes hash
         def attributes(register = nil)
-          return ractor_attributes(register) unless Ractor.current == Ractor.main
+          return ractor_attributes(register) unless Lutaml::Context.main?
 
           # Cache hit first: a filled entry can only exist after imports
           # were ensured for that register (the fill path below runs
@@ -296,9 +297,9 @@ module Lutaml
         # Ractors. Main-only; a model with unserializable options simply
         # leaves its previous snapshot in place.
         def publish_ractor_metadata!
-          return unless Ractor.current == Ractor.main
+          return unless Lutaml::Context.main?
 
-          @__lutaml_ractor_metadata__ = Lutaml::Model::RactorSupport.shareable_copy(
+          @__lutaml_ractor_metadata__ = Lutaml::Context.publish(
             ractor_metadata_payload,
           )
           publish_ractor_mappings!
@@ -307,7 +308,7 @@ module Lutaml
         end
 
         def publish_ractor_mappings!
-          return unless Ractor.current == Ractor.main
+          return unless Lutaml::Context.main?
 
           snapshot = {}
           (@mappings || {}).each do |format, mapping|
@@ -315,7 +316,7 @@ module Lutaml
           rescue StandardError
             next
           end
-          @__lutaml_ractor_mappings__ = Ractor.make_shareable(snapshot.freeze)
+          @__lutaml_ractor_mappings__ = Lutaml::Context.publish(snapshot)
         rescue StandardError
           nil
         end
@@ -323,9 +324,9 @@ module Lutaml
         RACTOR_MAPPINGS_SLOT = :__lutaml_model_ractor_mappings__
 
         def mappings
-          return @mappings if Ractor.current == Ractor.main
+          return @mappings if Lutaml::Context.main?
 
-          cache = (Ractor.current[RACTOR_MAPPINGS_SLOT] ||= {})
+          cache = Lutaml::Context.local(RACTOR_MAPPINGS_SLOT, {})
           return cache[self] if cache.key?(self)
 
           snapshot = @__lutaml_ractor_mappings__
@@ -344,12 +345,18 @@ module Lutaml
           register_records = records.each_with_object({}) do |(rid, record), hash|
             hash[rid] = {
               attributes: ractor_attribute_descriptors(record[:attributes] || {}),
+              choice_attributes: ractor_choice_descriptor_list(record[:choice_attributes]),
             }
           end
           {
             attributes: ractor_attribute_descriptors(@attributes || {}),
+            choice_attributes: ractor_choice_descriptor_list(@choice_attributes),
             register_records: register_records,
           }
+        end
+
+        def ractor_choice_descriptor_list(choices)
+          Array(choices).map { |choice| ractor_choice_descriptor(choice) }
         end
 
         def ractor_attribute_descriptors(attrs)
@@ -372,6 +379,11 @@ module Lutaml
                      unresolved
                    end
             options = attr.options
+            # The implicit collection default is a lambda closing over the
+            # attribute object, which is not shareable. Drop it from the
+            # snapshot; reconstructing the Attribute re-installs an
+            # equivalent Ractor-local lambda.
+            options = options.except(:default) if attr.implicit_collection_default?
             choice = options[:choice]
             if choice.is_a?(Lutaml::Model::Choice)
               options = options.except(:choice)
@@ -404,7 +416,7 @@ module Lutaml
 
         def ractor_attributes(register = nil)
           register_id = extract_register_id(register)
-          cache = (Ractor.current[RACTOR_ATTRIBUTES_SLOT] ||= {})
+          cache = Lutaml::Context.local(RACTOR_ATTRIBUTES_SLOT, {})
           key = [self, register_id]
           return cache[key] if cache.key?(key)
 
@@ -467,7 +479,7 @@ module Lutaml
         # Used by initialize_attrs during class inheritance.
         # @return [Hash] The raw attributes hash
         def class_attributes
-          return ractor_attributes(nil) unless Ractor.current == Ractor.main
+          return ractor_attributes(nil) unless Lutaml::Context.main?
 
           @attributes
         end
@@ -486,11 +498,47 @@ module Lutaml
         # @param register [Symbol, nil] The register context
         # @return [Array] The choice attributes array
         def choice_attributes(register = nil)
-          ensure_imports!(register) if Ractor.current == Ractor.main && finalized?
+          return ractor_choice_attributes(register) unless Lutaml::Context.main?
+
+          ensure_imports!(register) if finalized?
           if @register_records&.any?
             @choice_attributes + @register_records[extract_register_id(register)][:choice_attributes]
           else
             @choice_attributes
+          end
+        end
+
+        # Worker-side reconstruction of the class-level choice groups from
+        # the published metadata snapshot: Choice objects over the same
+        # reconstructed Attribute instances `attributes` answers (#1854).
+        def ractor_choice_attributes(register = nil)
+          register_id = extract_register_id(register)
+          cache = Lutaml::Context.local(RACTOR_CHOICES_SLOT, {})
+          key = [self, register_id]
+          return cache[key] if cache.key?(key)
+
+          snapshot = @__lutaml_ractor_metadata__
+          return cache[key] = [] unless snapshot
+
+          attrs = ractor_attributes(register_id)
+          choices = {}
+          list = []
+          reconstruct_ractor_choice_attributes(
+            snapshot[:choice_attributes], attrs, choices, list
+          )
+          record = snapshot[:register_records] &&
+            snapshot[:register_records][register_id]
+          if record
+            reconstruct_ractor_choice_attributes(
+              record[:choice_attributes], attrs, choices, list
+            )
+          end
+          cache[key] = list
+        end
+
+        def reconstruct_ractor_choice_attributes(descriptors, attrs, choices, list)
+          Array(descriptors).each do |descriptor|
+            list << reconstruct_ractor_choice(descriptor, attrs, choices)
           end
         end
 
@@ -664,10 +712,12 @@ module Lutaml
         # @param block [Proc] The choice definition block
         def choice(min: 1, max: 1, format: nil, &block)
           lutaml_cow_fork!(:choices)
-          @choice_attributes << Choice.new(self, min, max,
-                                           format: format).tap do |c|
+          choice = Choice.new(self, min, max, format: format).tap do |c|
             c.instance_eval(&block)
           end
+          @choice_attributes << choice
+          publish_ractor_metadata!
+          @choice_attributes
         end
 
         # Get the register record for a specific register ID
@@ -702,7 +752,7 @@ module Lutaml
         # per-attribute determine_value walk.
         def allocate_for_walk(register = nil)
           register_id = extract_register_id(register)
-          if Ractor.current == Ractor.main && finalized? && deferred_imports_pending?(register_id)
+          if Lutaml::Context.main? && finalized? && deferred_imports_pending?(register_id)
             ensure_imports!(register_id)
           end
           instance = allocate
@@ -743,11 +793,11 @@ module Lutaml
         # (The standard initializer's owner is Serialize::Builder; a
         # class- or parent-defined initialize makes the owner the class.)
         def constructs_through_initialize?
-          if Ractor.current == Ractor.main
+          if Lutaml::Context.main?
             @constructs_through_initialize ||=
               instance_method(:initialize).owner != Lutaml::Model::Serialize::Builder
           else
-            cache = (Ractor.current[:__lutaml_constructs_through_initialize__] ||= {})
+            cache = Lutaml::Context.local(:__lutaml_constructs_through_initialize__, {})
             cache.fetch(self) do
               cache[self] =
                 instance_method(:initialize).owner != Lutaml::Model::Serialize::Builder
@@ -763,11 +813,11 @@ module Lutaml
         # here: constructs_through_initialize? already routes them
         # through the seeded constructor.
         def constructs_through_custom_new?
-          if Ractor.current == Ractor.main
+          if Lutaml::Context.main?
             @constructs_through_custom_new ||=
               !constructs_through_initialize? && method(:new).owner != Class
           else
-            cache = (Ractor.current[:__lutaml_constructs_through_custom_new__] ||= {})
+            cache = Lutaml::Context.local(:__lutaml_constructs_through_custom_new__, {})
             cache.fetch(self) do
               cache[self] =
                 !constructs_through_initialize? && method(:new).owner != Class
@@ -788,7 +838,7 @@ module Lutaml
           # chain's frames per level pushed that recursion past the
           # stack limit — models without pending deferred imports skip
           # it entirely.
-          if Ractor.current == Ractor.main && finalized? && deferred_imports_pending?(register_id)
+          if Lutaml::Context.main? && finalized? && deferred_imports_pending?(register_id)
             ensure_imports!(register_id)
           end
           # Custom-initialize classes (#1032's twin): their initialize is
@@ -899,7 +949,7 @@ module Lutaml
                 # initialize_attributes: every mapped attribute ends up
                 # set (nil when no default), never left as the
                 # uninitialized sentinel — readers and formatters touch
-                # absent attributes freely. lutaml-model#922: a value a
+                # absent attributes freely. lutaml#922: a value a
                 # writer assigned meanwhile stays. One entry with the
                 # interpretive XML walk (seed_absent_attribute).
                 instance.seed_absent_attribute(name, attr, register_id,
@@ -928,10 +978,10 @@ module Lutaml
         InstantiatePlan = Struct.new(:index, :seed)
 
         def instantiate_plan(register_id = nil)
-          cache = if Ractor.current == Ractor.main
+          cache = if Lutaml::Context.main?
                     @instantiate_plans ||= {}
                   else
-                    worker = (Ractor.current[:__lutaml_instantiate_plans__] ||= {})
+                    worker = Lutaml::Context.local(:__lutaml_instantiate_plans__, {})
                     worker[self] ||= {}
                   end
           cache[register_id] ||= compile_instantiate_plan(register_id)
@@ -1041,10 +1091,10 @@ module Lutaml
         # the hot path from re-asking the method-introspection
         # questions per instance.
         def absent_passthrough_attributes(register_id = nil)
-          cache = if Ractor.current == Ractor.main
+          cache = if Lutaml::Context.main?
                     @absent_passthrough_attributes ||= {}
                   else
-                    worker = (Ractor.current[:__lutaml_absent_passthrough__] ||= {})
+                    worker = Lutaml::Context.local(:__lutaml_absent_passthrough__, {})
                     worker[self] ||= {}
                   end
           cache[register_id] ||=
@@ -1059,7 +1109,7 @@ module Lutaml
         # Writer method symbols for instantiate, memoized per register
         # alongside the attribute merge (cleared with it).
         def instantiate_writers(register_id = nil)
-          unless Ractor.current == Ractor.main
+          unless Lutaml::Context.main?
             return attributes(register_id).each_with_object({}) do |(name, _attr), memo|
               memo[name] = :"#{name}="
             end
@@ -1075,10 +1125,10 @@ module Lutaml
         # iterates this instead of the attributes Hash so the per-call
         # pair array disappears (see the instantiate comment).
         def instantiate_attr_pairs(register_id = nil)
-          cache = if Ractor.current == Ractor.main
+          cache = if Lutaml::Context.main?
                     @instantiate_attr_pairs ||= {}
                   else
-                    worker = (Ractor.current[:__lutaml_instantiate_attr_pairs__] ||= {})
+                    worker = Lutaml::Context.local(:__lutaml_instantiate_attr_pairs__, {})
                     worker[self] ||= {}
                   end
           cache[register_id] ||=
@@ -1096,10 +1146,10 @@ module Lutaml
         # attribute per instance otherwise — a fresh string + symbol
         # lookup for state that is identical for every instance.
         def instantiate_raw_readers(register_id = nil)
-          cache = if Ractor.current == Ractor.main
+          cache = if Lutaml::Context.main?
                     @instantiate_raw_readers ||= {}
                   else
-                    worker = (Ractor.current[:__lutaml_instantiate_raw_readers__] ||= {})
+                    worker = Lutaml::Context.local(:__lutaml_instantiate_raw_readers__, {})
                     worker[self] ||= {}
                   end
           cache[register_id] ||=
@@ -1118,16 +1168,16 @@ module Lutaml
         def ensure_register_methods_defined(register_id)
           return if register_id == :default
 
-          cache = if Ractor.current == Ractor.main
+          cache = if Lutaml::Context.main?
                     @_register_methods_defined ||= {}
                   else
-                    worker = (Ractor.current[:__lutaml_register_methods_defined__] ||= {})
+                    worker = Lutaml::Context.local(:__lutaml_register_methods_defined__, {})
                     worker[self] ||= {}
                   end
           return if cache[register_id]
 
           default_attrs = class_attributes || {}
-          if Ractor.current == Ractor.main
+          if Lutaml::Context.main?
             reg_record = register_records[register_id]
             return unless reg_record
 
@@ -1142,10 +1192,14 @@ module Lutaml
             next if default_attrs.key?(name)
             next if method_defined?(name, false)
 
-            if attr.collection?
-              define_collection_register_methods(name)
-            else
-              define_scalar_register_methods(name)
+            Lutaml::Context.compile_global_state!(
+              self, "register accessor #{name} (#{register_id.inspect})"
+            ) do
+              if attr.collection?
+                define_collection_register_methods(name)
+              else
+                define_scalar_register_methods(name)
+              end
             end
           end
 
@@ -1157,7 +1211,7 @@ module Lutaml
         # Define getter/setter for a scalar register-specific attribute.
         def define_scalar_register_methods(name)
           attr_name = name.is_a?(String) ? name.dup.freeze : name
-          Lutaml::Model::RactorSupport.define_shareable_method(self, name) do |*args|
+          Lutaml::Context.define_shareable_method(self, name) do |*args|
             if args.empty?
               instance_variable_get(:"@#{attr_name}")
             else
@@ -1166,7 +1220,7 @@ module Lutaml
             end
           end
 
-          Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{name}=") do |value|
+          Lutaml::Context.define_shareable_method(self, :"#{name}=") do |value|
             value_set_for(attr_name)
             reg_attr = resolve_register_attr(attr_name)
             value = reg_attr.cast_value(value, lutaml_register)
@@ -1178,7 +1232,7 @@ module Lutaml
         # Define getter/setter for a collection register-specific attribute.
         def define_collection_register_methods(name)
           attr_name = name.is_a?(String) ? name.dup.freeze : name
-          Lutaml::Model::RactorSupport.define_shareable_method(self, name) do |*args|
+          Lutaml::Context.define_shareable_method(self, name) do |*args|
             if args.empty?
               # Store the materialized Array instead of discarding it, so
               # `model.items << x` on a register-scoped model reaches the model
@@ -1199,7 +1253,7 @@ module Lutaml
             end
           end
 
-          Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{name}=") do |value|
+          Lutaml::Context.define_shareable_method(self, :"#{name}=") do |value|
             value_set_for(attr_name)
             reg_attr = resolve_register_attr(attr_name)
             value = reg_attr.cast_value(value, lutaml_register)

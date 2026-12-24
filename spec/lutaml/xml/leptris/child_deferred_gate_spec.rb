@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# lutaml-model#1130: a VALUED :child_deferred row (the cycle-point
+# lutaml#1130: a VALUED :child_deferred row (the cycle-point
 # spelling — the OOXML bibliography's Author → author same-class
 # recursion) must keep the DOM lane. The native ordered replay has no
 # ops spelling for the island: its nested rows render as scalar

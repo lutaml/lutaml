@@ -1,0 +1,140 @@
+---
+title: v0.9.0 Namespace API Migration Guide
+nav_order: 2
+---
+
+= v0.9.0 Namespace API Migration Guide
+
+:toc:
+:toclevels: 2
+
+== Overview
+
+Version 0.9.0 removes the `namespace:` parameter from the XML mapping
+methods `map_element` and `map_attribute`. Namespaces are declared on the
+model class itself, with `namespace` inside its `xml do ... end` block, so
+every element of a model belongs to the model's namespace unless its value
+type declares one.
+
+Passing a non-nil value to `namespace:` on `map_element` or `map_attribute`
+now raises `Lutaml::Model::IncorrectMappingArgumentsError`:
+
+----
+namespace is not allowed at element mapping level. Namespaces must be
+declared on the MODEL CLASS itself using 'namespace' at the xml block level.
+----
+
+`namespace: nil` remains accepted as the explicit way to opt an element out
+of its parent namespace.
+
+== Declaring the namespace on the model class
+
+Instead of passing a namespace class to each mapping rule, declare the
+namespace on the model:
+
+.Before (v0.8.x)
+[source,ruby]
+----
+class Catalog < Lutaml::Model::Serializable
+  attribute :title, :string
+
+  xml do
+    element "catalog"
+
+    map_element "title", to: :title, namespace: CatalogNamespace
+  end
+end
+----
+
+.After (v0.9.0)
+[source,ruby]
+----
+class Catalog < Lutaml::Model::Serializable
+  attribute :title, :string
+
+  xml do
+    element "catalog"
+    namespace CatalogNamespace
+
+    map_element "title", to: :title
+  end
+end
+----
+
+== Elements in different namespaces
+
+When elements need different namespaces, create a separate model class for
+each namespace. An element whose value type is a model class uses that
+model's namespace:
+
+[source,ruby]
+----
+class CeramicNamespace < Lutaml::Xml::Namespace
+  uri "https://example.com/ceramic"
+  prefix_default "cer"
+end
+
+class GlazeNamespace < Lutaml::Xml::Namespace
+  uri "https://example.com/glaze"
+  prefix_default "glz"
+end
+
+class Glaze < Lutaml::Model::Serializable
+  attribute :value, :string
+
+  xml do
+    element "glaze"
+    namespace GlazeNamespace
+    map_content to: :value
+  end
+end
+
+class Ceramic < Lutaml::Model::Serializable
+  attribute :type, :string
+  attribute :glaze, Glaze
+
+  xml do
+    element "ceramic"
+    namespace CeramicNamespace
+
+    map_element "type", to: :type
+    map_element "glaze", to: :glaze
+  end
+end
+----
+
+== Inheriting the parent namespace
+
+A child element declared on the same model follows the parent model's
+namespace rules. To make child elements inherit the model's namespace, set
+`element_form_default :qualified` on the namespace class:
+
+[source,ruby]
+----
+class MyNamespace < Lutaml::Xml::Namespace
+  uri "https://example.com/my"
+  prefix_default "my"
+  element_form_default :qualified
+end
+----
+
+== Opting an element out
+
+`namespace: nil` is still accepted: it declares that the mapped element
+carries no namespace, overriding the model namespace:
+
+[source,ruby]
+----
+xml do
+  element "note"
+  namespace NoteNamespace
+
+  map_element "text", to: :text, namespace: nil
+end
+----
+
+== See also
+
+* link:../../guides/xml-mapping[XML Mapping Guide]
+* link:../../namespace-management.html[XML Namespace Management]
+* link:../../breaking-changes[Breaking Changes]

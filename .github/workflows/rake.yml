@@ -16,18 +16,12 @@ concurrency:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.experimental }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         ruby: ["3.3", "3.4", "4.0", "4.1"]
-        experimental: [false]
-        # ruby head runs on ubuntu/macos only: the windows-head cell was
-        # permanently red with zero signal (#832 follow-up).
         exclude:
-          - os: windows-latest
-            ruby: head
           # Ruby 4.1 has no Windows build in ruby/setup-ruby yet
           # ("Unknown version 4.1 for ruby on windows-2025") — add the
           # windows 4.1 leg when it ships.
@@ -51,3 +45,71 @@ jobs:
 
       - name: Run rubocop
         run: bundle exec rake rubocop
+
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: false
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Check Rust formatting
+        run: cargo fmt --manifest-path ext/lutaml_rs_native/Cargo.toml -- --check
+
+      - name: Run Rust tests
+        run: cargo test --locked --manifest-path ext/lutaml_rs_native/Cargo.toml
+
+      - name: Run Clippy
+        run: cargo clippy --locked --manifest-path ext/lutaml_rs_native/Cargo.toml --all-targets -- -D warnings
+
+      - name: Install dependencies
+        run: bundle install
+
+      - name: Compile the native extension
+        run: bundle exec rake compile
+
+      - name: Run the extension Ruby specs
+        run: bundle exec rspec ext/lutaml_rs_native/spec
+
+  pure-ruby:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: false
+
+      - name: Build source gem
+        run: |
+          mkdir -p pkg
+          gem build lutaml.gemspec --output pkg/lutaml-source.gem
+
+      - name: Install source gem without native extension
+        env:
+          LUTAML_PURE_RUBY: "1"
+        run: gem install pkg/lutaml-source.gem --no-document
+
+      - name: Smoke test pure-Ruby install
+        run: |
+          ruby -e '
+            require "lutaml/model"
+            abort "version missing" unless Lutaml::Model::VERSION
+            abort "native extension loaded" if Lutaml::Native.extension_loaded?
+            class PureRubySmoke < Lutaml::Model::Serializable
+              attribute :name, :string
+            end
+            abort "serialize failed" unless PureRubySmoke.new(name: "ok").to_json.include?("ok")
+            puts "pure Ruby install ok"
+          '

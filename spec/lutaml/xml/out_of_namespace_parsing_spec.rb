@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#754: parsing a document whose elements live in a namespace
+# lutaml#754: parsing a document whose elements live in a namespace
 # different from the model's bound namespace must not silently drop
 # element content. The document's own namespace is adopted as an implicit
 # alias of the model's namespace for the duration of the parse, so

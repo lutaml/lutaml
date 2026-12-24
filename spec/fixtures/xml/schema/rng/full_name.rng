@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  FullNameType example from https://github.com/lutaml/lutaml-model/issues/9
+  FullNameType example from https://github.com/lutaml/lutaml/issues/9
   Regression fixture: tests that document order is preserved in the generated
   XML mappings, mirroring XmlCompiler's resolved_element_order behavior.
 -->

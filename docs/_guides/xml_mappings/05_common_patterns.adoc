@@ -41,8 +41,8 @@ end
 ----
 > Ceramic.from_xml(xml)
 > #<Ceramic @name="Porcelain Vase",
-   @description=" with celadon glaze.",
-   @temperature=1200>
+>    @description=" with celadon glaze.",
+>    @temperature=1200>
 ----
 ====
 
@@ -155,12 +155,12 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
 end
 
-class GlazeNamespace < Lutaml::Model::XmlNamespace
+class GlazeNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/glaze'
   prefix_default 'glz'
 end
@@ -197,7 +197,7 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :unqualified
@@ -455,10 +455,10 @@ When serialized back, the order is preserved:
 > instance = RootOrderedContent.from_xml(xml)
 > instance.to_xml
 > #<RootOrderedContent>
-    <underline>Moon</underline>
-    <italic>384,400 km</italic>
-    <bold>bell</bold>
-  </RootOrderedContent>
+>     <underline>Moon</underline>
+>     <italic>384,400 km</italic>
+>     <bold>bell</bold>
+>   </RootOrderedContent>
 ----
 ====
 
@@ -1064,7 +1064,7 @@ If elements appear out of order, an error is raised.
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   prefix_default 'contact'
   element_form_default :qualified
@@ -1206,7 +1206,7 @@ class Contact < Lutaml::Model::Serializable
 end
 
 # Generate XSD
-xsd = Lutaml::Model::Schema.to_xml(Contact)
+xsd = Lutaml::Model::Schema.to_xsd(Contact)
 puts xsd
 ----
 ====
@@ -1218,7 +1218,7 @@ puts xsd
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   schema_location 'https://example.com/schemas/contact/v1/contact.xsd'
   prefix_default 'contact'
@@ -1244,7 +1244,7 @@ class Contact < Lutaml::Model::Serializable
 end
 
 # Generate XSD with options
-xsd = Lutaml::Model::Schema.to_xml(
+xsd = Lutaml::Model::Schema.to_xsd(
   Contact,
   namespace: ContactNamespace.uri,
   prefix: ContactNamespace.prefix_default,
@@ -1263,7 +1263,7 @@ xsd = Lutaml::Model::Schema.to_xml(
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :qualified  # All local elements qualified
@@ -1299,7 +1299,7 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :unqualified  # Default: unqualified
@@ -1553,7 +1553,7 @@ end
 [source,ruby]
 ----
 # Define namespace for email types
-class EmailNamespace < Lutaml::Model::XmlNamespace
+class EmailNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/types/email'
   prefix_default 'email'
 end
@@ -1608,12 +1608,12 @@ parsed.email  # => "user@example.com"
 [source,ruby]
 ----
 # Define namespaces
-class DocumentNamespace < Lutaml::Model::XmlNamespace
+class DocumentNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/document'
   prefix_default 'doc'
 end
 
-class DublinCoreNamespace < Lutaml::Model::XmlNamespace
+class DublinCoreNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/elements/1.1/'
   prefix_default 'dc'
 end
@@ -1679,17 +1679,17 @@ parsed == doc  # => true
 [source,ruby]
 ----
 # Define namespaces
-class VcardNamespace < Lutaml::Model::XmlNamespace
+class VcardNamespace < Lutaml::Xml::Namespace
   uri "urn:ietf:params:xml:ns:vcard-4.0"
   prefix_default "vcard"
 end
 
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   prefix_default "dc"
 end
 
-class DctermsNamespace < Lutaml::Model::XmlNamespace
+class DctermsNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/terms/"
   prefix_default "dcterms"
 end
@@ -1766,13 +1766,13 @@ parsed == vcard  # => true
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/ceramic'
   prefix_default 'cera'
   element_form_default :qualified
 end
 
-class ColorNamespace < Lutaml::Model::XmlNamespace
+class ColorNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/color'
   prefix_default 'clr'
 end
@@ -2027,12 +2027,12 @@ appropriately.
 [source,ruby]
 ----
 # Define additional namespaces for deeper nesting
-class MetadataNamespace < Lutaml::Model::XmlNamespace
+class MetadataNamespace < Lutaml::Xml::Namespace
   uri "https://schema.example.org/metadata/1.0"
   prefix_default "meta"
 end
 
-class AnnotationNamespace < Lutaml::Model::XmlNamespace  
+class AnnotationNamespace < Lutaml::Xml::Namespace  
   uri "https://schema.example.org/annotation/1.0"
   prefix_default "ann"
 end

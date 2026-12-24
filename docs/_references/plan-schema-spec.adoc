@@ -1,6 +1,6 @@
-= lutaml-model-rs plan schema — requirements specification
+= lutaml-rs plan schema — requirements specification
 
-Status: **draft 1** for review (maintainer + #1033 card owner).
+Status: **Draft** design specification (not a shipped API) for review (maintainer + #1033 card owner). Last reviewed 2026-12-23.
 Sources of record: the shipped machinery this spec extracts — the
 key-value compiled plans (`lib/lutaml/key_value/transform.rb`,
 `kv_group_plan`/`build_kv_group_plan`/`kv_group_build`), the XML plan
@@ -12,11 +12,11 @@ construction seam (`lib/lutaml/model/serialize/initialization.rb`,
 
 == Endgame and purpose
 
-The lutaml-model endgame mirrors the leptris project's multi-language
-structure: **lutaml-model-rs**, a Rust crate carrying declarations,
+The lutaml endgame mirrors the leptris project's multi-language
+structure: **lutaml-rs**, a Rust crate carrying declarations,
 compiled plans, and parse/hydrate/emit for the formats; and
-**lutaml-model-rb**, the Ruby gem, which keeps the DSL, the object
-model, and the public API, and binds to lutaml-model-rs over the
+**lutaml**, the Ruby gem, which keeps the DSL, the object
+model, and the public API, and binds to lutaml-rs over the
 established native-engine seam.
 
 The plan schema specified here is the wire surface the crate consumes:
@@ -39,9 +39,9 @@ the plan.
 Ruby DSL declarations
   └─→ #1033 portable declarations (portable-exact-json-v1, pinned)
         └─→ compiled plans (this schema; versioned with the portable form)
-              ├─→ lutaml-model-rs   (native execution: hydrate + emit)
+              ├─→ lutaml-rs   (native execution: hydrate + emit)
               ├─→ TypeScript realization
-              └─→ lutaml-model-rb fallback (compiled maps over the
+              └─→ lutaml fallback (compiled maps over the
                     setter chain; the no-engine path, already shipped
                     as kv_group_plan + the interpretive walk)
 ----
@@ -82,10 +82,10 @@ gemspec additions, no Gemfile edits, no configuration, no API
 migration, no version-line changes (the `~> 0.8` floors continue).
 Five contract lines make that true:
 
-1. *Distribution*: lutaml-model-rs ships as precompiled platform
+1. *Distribution*: lutaml-rs ships as precompiled platform
    gems across the supported matrix (the leptris distribution
-   model), and lutaml-model-rb declares it as a gemspec dependency —
-   installing lutaml-model installs the engine. Checksum manifests
+   model), and lutaml declares it as a gemspec dependency —
+   installing lutaml installs the engine. Checksum manifests
    are complete for every platform (the frozen-install CHECKSUMS
    lesson from the metanorma-docker builds). Today the native
    engines arrive by optional probe (`Utils.safe_load`) — only
@@ -110,7 +110,7 @@ Five contract lines make that true:
    asserted.
 5. *Version surfaces*: user gems never change. Plan-format versions,
    engine floors, and coverage growth evolve entirely inside the
-   lutaml-model-rb ↔ lutaml-model-rs pair.
+   lutaml ↔ lutaml-rs pair.
 
 == Plan wire schema
 
@@ -519,7 +519,7 @@ the gates table as the ledger.
    measurement yet — build against evidence, not symmetry.
 4. *Engine consolidation*: coexistence behind the same seam.
    leptris and yeptris already support Rust and keep their shipping
-   lanes; lutaml-model-rs grows its lanes and consolidation happens
+   lanes; lutaml-rs grows its lanes and consolidation happens
    organically per lane as it matures. Rationale: the seam pattern
    (capability floor, gating, fallback) is lane-local by design, so
    consolidation needs no up-front decision — each lane flips when

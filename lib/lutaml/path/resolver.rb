@@ -8,7 +8,7 @@ require_relative "instance_path"
 module Lutaml
   module Path
     # Resolves parsed instance paths against real model data:
-    # lutaml-model Serializable instances, plain hashes, and their
+    # lutaml Serializable instances, plain hashes, and their
     # collections. This is the evaluation half of RS 3002's instance
     # data syntax — the parser deliberately stays parse-only
     # (InstancePath#match? raises), so resolution lives here where the

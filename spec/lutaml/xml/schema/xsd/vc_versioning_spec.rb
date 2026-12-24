@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml/lutaml-model#1222: the XSD 1.1 versioning markers
+# lutaml/lutaml#1222: the XSD 1.1 versioning markers
 # (vc:minVersion / vc:maxVersion, XSD 1.1 §C.1) dropped at parse and
 # roundtrip — the engine tier compiles the 1.1-only constructs
 # (alternatives, openContent, assertions) only when the marker

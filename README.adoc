@@ -1,11 +1,11 @@
 = LutaML Ruby modeller
 
-image:https://img.shields.io/gem/v/lutaml-model.svg[RubyGems Version]
-image:https://img.shields.io/github/license/lutaml/lutaml-model.svg[License]
-image:https://github.com/lutaml/lutaml-model/actions/workflows/rake.yml/badge.svg["Build", link="https://github.com/lutaml/lutaml-model/actions/workflows/rake.yml"]
-image:https://github.com/lutaml/lutaml-model/actions/workflows/dependent-tests.yml/badge.svg["Dependent tests", link="https://github.com/lutaml/lutaml-model/actions/workflows/dependent-tests.yml"]
+image:https://img.shields.io/gem/v/lutaml.svg[RubyGems Version]
+image:https://img.shields.io/github/license/lutaml/lutaml.svg[License]
+image:https://github.com/lutaml/lutaml/actions/workflows/rake.yml/badge.svg["Build", link="https://github.com/lutaml/lutaml/actions/workflows/rake.yml"]
+image:https://github.com/lutaml/lutaml/actions/workflows/dependent-tests.yml/badge.svg["Dependent tests", link="https://github.com/lutaml/lutaml/actions/workflows/dependent-tests.yml"]
 
-IMPORTANT: See breaking changes in link:docs/breaking-changes.adoc[]
+IMPORTANT: See breaking changes in link:docs/_pages/breaking-changes.adoc[]
 
 This project is licensed under the BSD 2-clause License.
 For more information, see the link:LICENSE.md[] file.
@@ -42,7 +42,7 @@ compatible with the data modeling DSL of https://www.shalerb.org[Shale], a data
 modeller for Ruby, but has since diverged significantly. Lutaml::Model is meant
 to address advanced needs not currently addressed by Shale. A migration guide
 from Shale to Lutaml::Model is provided at
-link:docs/migration-guides/0-1-0-migrate-from-shale.adoc[Migrating from Shale to Lutaml::Model].
+link:docs/_migrations/0-1-0-migrate-from-shale.adoc[Migrating from Shale to Lutaml::Model].
 
 
 == Features
@@ -75,7 +75,7 @@ link:docs/migration-guides/0-1-0-migrate-from-shale.adoc[Migrating from Shale to
 
 Lutaml::Model aims for broad XML compatibility, but some advanced XML features are not yet fully supported. For a detailed overview of missing or partially implemented XML features—including XML 1.0, XML Base, XML Schema datatypes and structures, XML Namespaces, and XLink—see:
 
-link:docs/missing_xml_features.adoc[Missing XML Features in lutaml-model]
+link:docs/missing_xml_features.adoc[Missing XML Features in lutaml]
 
 This document summarizes gaps in XML support, such as DTD validation, advanced schema constraints, xml:base resolution, XLink, and more.
 
@@ -292,7 +292,7 @@ Add this line to your application's Gemfile:
 
 [source,ruby]
 ----
-gem 'lutaml-model'
+gem 'lutaml'
 ----
 
 And then execute:
@@ -306,7 +306,7 @@ Or install it yourself as:
 
 [source,shell]
 ----
-gem install lutaml-model
+gem install lutaml
 ----
 
 
@@ -317,10 +317,10 @@ Lutaml::Model includes a command line interface (CLI) that provides useful tools
 == JavaScript (npm) package
 
 The npm package `@lutaml/lutaml-model` was built by compiling this gem
-with Opal. That compilation layer has been removed from this gem, so
+to JavaScript. That compilation layer has been removed from this gem, so
 the package is no longer rebuilt from this repository's `main` branch
-or from gem releases. The cross-language realization of lutaml-model
-declarations (https://github.com/lutaml/lutaml-model/issues/1033[issue
+or from gem releases. The cross-language realization of lutaml
+declarations (https://github.com/lutaml/lutaml/issues/1033[issue
 #1033]) is the successor for JavaScript consumers.
 
 === Compare Command
@@ -2173,7 +2173,7 @@ The polymorphic attribute class is a class that has a polymorphic attribute.
 At this level, the `polymorphic` option is used to specify the types that the
 polymorphic attribute can accept.
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class PolymorphicAttributeClass < Lutaml::Model::Serializable
   attribute :attribute_name, <1>
@@ -2298,7 +2298,7 @@ polymorphic superclass can be modified.
 Syntax:
 
 .Setting the polymorphic differentiator in the superclass
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class PolymorphicSuperclass < Lutaml::Model::Serializable
   attribute :{_polymorphic_differentiator}, <1>
@@ -2323,7 +2323,7 @@ the polymorphic superclass cannot be modified.
 Syntax:
 
 .Setting the polymorphic differentiator in the subclass
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # No modification to the superclass is needed.
 class PolymorphicSuperclass < Lutaml::Model::Serializable
@@ -2373,7 +2373,7 @@ inside the polymorphic attribute class.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class PolymorphicSuperclass < Lutaml::Model::Serializable
   attribute :{_polymorphic_differentiator}, :string, polymorphic_class: true
@@ -2546,7 +2546,7 @@ be so in the XML of all polymorphic subclasses.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Assume that we have no access to the base class and we need to define
 # polymorphism in the sub-classes.
@@ -2921,7 +2921,7 @@ then 5 or greater then 10, the `CollectionCountOutOfRangeError` will be raised.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 attribute :name_of_attribute, Type, collection: true
 attribute :name_of_attribute, Type, collection: {min}..{max}
@@ -3064,7 +3064,7 @@ NOTE: Attribute-level definitions are supported. This can be used with both
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 choice(min: {min}, max: {max}) do
   {block}
@@ -3167,7 +3167,7 @@ When deciding how to implement value transformations, consider:
 * One-off, non-reusable transformation
 * Combined with attribute-level transforms for multi-stage processing
 
-See link:docs/value_transformations.adoc[Value Transformations Guide] for complete decision matrix and examples.
+See link:docs/_guides/value-transformations.adoc[Value Transformations Guide] for complete decision matrix and examples.
 
 NOTE: The `choice` directive can be used with `import_model_attributes`. For more details, see <<import-model-attributes-inside-choice, Using import_model_attributes inside a choice block>>.
 
@@ -3273,7 +3273,7 @@ end
 
 === Import Resolution
 
-lutaml-model uses eager import resolution to resolve all imports at class definition time, avoiding runtime overhead.
+lutaml uses eager import resolution to resolve all imports at class definition time, avoiding runtime overhead.
 
 ==== How It Works
 
@@ -3534,7 +3534,7 @@ transformation `Proc` for the attribute value.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeObject < Lutaml::Model::Serializable
   attribute :attribute_name, {attr_type}, transform: {
@@ -3603,7 +3603,7 @@ any other value is given, a `Lutaml::Model::InvalidValueError` will be raised.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 attribute :name_of_attribute, Type, values: [value1, value2, ...]
 ----
@@ -3612,7 +3612,7 @@ The values set inside the `values:` option can be of any type, but they must
 match the type of the attribute. The values are compared using the `==` operator,
 so the type must implement the `==` method.
 
-Also, If all the elements in `values` directive are strings then `lutaml-model`
+Also, If all the elements in `values` directive are strings then `lutaml`
 add some enum convenience methods, for each of the value the following three
 methods are added
 
@@ -3816,7 +3816,7 @@ For the following XML snippet:
 </Person>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > Person.from_xml(xml)
 > # <Person:0x0000000107a3ca70
@@ -3858,7 +3858,7 @@ define the collection attribute and the model type of the collection elements.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, {ModelType}
@@ -3877,7 +3877,7 @@ The `map_instances` directive is only used in the `key_value` block.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -3907,7 +3907,7 @@ as Enumerable elements.
 
 Syntax for an element collection:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -3925,7 +3925,7 @@ Where,
 
 Syntax for an attribute collection:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -4516,7 +4516,7 @@ collection inside a non-collection model, with attributes using
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyModel < Lutaml::Model::Serializable
   attribute {model-attribute}, ModelType, collection: MyCollection
@@ -4702,7 +4702,7 @@ attribute belonging to the instance model.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 key_value do
   map_key to_instance: {instance-attribute-name}
@@ -4722,7 +4722,7 @@ unique key) is to be moved into an attribute belonging to the instance model.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 key_value do
   # basic pattern
@@ -5090,7 +5090,7 @@ end
 
 [example]
 ====
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class ComprehensiveCollection < Lutaml::Model::Collection
   # Instance-level validations (for each item)
@@ -5281,7 +5281,7 @@ Collections that maintain a specific ordering of elements.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {instances-name}, ModelType
@@ -5590,7 +5590,7 @@ defining serialization and deserialization mappings.
 A serialization model mapping is defined using a format-specific DSL block
 in this syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class Example < Lutaml::Model::Serializable
   {format-short-name} do <1>
@@ -5838,14 +5838,14 @@ This approach centralizes namespace configuration and enables:
 
 ==== Creating namespace classes
 
-A namespace class inherits from `Lutaml::Model::XmlNamespace`
+A namespace class inherits from `Lutaml::Xml::Namespace`
 and uses a DSL to declare metadata.
 
 Syntax:
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'namespace-uri'                    # Required: namespace URI
   schema_location 'schema-url'           # Optional: XSD location
   prefix_default 'default-prefix'        # Optional: default prefix
@@ -5879,7 +5879,7 @@ declarations.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
 end
 
@@ -5912,7 +5912,7 @@ When any namespace in scope defines `schema_location`, the DeclarationPlanner:
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   schema_location 'https://example.com/schemas/ceramic/v1/ceramic.xsd'
 end
@@ -5951,7 +5951,7 @@ The prefix can be overridden at runtime when creating namespace instances.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
 end
@@ -6017,7 +6017,7 @@ Values:
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
   element_form_default :qualified  # Explicitly set to match XSD
@@ -6077,7 +6077,7 @@ Values:
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
   attribute_form_default :unqualified  # Typically left unqualified
@@ -6091,7 +6091,7 @@ Declares dependencies on other namespaces via XSD `import` directive.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 imports OtherNamespace1, OtherNamespace2, ...
 ----
@@ -6103,12 +6103,12 @@ Used when referencing types from other namespaces.
 ====
 [source,ruby]
 ----
-class AddressNamespace < Lutaml::Model::XmlNamespace
+class AddressNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/address/v1'
   prefix_default 'addr'
 end
 
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   prefix_default 'contact'
   imports AddressNamespace  # Import address namespace
@@ -6126,7 +6126,7 @@ Declares schema components from the same namespace via XSD `include` directive.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 includes 'schema-file.xsd', 'another-file.xsd', ...
 ----
@@ -6138,7 +6138,7 @@ Used for modular schema organization within the same namespace.
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   prefix_default 'contact'
   includes 'contact-common.xsd', 'contact-extensions.xsd'
@@ -6166,7 +6166,7 @@ version 'version-string'
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   version '1.0.0'
 end
@@ -6191,7 +6191,7 @@ documentation 'description text'
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   documentation "Contact information schema for Example Corp"
 end
@@ -6211,14 +6211,14 @@ end
 [source,ruby]
 ----
 # Define dependent namespace
-class AddressNamespace < Lutaml::Model::XmlNamespace
+class AddressNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/address/v1'
   schema_location 'https://example.com/schemas/address/v1/address.xsd'
   prefix_default 'addr'
 end
 
 # Define main namespace with all features
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   schema_location 'https://example.com/schemas/contact/v1/contact.xsd'
   prefix_default 'contact'
@@ -7178,12 +7178,12 @@ additional namespaces to be included in the output.
 ====
 [source,ruby]
 ----
-class AppNamespace < Lutaml::Model::XmlNamespace
+class AppNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'
   prefix_default 'app'
 end
 
-class VtNamespace < Lutaml::Model::XmlNamespace
+class VtNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes'
   prefix_default 'vt'
 end
@@ -7249,7 +7249,7 @@ Namespace prefixes can be overridden when building namespace instances.
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   prefix_default 'contact'
 end
@@ -7338,17 +7338,17 @@ mode.
 ====
 [source,ruby]
 ----
-class VcardNamespace < Lutaml::Model::XmlNamespace
+class VcardNamespace < Lutaml::Xml::Namespace
   uri "urn:ietf:params:xml:ns:vcard-4.0"
   prefix_default "vcard"
 end
 
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   prefix_default "dc"
 end
 
-class DctermsNamespace < Lutaml::Model::XmlNamespace
+class DctermsNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/terms/"
   prefix_default "dcterms"
 end
@@ -7421,12 +7421,12 @@ Use `declare: :always` to force namespace declarations even when not used:
 ====
 [source,ruby]
 ----
-class AppNamespace < Lutaml::Model::XmlNamespace
+class AppNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'
   prefix_default 'app'
 end
 
-class VtNamespace < Lutaml::Model::XmlNamespace
+class VtNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes'
   prefix_default 'vt'
 end
@@ -7474,17 +7474,17 @@ Use Hash format for fine-grained control over individual namespaces:
 ====
 [source,ruby]
 ----
-class CorePropertiesNamespace < Lutaml::Model::XmlNamespace
+class CorePropertiesNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties'
   prefix_default 'cp'
 end
 
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/elements/1.1/'
   prefix_default 'dc'
 end
 
-class XsiNamespace < Lutaml::Model::XmlNamespace
+class XsiNamespace < Lutaml::Xml::Namespace
   uri 'http://www.w3.org/2001/XMLSchema-instance'
   prefix_default 'xsi'
 end
@@ -7798,12 +7798,12 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
 end
 
-class GlazeNamespace < Lutaml::Model::XmlNamespace
+class GlazeNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/glaze'
   prefix_default 'glz'
 end
@@ -7853,7 +7853,7 @@ elements inherit the parent namespace.
 .Syntax:
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/my'
   prefix_default 'my'
   element_form_default :qualified  # Children inherit namespace
@@ -7866,7 +7866,7 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :qualified  # All child elements inherit namespace
@@ -7902,13 +7902,13 @@ by default. To have qualified elements, create child model classes.
 
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :unqualified  # Local elements unqualified
 end
 
-class GlazeNamespace < Lutaml::Model::XmlNamespace
+class GlazeNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/glaze'
   prefix_default 'glz'
   element_form_default :qualified
@@ -8082,17 +8082,17 @@ In this example, `glz` will be used for `Glaze` if it is added inside the
 
 [source,ruby]
 ----
-class GlazeXmlNamespace < Lutaml::Model::XmlNamespace
+class GlazeXmlNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/glaze'
   default_prefix 'glz'
 end
 
-class CeramicXmlNamespace < Lutaml::Model::XmlNamespace
+class CeramicXmlNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/ceramic'
   default_prefix 'cera'
 end
 
-class OldGlazeXmlNamespace < Lutaml::Model::XmlNamespace
+class OldGlazeXmlNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/old_glaze'
   default_prefix 'glaze'
 end
@@ -8497,7 +8497,7 @@ end
 > #<Example:0x0000000104ac7240 @name="John" @description="here is the description" @title="Lutaml" @note="Careful">
 > Example.new(name: "John", description: "here is the description", title: "Lutaml", note: "Careful").to_xml
 > #<example><name><![CDATA[John]]></name><![CDATA[here is the description]]><title>Lutaml</title><note>Careful</note></example>
-====
+----
 ====
 
 ==== Mapping processing instructions (`map_processing_instruction`)
@@ -8688,7 +8688,7 @@ end
 </collection>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > parsed = Kiln.from_xml(xml)
 # => [
@@ -8766,22 +8766,35 @@ round-trip serialization.
 
 [source,ruby]
 ----
-class ColorXmlNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
+  uri 'http://example.com/ceramic'
+  prefix_default 'cera'
+  schema_location 'http://example.com/ceramic.xsd'
+end
+
+class ColorNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/color'
-  default_prefix 'clr'
+  prefix_default 'clr'
+  schema_location 'http://example.com/color.xsd'
+end
+
+class ColorType < Lutaml::Model::Type::String
+  xml do
+    namespace ColorNamespace
+  end
 end
 
 class Ceramic < Lutaml::Model::Serializable
   attribute :type, :string
   attribute :glaze, :string
-  attribute :color, :string
+  attribute :color, ColorType
 
   xml do
     element "Ceramic"
-    namespace 'http://example.com/ceramic', 'cera'
-    map_element 'Type', to: :type, namespace: :inherit
+    namespace CeramicNamespace
+    map_element 'Type', to: :type
     map_element 'Glaze', to: :glaze
-    map_attribute 'color', to: :color, ColorXmlNamespace
+    map_attribute 'color', to: :color
   end
 end
 
@@ -8795,7 +8808,7 @@ xml_content = <<~HERE
     http://example.com/ceramic http://example.com/ceramic.xsd
     http://example.com/color http://example.com/color.xsd
   ">
-  <cera:Type>Porcelain</cera:Type>
+  <Type>Porcelain</Type>
   <Glaze>Clear</Glaze>
 </cera:Ceramic>
 HERE
@@ -8804,34 +8817,18 @@ HERE
 [source,ruby]
 ----
 > c = Ceramic.from_xml(xml_content)
-=>
-#<Ceramic:0x00000001222bdd60
-...
-> schema_loc = c.schema_location
-#<Lutaml::Model::SchemaLocation:0x0000000122773760
-...
-> schema_loc
-=>
-#<Lutaml::Model::SchemaLocation:0x0000000122773760
- @namespace="http://www.w3.org/2001/XMLSchema-instance",
- @original_schema_location="http://example.com/ceramic http://example.com/ceramic.xsd http://example.com/color http://example.com/color.xsd",
- @prefix="xsi",
- @schema_location=
-  [#<Lutaml::Model::Location:0x00000001222bd018 @location="http://example.com/ceramic.xsd", @namespace="http://example.com/ceramic">,
-   #<Lutaml::Model::Location:0x00000001222bcfc8 @location="http://example.com/color.xsd", @namespace="http://example.com/color">]>
-> new_c = Ceramic.new(type: "Porcelain", glaze: "Clear", color: "navy-blue", schema_location: schema_loc).to_xml
-> puts new_c
+> c.type  # => "Porcelain"
+> c.glaze # => "Clear"
+> c.color # => "navy-blue"
+> puts c.to_xml
 # <cera:Ceramic
 #   xmlns:cera="http://example.com/ceramic"
 #   xmlns:clr="http://example.com/color"
 #   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-#   clr:color="navy-blue"
-#   xsi:schemaLocation="
-#     http://example.com/ceramic http://example.com/ceramic.xsd
-#     http://example.com/color http://example.com/color.xsd
-#   ">
-#   <cera:Type>Porcelain</cera:Type>
-#   <cera:Glaze>Clear</cera:Glaze>
+#   xsi:schemaLocation="http://example.com/ceramic http://example.com/ceramic.xsd http://example.com/color http://example.com/color.xsd"
+#   clr:color="navy-blue">
+#   <Type>Porcelain</Type>
+#   <Glaze>Clear</Glaze>
 # </cera:Ceramic>
 ----
 ====
@@ -8957,7 +8954,7 @@ Type-level namespaces are resolved during both serialization and deserialization
 ====
 [source,ruby]
 ----
-class EmailNamespace < Lutaml::Model::XmlNamespace
+class EmailNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/types/email'
   prefix_default 'email'
 end
@@ -9060,7 +9057,7 @@ instance.to_xml  # <1>
 ====
 [source,ruby]
 ----
-class AppNamespace < Lutaml::Model::XmlNamespace
+class AppNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'
   prefix_default 'app'
 end
@@ -9236,7 +9233,7 @@ even when the parent element is.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   # element_form_default defaults to :unqualified
@@ -9277,7 +9274,7 @@ namespace.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :qualified  # All local elements must be qualified
@@ -9325,7 +9322,7 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :unqualified  # Default: no prefix on local elements
@@ -9428,7 +9425,7 @@ Form takes highest priority in namespace resolution:
 ====
 [source,ruby]
 ----
-class ProductNamespace < Lutaml::Model::XmlNamespace
+class ProductNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/products"
   prefix_default "prod"
   element_form_default :qualified  # Default: all elements qualified
@@ -9571,22 +9568,22 @@ Type-level namespaces excel when working with multi-namespace documents:
 [source,ruby]
 ----
 # 1. Define namespace classes
-class CorePropertiesNamespace < Lutaml::Model::XmlNamespace
+class CorePropertiesNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties'
   prefix_default 'cp'
 end
 
-class DublinCoreNamespace < Lutaml::Model::XmlNamespace
+class DublinCoreNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/elements/1.1/'
   prefix_default 'dc'
 end
 
-class DCTermsNamespace < Lutaml::Model::XmlNamespace
+class DCTermsNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/terms/'
   prefix_default 'dcterms'
 end
 
-class XsiNamespace < Lutaml::Model::XmlNamespace
+class XsiNamespace < Lutaml::Xml::Namespace
   uri 'http://www.w3.org/2001/XMLSchema-instance'
   prefix_default 'xsi'
 end
@@ -9934,9 +9931,6 @@ on the adapter used.
 ** Nokogiri: `UTF-8`. The encoding is set to the default encoding of the Nokogiri library,
 which is `UTF-8`.
 
-** Ox: `ASCII-8bit`. The encoding is set to the default encoding of the Ox library, which uses
-`ASCII-8bit`.
-
 ** REXML: `UTF-8`. The encoding is set to the default encoding of the REXML library, which
 uses `UTF-8`.
 
@@ -9967,7 +9961,7 @@ document during serialization.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClassInstance.encoding = {encoding_value}
 ----
@@ -10025,7 +10019,7 @@ The per-export encoding setting supersedes the instance-level encoding setting.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClassInstance.to_xml(encoding: {encoding_value})
 ----
@@ -10135,7 +10129,7 @@ The character encoding of the XML document being parsed is specified using the
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 ModelClass.from_{format}(string_in_format, encoding: {encoding_value})
 ----
@@ -10578,7 +10572,7 @@ Both systems follow the same architectural pattern:
 | `KeyValue::Transformation`
 
 | Adapters
-| Nokogiri, Ox
+| Nokogiri, leptris, REXML
 | StandardJson, MultiJson, Oj, StandardYaml, TomlRb, Tomlib
 
 | Compilation
@@ -10627,7 +10621,7 @@ The `map` method is used to define key-value mappings.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 {key_value_type_short} do <1>
   map 'key_value_model_attribute_name', to: :name_of_attribute
@@ -10974,13 +10968,13 @@ data structure in the same way that you would access / manipulate the second
 data structure, while retaining the serialization semantics of using an
 attribute as key.
 
-As a result, usage of lutaml-model across both types of collections are
+As a result, usage of lutaml across both types of collections are
 identical (except when serialized).
 
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeKeyedCollection < Lutaml::Model::Serializable
   attribute :name_of_attribute, AttributeValueType, collection: true
@@ -11123,7 +11117,7 @@ class CeramicCollection < Lutaml::Model::Serializable
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Parsing the YAML collection with dynamic data keys
 > ceramic_collection = CeramicCollection.from_yaml(yaml)
@@ -11192,7 +11186,7 @@ the mapping rules leading **to the `:key` keyword**.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeKeyedCollection < Lutaml::Model::Serializable
   attribute :name_of_attribute, AttributeValueType, collection: true
@@ -11307,7 +11301,7 @@ end
 
 The output becomes:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > ceramics_collection = CeramicCollection.from_yaml(yaml)
 => #<CeramicCollection:0x0000000107a2cf30
@@ -11493,7 +11487,7 @@ class CeramicCollection < Lutaml::Model::Serializable
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Parsing the YAML collection with dynamic data keys
 > ceramic_collection = CeramicCollection.from_yaml(yaml)
@@ -11575,7 +11569,7 @@ provided.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeObject < Lutaml::Model::Serializable
   attribute :name_of_attribute, AttributeValueType, collection: true
@@ -11734,7 +11728,7 @@ end
 
 The output becomes:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > ChildMappingClass.from_json(json)
 > #<ChildMappingClass:0x0000000104ac7240
@@ -11773,7 +11767,7 @@ mappings.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MySerializedCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -11797,7 +11791,7 @@ A singular model may also utilize collection data models in the following manner
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MySerializedCollection < Lutaml::Model::Serializeable
   attribute {attribute}, ModelType, collection: true
@@ -12338,7 +12332,7 @@ level. They can also be applied together.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeObject < Lutaml::Model::Serializable
   # Attribute-level transformation
@@ -12595,7 +12589,7 @@ capabilities compared to inline proc transformations.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class CustomTransformer < Lutaml::Model::ValueTransformer
   def to_json
@@ -13213,7 +13207,7 @@ xml do
     to: :method_name_to_serialize,
     from: :method_name_to_deserialize
   }
-  map_content, to: :name_of_content, with: {
+  map_content to: :name_of_content, with: {
     to: :method_name_to_serialize,
     from: :method_name_to_deserialize
   }
@@ -13305,7 +13299,7 @@ end
 </CustomCeramic>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > CustomCeramic.from_xml(xml)
 > #<CustomCeramic:0x0000000108d0e1f8
@@ -13369,23 +13363,6 @@ NOTE: For `NokogiriAdapter`, we can also call `to_xml` on `value.node.adapter_no
 # @name="metadata",
 # @namespace_prefix=nil,
 # @text="\n    Metadata\n  ">
-
-# Ox Adapter Node
-
-#<Lutaml::Model::Xml::OxElement:0x0000000107584f78
-# @attributes={},
-# @children=
-#   [#<Lutaml::Model::Xml::OxElement:0x0000000107584e60
-#     @attributes={},
-#     @children=[#<Lutaml::Model::Xml::OxElement:0x0000000107584d48 @attributes={}, @children=[], @default_namespace=nil, @name="text", @namespace_prefix=nil, @text="Metadata">],
-#     @default_namespace=nil,
-#     @name="category",
-#     @namespace_prefix=nil,
-#     @text="Metadata">],
-# @default_namespace=nil,
-# @name="metadata",
-# @namespace_prefix=nil,
-# @text=nil>
 
 # Adapter Node
 
@@ -13534,7 +13511,7 @@ end
 </CustomCeramic>
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > CustomCeramic.from_xml(xml)
 > #<CustomCeramic:0x0000000108d0e1f8
@@ -13684,11 +13661,11 @@ Lutaml::Model. Many schemas and systems adopt "different" conventions for
 representing missing value semantics (sometimes very awkward ones).
 
 The solution for the first challenge is to understand the behavior of the
-different technologies used. The default mappings are described in <<value_representation_in_lutaml-model>>
+different technologies used. The default mappings are described in <<value_representation_in_lutaml>>
 and <<value_representation_in_serialization_formats>>.
 
 
-[[value_representation_in_lutaml-model]]
+[[value_representation_in_lutaml]]
 === Value representation in Lutaml::Model
 
 The following table summarizes the behavior of the Lutaml::Model
@@ -13857,7 +13834,7 @@ serialized format.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 {map_command} 'format-key', to: :attribute_name, value_map: { <1>
   from: {
@@ -14584,7 +14561,7 @@ value map provided for the different serialization formats.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 {map_command} 'format-key', to: :attribute_name, <1>
   :render_{model-value}: :as_{format-value}, <2>
@@ -14688,14 +14665,14 @@ For key-value formats, this behaves like `:as_empty`.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 xml do
   map_element 'key_value_model_attribute_name', to: :name_of_attribute, render_nil: {option}
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 hsh | json | yaml | toml do
   map 'key_value_model_attribute_name', to: :name_of_attribute, render_nil: {option}
@@ -14944,14 +14921,14 @@ mappings → Error: "`:as_blank` is not supported for key-value mappings. Use
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 xml do
   map_element 'key_value_model_attribute_name', to: :name_of_attribute, render_empty: {option}
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 hsh | json | yaml | toml do
   map 'key_value_model_attribute_name', to: :name_of_attribute, render_empty: {option}
@@ -15405,9 +15382,9 @@ other validations of these values.
 XSD "ComplexTypes":: converted into classes that inherit from
 `Lutaml::Model::Serializable` that model according to the defined structure.
 
-Lutaml::Model uses the https://github.com/lutaml/lutaml-xsd[`lutaml-xsd` gem] to
-automatically resolve the `include` and `import` elements, enabling
-*Lutaml-Model* to generate the corresponding model files.
+Lutaml::Model resolves the `include` and `import` elements itself (the XSD
+schema support was integrated from the former `lutaml-xsd` gem in v0.8.0),
+enabling *Lutaml* to generate the corresponding model files.
 
 This auto-resolving feature allows seamless integration of these files into your
 models without the need for manual resolution of includes and imports.
@@ -15523,7 +15500,7 @@ The central registry file (`{module_name}_registry.rb`) provides:
 * **Thread-safe**: Uses `@register` instance variable per class
 
 .Generated registry file structure
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 module UnitsMLV0919
   autoload :UnitsMLType, "unitsml/units_ml_type"
@@ -15943,7 +15920,7 @@ template.registers[:file_system] = file_system
 # dynamically (see `file_system.pattern` to see what it loads)
 template.parse(file_system.read_template_file('ceramics'))
 
-# Read the lutaml-model collection
+# Read the lutaml collection
 ceramic_collection = CeramicCollection.from_yaml(File.read("ceramics.yml"))
 
 # Render the template with the collection
@@ -16263,7 +16240,7 @@ that is not a serialization format.
 
 Users can extend LutaML by creating custom adapters for other serialization
 formats or for other data formats. The
-link:docs/custom_adapters.adoc[Custom Adapters Guide] describes this process in
+link:docs/_references/custom_adapters.adoc[Custom Adapters Guide] describes this process in
 detail.
 
 For certain serialization formats, LutaML provides multiple adapters to support
@@ -16283,7 +16260,7 @@ There are two cases where you need to define such configuration:
 
 * End-user usage of the LutaML models. This is the case where you are
 using LutaML models in your application and want to serialize them into a
-specific format. If you are a gem developer that relies on lutaml-model,
+specific format. If you are a gem developer that relies on lutaml,
 this case does not apply to you, because the end-user of your gem should
 determine the adapter configuration.
 
@@ -16297,7 +16274,7 @@ There are two ways to specify a configuration:
 
 Adapters are auto-detected on first use. The defaults when gems are available:
 
-* XML: `:nokogiri` (auto-detected: `:nokogiri` → `:ox` → `:rexml`)
+* XML: `:moxml` (resolves to `:leptris` when available, else `:nokogiri`)
 * YAML: `:standard` (alias: `:standard_yaml`)
 * JSON: `:standard` (alias: `:standard_json`)
 * Hash: `:standard` (alias: `:standard_hash`)
@@ -16320,7 +16297,7 @@ Syntax:
 require 'lutaml/model'
 
 Lutaml::Model::Config.configure do |config|
-  config.xml_adapter_type = :nokogiri # can be one of [:nokogiri, :ox, :rexml]
+  config.xml_adapter_type = :nokogiri # can be one of [:nokogiri, :leptris, :rexml]
   config.hash_adapter = :standard
   config.yaml_adapter = :standard
   config.json_adapter = :standard # can be one of [:standard, :multi_json, :oj]
@@ -16377,11 +16354,11 @@ The Oga engine has been removed: `:oga` is no longer a selectable XML
 engine. REXML is the pure-Ruby engine.
 ====
 
-Ox::
+leptris::
 (optional)
-Fast XML parser and object serializer for Ruby, implemented partially in C.
-Requires native extensions (i.e. compiled C code).
-Requires the `ox` gem.
+Native XML engine driven through moxml. When the `leptris` gem is in the
+bundle, moxml prefers it over Nokogiri for parsing and serialization.
+Requires the `leptris` gem.
 
 REXML::
 (optional)
@@ -16398,7 +16375,7 @@ require 'lutaml/model'
 Lutaml::Model::Config.configure do |config|
   config.xml_adapter = :nokogiri
   # or
-  config.xml_adapter = :ox
+  config.xml_adapter = :leptris
   # or
   config.xml_adapter = :rexml
 end
@@ -16507,7 +16484,7 @@ end
 
 Lutaml::Model supports serialization to and from JSON-LD (W3C JSON-LD 1.1).
 JSON-LD is a key-value format that extends JSON with `@context`, `@type`, and
-`@id`. No additional gem is required beyond `lutaml-model`.
+`@id`. No additional gem is required beyond `lutaml`.
 
 For unified RDF mapping (both JSON-LD and Turtle from a single `rdf` block), see
 link:docs/_guides/rdf-serialization.adoc[Unified RDF Serialization].
@@ -16540,8 +16517,8 @@ Override the adapter for a single serialization/deserialization call using the `
 
 [source,ruby]
 ----
-# Parse with Ox for this call only
-model = MyClass.from_xml(xml_string, adapter: :ox)
+# Parse with leptris for this call only
+model = MyClass.from_xml(xml_string, adapter: :leptris)
 
 # Serialize with REXML for this call only
 output = model.to_xml(adapter: :rexml)
@@ -16556,10 +16533,10 @@ Use `Config.with_adapter` for thread-safe, block-scoped adapter overrides:
 
 [source,ruby]
 ----
-# All XML operations in this block use Ox
-Lutaml::Model::Config.with_adapter(xml: :ox) do
+# All XML operations in this block use leptris
+Lutaml::Model::Config.with_adapter(xml: :leptris) do
   model = MyClass.from_xml(data)
-  model.to_xml  # also uses Ox
+  model.to_xml  # also uses leptris
 end
 # Outside the block, reverts to the configured default
 ----
@@ -16569,7 +16546,7 @@ manual save/restore patterns.
 
 === Library stacking
 
-When multiple libraries depend on lutaml-model, each can set its preferred adapter
+When multiple libraries depend on lutaml, each can set its preferred adapter
 within a scoped context without affecting the end-user's configuration:
 
 [source,ruby]
@@ -16584,9 +16561,9 @@ module MyXmlLibrary
 end
 
 # End-user's choice is not affected
-Config.xml_adapter_type = :ox
+Config.xml_adapter_type = :leptris
 result = MyXmlLibrary.parse(data)  # uses Nokogiri inside
-my_model.to_xml  # uses Ox (user's choice)
+my_model.to_xml  # uses leptris (user's choice)
 ----
 
 
@@ -16789,7 +16766,7 @@ properties) without writing text.
 Lutaml::Model provides a flexible system for creating custom adapters to handle
 different data formats.
 
-Please refer to link:docs/custom_adapters.adoc[Custom adapters] for details
+Please refer to link:docs/_references/custom_adapters.adoc[Custom adapters] for details
 and examples.
 
 
@@ -16812,7 +16789,7 @@ The schema generation supports advanced features such as:
 * Polymorphic types with oneOf validation
 * Collection constraints with minItems/maxItems
 
-Please refer to link:docs/schema_generation.adoc[Schema Generation] for details
+Please refer to link:docs/_guides/schema-generation.adoc[Schema Generation] for details
 and examples.
 
 
@@ -16824,7 +16801,7 @@ and examples.
 
 Consolidation mapping groups flat sibling XML elements into structured model
 instances based on attribute values. See
-link:docs/_pages/consolidation-mapping.html[Consolidation Mapping guide] for
+link:docs/_pages/consolidation-mapping.adoc[Consolidation Mapping guide] for
 full documentation.
 
 .Lutaml::Model provides functionality to import schema definitions into LutaML
@@ -16836,10 +16813,10 @@ Currently, the following schema formats are supported:
 * RELAX NG (https://relaxng.org/[RELAX NG], see <<rng-schema-compilation>>)
 * JSON/YAML Schema
 
-Please refer to link:docs/schema_import.adoc[Schema Import] for details
+Please refer to link:docs/_guides/schema-import.adoc[Schema Import] for details
 and examples.
 
-NOTE: There are two XSD-related features in lutaml-model:
+NOTE: There are two XSD-related features in lutaml:
 
 1. *<<xsd-schema-parsing,XSD Schema Parsing>>* - Parse XSD schemas into Ruby
    objects for inspection, manipulation, and round-tripping.
@@ -16856,7 +16833,7 @@ Use Schema import when you want to create serializable Ruby classes from XSD.
 
 === General
 
-The `Lutaml::Model::Schema.to_xml` method
+The `Lutaml::Model::Schema.to_xsd` method
 generates W3C XML Schema (XSD) from LutaML models with full namespace support.
 
 Generated XSD includes:
@@ -16871,7 +16848,7 @@ Generated XSD includes:
 
 [source,ruby]
 ----
-xsd_string = Lutaml::Model::Schema.to_xml(ModelClass, options)
+xsd_string = Lutaml::Model::Schema.to_xsd(ModelClass, options)
 ----
 
 Options:
@@ -16913,7 +16890,7 @@ engine. Both produce identical, standards-compliant XSD output.
 [source,ruby]
 ----
 # Define namespace
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   schema_location 'https://example.com/schemas/contact/v1/contact.xsd'
   prefix_default 'contact'
@@ -16924,7 +16901,7 @@ class ContactNamespace < Lutaml::Model::XmlNamespace
 end
 
 # Define address namespace (imported)
-class AddressNamespace < Lutaml::Model::XmlNamespace
+class AddressNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/address/v1'
   schema_location 'https://example.com/schemas/address/v1/address.xsd'
   prefix_default 'addr'
@@ -16971,7 +16948,7 @@ class Contact < Lutaml::Model::Serializable
 end
 
 # Generate XSD
-xsd = Lutaml::Model::Schema.to_xml(
+xsd = Lutaml::Model::Schema.to_xsd(
   Contact,
   namespace: ContactNamespace.uri,
   prefix: ContactNamespace.prefix_default,
@@ -17590,7 +17567,7 @@ For generating Ruby model classes from XSD schemas, use the
 
 A *LutaML::Model* *Register* allows for dynamic modification and reconfiguration
 of model hierarchies without altering the original model definitions.
-For more information, refer to the link:docs/custom_registers.adoc[Custom Registers Guide].
+For more information, refer to the link:docs/_references/custom_registers.adoc[Custom Registers Guide].
 
 NOTE: Before using the `Lutaml::Model::Register` instance, make sure to register
 it in `Lutaml::Model::GlobalRegister`.
@@ -17957,8 +17934,8 @@ profiles = { "basic" => basic, "strict" => strict }
 
 rules = strict.resolve(registry, profiles)  # returns all 4 rule instances
 
-// Circular imports are detected and raise ArgumentError.
-// Profile YAML is validated: missing `name` key raises ArgumentError.
+# Circular imports are detected and raise ArgumentError.
+# Profile YAML is validated: missing `name` key raises ArgumentError.
 ----
 
 === Remediation (auto-fix)
@@ -18006,7 +17983,7 @@ Lutaml::Model is a modelling library that offers a superset of features that
 Shale provides. Its API is similar but has several key differences.
 
 A migration guide from Shale to Lutaml::Model is provided at
-link:docs/migration-guides/0-1-0-migrate-from-shale.adoc[Migrating from Shale to Lutaml::Model].
+link:docs/_migrations/0-1-0-migrate-from-shale.adoc[Migrating from Shale to Lutaml::Model].
 
 [cols="a,a,a,a",options="header"]
 |===
@@ -18052,8 +18029,8 @@ link:docs/migration-guides/0-1-0-migrate-from-shale.adoc[Migrating from Shale to
 |
 
 | Adapter support
-| XML (Nokogiri, Ox, REXML), YAML, JSON (JSON, MultiJson), TOML (Toml-rb, Tomlib)
-| XML (Nokogiri, Ox), YAML, JSON (JSON, MultiJson), TOML (Toml-rb, Tomlib), CSV
+| XML (Nokogiri, leptris, REXML), YAML, JSON (JSON, MultiJson), TOML (Toml-rb, Tomlib)
+| XML (Nokogiri, leptris), YAML, JSON (JSON, MultiJson), TOML (Toml-rb, Tomlib), CSV
 | Lutaml::Model does not support CSV.
 
 4+h| XML features

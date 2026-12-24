@@ -39,7 +39,7 @@ level. They can also be applied together.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeObject < Lutaml::Model::Serializable
   # Attribute-level transformation
@@ -296,7 +296,7 @@ capabilities compared to inline proc transformations.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class CustomTransformer < Lutaml::Model::ValueTransformer
   def to_json

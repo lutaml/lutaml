@@ -4,7 +4,7 @@ require "lutaml/model"
 require_relative "lml_mapping_fixtures"
 
 # Named source models for the LML import/export round-trip specs
-# (lutaml-model#1033 card 03c). The graph mixes namespaces, nested and
+# (lutaml#1033 card 03c). The graph mixes namespaces, nested and
 # collection models, ordered/mixed content and discriminator-based
 # polymorphism in all three wire formats.
 module LmlImportFixtures

@@ -53,7 +53,7 @@ register_id, register)
           element
         end
 
-        # lutaml-model#88: re-emit the discriminator attributes on the
+        # lutaml#88: re-emit the discriminator attributes on the
         # element created for this rule, unless the value's own mapping
         # already wrote them.
         def apply_when_attribute(element, rule)

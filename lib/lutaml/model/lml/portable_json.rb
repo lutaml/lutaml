@@ -7,7 +7,7 @@ module Lutaml
   module Model
     module Lml
       # Writer for the `portable-exact-json-v1` wire profile
-      # (lutaml-model#1033), the profile the TS and Rust codecs read.
+      # (lutaml#1033), the profile the TS and Rust codecs read.
       #
       # `Serializable#to_json` writes `ruby-native-v1`: plain JSON numbers.
       # This opt-in writer starts from that native output and re-spells

@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       # Serializes the corpus legs: concurrent legs on shared runners
       # produce contention measurements that misfire the absolute gates
-      # (lutaml-model#834: niso 0.921s vs a 0.25s main-passing gate).
+      # (lutaml#834: niso 0.921s vs a 0.25s main-passing gate).
       # max-parallel, NOT a job-level concurrency group: with a
       # matrix, every leg lands in the same group and GitHub cancels
       # four of the five at start.
@@ -76,7 +76,7 @@ jobs:
         env:
           ITERATIONS: "3"
           ${{ matrix.env_key }}: ${{ github.workspace }}/downstream
-          LUTAML_MODEL_DIR: ${{ github.workspace }}
+          LUTAML_DIR: ${{ github.workspace }}
           BENCH_JSON: /tmp/bench_base_${{ matrix.downstream }}.json
         run: |
           cd downstream
@@ -85,7 +85,7 @@ jobs:
             lines = File.readlines("Gemfile")
             out = []; skip = false
             lines.each do |l|
-              if l =~ /gem\s+["\x27](lutaml-model|lutaml)["\x27]/
+              if l =~ /gem\s+["\x27]lutaml["\x27]/
                 skip = true; next
               end
               if skip && l =~ /^\s+\w+:/; next; end
@@ -95,7 +95,7 @@ jobs:
             File.write("Gemfile", out.join)
           ' /tmp/main-checkout
           bundle install --jobs=4
-          # lutaml-model#834: min-of-N across attempts — contention
+          # lutaml#834: min-of-N across attempts — contention
           # inflates single-shot timings, so run three attempts and let
           # the merge keep the least-interfered measurement per fixture.
           for i in 1 2 3; do
@@ -110,7 +110,7 @@ jobs:
         env:
           ITERATIONS: "3"
           ${{ matrix.env_key }}: ${{ github.workspace }}/downstream
-          LUTAML_MODEL_DIR: ${{ github.workspace }}
+          LUTAML_DIR: ${{ github.workspace }}
           BENCH_JSON: /tmp/bench_current_${{ matrix.downstream }}.json
           # TODO.perf 17: corpus opt-out histogram in the job log —
           # which clauses (if any) keep this corpus interpretive.
@@ -122,7 +122,7 @@ jobs:
             lines = File.readlines("Gemfile")
             out = []; skip = false
             lines.each do |l|
-              if l =~ /gem\s+["\x27](lutaml-model|lutaml)["\x27]/
+              if l =~ /gem\s+["\x27]lutaml["\x27]/
                 skip = true; next
               end
               if skip && l =~ /^\s+\w+:/; next; end

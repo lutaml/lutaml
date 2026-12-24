@@ -32,7 +32,7 @@ Type-level namespaces allow you to define namespace information directly on cust
 
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri "https://example.com/schemas/contact/v1"
   schema_location "https://example.com/schemas/contact/v1/contact.xsd"
   prefix_default "ct"
@@ -68,13 +68,13 @@ This example demonstrates a contact data model using two separate namespaces:
 require "lutaml/model"
 
 # Define namespace classes
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri "https://example.com/schemas/contact/v1"
   schema_location "https://example.com/schemas/contact/v1/contact.xsd"
   prefix_default "ct"
 end
 
-class NameAttributeNamespace < Lutaml::Model::XmlNamespace
+class NameAttributeNamespace < Lutaml::Xml::Namespace
   uri "https://example.com/schemas/name-attributes/v1"
   schema_location "https://example.com/schemas/name-attributes/v1/name-attributes.xsd"
   prefix_default "name"
@@ -186,22 +186,22 @@ This example demonstrates an OOXML Core Properties document using four namespace
 require "lutaml/model"
 
 # Define namespace classes
-class CpNamespace < Lutaml::Model::XmlNamespace
+class CpNamespace < Lutaml::Xml::Namespace
   uri "http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
   prefix_default "cp"
 end
 
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   prefix_default "dc"
 end
 
-class DctermsNamespace < Lutaml::Model::XmlNamespace
+class DctermsNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/terms/"
   prefix_default "dcterms"
 end
 
-class XsiNamespace < Lutaml::Model::XmlNamespace
+class XsiNamespace < Lutaml::Xml::Namespace
   uri "http://www.w3.org/2001/XMLSchema-instance"
   prefix_default "xsi"
 end
@@ -514,7 +514,7 @@ The `<dcterms:created>` element declares its own namespaces and uses a different
 [source,ruby]
 ----
 # Good: Reusable namespace class
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   prefix_default "dc"
 end
@@ -609,19 +609,19 @@ This requires defining a separate `Serializable` model class for each namespace 
 require "lutaml/model"
 
 # Define OOXML namespaces
-class WNamespace < Lutaml::Model::XmlNamespace
+class WNamespace < Lutaml::Xml::Namespace
   uri "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
   prefix_default "w"
   element_form_default :qualified
 end
 
-class W14Namespace < Lutaml::Model::XmlNamespace
+class W14Namespace < Lutaml::Xml::Namespace
   uri "http://schemas.microsoft.com/office/word/2010/wordml"
   prefix_default "w14"
   element_form_default :qualified
 end
 
-class W15Namespace < Lutaml::Model::XmlNamespace
+class W15Namespace < Lutaml::Xml::Namespace
   uri "http://schemas.microsoft.com/office/word/2012/wordml"
   prefix_default "w15"
   element_form_default :qualified

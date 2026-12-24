@@ -649,6 +649,7 @@ module Lutaml
             mapping.instance_eval(&block)
             mapping.finalize(self)
           end
+          publish_ractor_mappings!
         end
 
         # Define RDF mappings for multiple formats (Turtle, JSON-LD, etc.).

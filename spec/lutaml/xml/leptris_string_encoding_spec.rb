@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#858: leptris hydrates :string values as ASCII-8BIT
+# lutaml#858: leptris hydrates :string values as ASCII-8BIT
 # (FFI's :string return tag) while nokogiri returns UTF-8. Values are
 # character data; both adapters must agree on the encoding.
 RSpec.describe "leptris string encoding parity with nokogiri",

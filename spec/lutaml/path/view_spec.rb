@@ -15,7 +15,7 @@ end
 
 RSpec.describe "Lutaml::Path views and path-addressed updates" do
   before do
-    skip "lutaml-model is not loadable in this bundle" unless LUTAML_MODEL_FOR_VIEW_SPEC
+    skip "lutaml is not loadable in this bundle" unless LUTAML_MODEL_FOR_VIEW_SPEC
   end
 
   let(:item_class) do

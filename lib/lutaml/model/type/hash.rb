@@ -33,7 +33,7 @@ module Lutaml
         # collapses to the string. Any other "text" key — structured
         # values, or appearing alongside other keys in non-XML data —
         # is ordinary data and must round-trip verbatim
-        # (lutaml/lutaml-model#1013).
+        # (lutaml/lutaml#1013).
         def self.text_node?(hash)
           # ::String — unqualified String resolves to Type::String here
           hash.is_a?(::Hash) && hash.keys == ["text"] &&

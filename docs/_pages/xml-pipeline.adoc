@@ -21,7 +21,7 @@ issue and settled (see <<lane-differences>>).
 The interpretive walk is the oracle for the plan lane: a plan-lane
 example runs the walk beside it on the same fixture and compares model
 state and serialization bytes, and a difference becomes a test before it
-becomes a fix in whichever lane is wrong (lutaml-model#1360). The
+becomes a fix in whichever lane is wrong (lutaml#1360). The
 parity suites are `spec/lutaml/xml/lane_absent_state_parity_spec.rb`
 (absent state and shared collections), `production_lane_parity_spec.rb`
 (shapes the plan lanes got wrong while a leaked adapter pin kept the
@@ -119,7 +119,7 @@ the type cast, and assigns through the rule's writer.
 A class generated from a schema declares hundreds of rules and an
 element carries a few children. Visiting every rule to find those few
 paid a record lookup and a name test per rule per element
-(lutaml-model#1333). With a dispatch compiled for the class, the element
+(lutaml#1333). With a dispatch compiled for the class, the element
 visits only the rule positions its own names select:
 
 * `always_visited`: the rules every element visits whatever it carries.
@@ -158,13 +158,13 @@ at the plan lane's absent state: a plain scalar at `nil`; anything else
 through `seed_absent_attribute`, which assigns the attribute's default
 through its writer (`nil` when it has none) and marks it as using its
 default. An unmapped defaulted attribute used to keep the
-uninitialized marker on this lane (lutaml-model#1354).
+uninitialized marker on this lane (lutaml#1354).
 
 [[writer-assigned]]
 ==== The writer-assigned-attribute contract
 
 A setter of the class's own may assign another attribute while the loop
-runs (lutaml-model#922: a `code=` writer that derives `text`). Every
+runs (lutaml#922: a `code=` writer that derives `text`). Every
 replay, seed and absent pass reads the attribute's raw state first and
 leaves alone anything other than the initialized marker (the
 uninitialized sentinel for a scalar, the shared lazy sentinel for a
@@ -265,7 +265,7 @@ namespace;
 * a row kind the ops layout cannot address (`raw`, `wildcard`,
 `custom_method`, `polymorphic` and multi-spelling rows), a nested or
 ordered row whose child class does not compile, and a `child_deferred`
-row that carries a value (lutaml-model#1130);
+row that carries a value (lutaml#1130);
 * CDATA (a content row marked `cdata`, or a `cdata:` element rule);
 * an ordered instance that was mutated after the parse, whose order
 record carries comments or processing instructions, or whose record
@@ -330,7 +330,7 @@ or the polymorphic or union cast, runs on the bridged element;
 
 Wrappers for deferred islands share one context per top-level
 deserialization, released when it returns, so a bridged document's tree
-is not pinned for the life of the process (lutaml-model#1335).
+is not pinned for the life of the process (lutaml#1335).
 
 [[opt-outs]]
 === What opts a model out of the plan lane
@@ -639,7 +639,7 @@ STS `xref`) records its text runs the same way, nested models
 included; `each_mixed_content` stays empty for it by design, because
 the mixed enumeration iterates only for mixed or ordered mappings, so
 a document-order consumer reads the content-mapped attribute as well
-(lutaml-model#1373). The interpretive walk records `element_order` on
+(lutaml#1373). The interpretive walk records `element_order` on
 every instance it builds while tracking is on, and `attribute_order`
 from each instance's own element. A parse-built record is frozen. The
 interpretive writer applies the element order record only when the
@@ -650,19 +650,19 @@ mapping is ordered and the record is not empty. See
 === Lane differences on record
 
 Three differences between the lanes were found while the compiled seeds
-of lutaml-model#1333 were written, and each is now settled with the same
+of lutaml#1333 were written, and each is now settled with the same
 answer on both lanes:
 
-An attribute no rule covers (lutaml-model#1354):: reads `nil` (or its
+An attribute no rule covers (lutaml#1354):: reads `nil` (or its
 default), never the uninitialized marker. The walk ends those
 attributes through the unmapped absent seed.
 
-Two rules on one collection attribute (lutaml-model#1356):: merge in
+Two rules on one collection attribute (lutaml#1356):: merge in
 document order. The plan lane merges the captures by their order index,
 and a shared target with a row the merge cannot order opts the class out
 (`shared_collection_unsafe`).
 
-A custom type's cast of an absent value (lutaml-model#1357):: is applied
+A custom type's cast of an absent value (lutaml#1357):: is applied
 on both lanes. The plan lane's absent pass writes through the setter,
 which casts; the walk takes the same absent pass for a rule whose type's
 cast of `nil` is not `nil` instead of writing an uncast `nil`.
@@ -719,7 +719,7 @@ Serialization is unaffected: both lanes emit mapping order.
 A faster path that allocates more is rejected. The downstream gate
 (`bench/bench_compare.rb`) fails on an allocation ratio above its
 threshold, 1.05 by default (`bench/gate_config.rb`), whatever the time
-ratio is: it refused the first form of the lutaml-model#1333 rule
+ratio is: it refused the first form of the lutaml#1333 rule
 dispatch at 1.06 times the allocations although that form was faster
 (PR #1351). The same rule kept the ordered and mixed-content shapes off
 the plan lane behind `xml_plan_ordered_path` while their hydration
@@ -761,7 +761,7 @@ Deserialization records `element_order` on ordered, sequence and
 content-bearing mappings, and the interpretive lane records it on every
 instance, with `attribute_order` (<<lane-differences>>). A
 consumer that never serializes the model back can skip the records
-(lutaml-model#909):
+(lutaml#909):
 
 [source,ruby]
 ----
@@ -779,7 +779,7 @@ order for an instance without a record.
 A class that declares `cache_conversions` stores the result of a
 conversion keyed by its input, so a repeated `from_xml` of the same
 bytes returns the stored model without parsing. The cache needs a
-backend (`lutaml-store` in the bundle, or any object answering `get`
+backend (`Lutaml::Store` built into lutaml, or any object answering `get`
 and `set` assigned to `Config.instance.conversion_cache=`); without one
 it is a no-op. See link:../conversion_caching[Conversion caching].
 
@@ -945,10 +945,10 @@ environment variable:
 cd /path/to/niso-jats
 NISO_DIR=/path/to/niso-jats ITERATIONS=10 \
   BENCH_JSON=/tmp/bench_current_niso.json \
-  bundle exec ruby /path/to/lutaml-model/bench/bench_niso.rb
+  bundle exec ruby /path/to/lutaml/bench/bench_niso.rb
 
 # Compare two result files (base first).
-ruby /path/to/lutaml-model/bench/bench_compare.rb \
+ruby /path/to/lutaml/bench/bench_compare.rb \
   /tmp/bench_base_niso.json /tmp/bench_current_niso.json
 ----
 

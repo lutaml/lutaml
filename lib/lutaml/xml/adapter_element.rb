@@ -165,7 +165,7 @@ module Lutaml
       ATTR_NAME_INTERN = {} # rubocop:todo Style/MutableConstant, Lint/UselessConstantScoping
 
       def prefixed_attr_name(ns_prefix, name)
-        return "#{ns_prefix}:#{name}" unless Ractor.current == Ractor.main
+        return "#{ns_prefix}:#{name}" unless Lutaml::Context.main?
 
         ATTR_NAME_LOCK.synchronize do
           (ATTR_NAME_INTERN[ns_prefix] ||= {})[name] ||= "#{ns_prefix}:#{name}"

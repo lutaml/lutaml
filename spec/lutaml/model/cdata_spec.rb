@@ -316,25 +316,6 @@ RSpec.describe CdataSpec do
         XML
       end
 
-      let(:expected_ox_xml) do
-        <<~XML
-          <CustomModelParent>
-            <first_name>
-              <![CDATA[John]]>
-            </first_name>
-            <last_name>Doe</last_name>
-            <CustomModelChild>
-              <street>
-                <![CDATA[Oxford Street]]>
-              </street>
-              <city>
-                <![CDATA[London]]>
-              </city>
-            </CustomModelChild>
-          </CustomModelParent>
-        XML
-      end
-
       describe ".from_xml" do
         it "maps XML content to custom model using custom methods" do
           instance = parent_mapper.from_xml(input_xml)
@@ -355,14 +336,8 @@ RSpec.describe CdataSpec do
           instance = parent_mapper.from_xml(input_xml)
           result_xml = parent_mapper.to_xml(instance)
 
-          expected_output = if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-                              expected_ox_xml
-                            else
-                              expected_nokogiri_xml
-                            end
-
           # Use semantic comparison since custom methods may produce different formatting
-          expect(result_xml).to be_xml_equivalent_to(expected_output)
+          expect(result_xml).to be_xml_equivalent_to(expected_nokogiri_xml)
         end
       end
     end
@@ -395,45 +370,6 @@ RSpec.describe CdataSpec do
         "<RootMixedContentNested id=\"outer123\"><![CDATA[The following text is about the Moon.]]><MixedContent id=\"inner456\"><![CDATA[The Earth's Moon rings like a ]]><bold><![CDATA[bell]]></bold><![CDATA[ when struck by meteroids. Distanced from the Earth by ]]><italic><![CDATA[384,400 km]]></italic><![CDATA[,\n      ]]><![CDATA[ ,its surface is covered in ]]><underline><![CDATA[craters]]></underline><![CDATA[.\n      ]]><![CDATA[ .Ain't that ]]><bold><![CDATA[cool]]></bold><![CDATA[ ? ]]></MixedContent><sup><![CDATA[1]]></sup><![CDATA[: ]]><![CDATA[The Moon is not a planet.]]><sup><![CDATA[2]]></sup><![CDATA[: ]]><![CDATA[The Moon's atmosphere is mainly composed of helium in the form of He]]><sub>2</sub><![CDATA[.\n      ]]></RootMixedContentNested>"
       end
 
-      let(:expected_ox_xml) do
-        <<~XML
-          <RootMixedContentNested id="outer123">
-            <![CDATA[The following text is about the Moon.]]>
-            <MixedContent id="inner456">
-              <![CDATA[The Earth's Moon rings like a ]]>
-              <bold>
-                <![CDATA[bell]]>
-              </bold>
-              <![CDATA[ when struck by meteroids. Distanced from the Earth by ]]>
-              <italic>
-                <![CDATA[384,400 km]]>
-              </italic>
-              <![CDATA[ ,its surface is covered in ]]>
-              <underline>
-                <![CDATA[craters]]>
-              </underline>
-              <![CDATA[ .Ain't that ]]>
-              <bold>
-                <![CDATA[cool]]>
-              </bold>
-              <![CDATA[ ? ]]>
-            </MixedContent>
-            <sup>
-              <![CDATA[1]]>
-            </sup>
-            <![CDATA[: ]]>
-            <![CDATA[The Moon is not a planet.]]>
-            <sup>
-              <![CDATA[2]]>
-            </sup>
-            <![CDATA[: ]]>
-            <![CDATA[The Moon's atmosphere is mainly composed of helium in the form of He]]>
-            <sub>2</sub>
-            <![CDATA[.]]>
-          </RootMixedContentNested>
-        XML
-      end
-
       let(:expected_nokogiri_xml) do
         "<RootMixedContentNested id=\"outer123\"><![CDATA[The following text is about the Moon.]]><MixedContent id=\"inner456\"><![CDATA[The Earth's Moon rings like a ]]><bold><![CDATA[bell]]></bold><![CDATA[ when struck by meteroids. Distanced from the Earth by ]]><italic><![CDATA[384,400 km]]></italic><![CDATA[,\n      ]]><![CDATA[ ,its surface is covered in ]]><underline><![CDATA[craters]]></underline><![CDATA[.\n      ]]><![CDATA[ .Ain't that ]]><bold><![CDATA[cool]]></bold><![CDATA[ ? ]]></MixedContent><sup><![CDATA[1]]></sup><![CDATA[: ]]><![CDATA[The Moon is not a planet.]]><sup><![CDATA[2]]></sup><![CDATA[: ]]><![CDATA[The Moon's atmosphere is mainly composed of helium in the form of He]]><sub>2</sub><![CDATA[.\n      ]]></RootMixedContentNested>"
       end
@@ -449,12 +385,8 @@ RSpec.describe CdataSpec do
           " ? ",
         ]
 
-        # due to the difference in capturing
-        # newlines in ox and nokogiri adapters
         expected_result = if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri)
                             expected_nokogiri_xml
-                          elsif adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-                            expected_ox_xml
                           else
                             expected_xml
                           end
@@ -503,33 +435,10 @@ RSpec.describe CdataSpec do
         "<DefaultValue><![CDATA[The following text is about the Moon]]><name><![CDATA[Default Value]]></name><![CDATA[The Moon's atmosphere is mainly composed of helium in the form]]><temperature><![CDATA[500]]></temperature><opacity>Opaque</opacity></DefaultValue>"
       end
 
-      let(:expected_ox_xml) do
-        <<~XML
-          <DefaultValue>
-            <name>
-              <![CDATA[Default Value]]>
-            </name>
-            <temperature>
-              <![CDATA[500]]>
-            </temperature>
-            <opacity>Opaque</opacity>
-            <![CDATA[The following text is about the MoonThe Moon's atmosphere is mainly composed of helium in the form]]>
-          </DefaultValue>
-        XML
-      end
-
       it "deserializes and serializes mixed content correctly" do
         parsed = CdataSpec::DefaultValue.from_xml(xml)
 
-        # due to the difference in capturing
-        # newlines in ox and nokogiri adapters
-        expected_result = if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri)
-                            expected_xml
-                          elsif adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-                            expected_ox_xml
-                          else
-                            expected_xml
-                          end
+        expected_result = expected_xml
 
         expected_content = [
           "The following text is about the Moon",
@@ -557,7 +466,7 @@ RSpec.describe CdataSpec do
     end
   end
 
-  %i[nokogiri ox rexml].each do |engine|
+  %i[nokogiri rexml].each do |engine|
     next unless TestAdapterConfig.adapter_enabled?(engine)
 
     describe "the :#{engine} lane" do

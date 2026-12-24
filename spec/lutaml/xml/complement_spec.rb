@@ -211,6 +211,36 @@ module ComplementSpec
     end
   end
 
+  class PiNote < Lutaml::Model::Serializable
+    attribute :lang, :string
+
+    xml do
+      element "note"
+      map_attribute "lang", to: :lang
+    end
+  end
+
+  class PiOrderedHolder < Lutaml::Model::Serializable
+    attribute :note, PiNote
+
+    xml do
+      element "child"
+      ordered
+      map_element "note", to: :note
+    end
+  end
+
+  class PiHolderParent < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :child, PiOrderedHolder
+
+    xml do
+      element "parent"
+      map_element "label", to: :label
+      map_element "child", to: :child
+    end
+  end
+
   def self.canonical?(left, right)
     return true if left == right
 
@@ -295,6 +325,27 @@ RSpec.describe "first-class Complement" do
         .to eq(%i[before_root before_root after_root])
     end
 
+    it "does not treat a misplaced XML declaration as document PI residue" do
+      # A comment before the declaration makes libxml parse the
+      # `<?xml ...?>` as a processing instruction named "xml". It is the
+      # declaration, not residue: re-emitting it as a PI became a second
+      # declaration and raised on to_xml(declaration: true).
+      xml = "<!--outer-->\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" \
+            "<record><title>old</title></record>"
+      model = Lutaml::Model::Config.with_adapter(xml: :nokogiri) do
+        ComplementSpec::Record.from_xml(xml)
+      end
+      output = Lutaml::Model::Config.with_adapter(xml: :nokogiri) do
+        model.to_xml(declaration: true)
+      end
+
+      expect(output).to start_with("<?xml")
+      expect(output).to include("<record>")
+      expect(output.scan("<?xml ").length).to eq(1)
+      expect(model.complement.document_residue.map(&:kind))
+        .to eq([:comment])
+    end
+
     it "keeps a PI inside a nested child element, as it does on the root" do
       root_xml = '<graphic href="a"><?img x.eps?></graphic>'
       expect(ComplementSpec::PiGraphic.from_xml(root_xml).to_xml)
@@ -324,6 +375,15 @@ RSpec.describe "first-class Complement" do
           .to be(true), "#{parent.name} dropped the PI: #{output}"
         expect(output).to include("<?img x.eps?>")
       end
+    end
+
+    it "keeps a PI in an element nested below an ordered child" do
+      xml = '<parent><label>L</label><child><note lang="en"><?img x.eps?>' \
+            "</note></child></parent>"
+      output = ComplementSpec::PiHolderParent.from_xml(xml).to_xml
+
+      expect(ComplementSpec.canonical?(output, xml)).to be(true)
+      expect(output).to include("<?img x.eps?>")
     end
 
     it "re-entangles ordered residue around a programmatic append" do

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/lutaml/lutaml-model/schema/lml/document.schema.json",
-  "title": "LML document, bundle and manifest (lutaml-model#1033)",
+  "$id": "https://github.com/lutaml/lutaml/schema/lml/document.schema.json",
+  "title": "LML document, bundle and manifest (lutaml#1033)",
   "description": "Structural schema for the agreed contract. Cross-reference rules (dangling references, duplicate IDs, discriminator targets, capability coverage, sorted arrays) are enforced by Lutaml::Model::Lml::DocumentValidator and reported with the named codes in $defs.errorCodes.",
   "oneOf": [
     {"$ref": "#/$defs/documentV1"},
