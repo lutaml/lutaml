@@ -1158,17 +1158,32 @@ module Lutaml
             end.freeze
         end
 
+        # The per-Ractor home of the register accessors a worker could not
+        # define on the class (lutaml/lutaml#1909), keyed per class and
+        # register. Never shared between Ractors and never published onto
+        # the class.
+        RACTOR_REGISTER_ACCESSORS_SLOT = :__lutaml_register_accessors__
+
         # Define register-specific attribute methods on the class itself.
         #
         # Called once per (class, register) combination. Replaces per-instance
         # singleton class allocation with class-level method definitions,
         # preserving Ruby's inline method cache optimization.
         #
+        # Only the main Ractor defines the methods: Ruby 4.1 forbids
+        # defining a method on a class the main Ractor created
+        # (lutaml/lutaml#1853, lutaml/lutaml#1909). A worker reuses the
+        # accessors a main-Ractor prewarm (publish_ractor_state!) already
+        # put on the class; without them it keeps the same accessor bodies
+        # in its own context, where Serialize#method_missing dispatches
+        # them, so instantiating never requires a class write.
+        #
         # @param register_id [Symbol] The register ID
         def ensure_register_methods_defined(register_id)
           return if register_id == :default
 
-          cache = if Lutaml::Context.main?
+          main = Lutaml::Context.main?
+          cache = if main
                     @_register_methods_defined ||= {}
                   else
                     worker = Lutaml::Context.local(:__lutaml_register_methods_defined__, {})
@@ -1177,7 +1192,7 @@ module Lutaml
           return if cache[register_id]
 
           default_attrs = class_attributes || {}
-          if Lutaml::Context.main?
+          if main
             reg_record = register_records[register_id]
             return unless reg_record
 
@@ -1190,28 +1205,87 @@ module Lutaml
 
           reg_record_attrs.each do |name, attr|
             next if default_attrs.key?(name)
+            # An accessor the main Ractor published is every Ractor's to
+            # call: the worker takes it and defines nothing.
             next if method_defined?(name, false)
 
-            Lutaml::Context.compile_global_state!(
-              self, "register accessor #{name} (#{register_id.inspect})"
-            ) do
-              if attr.collection?
-                define_collection_register_methods(name)
-              else
-                define_scalar_register_methods(name)
+            if main
+              Lutaml::Context.compile_global_state!(
+                self, "register accessor #{name} (#{register_id.inspect})"
+              ) do
+                define_register_methods(name, attr)
               end
+            else
+              reader, writer = register_accessor_procs(name, attr)
+              accessors = ractor_register_accessors(register_id)
+              accessors[name.to_sym] = reader
+              accessors[:"#{name}="] = writer
             end
           end
 
           cache[register_id] = true
         end
 
+        # This Ractor's own accessor table for `register_id`, created on
+        # first use. Writable only in a worker: the main Ractor defines
+        # the accessors on the class instead.
+        def ractor_register_accessors(register_id)
+          table = Lutaml::Context.local(RACTOR_REGISTER_ACCESSORS_SLOT, {})
+          per_class = table[self] ||= {}
+          per_class[register_id] ||= {}
+        end
+
+        # The accessor this Ractor keeps for `method_name` under
+        # `register_id`, or nil when it has none. A reader probe: it
+        # allocates nothing.
+        def ractor_register_accessor(register_id, method_name)
+          table = Lutaml::Context.local_read(RACTOR_REGISTER_ACCESSORS_SLOT)
+          return unless table
+
+          per_class = table[self]
+          return unless per_class
+
+          accessors = per_class[register_id]
+          accessors && accessors[method_name]
+        end
+
         private
+
+        # Define the reader/writer pair of a register-specific attribute on
+        # the class. Main Ractor only — a worker keeps the same pair in its
+        # own accessor table (see ensure_register_methods_defined).
+        def define_register_methods(name, attr)
+          reader, writer = register_accessor_procs(name, attr)
+          Lutaml::Context.define_shareable_method(self, name, &reader)
+          Lutaml::Context.define_shareable_method(self, :"#{name}=", &writer)
+        end
+
+        # The reader and writer of a register-specific attribute as Procs
+        # whose self is the model instance. One source for both contexts:
+        # the main Ractor defines them as the class's methods, a worker
+        # dispatches the very same bodies through method_missing, so the
+        # two answer identically.
+        def register_accessor_procs(name, attr)
+          attr_name = register_attr_name(name)
+          if attr.collection?
+            [collection_register_reader(attr_name), collection_register_writer(attr_name)]
+          else
+            [scalar_register_reader(attr_name), scalar_register_writer(attr_name)]
+          end
+        end
 
         # Define getter/setter for a scalar register-specific attribute.
         def define_scalar_register_methods(name)
-          attr_name = name.is_a?(String) ? name.dup.freeze : name
-          Lutaml::Context.define_shareable_method(self, name) do |*args|
+          attr_name = register_attr_name(name)
+          reader = scalar_register_reader(attr_name)
+          writer = scalar_register_writer(attr_name)
+          Lutaml::Context.define_shareable_method(self, name, &reader)
+          Lutaml::Context.define_shareable_method(self, :"#{name}=", &writer)
+        end
+
+        # The getter body of a scalar register-specific attribute.
+        def scalar_register_reader(attr_name)
+          proc do |*args|
             if args.empty?
               instance_variable_get(:"@#{attr_name}")
             else
@@ -1219,8 +1293,11 @@ module Lutaml
               args.first
             end
           end
+        end
 
-          Lutaml::Context.define_shareable_method(self, :"#{name}=") do |value|
+        # The setter body of a scalar register-specific attribute.
+        def scalar_register_writer(attr_name)
+          proc do |value|
             value_set_for(attr_name)
             reg_attr = resolve_register_attr(attr_name)
             value = reg_attr.cast_value(value, lutaml_register)
@@ -1231,8 +1308,16 @@ module Lutaml
 
         # Define getter/setter for a collection register-specific attribute.
         def define_collection_register_methods(name)
-          attr_name = name.is_a?(String) ? name.dup.freeze : name
-          Lutaml::Context.define_shareable_method(self, name) do |*args|
+          attr_name = register_attr_name(name)
+          reader = collection_register_reader(attr_name)
+          writer = collection_register_writer(attr_name)
+          Lutaml::Context.define_shareable_method(self, name, &reader)
+          Lutaml::Context.define_shareable_method(self, :"#{name}=", &writer)
+        end
+
+        # The getter body of a collection register-specific attribute.
+        def collection_register_reader(attr_name)
+          proc do |*args|
             if args.empty?
               # Store the materialized Array instead of discarding it, so
               # `model.items << x` on a register-scoped model reaches the model
@@ -1252,8 +1337,11 @@ module Lutaml
               value
             end
           end
+        end
 
-          Lutaml::Context.define_shareable_method(self, :"#{name}=") do |value|
+        # The setter body of a collection register-specific attribute.
+        def collection_register_writer(attr_name)
+          proc do |value|
             value_set_for(attr_name)
             reg_attr = resolve_register_attr(attr_name)
             value = reg_attr.cast_value(value, lutaml_register)
@@ -1268,6 +1356,11 @@ module Lutaml
             end
             record_mutation_collection(attr_name, value)
           end
+        end
+
+        # The frozen name a register accessor closes over.
+        def register_attr_name(name)
+          name.is_a?(String) ? name.dup.freeze : name
         end
 
         # Extract and normalize register ID with default fallback
