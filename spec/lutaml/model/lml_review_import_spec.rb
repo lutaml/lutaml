@@ -4,7 +4,7 @@ require "spec_helper"
 require "open3"
 require "rbconfig"
 
-# lutaml-model#1033 final review (Ruby, #1116 @ 7e23cd7), import side:
+# lutaml#1033 final review (Ruby, #1116 @ 7e23cd7), import side:
 # M1 parents before children, M2 transactional install, M5 attribute
 # names, L1 mapping scalars, L2 no descent into existing constants,
 # L7 duplicate JSON keys on any json gem, L8 bounded nesting.

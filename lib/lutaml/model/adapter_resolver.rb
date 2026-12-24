@@ -25,14 +25,14 @@ module Lutaml
     #   adapter_class = AdapterResolver.adapter_for(:xml)
     #
     # @example Per-operation override
-    #   adapter_class = AdapterResolver.resolved_adapter_class(:xml, :ox)
+    #   adapter_class = AdapterResolver.resolved_adapter_class(:xml, :leptris)
     #
     class AdapterResolver
       STATE_SLOT = :__lutaml_adapter_resolver_state__
       STATE_KEYS = %i[
         metadata configured_types resolved detected_types detected_formats
       ].freeze
-      @shared_state = Ractor.make_shareable(
+      @shared_state = Lutaml::Context.publish(
         STATE_KEYS.to_h { |key| [key, {}] }.freeze,
       )
 
@@ -56,7 +56,7 @@ module Lutaml
         # Per-Ractor resolver state, seeded from the main Ractor's published
         # snapshot on first access.
         def state
-          Ractor.current[STATE_SLOT] ||= seed_state
+          Lutaml::Context.local(STATE_SLOT, seed_state)
         end
 
         # Shareable snapshot published by the main Ractor.
@@ -66,11 +66,11 @@ module Lutaml
 
         # Republish the shareable snapshot after resolver state changes.
         def publish_state!
-          return unless Ractor.current == Ractor.main
+          return unless Lutaml::Context.main?
 
           current = state
           snapshot = STATE_KEYS.to_h { |key| [key, current[key]] }
-          @shared_state = Lutaml::Model::RactorSupport.shareable_copy(snapshot)
+          @shared_state = Lutaml::Context.publish(snapshot)
         end
 
         # --- Resolution ---
@@ -133,7 +133,7 @@ module Lutaml
         #
         # @param format [Symbol] the format name
         # @param type_name [Symbol, nil] the adapter type name (:nokogiri,
-        #   :ox, etc.); nil restores the unset/default delegate form
+        #   :leptris, etc.); nil restores the unset/default delegate form
         #   (#1234) — the documented save/restore contract writes the
         #   saved reader value back, and that value is nil when no pin
         #   was set
@@ -180,7 +180,7 @@ module Lutaml
         end
 
         # Load and resolve an adapter class by type name.
-        # Used for per-operation overrides (from_xml adapter: :ox).
+        # Used for per-operation overrides (from_xml adapter: :leptris).
         #
         # @param format [Symbol] the format name
         # @param type_name [Symbol, String] the adapter type name

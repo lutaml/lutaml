@@ -4,7 +4,10 @@ require 'bigdecimal'
 require 'date'
 require 'json'
 require 'lutaml/model'
-require_relative '../lib/lutaml_rs'
+
+unless Lutaml::Native.extension_loaded?
+  abort "native extension did not load: #{Lutaml::Native.extension_load_error}"
+end
 
 # Real Lutaml model classes exercising the host construction/emission seam.
 # No test doubles: every fixture is a real Serializable instance.

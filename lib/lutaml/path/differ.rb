@@ -2,7 +2,7 @@
 
 module Lutaml
   module Path
-    # Structural diff for plain data (Hash/Array/scalars) and lutaml-model
+    # Structural diff for plain data (Hash/Array/scalars) and lutaml
     # Serializable instances that do not use ComparableModel. Produces
     # path-addressed patch operations; added/removed hash keys and array
     # tail changes become put/delete operations at their paths.

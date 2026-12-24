@@ -134,10 +134,6 @@ RSpec.describe Lutaml::Xml::Adapter::BaseAdapter do
     it_behaves_like "base adapter regressions", Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri)
   end
 
-  context "with OxAdapter" do
-    it_behaves_like "base adapter regressions", Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-  end
-
   context "with RexmlAdapter" do
     it_behaves_like "base adapter regressions", Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:rexml)
   end

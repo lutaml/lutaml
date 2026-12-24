@@ -49,7 +49,7 @@ jobs:
       # compile fails (the Windows runner's toolchain), run the suite in
       # the repository's supported pure-Ruby mode instead of failing on
       # the availability probe.
-      command: set +e; echo "spec-files=$(find spec -name '*_spec.rb' 2>/dev/null | wc -l)"; echo "lutaml-model-under-test:"; bundle info lutaml-model 2>/dev/null | sed -n '1,4p'; if test -f Rakefile && grep -q "rb_sys/extensiontask" Rakefile 2>/dev/null; then bundle exec rake compile > compile.log 2>&1; cc=$?; echo "compile-exit=$cc"; tail -40 compile.log; if [ "$cc" -ne 0 ]; then echo "native compile failed; running the pure-Ruby fallback"; export UNIBUF_PURE_RUBY=1; fi; fi; bundle exec rspec > rspec-run.log 2>&1; code=$?; echo "rspec-exit=$code"; tail -25 rspec-run.log; grep -B2 -A14 "Failure/Error" rspec-run.log | head -160; exit $code
+      command: set +e; echo "spec-files=$(find spec -name '*_spec.rb' 2>/dev/null | wc -l)"; echo "lutaml-under-test:"; bundle info lutaml 2>/dev/null | sed -n '1,4p'; if test -f Rakefile && grep -q "rb_sys/extensiontask" Rakefile 2>/dev/null; then bundle exec rake compile > compile.log 2>&1; cc=$?; echo "compile-exit=$cc"; tail -40 compile.log; if [ "$cc" -ne 0 ]; then echo "native compile failed; running the pure-Ruby fallback"; export UNIBUF_PURE_RUBY=1; fi; fi; bundle exec rspec > rspec-run.log 2>&1; code=$?; echo "rspec-exit=$code"; tail -25 rspec-run.log; grep -B2 -A14 "Failure/Error" rspec-run.log | head -160; exit $code
       repos-json-file: .github/workflows/dependent-repos.json
       matrix_ruby: '[{"version":"4.0","rubygems":"latest","bundler":"default","experimental":false}]'
       matrix_os: ${{ github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '' }}
@@ -90,10 +90,10 @@ jobs:
   rake-with-tools:
     uses: metanorma/ci/.github/workflows/dependent-rake.yml@main
     with:
-      # The provenance lines pin WHICH lutaml-model the suite ran
+      # The provenance lines pin WHICH lutaml the suite ran
       # against (path-injected branch vs rubygems release), so a red
       # dependent log is attributable at a glance (#1225).
-      command: set +e; echo "spec-files=$(find spec -name '*_spec.rb' 2>/dev/null | wc -l)"; echo "lutaml-model-under-test:"; bundle info lutaml-model 2>/dev/null | sed -n '1,4p'; bundle exec rspec; code=$?; echo "rspec-exit=$code"; exit $code
+      command: set +e; echo "spec-files=$(find spec -name '*_spec.rb' 2>/dev/null | wc -l)"; echo "lutaml-under-test:"; bundle info lutaml 2>/dev/null | sed -n '1,4p'; bundle exec rspec; code=$?; echo "rspec-exit=$code"; exit $code
       repos-json-file: .github/workflows/dependent-repos-tools.json
       setup-tools: 'exiftool,imagemagick,yq'
       matrix_ruby: '[{"version":"4.0","rubygems":"latest","bundler":"default","experimental":false}]'
@@ -134,7 +134,7 @@ jobs:
   rake-with-tools-informational:
     uses: metanorma/ci/.github/workflows/dependent-rake.yml@main
     with:
-      command: set +e; echo "spec-files=$(find spec -name '*_spec.rb' 2>/dev/null | wc -l)"; echo "lutaml-model-under-test:"; bundle info lutaml-model 2>/dev/null | sed -n '1,4p'; bundle exec rspec > rspec-run.log 2>&1; code=$?; echo "informational rspec-exit=$code (non-blocking notice)"; tail -25 rspec-run.log; grep -B2 -A14 "Failure/Error" rspec-run.log | head -160; exit 0
+      command: set +e; echo "spec-files=$(find spec -name '*_spec.rb' 2>/dev/null | wc -l)"; echo "lutaml-under-test:"; bundle info lutaml 2>/dev/null | sed -n '1,4p'; bundle exec rspec > rspec-run.log 2>&1; code=$?; echo "informational rspec-exit=$code (non-blocking notice)"; tail -25 rspec-run.log; grep -B2 -A14 "Failure/Error" rspec-run.log | head -160; exit 0
       repos-json-file: .github/workflows/dependent-repos-tools-informational.json
       setup-tools: 'exiftool,imagemagick,yq'
       matrix_ruby: '[{"version":"4.0","rubygems":"latest","bundler":"default","experimental":false}]'

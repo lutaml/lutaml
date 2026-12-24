@@ -576,7 +576,7 @@ module ProductionLaneParitySpec
   end
 
   # An unordered mapping whose instances may carry a tracked
-  # element_order (the order-tracker pattern, lutaml-model#977).
+  # element_order (the order-tracker pattern, lutaml#977).
   class Tracked < Lutaml::Model::Serializable
     attribute :singular, :string
     attribute :items, :string, collection: true
@@ -1016,7 +1016,7 @@ RSpec.describe "production-lane parity" do
       expect(nested.inner.content).to eq(["one", "two"])
     end
 
-    # lutaml-model#1355: an empty element's collection content binds one
+    # lutaml#1355: an empty element's collection content binds one
     # empty run on the plan lane too, as the interpretive walk does, and
     # the run is left as an empty text node — the plan lane bound [] and
     # spelled the element self-closing where the walk wrote the

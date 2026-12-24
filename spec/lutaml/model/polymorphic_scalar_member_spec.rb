@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1292: a polymorphic attribute with a Serializable base
+# lutaml#1292: a polymorphic attribute with a Serializable base
 # rejected every scalar value at serialization time — the declaration
 # explicitly listed Type::String, yet a String raised
 # IncorrectModelError at to_json/to_yaml. The nested-model validation
@@ -111,7 +111,7 @@ RSpec.describe "polymorphic scalar members under a Serializable base" do
     end
   end
 
-  # lutaml-model#1306: a String entry is the lazy type-name form, as for
+  # lutaml#1306: a String entry is the lazy type-name form, as for
   # a String attribute type (fontist 3.0.45 lists its import sources by
   # name), accepted at declaration: the class may not be loaded yet, and
   # a working declaration may not start failing at require time. These

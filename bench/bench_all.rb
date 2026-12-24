@@ -15,13 +15,13 @@
 
 bench_dir = File.dirname(__FILE__)
 
-# Targets that run from the lutaml-model bundle
+# Targets that run from the lutaml bundle
 local_targets = %w[xmi sts mml uniword]
 
 # Targets that need their own bundle (different gem dependencies)
 remote_targets = %w[niso unitsml]
 
-puts "Running benchmarks from lutaml-model bundle"
+puts "Running benchmarks from lutaml bundle"
 puts "=" * 90
 
 local_targets.each do |target|

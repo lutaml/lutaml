@@ -87,13 +87,13 @@ module Lutaml
         # Resolve any deferred mapping imports before finalizing
         ensure_mappings_imported!
 
-        # lutaml-model#687: nested sequence choices tag their target
+        # lutaml#687: nested sequence choices tag their target
         # model attributes now that the mapper class is known.
         @element_sequence.each do |seq|
           seq.bind_choice_compositors!(mapper_class)
         end
 
-        # lutaml-model#296: a mapped rule whose attribute type can never
+        # lutaml#296: a mapped rule whose attribute type can never
         # accept the serialization shape fails here, with the attribute
         # and type named, instead of surfacing mid-parse as a cast oddity.
         validate_mapped_attribute_types!(mapper_class)
@@ -545,7 +545,7 @@ module Lutaml
           name, to, with, render_nil, render_empty, type: TYPES[:element]
         )
 
-        # lutaml-model#88: grouped form — `when_attribute: "type"` plus
+        # lutaml#88: grouped form — `when_attribute: "type"` plus
         # `to: { value => attribute }` expands to one rule per value at
         # DSL time, so the compiled rules are identical to the per-rule
         # form and nothing downstream changes.
@@ -880,7 +880,7 @@ module Lutaml
       # (and matching an optional pattern) into a Hash attribute, and emit
       # it back as attributes after the mapped ones on serialization —
       # the remainder semantics of map_all, for attribute families
-      # (lutaml-model#1031): HTML data-*, ARIA aria-*, on* handlers.
+      # (lutaml#1031): HTML data-*, ARIA aria-*, on* handlers.
       #
       # @param to [Symbol] the Hash attribute name
       # @param matching [Regexp, nil] optional name filter; nil captures
@@ -899,7 +899,7 @@ module Lutaml
       # Attribute names claimed by explicit map_attribute rules, plus the
       # engine-handled schemaLocation (which renders through
       # raw_schema_location, not the remainder). One semantic definition
-      # shared by both deserialization lanes (lutaml-model#1031).
+      # shared by both deserialization lanes (lutaml#1031).
       def attribute_names_claimed_by_rules
         names = ["schemaLocation"]
         mapping_attributes_hash.each_value do |rule_or_array|
@@ -909,7 +909,7 @@ module Lutaml
       end
 
       # Declare the six XML Schema Versioning conditional-inclusion
-      # attributes on this mapping (XSD 1.1 §4.2, lutaml-model#1281).
+      # attributes on this mapping (XSD 1.1 §4.2, lutaml#1281).
       # The model carries the vc_* attributes and the *_from/*_to
       # handlers via VcConditionalAttributes; this only wires the
       # spellings, so any component model opts in with one line.
@@ -1083,7 +1083,7 @@ module Lutaml
 
         if type == TYPES[:all_content] &&
             !(elements.empty? && content_mapping.nil?)
-          # lutaml-model#223: map_all may coexist with mapped siblings.
+          # lutaml#223: map_all may coexist with mapped siblings.
           # The raw capture receives only the UNCLAIMED content — the
           # verbatim subtree minus children matched by element rules.
           # The historical exclusivity raised here; the coexistence
@@ -1157,7 +1157,7 @@ module Lutaml
 
       # Fire InvalidAttributeTypeError at definition time for mapped
       # rules whose target attribute type is neither a Type::Value nor
-      # Serializable (lutaml-model#296). Undeclared types are left to
+      # Serializable (lutaml#296). Undeclared types are left to
       # deferred-import resolution.
       def validate_mapped_attribute_types!(mapper_class)
         (elements + attributes).each do |rule|
@@ -1207,7 +1207,7 @@ module Lutaml
         @raw_mapping
       end
 
-      # lutaml-model#790/#791: whether `rule` is the only attribute rule
+      # lutaml#790/#791: whether `rule` is the only attribute rule
       # claiming its exact name spelling. The answer is a property of the
       # mapping, not the document, so it is counted once per register
       # (rules sharing a spelling make each other non-sole).
@@ -1238,7 +1238,7 @@ module Lutaml
         result
       end
 
-      # lutaml-model#765: plain element rules grouped by target attribute
+      # lutaml#765: plain element rules grouped by target attribute
       # name, for spelling-tolerance mapping (several element names feeding
       # one attribute). Cached per register so the parse hot path only pays
       # a hash lookup. Grouping uses rule-level properties only — the
@@ -1521,7 +1521,7 @@ module Lutaml
         !@namespace_class.nil?
       end
 
-      # lutaml-model#154: opt-in decoding of HTML named/numeric entities
+      # lutaml#154: opt-in decoding of HTML named/numeric entities
       # (e.g. &copy;, &#8212;) in mapped text and attribute values. XML
       # documents are otherwise kept byte-faithful: HTML entities are not
       # defined in XML without a DTD.

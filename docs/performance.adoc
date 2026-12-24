@@ -1,0 +1,39 @@
+= Performance, benchmarks, and native lanes
+
+Status:: Active measurement guide (2026-12-23).
+
+== Benchmarks and gates
+
+The repository carries cross-gem comparison benchmarks under `bench/` and
+`benchmark/`, with committed baselines in `bench/baselines/`.
+
+[source,sh]
+----
+bundle exec rake performance:compare      # current branch vs baseline
+bundle exec rake performance:native_kv    # fused native KV benchmark gate
+bundle exec rake performance:probe        # YJIT off/on probe (RUBY_YJIT_ENABLE=1)
+----
+
+`docs/PERFORMANCE_METHODOLOGY.md` describes the measurement method and
+baseline update policy. CI runs the performance workflows for pull requests
+(see `.github/workflows/performance.yml`).
+
+== Lanes and thresholds
+
+* The native key-value plan lane is selected automatically when the bundled
+  extension is loaded and compatible. `Config.native_kv_min_nodes` (default 16)
+  and `Config.native_kv_min_bytes` (default 512) keep small documents on the
+  fixed-cost-free Ruby lane; `Config.native_kv_lane` can force `:ruby` or
+  `:native`.
+* Expected plan-shape fallbacks (for example missing attributes with Ruby
+  defaults) silently use the Ruby lane; genuine engine errors warn. See
+  `docs/native-seam.adoc`.
+* Non-main Ractors and noscript/non-MRI engines use the pure-Ruby lane. See
+  `docs/ractor.adoc`.
+* Performance regression results are tracked by the workflow and committed
+  baseline updates rather than a static scorecard in this document.
+
+== Native feature matrix
+
+`ext/lutaml_rs_native/Cargo.toml` keeps grammar/canon opt-in to preserve the
+Rust 1.85 baseline; the released KV/graph/registry lane is always built.

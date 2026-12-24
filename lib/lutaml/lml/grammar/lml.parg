@@ -168,7 +168,7 @@ grammar Lml version "1.0.0" edition 2 {
   atomic quoted_name_body = quoted_name_run *( %x20 quoted_name_run )
   attribute_definition_name = ( quotes ( quoted_name_body ) as name quotes ) / attribute_name
   # Issue lutaml/lutaml#49: `as :element` / `as :attribute` picks the XML
-  # node kind of an attribute (lutaml-model map_element / map_attribute).
+  # node kind of an attribute (lutaml map_element / map_attribute).
   atomic xml_role_suffix = "as" 1*" " ":" ( ( "element" / "attribute" ) as xml_role )
   attribute_definition = ( [ visibility ] as visibility attribute_definition_name [ attribute_type ] [ cardinality ] [ xml_role_suffix ] [ class_body ] ) as attributes
 
@@ -224,7 +224,7 @@ grammar Lml version "1.0.0" edition 2 {
   atomic element_visibility = ( ( "public" / "private" / "protected" / ( "package" &( 1*" " ( kw_class_sp / kw_enum_sp / kw_data_type_sp / kw_primitive_sp / kw_package_sp ) ) ) ) as visibility 1*" " )
   visibility_declaration = kw_visibility_sp ( "public" / "private" / "protected" / "package" ) as visibility
   abstract_declaration = kw_abstract_sp ( "true" / "false" ) as abstract
-  # ---- Namespaces (RS 3010 extension: lutaml-model XmlNamespace) ----
+  # ---- Namespaces (RS 3010 extension: lutaml XmlNamespace) ----
   namespace_uri_line = ( kw_uri_sp ( quoted_string / ( 1*word ) ) as uri [ whitespace ] )
   namespace_prefix_line = ( kw_prefix_sp ( quoted_string / ( 1*word ) ) as prefix [ whitespace ] )
   namespace_body = "{" [ whitespace ] ( *( namespace_uri_line / namespace_prefix_line ) ) as members "}"
@@ -250,7 +250,7 @@ grammar Lml version "1.0.0" edition 2 {
   atomic map_value_mode = ( ( "to_instance" / "as_attribute" ) as mode 1*" " )
   mapping_definition = ( [ whitespace ] kw_mapping_sp ( 1*word ) as format ( 1*word ) as target serialization_body [ whitespace ] ) as serialization_mappings
 
-  # ---- Mapping blocks (lutaml-model wire names) ----
+  # ---- Mapping blocks (lutaml wire names) ----
   map_name = ( quoted_string / 1*( word / "-" / "." ) )
   map_line = kw_map_sp ( map_name ) as wire "," "to:" ( map_name ) as to [ whitespace ]
   mapping_body = "{" [ whitespace ] ( *( map_line ) ) as maps "}"

@@ -296,7 +296,7 @@ RSpec.describe "parsed model mutation" do
 
   # element_order on a parsed model: the parsed order array is frozen
   # (the 0.8.33 contract consumers build thaw-on-demand helpers on,
-  # lutaml-model#795). Mutation goes through reassignment — the
+  # lutaml#795). Mutation goes through reassignment — the
   # accessor is a public writer.
   describe "element_order on a parsed model" do
     it "is reassignable" do

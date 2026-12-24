@@ -9,7 +9,7 @@ nav_order: 10
 
 == General
 
-The `Lutaml::Model::Schema.to_xml` method
+The `Lutaml::Model::Schema.to_xsd` method
 generates W3C XML Schema (XSD) from LutaML models with full namespace support.
 
 Generated XSD includes:
@@ -24,7 +24,7 @@ Generated XSD includes:
 
 [source,ruby]
 ----
-xsd_string = Lutaml::Model::Schema.to_xml(ModelClass, options)
+xsd_string = Lutaml::Model::Schema.to_xsd(ModelClass, options)
 ----
 
 Options:
@@ -72,7 +72,7 @@ engine. Both produce identical, standards-compliant XSD output.
 [source,ruby]
 ----
 # Define namespace
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   schema_location 'https://example.com/schemas/contact/v1/contact.xsd'
   prefix_default 'contact'
@@ -83,7 +83,7 @@ class ContactNamespace < Lutaml::Model::XmlNamespace
 end
 
 # Define address namespace (imported)
-class AddressNamespace < Lutaml::Model::XmlNamespace
+class AddressNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/address/v1'
   schema_location 'https://example.com/schemas/address/v1/address.xsd'
   prefix_default 'addr'
@@ -130,7 +130,7 @@ class Contact < Lutaml::Model::Serializable
 end
 
 # Generate XSD
-xsd = Lutaml::Model::Schema.to_xml(
+xsd = Lutaml::Model::Schema.to_xsd(
   Contact,
   namespace: ContactNamespace.uri,
   prefix: ContactNamespace.prefix_default,
@@ -250,7 +250,7 @@ Use the `element_form_default` and `attribute_form_default` methods in your
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "ex"
 
@@ -323,7 +323,7 @@ local elements appear without namespace prefixes:
 
 [source,ruby]
 ----
-class ExampleNamespace < Lutaml::Model::XmlNamespace
+class ExampleNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "ex"
   element_form_default :unqualified  # Local elements unqualified
@@ -376,7 +376,7 @@ This example demonstrates the W3C AttributeFormUnqualified pattern:
 
 [source,ruby]
 ----
-class ExampleNamespace < Lutaml::Model::XmlNamespace
+class ExampleNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "ex"
   element_form_default :qualified
@@ -410,7 +410,7 @@ You can mix qualified and unqualified forms within the same schema:
 
 [source,ruby]
 ----
-class MixedFormNamespace < Lutaml::Model::XmlNamespace
+class MixedFormNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/ns"
   prefix_default "ex"
   element_form_default :qualified  # Schema default

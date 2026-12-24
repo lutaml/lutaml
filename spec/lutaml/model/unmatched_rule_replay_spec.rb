@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1333: an unmatched rule is replayed instead of visited —
+# lutaml#1333: an unmatched rule is replayed instead of visited —
 # for attribute rules too, keyed on the element's attribute names, and
 # for the rules of a childless element. The replay must leave exactly the
 # state the visit did: what the visit would bind, flag, or default. The

@@ -476,25 +476,27 @@ XML Schema: Structures defines the XML Schema definition language, which describ
 
 This document provides a complete implementation reference for XML Schema Part 1: Structures, including all requirements, constraints, and processing rules from the W3C Recommendation. For datatype definitions, see XML Schema Part 2: Datatypes.
 
-== Implementation Status in lutaml-model
+== Implementation Status in lutaml
+
+Status re-audited against the codebase on 2026-12-23 (owner: LutaML maintainers).
 
 [cols="1,1,1", options="header"]
 |===
 | Feature/Requirement | Status | Notes
 
-| Implement all schema component types and their properties | Partially implemented | Basic support for simple/complex types, elements, attributes; some advanced components (identity-constraint, notation, annotation) not fully supported
-| Support XML representation and mapping for all components | Partially implemented | XSD import/export supported for basic types; advanced mapping (groups, wildcards, annotation) limited
-| Enforce all schema component, representation, and validation constraints | Partially implemented | Some constraints (type, pattern, required, min/max) enforced; others (unique, circularity, substitution, identity-constraint) not fully enforced
+| Implement all schema component types and their properties | Implemented | Model classes in `lib/lutaml/xml/schema/xsd/` cover simple/complex types, elements, attributes, groups, attribute groups, wildcards (`any`, `anyAttribute`), sequence/choice/all, list/union, notation, identity constraints, annotations, and include/import/redefine/override
+| Support XML representation and mapping for all components | Implemented | The XSD component model parses and emits the XML representation of the components above
+| Enforce all schema component, representation, and validation constraints | Partially implemented | Value restrictions are enforced on models (type, pattern, length, bounds, digits, enumeration); identity-constraint enforcement and substitution-group rules are not
 | Support PSVI augmentation | Not implemented | No explicit PSVI support
 | Implement conformance levels (minimal, XML representation, full) | Not implemented | No conformance level selection or documentation
-| Support schema location and namespace rules | Partially implemented | Basic support for schemaLocation, namespaces; advanced rules (import/include/redefine) limited
-| Implement <include>, <import>, <redefine> mechanisms | Partially implemented | Basic import supported; include/redefine not fully supported
-| Support identity-constraint validation | Not implemented | No key/unique/keyref validation
-| Support annotation/documentation/appinfo | Not implemented | No annotation/appinfo mapping or processing
+| Support schema location and namespace rules | Implemented | `SchemaPath`, `schema_location_mapping`, and `namespace_uri_remapping` resolve `schemaLocation` references; an unresolvable hint warns and assembly continues (lutaml#1087)
+| Implement <include>, <import>, <redefine> mechanisms | Implemented | `Include`, `Import`, `Redefine`, and `Override` component classes resolve their documents in `Lutaml::Xml::Schema::Xsd::Schema#setup_import_and_include`
+| Support identity-constraint validation | Partially implemented | `key`, `keyref`, `unique` (with `selector` and `field`) are parsed and emitted; constraint enforcement is not implemented
+| Support annotation/documentation/appinfo | Implemented | `annotation`, `appinfo`, and `documentation` are parsed and emitted; schema generation emits annotations from mapping documentation
 | Validate schema documents against Schema for Schemas | Not implemented | No meta-schema validation
 | Support DTD-based authoring and validation | Not implemented | No DTD authoring/validation
 | Provide error handling for schema construction and validation | Partially implemented | Basic error handling for invalid attributes/types; limited schema-level error reporting
-| Document supported features and conformance level | Not implemented | No documentation of supported features/conformance
+| Document supported features and conformance level | Implemented | This document and `docs/xml_data_types.adoc` record the supported features
 |===
 
-*Summary*: lutaml-model provides partial support for XML Schema (XSD) import/export, basic type/element/attribute mapping, and some validation constraints. Advanced features (identity-constraint, annotation, PSVI, meta-schema validation, DTD, conformance levels) are not implemented as of this review.
+*Summary*: lutaml supports XML Schema (XSD) parsing, emission, and schema-driven model generation, with a component model covering structures, identity constraints, annotations, and include/import/redefine. Not implemented: PSVI, meta-schema validation, DTD, conformance levels, and enforcement of identity-constraint and substitution rules.

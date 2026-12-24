@@ -166,7 +166,7 @@ module Lutaml
               # schemaLocation is a hint, not a mandate (XSD 1.0 §4.2.3):
               # an unresolvable include/import/redefine warns and the
               # assembly continues without the referenced components —
-              # the W3C suite's expected reading (lutaml-model#1087).
+              # the W3C suite's expected reading (lutaml#1087).
               message = mapped ? "Mapped schema file not found" : "Schema file not found"
               warn "#{message}: #{path} (original location: #{original_location}); " \
                    "treating the schemaLocation hint as unresolvable and assembling " \

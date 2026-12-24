@@ -32,7 +32,7 @@ Where `DublinCoreNamespace` is an `XmlNamespace` class:
 
 [source,ruby]
 ----
-class DublinCoreNamespace < Lutaml::Model::XmlNamespace
+class DublinCoreNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   prefix_default "dc"
 end
@@ -74,7 +74,7 @@ Type namespaces automatically use **prefix format with local declaration** to av
 ====
 [source,ruby]
 ----
-class ArticleNamespace < Lutaml::Model::XmlNamespace
+class ArticleNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/article"
   prefix_default "art"
 end
@@ -206,17 +206,17 @@ Type namespaces excel in documents using multiple vocabularies:
 [source,ruby]
 ----
 # 1. Define namespaces
-class CorePropertiesNamespace < Lutaml::Model::XmlNamespace
+class CorePropertiesNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties'
   prefix_default 'cp'
 end
 
-class DublinCoreNamespace < Lutaml::Model::XmlNamespace
+class DublinCoreNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/elements/1.1/'
   prefix_default 'dc'
 end
 
-class DCTermsNamespace < Lutaml::Model::XmlNamespace
+class DCTermsNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/terms/'
   prefix_default 'dcterms'
 end
@@ -395,7 +395,7 @@ Type namespaces are properly reflected in generated XSD:
 ====
 [source,ruby]
 ----
-xsd = Lutaml::Model::Schema.to_xml(Article)
+xsd = Lutaml::Model::Schema.to_xsd(Article)
 puts xsd
 ----
 
@@ -446,7 +446,7 @@ Create namespace classes once and reuse:
 [source,ruby]
 ----
 # lib/namespaces/dublin_core.rb
-class DublinCoreNamespace < Lutaml::Model::XmlNamespace
+class DublinCoreNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   schema_location "http://dublincore.org/schemas/xmls/qdc/dc.xsd"
   prefix_default "dc"
@@ -516,7 +516,7 @@ end
 [source,ruby]
 ----
 # Namespace definition
-class DublinCoreNamespace < Lutaml::Model::XmlNamespace
+class DublinCoreNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   prefix_default "dc"
   documentation "Dublin Core Metadata Element Set, Version 1.1"
@@ -604,17 +604,17 @@ Output:
 [source,ruby]
 ----
 # Namespace definitions
-class VcardNamespace < Lutaml::Model::XmlNamespace
+class VcardNamespace < Lutaml::Xml::Namespace
   uri "urn:ietf:params:xml:ns:vcard-4.0"
   prefix_default "vcard"
 end
 
-class DublinCoreNamespace < Lutaml::Model::XmlNamespace
+class DublinCoreNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   prefix_default "dc"
 end
 
-class DcTermsNamespace < Lutaml::Model::XmlNamespace
+class DcTermsNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/terms/"
   prefix_default "dcterms"
 end
@@ -696,7 +696,7 @@ Child model class namespace overrides type namespace:
 ====
 [source,ruby]
 ----
-class CustomNamespace < Lutaml::Model::XmlNamespace
+class CustomNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/custom"
   prefix_default "custom"
 end
@@ -747,7 +747,7 @@ Create a library of reusable types for standard vocabularies:
 ----
 # lib/types/dublin_core.rb
 module DublinCore
-  NAMESPACE = Class.new(Lutaml::Model::XmlNamespace) do
+  NAMESPACE = Class.new(Lutaml::Xml::Namespace) do
     uri "http://purl.org/dc/elements/1.1/"
     prefix_default "dc"
   end
@@ -958,7 +958,7 @@ As of Session 197 (2026-01-01), Type namespace handling follows the "Dumb Adapte
 
 This architecture ensures:
 
-* **Consistency**: Same logic across all adapters (Nokogiri, Ox)
+* **Consistency**: Same logic across all adapters (Nokogiri, leptris)
 * **Testability**: Planning and rendering can be tested independently
 * **Maintainability**: Type namespace features added in one place only
 * **No Duplication**: xmlns filtering prevents redundant declarations
@@ -989,14 +989,12 @@ ns_result = resolver.resolve_for_element(rule, attr, mapping, plan, options)
 prefix = ns_result[:prefix]
 ----
 
-For more details, see link:../../.kilocode/rules/memory-bank/dumb-adapter-principle.adoc[Dumb Adapter Principle].
-
 == Related Documentation
 
-* link:../xml-namespaces.adoc[XML Namespaces Guide] - General namespace concepts
-* link:../../_references/three-phase-namespace-architecture.adoc[Three-Phase Architecture] - Implementation details
-* link:../../_pages/value_types.adoc[Value Types] - Custom type creation
-* link:../creating-xsd.adoc[Creating XSD] - Schema generation with namespaces
+* link:../../xml-namespaces[XML Namespaces Guide] - General namespace concepts
+* link:../../../references/three-phase-namespace-architecture[Three-Phase Architecture] - Implementation details
+* link:../../../value_types[Value Types] - Custom type creation
+* link:../../creating-xsd[Creating XSD] - Schema generation with namespaces
 
 == Summary
 

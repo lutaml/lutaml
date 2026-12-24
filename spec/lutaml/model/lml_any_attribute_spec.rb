@@ -3,7 +3,7 @@
 require "spec_helper"
 require_relative "../../support/lml_any_attribute_fixtures"
 
-# lutaml-model#1033 card 02g: the XML catch-all attribute mapping
+# lutaml#1033 card 02g: the XML catch-all attribute mapping
 # (map_all_attributes) is carried as {kind:"any_attribute", to:<attr>}.
 RSpec.describe "LML any_attribute rule" do
   let(:lml) { Lutaml::Model::Lml }

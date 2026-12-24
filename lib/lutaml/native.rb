@@ -25,6 +25,10 @@ module Lutaml
     # Sentinel returned by the seam when the Ruby lane should run.
     NOT_HANDLED = Object.new.freeze
 
+    # Cap the Ruby-side plan cache; when exceeded, drop entries and
+    # re-register lazily (the extension registry is cleared in lockstep).
+    MAX_PLAN_CACHE_ENTRIES = 512
+
     # Maximum document/model nesting the native lane hands to the
     # extension: the binding's Ruby-value conversion recurses per level,
     # and the Ruby lanes own unbounded depth on their explicit frame
@@ -54,7 +58,7 @@ module Lutaml
       # True when the native extension is loaded, implements the KV
       # hydrate/emit lanes, and satisfies the version floor.
       def plan_path_compatible?
-        return false unless Ractor.current == Ractor.main
+        return false unless Lutaml::Context.main?
         return @plan_path_compatible if defined?(@plan_path_compatible)
 
         @plan_path_compatible = probe_compatibility
@@ -71,6 +75,14 @@ module Lutaml
         return nil unless extension_singleton_methods.include?(:version)
 
         version
+      end
+
+      # The exception that prevented the bundled native extension from
+      # loading, or nil when it loaded correctly. Explains a broken native
+      # install rather than treating it as an absent extension.
+      def extension_load_error
+        ensure_extension_loaded!
+        @extension_load_error
       end
 
       def native_capabilities
@@ -104,6 +116,10 @@ module Lutaml
         end
 
         key = [model_class, format, register, generation]
+        if plan_entries.size >= MAX_PLAN_CACHE_ENTRIES &&
+            !plan_entries.key?(key)
+          clear_cached_plans!
+        end
         entry = plan_entries[key]
         unless entry
           built = PlanBuilder.build(model_class, format, register)
@@ -111,6 +127,10 @@ module Lutaml
                     PlanFailure.new(kind: :ineligible, reason: built.reason)
                   else
                     begin
+                      if (existing = (@plan_model_ids || {})[built.model_id]) &&
+                          !existing.equal?(model_class)
+                        clear_cached_plans!
+                      end
                       handle = register_plan(
                         built.model_id,
                         format.to_s,
@@ -118,6 +138,7 @@ module Lutaml
                         generation,
                         built.graph,
                       )
+                      (@plan_model_ids ||= {})[built.model_id] = model_class
                       PlanEntry.new(
                         handle: handle,
                         result: built,
@@ -146,6 +167,7 @@ module Lutaml
       # context generation changes.
       def clear_cached_plans!
         @plan_entries = {}
+        @plan_model_ids = {}
         @plan_last_entry = nil
         @small_emit_gate_cache = nil
         if @extension_loaded && extension_singleton_methods.include?(:clear_plans)
@@ -167,7 +189,7 @@ module Lutaml
       # should run (unavailable/ineligible/fallback).
       def hydrate_model(model_class, register, data, format, options,
 mapping_override: nil)
-        return NOT_HANDLED unless Ractor.current == Ractor.main
+        return NOT_HANDLED unless native_lane_ractor_available?
 
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
@@ -227,7 +249,7 @@ mapping_override: nil)
       # the Ruby adapter materializing an intermediate Hash. Returns the
       # model instance or NOT_HANDLED when the standard path should run.
       def hydrate_json_source(model_class, register, data, options = {})
-        return NOT_HANDLED unless Ractor.current == Ractor.main
+        return NOT_HANDLED unless native_lane_ractor_available?
 
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
@@ -260,8 +282,7 @@ mapping_override: nil)
         begin
           hydrate_kv(plan.handle, data, model_class)
         rescue StandardError => e
-          engine_fallback(model_class, :json, e) if configured_strict?
-          NOT_HANDLED
+          engine_fallback(model_class, :json, e)
         end
       end
 
@@ -271,7 +292,7 @@ mapping_override: nil)
       # Returns the wire Hash, or NOT_HANDLED when the Ruby lane should run.
       def emit_model(model_class, register, instance, format, options,
 mapping_override: nil)
-        return NOT_HANDLED unless Ractor.current == Ractor.main
+        return NOT_HANDLED unless native_lane_ractor_available?
 
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
@@ -379,7 +400,7 @@ mapping_override: nil)
       # path, bypassing both the intermediate Ruby wire Hash and the Ruby
       # JSON adapter. Returns NOT_HANDLED when the standard path should run.
       def emit_json_source(model_class, register, instance, options = {})
-        return NOT_HANDLED unless Ractor.current == Ractor.main
+        return NOT_HANDLED unless native_lane_ractor_available?
 
         lane = configured_lane
         return NOT_HANDLED if lane == :ruby
@@ -431,8 +452,7 @@ mapping_override: nil)
         begin
           emit_model_json(plan.handle, instance, :json)
         rescue StandardError => e
-          engine_fallback(model_class, :json, e) if configured_strict?
-          NOT_HANDLED
+          engine_fallback(model_class, :json, e)
         end
       end
 
@@ -458,7 +478,8 @@ mapping_override: nil)
         @extension_checked = true
         begin
           require_relative "native_extension"
-        rescue LoadError, StandardError
+        rescue LoadError, StandardError => e
+          @extension_load_error = e
           @extension_loaded = false
           return
         end
@@ -466,6 +487,11 @@ mapping_override: nil)
         @extension_loaded = methods.include?(:register_plan) &&
           methods.include?(:hydrate_kv) &&
           methods.include?(:emit_kv)
+        unless @extension_loaded
+          @extension_load_error = ::RuntimeError.new(
+            "lutaml native extension is missing required KV methods",
+          )
+        end
         rebase_fallback_error! if @extension_loaded
       end
 
@@ -506,6 +532,19 @@ mapping_override: nil)
 
       def configured_strict?
         Lutaml::Model::Config.native_strict
+      end
+
+      # Whether the native lane may run in this Ractor. Strict `:native`
+      # mode raises in a worker instead of silently degrading to the
+      # pure-Ruby lane.
+      def native_lane_ractor_available?
+        return true if Lutaml::Context.main?
+
+        if configured_strict? && configured_lane == :native
+          raise FallbackError, "native KV lane runs only in the main Ractor"
+        end
+
+        false
       end
 
       def fused_kv_lane?

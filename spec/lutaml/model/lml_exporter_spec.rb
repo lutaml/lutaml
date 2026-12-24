@@ -4,7 +4,7 @@ require "lutaml/model"
 require "yaml"
 require_relative "../../support/lml_export_fixtures"
 
-# lutaml-model#1033 Phase 1: the LML declaration exporter. Ruby model →
+# lutaml#1033 Phase 1: the LML declaration exporter. Ruby model →
 # neutral LML document (attributes + per-format mappings), checksummed
 # over the canonical form, with the round-trip gate pinned from day one.
 # Named fixture classes: the document addresses models by class path,

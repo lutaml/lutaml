@@ -33,7 +33,7 @@ Syntax:
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'namespace-uri'
   prefix_default 'prefix'
 end
@@ -44,7 +44,7 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
 end
@@ -60,7 +60,7 @@ Assign namespaces to your models using the `namespace` method:
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/ceramic'
   prefix_default 'cer'
 end
@@ -125,12 +125,12 @@ Real-world XML often uses multiple namespaces:
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
 end
 
-class GlazeNamespace < Lutaml::Model::XmlNamespace
+class GlazeNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/glaze'
   prefix_default 'glz'
 end
@@ -175,7 +175,7 @@ namespace-qualified in instance documents:
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/ceramic'
   prefix_default 'cer'
 
@@ -209,7 +209,7 @@ Controls whether local attributes must be namespace-qualified:
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/ceramic'
   prefix_default 'cer'
   attribute_form_default :qualified  # Local attributes will be prefixed
@@ -281,7 +281,7 @@ end
 ----
 
 For more details on XSD form defaults and how they affect schema generation,
-see link:../_references/xsd-generation-with-namespace-support[ XSD Generation with Namespace Support].
+see link:../../references/xsd-generation-with-namespace-support[ XSD Generation with Namespace Support].
 
 == Common pitfalls
 
@@ -310,6 +310,6 @@ Remember: only the root element's namespace can be default. Other namespaces mus
 Learn more about:
 
 * link:../../guides/xml-namespaces[Complete XML namespace guide]
-* link:../../_references/xml-w3c-namespace-qualification[Namespace qualification]
-* link:../../_references/xsd-generation-with-namespace-support[XSD Generation with Namespace Support]
+* link:../../references/xml-w3c-namespace-qualification[Namespace qualification]
+* link:../../references/xsd-generation-with-namespace-support[XSD Generation with Namespace Support]
 * link:../../serialization_adapters[Configuring XML adapters]

@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1033: every builtin name the exporter can write must be a
+# lutaml#1033: every builtin name the exporter can write must be a
 # name the importer accepts (the LML builtin list is not allowed to drift
 # from Lutaml::Model::Type's registry).
 RSpec.describe "LML builtin type names" do

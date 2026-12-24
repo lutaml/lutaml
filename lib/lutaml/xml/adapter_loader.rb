@@ -20,8 +20,14 @@ module Lutaml
       #   "nokogiri_adapter") — informational; all types share the
       #   one adapter file
       def self.load_adapter_file(_adapter, _type)
-        adapter_path = File.join(File.dirname(__FILE__), "adapter", ADAPTER_FILE)
-        require adapter_path
+        # Older Rubies cannot require inside a non-main Ractor (#1799):
+        # the adapter file is loaded in the main Ractor and a worker
+        # Ractor resolves the already-loaded class.
+        if Lutaml::Context.main?
+          adapter_path = File.join(File.dirname(__FILE__), "adapter",
+                                   ADAPTER_FILE)
+          require adapter_path
+        end
       rescue LoadError => e
         raise Lutaml::Model::UnknownAdapterTypeError.new("xml", ADAPTER_FILE),
               cause: e
@@ -33,7 +39,7 @@ module Lutaml
       # gem (e.g. no nokogiri in the Gemfile) surfaces here chained as
       # an UnknownAdapterTypeError, not as a bare LoadError.
       #
-      # @param type_name [Symbol] The adapter type (:nokogiri, :ox, etc.)
+      # @param type_name [Symbol] The adapter type (:nokogiri, :leptris, etc.)
       # @param _adapter_name [Symbol] The format name (:xml)
       def self.load_moxml_adapter(type_name, _adapter_name)
         # The deferred lane (#1224): :moxml names no engine - the

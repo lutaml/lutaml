@@ -148,7 +148,7 @@ module DefaultsSpec
   end
 
   # Class-method defaults must keep resolving as they did before 0.8.0
-  # (lutaml-model#745): default lambdas are evaluated against the instance,
+  # (lutaml#745): default lambdas are evaluated against the instance,
   # with the model class as fallback for methods the instance does not have.
   class ClassMethodDefault < Lutaml::Model::Serializable
     attribute :os, :string, default: -> { detect_os }

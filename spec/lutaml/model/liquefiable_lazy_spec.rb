@@ -2,8 +2,8 @@
 
 require "spec_helper"
 
-# lutaml-model#800: `liquid do ... end` blocks survive a boot order in
-# which Liquid is required after lutaml-model; the drop class
+# lutaml#800: `liquid do ... end` blocks survive a boot order in
+# which Liquid is required after lutaml; the drop class
 # materializes on first use instead of requiring Liquid at definition.
 RSpec.describe "Liquefiable lazy registration" do
   it "materializes the drop class on first to_liquid" do

@@ -186,12 +186,6 @@ RSpec.describe "XML Builder consistency" do
     it_behaves_like "a consistent XML builder"
   end
 
-  describe "on :ox" do
-    let(:engine) { :ox }
-
-    it_behaves_like "a consistent XML builder"
-  end
-
   describe "on :rexml" do
     let(:engine) { :rexml }
 

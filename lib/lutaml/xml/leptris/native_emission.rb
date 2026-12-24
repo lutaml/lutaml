@@ -105,7 +105,7 @@ module Lutaml
             # well.
             return false if all_attributes_tree?(plan[:tree])
             # A collection several rows feeds emits once, under its first
-            # row (lutaml-model#1356): the DOM lane's row loop knows the
+            # row (lutaml#1356): the DOM lane's row loop knows the
             # shape; the ops layout would write every row's full value.
             return false if plan[:shared_collections]
             # Source declarations the ops layout cannot spell (an extra
@@ -205,7 +205,7 @@ module Lutaml
           # engines keep the binding's freed FFI anchor pointer in the
           # built plan and read freed heap bytes at serialize time —
           # garbage prefixes (CT_RPr:val) and empty output (the
-          # lutaml-model#1126 uniword signatures) on every EXACT-ns
+          # lutaml#1126 uniword signatures) on every EXACT-ns
           # row the ops lane emits. A pure bugfix release ships no
           # capability constant, so this is a version-floor gate like
           # MIN_LEPTRIS_VERSION — the floor is the capability line.
@@ -269,7 +269,7 @@ module Lutaml
           # zero for every subtree — so a grandchild's op plan_index
           # named its grandparent's plan and every element from depth 3
           # down spelled the depth-2 row's name (the lane-divergence
-          # audit, lutaml-model#1360). Memoized on the plan: the tree and
+          # audit, lutaml#1360). Memoized on the plan: the tree and
           # the plans it references are the plan's own, so the numbering
           # cannot change under it.
           def flat_graph_for(plan)
@@ -401,7 +401,7 @@ module Lutaml
                 # A VALUED cycle-point row keeps the DOM lane: the
                 # native ordered replay has no ops spelling for it —
                 # the island's nested rows render as scalar
-                # placeholders and the data drops (lutaml-model#1130,
+                # placeholders and the data drops (lutaml#1130,
                 # the OOXML bibliography's Author→author recursion).
                 # Empty deferred rows ride the native lane untouched.
                 value = value_of(instance, attr, delegate)
@@ -599,8 +599,8 @@ module Lutaml
             # DOM-lane fallback.
             return nil if cyclic_emission?(plan, register)
 
-            buf = (Thread.current[OP_BUFFER_KEY] ||= [])
-            base = (Thread.current[OP_BUFFER_BASE_KEY] ||= 0)
+            buf = Lutaml::Context.current.stack(OP_BUFFER_KEY)
+            base = Lutaml::Context.current.read(OP_BUFFER_BASE_KEY) || 0
             len = base
             result = nil
             begin
@@ -664,7 +664,7 @@ module Lutaml
               end
             ensure
               buf.slice!(len..) if buf.size > len
-              Thread.current[OP_BUFFER_BASE_KEY] = base
+              Lutaml::Context.current.write(OP_BUFFER_BASE_KEY, base)
             end
             result
           end
@@ -908,7 +908,7 @@ module Lutaml
                   # guard as the unordered lane. Without this case
                   # the ordered replay silently dropped the subtree
                   # (the <b:Author/> empty-shell loss,
-                  # lutaml-model#1130: Author's self-referential row
+                  # lutaml#1130: Author's self-referential row
                   # is a cycle point INSIDE an ordered plan).
                   ValueItems.each_item(value) do |item|
                     next unless item
@@ -968,7 +968,7 @@ module Lutaml
           # to_xml from that code must append after every written op,
           # never overlap this emission's slots.
           def op_slot(buf, len)
-            Thread.current[OP_BUFFER_BASE_KEY] = len + 1
+            Lutaml::Context.current.write(OP_BUFFER_BASE_KEY, len + 1)
             (buf[len] ||= {}).clear
           end
 

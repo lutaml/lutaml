@@ -1,7 +1,11 @@
 # frozen_string_literal: true
 
 require 'json'
-require_relative '../lib/lutaml_rs'
+require 'lutaml/model'
+
+unless Lutaml::Native.extension_loaded?
+  abort "native extension did not load: #{Lutaml::Native.extension_load_error}"
+end
 
 # Fixture builders for the Lutaml::Native specs. Each call returns fresh real
 # Ruby objects (Hashes/Arrays) — no test doubles.

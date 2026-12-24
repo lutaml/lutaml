@@ -5,7 +5,7 @@ require "spec_helper"
 RSpec.describe Lutaml::Xml::Schema::Builder do
   # issue #1184: schema generation rides the CONFIGURED engine through
   # the moxml layer. The dedicated Nokogiri wrapper keeps its
-  # lanes; every other engine (ox, leptris, rexml) generates through
+  # lanes; every other engine (leptris, rexml) generates through
   # the Moxml wrapper instead of silently substituting Nokogiri.
 
   describe "engine-following selection" do
@@ -17,16 +17,16 @@ RSpec.describe Lutaml::Xml::Schema::Builder do
     end
 
     it "routes other configured engines through the Moxml wrapper" do
-      builder = described_class.new(adapter_type: :ox)
+      builder = described_class.new(adapter_type: :leptris)
 
-      expect(builder.adapter_type).to eq(:ox)
+      expect(builder.adapter_type).to eq(:leptris)
       expect(builder.builder).to be_a(described_class::Moxml)
     end
   end
 
   describe "Moxml wrapper emission" do
     let(:builder) do
-      described_class.new(adapter_type: :ox) do |xml|
+      described_class.new(adapter_type: :leptris) do |xml|
         xml.schema(targetNamespace: "http://example.com") do
           xml.element(name: "name", type: "xs:string")
         end

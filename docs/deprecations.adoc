@@ -1,0 +1,30 @@
+= Deprecated APIs and compatibility policy
+
+Status:: Active inventory (2026-12-23). Removal versions require owner approval;
+no removal is scheduled by this document.
+
+== Policy
+
+Deprecated APIs remain callable for the current 0.12 line with documentation
+pointing at the replacement. New code must not introduce additional deprecated
+surfaces. A removal release is a breaking change and is decided by the project
+owner together with the version number.
+
+== Inventory
+
+[cols="2,3,2",options="header"]
+|===
+| Deprecated surface | Replacement | Notes
+| `Lutaml::KeyValue::Document` and the wrapper tree under `lib/lutaml/key_value/adapter/json/` | The active `Lutaml::Json::Adapter` / `Lutaml::KeyValue::Transform` classes | Wrappers delegate to modern adapters; kept for old callers.
+| `Lutaml::Model::Schema::JsonSchema` | `Lutaml::Json::Schema::JsonSchema` | Constant alias.
+| `Lutaml::Model::Schema::YamlSchema` | `Lutaml::Yaml::Schema::YamlSchema` | Constant alias.
+| `Lutaml::KeyValue::Mapping#root`, `#no_root`, `#root_name`, `#no_root?` | `#key`, `#no_key?`, `#key_name` | Key-value wrapper is a key, not an XML root.
+| `exe/lutaml-model` legacy compare CLI | Root `lutaml` CLI (tracked in lutaml/lutaml#1833) | Executable remains installed while CLI convergence is in progress.
+| `lutaml-model` gem name | `lutaml` gem (0.12 line) | See the migration announcement; compatibility shim depends on `lutaml`.
+|===
+
+== Migration references
+
+* `docs/_migrations/0-1-0-migrate-from-shale.adoc`
+* `docs/_migrations/0-8-0-xsd-features.adoc`
+* `docs/ractor.adoc`, `docs/native-seam.adoc`, `docs/runtime-matrix.adoc`

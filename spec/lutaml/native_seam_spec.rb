@@ -331,6 +331,10 @@ RSpec.describe "Lutaml::Native key-value seam" do
 
     after { Lutaml::Native.clear_cached_plans! }
 
+    it "exposes a nil extension load error when loaded" do
+      expect(Lutaml::Native.extension_load_error).to be_nil
+    end
+
     def lanes_match?(model_class, input, format: :json)
       results = %i[ruby auto].to_h do |lane|
         Lutaml::Model::Config.native_kv_lane = lane
@@ -587,6 +591,10 @@ RSpec.describe "Lutaml::Native key-value seam" do
   describe "with the native extension unavailable" do
     before do
       skip "lutaml_rs extension is loaded" if native_compatible?
+    end
+
+    it "records why the native extension did not load" do
+      expect(Lutaml::Native.extension_load_error).to be_a(Exception)
     end
 
     it "keeps the Ruby lane behavior unchanged in auto mode" do

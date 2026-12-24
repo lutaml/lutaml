@@ -46,7 +46,7 @@ module Lutaml
       end
 
       # An xs:choice compositor nested inside an xs:sequence
-      # (lutaml-model#687). Element rules mapped in the block take
+      # (lutaml#687). Element rules mapped in the block take
       # their positional place in this sequence AND carry the choice
       # on their model attributes, so validation applies order and
       # exclusivity exactly as a model-level choice does. The choice

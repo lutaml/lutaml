@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model: every public format entrypoint and `require "lutaml/model"`
+# lutaml: every public format entrypoint and `require "lutaml/model"`
 # itself must not produce "circular require considered harmful" warnings
 # under ruby -w (regression guard after the public-wrapper/internal-format
 # restructuring).

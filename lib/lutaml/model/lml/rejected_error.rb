@@ -5,7 +5,7 @@ module Lutaml
     module Lml
       # A named rejection from the exporter or the document validator:
       # the construct is constructor-contract, not schema, or the
-      # document does not meet the agreed contract (lutaml-model#1033).
+      # document does not meet the agreed contract (lutaml#1033).
       class RejectedError < StandardError
         # The full error catalogue of the agreed contract. The exporter
         # raises the export-side codes; DocumentValidator raises the

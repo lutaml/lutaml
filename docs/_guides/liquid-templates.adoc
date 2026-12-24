@@ -212,7 +212,7 @@ template.registers[:file_system] = file_system
 # dynamically (see `file_system.pattern` to see what it loads)
 template.parse(file_system.read_template_file('ceramics'))
 
-# Read the lutaml-model collection
+# Read the lutaml collection
 ceramic_collection = CeramicCollection.from_yaml(File.read("ceramics.yml"))
 
 # Render the template with the collection

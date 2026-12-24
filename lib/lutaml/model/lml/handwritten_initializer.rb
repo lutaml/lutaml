@@ -4,7 +4,7 @@ module Lutaml
   module Model
     module Lml
       # The integration point of a materialized class whose bundle model
-      # carries `custom_initialize: true` (lutaml-model#1033): the source
+      # carries `custom_initialize: true` (lutaml#1033): the source
       # model has hand-written application construction the document does
       # not declare. No body is translated or run.
       #

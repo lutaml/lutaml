@@ -57,7 +57,7 @@ end
 [TIP]
 ====
 For sharing XML mappings across multiple model classes, see
-link:xml/reusable-mapping-classes[Reusable XML Mapping Classes].
+link:../xml/reusable-mapping-classes[Reusable XML Mapping Classes].
 ====
 
 ==== Defining element name (`element`)
@@ -757,7 +757,7 @@ each namespace.
 The `namespace:` parameter on `map_element` and `map_attribute` has been
 removed.
 See the
-link:../_migrations/0-9-0-namespace-api-migration.adoc[migration guide]
+link:../../migrations/0-9-0-namespace-api-migration[migration guide]
 for details.
 
 
@@ -780,12 +780,12 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
 end
 
-class GlazeNamespace < Lutaml::Model::XmlNamespace
+class GlazeNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/glaze'
   prefix_default 'glz'
 end
@@ -835,7 +835,7 @@ elements inherit the parent namespace.
 .Syntax:
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/my'
   prefix_default 'my'
   element_form_default :qualified  # Children inherit namespace
@@ -848,7 +848,7 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :qualified  # All child elements inherit namespace
@@ -1011,17 +1011,17 @@ In this example, `glz` will be used for `Glaze` if it is added inside the
 
 [source,ruby]
 ----
-class GlazeXmlNamespace < Lutaml::Model::XmlNamespace
+class GlazeXmlNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/glaze'
   default_prefix 'glz'
 end
 
-class CeramicXmlNamespace < Lutaml::Model::XmlNamespace
+class CeramicXmlNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/ceramic'
   default_prefix 'cera'
 end
 
-class OldGlazeXmlNamespace < Lutaml::Model::XmlNamespace
+class OldGlazeXmlNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/old_glaze'
   default_prefix 'glaze'
 end
@@ -1445,7 +1445,7 @@ end
 > #<Example:0x0000000104ac7240 @name="John" @description="here is the description" @title="Lutaml" @note="Careful">
 > Example.new(name: "John", description: "here is the description", title: "Lutaml", note: "Careful").to_xml
 > #<example><name><![CDATA[John]]></name><![CDATA[here is the description]]><title>Lutaml</title><note>Careful</note></example>
-====
+----
 
 [[xml-map-processing-instruction]]
 ==== Mapping processing instructions (`map_processing_instruction`)
@@ -1653,7 +1653,7 @@ Type-level namespaces are resolved during both serialization and deserialization
 ====
 [source,ruby]
 ----
-class EmailNamespace < Lutaml::Model::XmlNamespace
+class EmailNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/types/email'
   prefix_default 'email'
 end
@@ -1756,7 +1756,7 @@ instance.to_xml  # <1>
 ====
 [source,ruby]
 ----
-class AppNamespace < Lutaml::Model::XmlNamespace
+class AppNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'
   prefix_default 'app'
 end
@@ -1919,7 +1919,7 @@ even when the parent element is.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   # element_form_default defaults to :unqualified
@@ -1960,7 +1960,7 @@ namespace.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :qualified  # All local elements must be qualified
@@ -2008,7 +2008,7 @@ end
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :unqualified  # Default: no prefix on local elements

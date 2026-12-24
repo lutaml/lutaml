@@ -8,7 +8,7 @@ module Lutaml
 
       # Whether a model is already being validated further up this stack.
       def self.visiting?(model)
-        stack = Thread.current[VALIDATING_KEY]
+        stack = Lutaml::Context.current.read(VALIDATING_KEY)
         !stack.nil? && stack.key?(model)
       end
 
@@ -20,7 +20,7 @@ module Lutaml
       # validation that must run inside the cycle guard. Overriding #validate
       # directly puts the override outside the guard.
       def validate(register: Lutaml::Model::Config.default_register)
-        visiting = (Thread.current[VALIDATING_KEY] ||= {}.compare_by_identity)
+        visiting = Lutaml::Context.current.fetch(VALIDATING_KEY) { {}.compare_by_identity }
         return [] if visiting.key?(self)
 
         begin
@@ -30,7 +30,7 @@ module Lutaml
           collect_validation_errors(register)
         ensure
           visiting.delete(self)
-          Thread.current[VALIDATING_KEY] = nil if visiting.empty?
+          Lutaml::Context.current.delete(VALIDATING_KEY) if visiting.empty?
         end
       end
 

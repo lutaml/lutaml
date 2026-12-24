@@ -118,7 +118,7 @@ module Lutaml
               # already carries the prefix, and the coherent spelling
               # prefixes the root too. Namespaces with unqualified
               # attributes (the W3C default) keep the default-xmlns
-              # document style (lutaml-model#1124: w: document.xml vs
+              # document style (lutaml#1124: w: document.xml vs
               # default-form custom.xml).
               hoisted[element_namespace.prefix_default] =
                 element_namespace.uri
@@ -197,7 +197,7 @@ module Lutaml
             # Add remaining namespace (default format preferred;
             # attribute-qualifying namespaces keep their declared
             # prefix so foreign-namespace children stay qualified —
-            # lutaml-model#1124)
+            # lutaml#1124)
             if ns_class.prefix_default &&
                 ns_class.attribute_form_default == :qualified
               hoisted[ns_class.prefix_default] = ns_class.uri
@@ -1105,7 +1105,7 @@ mapper_class: nil)
         # rules can see for this element's namespace. Same-shaped
         # elements repeat by the thousands in real documents, so the
         # memoized verdict replaces the 12-rule engine execution per
-        # element (lutaml-model#1064). Per-parse memo: the planner is
+        # element (lutaml#1064). Per-parse memo: the planner is
         # built once per serialize run, so entries die with the parse.
         memo_key = [
           mapping, needs,

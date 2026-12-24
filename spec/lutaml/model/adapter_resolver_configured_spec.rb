@@ -61,7 +61,7 @@ RSpec.describe Lutaml::Model::AdapterResolver, ".adapter_for with a configured t
     end
 
     it "resolves the detected adapter after clearing a configured type" do
-      Lutaml::Model::Config.xml_adapter_type = :ox
+      Lutaml::Model::Config.xml_adapter_type = :leptris
       allow(described_class).to receive(:detect_adapter_for).with(:xml).and_return(:nokogiri)
       Lutaml::Model::Config.xml_adapter_type = nil
 
@@ -71,10 +71,10 @@ RSpec.describe Lutaml::Model::AdapterResolver, ".adapter_for with a configured t
 
     it "retains explicit pins after restoring an unset adapter" do
       Lutaml::Model::Config.xml_adapter_type = nil
-      Lutaml::Model::Config.xml_adapter_type = :ox
+      Lutaml::Model::Config.xml_adapter_type = :leptris
 
-      expect(Lutaml::Model::Config.xml_adapter_type).to eq(:ox)
-      expect(described_class.adapter_for(:xml).engine_name).to eq(:ox)
+      expect(Lutaml::Model::Config.xml_adapter_type).to eq(:leptris)
+      expect(described_class.adapter_for(:xml).engine_name).to eq(:leptris)
     end
   end
 

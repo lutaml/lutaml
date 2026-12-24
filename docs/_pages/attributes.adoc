@@ -298,7 +298,7 @@ The polymorphic attribute class is a class that has a polymorphic attribute.
 At this level, the `polymorphic` option is used to specify the types that the
 polymorphic attribute can accept.
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class PolymorphicAttributeClass < Lutaml::Model::Serializable
   attribute :attribute_name, <1>
@@ -434,7 +434,7 @@ polymorphic superclass can be modified.
 Syntax:
 
 .Setting the polymorphic differentiator in the superclass
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class PolymorphicSuperclass < Lutaml::Model::Serializable
   attribute :{_polymorphic_differentiator}, <1>
@@ -459,7 +459,7 @@ the polymorphic superclass cannot be modified.
 Syntax:
 
 .Setting the polymorphic differentiator in the subclass
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # No modification to the superclass is needed.
 class PolymorphicSuperclass < Lutaml::Model::Serializable
@@ -509,7 +509,7 @@ inside the polymorphic attribute class.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class PolymorphicSuperclass < Lutaml::Model::Serializable
   attribute :{_polymorphic_differentiator}, :string, polymorphic_class: true
@@ -682,7 +682,7 @@ be so in the XML of all polymorphic subclasses.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Assume that we have no access to the base class and we need to define
 # polymorphism in the sub-classes.
@@ -916,7 +916,7 @@ then 5 or greater then 10, the `CollectionCountOutOfRangeError` will be raised.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 attribute :name_of_attribute, Type, collection: true
 attribute :name_of_attribute, Type, collection: {min}..{max}
@@ -1114,7 +1114,7 @@ NOTE: Attribute-level definitions are supported. This can be used with both
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 choice(min: {min}, max: {max}) do
   {block}

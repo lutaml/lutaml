@@ -45,7 +45,7 @@ module Lutaml
 
         # Format type serializer registry
         # Keys: [format, TypeClass] => { to: Proc, from: Proc }
-        @format_type_serializers = Ractor.make_shareable({}.freeze)
+        @format_type_serializers = Lutaml::Context.publish({})
 
         class << self
           # Set the register context for this type class.
@@ -74,10 +74,10 @@ module Lutaml
 from: nil)
             entry = { to: to, from: from }.compact
             key = [format, type_class].freeze
-            if Ractor.current == Ractor.main
+            if Lutaml::Context.main?
               begin
-                @format_type_serializers = Ractor.make_shareable(
-                  @format_type_serializers.merge(key => entry).freeze,
+                @format_type_serializers = Lutaml::Context.publish(
+                  @format_type_serializers.merge(key => entry),
                 )
               rescue StandardError
                 # A consumer may register a proc whose self or captures
@@ -88,15 +88,15 @@ from: nil)
                 # is unchanged.
                 shared = shareable_format_serializer_entry(entry)
                 if shared
-                  @format_type_serializers = Ractor.make_shareable(
-                    @format_type_serializers.merge(key => shared).freeze,
+                  @format_type_serializers = Lutaml::Context.publish(
+                    @format_type_serializers.merge(key => shared),
                   )
                 end
                 @main_only_format_type_serializers ||= {}
                 @main_only_format_type_serializers[key] = entry
               end
             else
-              cache = (Ractor.current[:__lutaml_format_type_serializers__] ||= {})
+              cache = Lutaml::Context.local(:__lutaml_format_type_serializers__, {})
               cache[key] = entry
             end
             entry
@@ -114,15 +114,15 @@ from: nil)
             # the object-mode profile). Identity-keyed nested maps; the
             # hierarchy walk below only runs on a miss, and format
             # serializers register at load time, so a hit is stable.
-            lookup_cache = if Ractor.current == Ractor.main
+            lookup_cache = if Lutaml::Context.main?
                              SERIALIZER_LOOKUP_CACHE
                            else
-                             Ractor.current[:__lutaml_serializer_lookup_cache__] ||= {}
+                             Lutaml::Context.local(:__lutaml_serializer_lookup_cache__, {})
                            end
             per_format = (lookup_cache[format] ||= {}.compare_by_identity)
             return per_format[type_class] if per_format.key?(type_class)
 
-            serializers = if Ractor.current == Ractor.main
+            serializers = if Lutaml::Context.main?
                             if @main_only_format_type_serializers
                               @format_type_serializers.merge(
                                 @main_only_format_type_serializers,
@@ -131,7 +131,7 @@ from: nil)
                               @format_type_serializers
                             end
                           else
-                            worker = Ractor.current[:__lutaml_format_type_serializers__]
+                            worker = Lutaml::Context.local_read(:__lutaml_format_type_serializers__)
                             worker ? @format_type_serializers.merge(worker) : @format_type_serializers
                           end
             klass = type_class
@@ -450,12 +450,12 @@ from: nil)
         # Defines to_{format} and from_{format} methods that check the
         # serializer registry first, falling back to default behavior.
         def self.register_format_to_from_methods(format)
-          Lutaml::Model::RactorSupport.define_shareable_method(self, :"to_#{format}") do
+          Lutaml::Context.define_shareable_method(self, :"to_#{format}") do
             s = Value.format_type_serializer_for(format, self.class)
             s&.dig(:to) ? s[:to].call(self) : value
           end
 
-          Lutaml::Model::RactorSupport.define_shareable_singleton_method(self, :"from_#{format}") do |v|
+          Lutaml::Context.define_shareable_singleton_method(self, :"from_#{format}") do |v|
             s = Value.format_type_serializer_for(format, self)
             s&.dig(:from) ? s[:from].call(v) : cast(v)
           end

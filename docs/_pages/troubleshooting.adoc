@@ -110,5 +110,5 @@ The text writers of the standard library keep their own limits, and the options 
 
 == More help
 
-* link:https://github.com/lutaml/lutaml-model/issues[Report issues on GitHub]
-* link:https://github.com/lutaml/lutaml-model/discussions[Ask questions in Discussions]
+* link:https://github.com/lutaml/lutaml/issues[Report issues on GitHub]
+* link:https://github.com/lutaml/lutaml/discussions[Ask questions in Discussions]

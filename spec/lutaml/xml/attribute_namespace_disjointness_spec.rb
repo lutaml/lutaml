@@ -4,11 +4,10 @@ require "spec_helper"
 
 # Two map_attribute rules that share a local name but are distinguished by
 # their type classes' bound namespaces must parse disjointly, mirroring
-# serialization (lutaml-model#744).
+# serialization (lutaml#744).
 #
-# The coexisting-spelling cases under nokogiri/rexml additionally require the
-# moxml adapter fixes (lutaml/moxml#94, lutaml/moxml#95); ox already
-# preserves same-local-name attributes across namespaces.
+# The coexisting-spelling cases under nokogiri/rexml require the moxml
+# adapter fixes (lutaml/moxml#94, lutaml/moxml#95).
 module AttributeNamespaceDisjointnessSpec
   class XmiNs < Lutaml::Xml::Namespace
     uri "http://www.example.com/xmi"
@@ -56,7 +55,7 @@ RSpec.describe "Attribute namespace-disjoint parsing" do
     %(<probe type="EAnone_void" xmlns:xmi="http://www.example.com/xmi" xmi:type="uml:Parameter"/>)
   end
 
-  %i[ox nokogiri].each do |adapter|
+  %i[nokogiri].each do |adapter|
     context "with the #{adapter} adapter" do
       it "routes a namespaced rule to the attribute bound to its URI" do
         probe = AttributeNamespaceDisjointnessSpec.parse(namespaced_xmi,
@@ -83,10 +82,7 @@ RSpec.describe "Attribute namespace-disjoint parsing" do
     end
   end
 
-  # Same-local-name attributes coexisting on one element require the moxml
-  # fixes (lutaml/moxml#94 drops one under nokogiri; lutaml/moxml#95 crashes
-  # under rexml), so these cases run on the engine that preserves both.
-  %i[ox].each do |adapter|
+  %i[nokogiri rexml].each do |adapter|
     context "with the #{adapter} adapter" do
       it "keeps both spellings disjoint regardless of document order" do
         [both_spellings, both_spellings_plain_first].each do |xml|
@@ -116,7 +112,7 @@ RSpec.describe "Attribute namespace-disjoint parsing" do
         xmi_type: "uml:Parameter",
         plain_type: "EAnone_void",
       )
-      reparsed = AttributeNamespaceDisjointnessSpec.parse(probe.to_xml, :ox)
+      reparsed = AttributeNamespaceDisjointnessSpec.parse(probe.to_xml, :nokogiri)
 
       expect(reparsed.xmi_type).to eq("uml:Parameter")
       expect(reparsed.plain_type).to eq("EAnone_void")

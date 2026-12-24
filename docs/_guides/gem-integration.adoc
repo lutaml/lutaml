@@ -1,12 +1,12 @@
 ---
-title: Integrating lutaml-model in a Gem
+title: Integrating lutaml in a Gem
 nav_order: 21
 ---
 
-= Integrating lutaml-model in a gem
+= Integrating lutaml in a gem
 
 For gem authors, the integration contract is simple: **depend on
-`lutaml-model` and nothing else format-specific.** Every XML, YAML,
+`lutaml` and nothing else format-specific.** Every XML, YAML,
 JSON, and TOML engine is resolved at runtime, and the standard
 adapters (Nokogiri through moxml, Psych, the `json` gem, toml-rb
 compatible engines) cover a working default everywhere.
@@ -15,10 +15,10 @@ compatible engines) cover a working default everywhere.
 
 [source,ruby]
 ----
-spec.add_dependency "lutaml-model", "~> 0.8"
+spec.add_dependency "lutaml", "~> 0.12"
 ----
 
-Do not add Nokogiri, Ox, leptris, yeptris, or teptris to your
+Do not add Nokogiri, leptris, yeptris, or teptris to your
 gemspec. All engines are optional at runtime:
 
 * when an engine gem is in the end user's bundle, the matching
@@ -54,7 +54,6 @@ install:
 [source,sh]
 ----
 XML_ADAPTER=nokogiri bundle exec rspec
-XML_ADAPTER=ox bundle exec rspec
 XML_ADAPTER=leptris bundle exec rspec   # requires the leptris gem in that leg's bundle
 ----
 
@@ -77,7 +76,7 @@ uses.
 
 == Rules of thumb
 
-* Gemspec: `lutaml-model` only. CI gemfiles: the engines you test.
+* Gemspec: `lutaml` only. CI gemfiles: the engines you test.
 * Expose format options you want to forward (pretty printing,
   encoding) — never the adapter itself.
 * If you ship models for multiple schema versions, see

@@ -6,7 +6,7 @@ mappings as neutral data. A consumer in another language can validate that data
 and materialize its own model and writers. The contract is effective now; v2
 bundle export, import, reconstruction, and the `lutaml-lml` CLI are available in
 Ruby; TypeScript, Rust, and WASM packages are still landing.
-See the link:../_references/lml-contract[LML contract reference] for the exact
+See the link:../../references/lml-contract[LML contract reference] for the exact
 wire format and current capability status.
 
 == Start with the current Ruby projection
@@ -275,6 +275,6 @@ manifest in the same change.
 
 == See also
 
-* link:../_references/lml-contract[LML contract reference]
-* link:../_guides/grammar-backed-formats[Grammar-backed string formats]
-* link:../_guides/gem-integration[Integrating lutaml-model in a gem]
+* link:../../references/lml-contract[LML contract reference]
+* link:../grammar-backed-formats[Grammar-backed string formats]
+* link:../gem-integration[Integrating lutaml in a gem]

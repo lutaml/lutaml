@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#815: standalone `SomeModel.new.to_xml` crashed on 0.8.42 when
+# lutaml#815: standalone `SomeModel.new.to_xml` crashed on 0.8.42 when
 # the model's attributes are merged through register records whose imports
 # clear @merged_attributes_cache re-entrantly from inside ensure_imports! —
 # the memo store was materialized before ensure_imports! and the write after

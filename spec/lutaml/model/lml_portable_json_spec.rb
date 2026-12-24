@@ -3,7 +3,7 @@
 require "spec_helper"
 require "bigdecimal"
 
-# lutaml-model#1033: the opt-in writer for the portable-exact-json-v1 wire
+# lutaml#1033: the opt-in writer for the portable-exact-json-v1 wire
 # profile that the TS and Rust codecs read. Native to_json stays
 # ruby-native-v1.
 RSpec.describe Lutaml::Model::Lml::PortableJson do

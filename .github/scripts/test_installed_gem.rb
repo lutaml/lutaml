@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Smoke test for the INSTALLED lutaml gem (parsanol-ruby
-# pattern, lutaml-model#833): runs against the gem's own load paths —
+# pattern, lutaml#833): runs against the gem's own load paths —
 # never the repo — and exercises the boot surface a packaging
 # regression would break: every format round-trip.
 

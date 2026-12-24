@@ -33,7 +33,7 @@ module Lutaml
     end
 
     # Resolves an instance data path against model instance data: a
-    # lutaml-model Serializable instance, a hash, or collections
+    # lutaml Serializable instance, a hash, or collections
     # thereof. The path may be a parsed InstancePath or an instance
     # path string.
     def self.resolve(root, path)
@@ -92,7 +92,7 @@ module Lutaml
         left.instance_of?(right.class)
     end
 
-    # Adds the `at` instance method to lutaml-model Serializable subclasses
+    # Adds the `at` instance method to lutaml Serializable subclasses
     # when the dependency is loaded. Idempotent and safe to call repeatedly.
     def self.install_model_extensions!
       return unless defined?(::Lutaml::Model::Serializable)
@@ -114,7 +114,7 @@ module Lutaml
     end
   end
 
-  # Watches for lutaml-model's Serializable class becoming loaded and installs
+  # Watches for lutaml's Serializable class becoming loaded and installs
   # the model extension.
   module ModelConstantHook
     private

@@ -38,7 +38,7 @@ define the collection attribute and the model type of the collection elements.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, {ModelType}
@@ -57,7 +57,7 @@ The `map_instances` directive is only used in the `key_value` block.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -87,7 +87,7 @@ as Enumerable elements.
 
 Syntax for an element collection:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -105,7 +105,7 @@ Where,
 
 Syntax for an attribute collection:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -696,7 +696,7 @@ collection inside a non-collection model, with attributes using
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyModel < Lutaml::Model::Serializable
   attribute {model-attribute}, ModelType, collection: MyCollection
@@ -888,7 +888,7 @@ attribute belonging to the instance model.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 key_value do
   map_key to_instance: {instance-attribute-name}
@@ -908,7 +908,7 @@ unique key) is to be moved into an attribute belonging to the instance model.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 key_value do
   # basic pattern
@@ -1311,7 +1311,7 @@ Collections that maintain a specific ordering of elements.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MyCollection < Lutaml::Model::Collection
   instances {instances-name}, ModelType

@@ -1184,7 +1184,7 @@ Custom Value types can declare their XSD type representation for schema generati
 
 When a custom type declares its `xsd_type`, that type information flows through to:
 
-* XSD schema generation via [`Schema.to_xml`](lib/lutaml/model/schema/xsd_schema.rb)
+* XSD schema generation via [`Schema.to_xsd`](lib/lutaml/model/schema/xsd_schema.rb)
 * Type references in element and attribute declarations
 * Proper W3C XML Schema 1.1 compliance
 

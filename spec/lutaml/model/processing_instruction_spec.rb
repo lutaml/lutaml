@@ -378,12 +378,6 @@ RSpec.describe "Processing Instructions" do
       it_behaves_like "PI round-trip behavior", described_class
     end
 
-    describe Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox) do
-      if TestAdapterConfig.adapter_enabled?(:ox)
-        it_behaves_like "PI round-trip behavior", described_class
-      end
-    end
-
     describe Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:rexml) do
       if TestAdapterConfig.adapter_enabled?(:rexml)
         it_behaves_like "PI round-trip behavior", described_class

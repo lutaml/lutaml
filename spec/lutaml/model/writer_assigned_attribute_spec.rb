@@ -19,7 +19,7 @@ module WriterAssigned
     end
   end
 
-  # lutaml-model#1333: an unmatched ATTRIBUTE rule replays like an
+  # lutaml#1333: an unmatched ATTRIBUTE rule replays like an
   # unmatched element rule — the writer's assignment survives it too,
   # whichever rule the mapping visits first.
   class AttrTextAfter < Lutaml::Model::Serializable
@@ -71,7 +71,7 @@ module WriterAssigned
   end
 end
 
-# lutaml-model#922: a custom writer that assigns a *different* attribute
+# lutaml#922: a custom writer that assigns a *different* attribute
 # mid-parse (relaton's Relaton::Bib::ICS populates <text> from the Isoics
 # dataset inside code=) must survive the deserializer's unmatched-rule
 # handling: the default seeding in Initialization#instantiate and the

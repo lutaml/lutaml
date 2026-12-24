@@ -7,7 +7,7 @@ module Lutaml
     module Format
       module Adapter
         # Serializes instance data to and from LML instance syntax on
-        # behalf of the lutaml-model format registry (to_lml/from_lml on
+        # behalf of the lutaml format registry (to_lml/from_lml on
         # compiled classes).
         class StandardAdapter < Document
           TYPE_KEY = "__type__"

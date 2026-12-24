@@ -14,18 +14,18 @@ The `compare` command:
 
 == Installation
 
-The CLI is available as part of the lutaml-model gem:
+The CLI is available as part of the lutaml gem:
 
 [source,bash]
 ----
-gem install lutaml-model
+gem install lutaml
 ----
 
 Or add to your Gemfile:
 
 [source,ruby]
 ----
-gem 'lutaml-model'
+gem 'lutaml'
 ----
 
 == Basic Usage

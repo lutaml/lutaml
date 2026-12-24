@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Shared benchmark infrastructure for lutaml-model performance testing.
+# Shared benchmark infrastructure for lutaml performance testing.
 # Each bench_*.rb script requires this file.
 #
 # Usage:

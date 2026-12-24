@@ -495,15 +495,7 @@ RSpec.describe Lutaml::Xml::Mapping do
         expect(parsed.alpha).to eq("hello")
         expect(parsed.beta).to eq("bye")
 
-        # Ox adapter omits xmlns:ex1 declaration (namespace hoisting difference)
-        expected = if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-                     <<~XML
-                       <example xmlns="http://www.check.com" ex1:alpha="hello" beta="bye"/>
-                     XML
-                   else
-                     input_xml
-                   end
-        expect(parsed.to_xml).to be_xml_equivalent_to(expected)
+        expect(parsed.to_xml).to be_xml_equivalent_to(input_xml)
       end
     end
 
@@ -623,20 +615,8 @@ RSpec.describe Lutaml::Xml::Mapping do
         parsed = XmlMappingSpec::OwnedComment.from_xml(xml_with_element)
         serialized = parsed.to_xml
 
-        # Different adapters have different hoisting behaviors:
-        # - Nokogiri: Hoists namespace to parent
-        # - Ox: No namespace declaration (uses inline xmi prefix without xmlns)
-        expected = if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-                     # Ox doesn't add xmlns declaration when model has no namespace
-                     <<~XML.strip
-                       <ownedComment>
-                         <annotatedElement xmi:idref="ABC" />
-                       </ownedComment>
-                     XML
-                   else
-                     # Nokogiri hoists the namespace
-                     xml_with_element_hoisted.strip
-                   end
+        # Nokogiri hoists the namespace
+        expected = xml_with_element_hoisted.strip
         expect(serialized).to be_xml_equivalent_to(expected)
       end
 
@@ -652,20 +632,8 @@ RSpec.describe Lutaml::Xml::Mapping do
         parsed = XmlMappingSpec::OwnedComment.from_xml(xml_with_same_name_attribute_and_element)
         serialized = parsed.to_xml
 
-        # Different adapters have different hoisting behaviors:
-        # - Nokogiri: Hoists namespace to parent
-        # - Ox: No namespace declaration (uses inline xmi prefix without xmlns)
-        expected = if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-                     # Ox doesn't add xmlns declaration when model has no namespace
-                     <<~XML.strip
-                       <ownedComment annotatedElement="test2">
-                         <annotatedElement xmi:idref="ABC" />
-                       </ownedComment>
-                     XML
-                   else
-                     # Nokogiri hoists the namespace
-                     xml_with_same_name_attribute_and_element_hoisted
-                   end
+        # Nokogiri hoists the namespace
+        expected = xml_with_same_name_attribute_and_element_hoisted
         expect(serialized).to be_xml_equivalent_to(expected)
       end
 
@@ -692,27 +660,15 @@ RSpec.describe Lutaml::Xml::Mapping do
 
       # Expected output: CityGML preserves PREFIX format (format info preserved in input_formats)
       # GML uses DEFAULT format (format info lost due to namespace_locations sibling collision)
-      # Note: Ox adapter always uses prefix format
       let(:expected_xml) do
-        if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-          # Ox uses prefix format
-          <<~XML
-            <SameElementName App="hello" xmlns="http://www.omg.org/spec/XMI/20131001">
-              <GML:ApplicationSchema xmlns:GML="http://www.sparxsystems.com/profiles/GML/1.0">GML App</GML:ApplicationSchema>
-              <CityGML:ApplicationSchema xmlns:CityGML="http://www.sparxsystems.com/profiles/CityGML/1.0">CityGML App</CityGML:ApplicationSchema>
-              <ApplicationSchema>App</ApplicationSchema>
-            </SameElementName>
-          XML
-        else
-          # Nokogiri: CityGML preserves PREFIX format, GML uses DEFAULT
-          <<~XML
-            <SameElementName xmlns="http://www.omg.org/spec/XMI/20131001" App="hello">
-              <ApplicationSchema xmlns="http://www.sparxsystems.com/profiles/GML/1.0">GML App</ApplicationSchema>
-              <CityGML:ApplicationSchema xmlns:CityGML="http://www.sparxsystems.com/profiles/CityGML/1.0">CityGML App</CityGML:ApplicationSchema>
-              <ApplicationSchema>App</ApplicationSchema>
-            </SameElementName>
-          XML
-        end
+        # Nokogiri: CityGML preserves PREFIX format, GML uses DEFAULT
+        <<~XML
+          <SameElementName xmlns="http://www.omg.org/spec/XMI/20131001" App="hello">
+            <ApplicationSchema xmlns="http://www.sparxsystems.com/profiles/GML/1.0">GML App</ApplicationSchema>
+            <CityGML:ApplicationSchema xmlns:CityGML="http://www.sparxsystems.com/profiles/CityGML/1.0">CityGML App</CityGML:ApplicationSchema>
+            <ApplicationSchema>App</ApplicationSchema>
+          </SameElementName>
+        XML
       end
 
       let(:expected_order) do
@@ -801,7 +757,7 @@ RSpec.describe Lutaml::Xml::Mapping do
       it "reads element without namespace" do
         # NOTE: mapping with namespace: nil, prefix: nil has differing adapter behavior:
         # - Nokogiri: Cannot parse element with parent namespace prefix, returns nil
-        # - Ox: Can parse element with parent namespace prefix successfully
+        # - Other adapters: Can parse element with parent namespace prefix successfully
         if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri)
           expect(parsed.without_namespace).to be_nil
         else
@@ -820,7 +776,7 @@ RSpec.describe Lutaml::Xml::Mapping do
           expect(reparsed.with_default_namespace).to eq("default namespace text")
           expect(reparsed.with_namespace.value).to eq("explicit namespace text")
         else
-          # Ox can parse the element successfully
+          # Other adapters can parse the element successfully
           # When parent has element_form_default: :qualified (ParentNamespace has this),
           # children without explicit namespace inherit parent's namespace.
           # WithoutNamespaceElement has no namespace declaration, so it inherits.
@@ -917,24 +873,13 @@ RSpec.describe Lutaml::Xml::Mapping do
       # instead of prefix format for child elements with different namespaces.
       # Both are W3C compliant.
       let(:expected_xml) do
-        # Ox uses prefix format, Nokogiri uses default format
-        if adapter_class == Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-          <<~XML
-            <ChildNamespaceNil xmlns="http://www.omg.org/spec/XMI/20131001">
-              <ElementDefaultNamespace>Default namespace</ElementDefaultNamespace>
-              <ElementNilNamespace xmlns="">No namespace</ElementNilNamespace>
-              <new:ElementNewNamespace xmlns:new="http://www.omg.org/spec/XMI/20161001">New namespace</new:ElementNewNamespace>
-            </ChildNamespaceNil>
-          XML
-        else
-          <<~XML
-            <ChildNamespaceNil xmlns="http://www.omg.org/spec/XMI/20131001">
-              <ElementDefaultNamespace>Default namespace</ElementDefaultNamespace>
-              <ElementNilNamespace xmlns="">No namespace</ElementNilNamespace>
-              <ElementNewNamespace xmlns="http://www.omg.org/spec/XMI/20161001">New namespace</ElementNewNamespace>
-            </ChildNamespaceNil>
-          XML
-        end
+        <<~XML
+          <ChildNamespaceNil xmlns="http://www.omg.org/spec/XMI/20131001">
+            <ElementDefaultNamespace>Default namespace</ElementDefaultNamespace>
+            <ElementNilNamespace xmlns="">No namespace</ElementNilNamespace>
+            <ElementNewNamespace xmlns="http://www.omg.org/spec/XMI/20161001">New namespace</ElementNewNamespace>
+          </ChildNamespaceNil>
+        XML
       end
 
       let(:model) do
@@ -1125,13 +1070,6 @@ RSpec.describe Lutaml::Xml::Mapping do
 
   describe Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri) do
     it_behaves_like "having XML Mappings", described_class
-  end
-
-  describe Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox) do
-    if TestAdapterConfig.adapter_enabled?(:ox)
-      it_behaves_like "having XML Mappings",
-                      described_class
-    end
   end
 
   describe Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:rexml) do
