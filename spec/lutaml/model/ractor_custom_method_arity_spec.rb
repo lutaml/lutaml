@@ -28,6 +28,7 @@ end
 RSpec.describe "Ractor-safe MappingRule.custom_method_arity" do
   before do
     skip "Ractor::Port is required" unless defined?(Ractor::Port)
+    skip_without_ractor_workers
   end
 
   it "computes a custom method arity in a non-main Ractor" do

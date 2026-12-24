@@ -224,7 +224,7 @@ end
 
 RSpec.describe "Ractor-safe serialization and schema generation" do
   before do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    skip_without_ractor_workers
   end
 
   around do |example|

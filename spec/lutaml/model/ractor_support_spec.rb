@@ -68,9 +68,31 @@ def ractor_result(which)
   end)
 end
 
+module RactorSupportSpecCollectionProbe
+  class Localized
+    include Lutaml::Model::Serialize
+
+    attribute :language_code, :string
+  end
+
+  class Localizations < Lutaml::Model::Collection
+    instances :localized_concepts, Localized
+
+    index_by :language_code
+  end
+
+  def self.run
+    localizations = Localizations.new
+    localizations.collection = [Localized.new(language_code: "eng")]
+
+    [localizations.find_by(:language_code, "eng")&.language_code,
+     localizations.size]
+  end
+end
+
 RSpec.describe "Ractor-safe configuration and generated methods" do
   before do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    skip_without_ractor_workers
   end
 
   around do |example|
@@ -139,42 +161,17 @@ RSpec.describe "Ractor-safe configuration and generated methods" do
     expect(raised).not_to be_nil
     cause = raised.cause || raised
     expect(cause).to be_a(Lutaml::Native::FallbackError)
-    expect(cause.message).to match(/native KV lane runs only in the main Ractor/)
-  end
-end
-
-module RactorSupportSpecCollectionProbe
-  class Localized
-    include Lutaml::Model::Serialize
-
-    attribute :language_code, :string
+    expect(cause.message)
+      .to include("native KV lane runs only in the main Ractor")
   end
 
-  class Localizations < Lutaml::Model::Collection
-    instances :localized_concepts, Localized
+  describe "Collection class-level configuration in a Ractor (lutaml#1854)" do
+    it "builds an indexed collection in a non-main Ractor" do
+      value = ractor_value(Ractor.new do
+        RactorSupportSpecCollectionProbe.run
+      end)
 
-    index_by :language_code
-  end
-
-  def self.run
-    localizations = Localizations.new
-    localizations.collection = [Localized.new(language_code: "eng")]
-
-    [localizations.find_by(:language_code, "eng")&.language_code,
-     localizations.size]
-  end
-end
-
-RSpec.describe "Collection class-level configuration in a Ractor (lutaml#1854)" do
-  before do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
-  end
-
-  it "builds an indexed collection in a non-main Ractor" do
-    value = ractor_value(Ractor.new do
-      RactorSupportSpecCollectionProbe.run
-    end)
-
-    expect(value).to eq(["eng", 1])
+      expect(value).to eq(["eng", 1])
+    end
   end
 end

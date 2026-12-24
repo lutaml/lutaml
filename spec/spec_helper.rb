@@ -26,6 +26,28 @@ RSpec.configure do |config|
     File.expand_path("../fixtures/#{filename}", __FILE__)
   end
 
+  # A worker Ractor that triggers garbage collection hangs the process on
+  # Windows Ruby before 4.1: the Win32 Ractor scheduler barrier deadlocks
+  # (Ruby Bug #21537, fixed by the Ractor scheduler rewrite in
+  # ruby/ruby 90e729c9bcd7 and ce6f20097244, first shipped in Ruby 4.1.0).
+  # Skip every spec that spawns worker Ractors there.
+  def skip_without_ractor_workers
+    unless defined?(Ractor) && Ractor.respond_to?(:new)
+      skip "Ractor is required"
+    end
+    if Gem.win_platform? && Gem::Version.new(RUBY_VERSION) < Gem::Version.new("4.1")
+      skip "worker Ractor GC hangs on Windows before Ruby 4.1 (Ruby Bug #21537)"
+    end
+  end
+
+  # The value a :time_without_date attribute casts to: a Time on the
+  # neutral date (year 1, January 1) with the parsed time of day and the
+  # offset Time.parse gives a time-only string (lutaml#1832).
+  def time_without_date(hour, minute, second)
+    text = format("%<h>02d:%<m>02d:%<s>02d", h: hour, m: minute, s: second)
+    Time.new(1, 1, 1, hour, minute, second, Time.parse(text).utc_offset)
+  end
+
   # Clear all caches between tests to prevent test pollution
   # Note: Test pollution exists in the test suite due to shared state in GlobalContext
   # This is a pre-existing issue that should be addressed separately
