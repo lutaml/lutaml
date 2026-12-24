@@ -52,7 +52,7 @@ module Lutaml
 
         # Semantic identity: provenance is excluded.
         def checksum
-          require "digest" # lazy: Opal boots this file and ships no digest
+          require "digest" # lazy: only checksums need it
           "sha256:#{Digest::SHA256.hexdigest(canonical_json(include_provenance: false))}"
         end
 
