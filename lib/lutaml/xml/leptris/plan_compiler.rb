@@ -25,16 +25,23 @@ module Lutaml
       # full semantics audit (parent links, consolidation, ordering
       # metadata) completes.
       module PlanCompiler
+        PLAN_STATS_SLOT = :__lutaml_leptris_plan_stats__
+
         # TODO.perf/15: env-gated histogram of why models opt out of the
         # plan path. Set PLAN_COMPILE_STATS=1 and read
         # PlanCompiler.plan_stats after a parse. Zero cost when disabled.
+        #
+        # The histogram is per-Ractor Context: a worker's opt-out counts
+        # stay in its own Context instead of writing the module's ivar
+        # (lutaml/lutaml#1905).
         def self.plan_stats
-          @plan_stats ||= Hash.new(0)
+          return @plan_stats ||= Hash.new(0) if Lutaml::Context.main?
+
+          Lutaml::Context.runtime.fetch(PLAN_STATS_SLOT) { Hash.new(0) }
         end
 
         def self.opt_out!(clause)
-          @plan_stats ||= Hash.new(0)
-          @plan_stats[clause] += 1 if ENV["PLAN_COMPILE_STATS"]
+          plan_stats[clause] += 1 if ENV["PLAN_COMPILE_STATS"]
           nil
         end
 
