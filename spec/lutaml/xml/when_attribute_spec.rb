@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#88: attribute-value dispatch on a shared wire name.
+# lutaml#88: attribute-value dispatch on a shared wire name.
 # `map_element "component", to: :guidance, when_attribute: { "type" =>
 # "guidance" }` selects only the occurrences whose sibling attribute carries
 # the expected value, and re-emits the discriminator on serialization.

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# lutaml-model#154: HTML 4.01 named entity table (plus apos) for opt-in
+# lutaml#154: HTML 4.01 named entity table (plus apos) for opt-in
 # decoding of HTML entities in XML text (MathML and friends rely on
 # them although XML itself defines none beyond the predefined five).
 

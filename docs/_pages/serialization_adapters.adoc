@@ -47,7 +47,7 @@ more information.
 
 Adapters are resolved lazily on first use. If no adapter is explicitly configured, `AdapterResolver` probes for available gems in a preferred order:
 
-* **XML**: `:nokogiri` → `:ox` → `:rexml`
+* **XML**: `:leptris` → `:nokogiri`
 * **TOML**: `:teptris` → `:tomlib` → `:toml_rb` (Windows: `:teptris` → `:toml_rb`)
 * **JSON/YAML/Hash**: `:standard` (always available)
 
@@ -66,7 +66,7 @@ There are two cases where you need to define such configuration:
 
 * End-user usage of the LutaML models. This is the case where you are
 using LutaML models in your application and want to serialize them into a
-specific format. If you are a gem developer that relies on lutaml-model,
+specific format. If you are a gem developer that relies on lutaml,
 this case does not apply to you, because the end-user of your gem should
 determine the adapter configuration.
 
@@ -103,7 +103,7 @@ Syntax:
 require 'lutaml/model'
 
 Lutaml::Model::Config.configure do |config|
-  config.xml_adapter = :nokogiri # can be one of [:nokogiri, :ox, :rexml]
+  config.xml_adapter = :nokogiri # can be one of [:nokogiri, :leptris, :rexml]
   config.hash_adapter = :standard
   config.yaml_adapter = :standard
   config.json_adapter = :standard # can be one of [:standard, :multi_json, :oj]
@@ -149,8 +149,8 @@ Override the adapter for a single call using the `adapter:` option:
 
 [source,ruby]
 ----
-# Parse with Ox for this call only
-model = MyClass.from_xml(xml_string, adapter: :ox)
+# Parse with leptris for this call only
+model = MyClass.from_xml(xml_string, adapter: :leptris)
 
 # Serialize with REXML for this call only
 output = model.to_xml(adapter: :rexml)
@@ -163,9 +163,9 @@ Use `Config.with_adapter` for thread-safe, block-scoped overrides:
 
 [source,ruby]
 ----
-Lutaml::Model::Config.with_adapter(xml: :ox) do
+Lutaml::Model::Config.with_adapter(xml: :leptris) do
   model = MyClass.from_xml(data)
-  model.to_xml  # also uses Ox
+  model.to_xml  # also uses leptris
 end
 # Outside the block, reverts to the configured default
 
@@ -195,11 +195,11 @@ The Oga engine has been removed: `:oga` is no longer a selectable XML
 engine. REXML is the pure-Ruby engine (deprecated).
 ====
 
-Ox::
+leptris::
 (optional)
-Fast XML parser and object serializer for Ruby, implemented partially in C.
-Requires native extensions (i.e. compiled C code).
-Requires the `ox` gem.
+Native XML engine driven through moxml. When the `leptris` gem is in the
+bundle, moxml prefers it over Nokogiri for parsing and serialization.
+Requires the `leptris` gem.
 
 REXML::
 (optional, *deprecated*)
@@ -224,7 +224,7 @@ require 'lutaml/model'
 Lutaml::Model::Config.configure do |config|
   config.xml_adapter = :nokogiri
   # or
-  config.xml_adapter = :ox
+  config.xml_adapter = :leptris
   # or
   config.xml_adapter = :rexml
 end
@@ -331,7 +331,7 @@ JSON-LD is a key-value format that extends the built-in JSON serialization with
 JSON-LD-specific constructs: `@context`, `@type`, and `@id`.
 
 The adapter uses the standard Ruby `JSON` library internally — no additional gem
-is required beyond `lutaml-model`.
+is required beyond `lutaml`.
 
 See the link:../guides/jsonld-serialization[JSON-LD Serialization guide] for
 mapping DSL details and usage examples.

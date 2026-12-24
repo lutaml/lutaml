@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#687: an xs:sequence remembers a nested xs:choice
+# lutaml#687: an xs:sequence remembers a nested xs:choice
 # compositor. Element rules inside `choice` take their position in the
 # sequence and carry the choice on their model attributes, so validation
 # applies order and exclusivity.

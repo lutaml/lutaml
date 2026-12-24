@@ -130,7 +130,7 @@ RSpec.describe Lutaml::Lml::TopElementAttribute do
         .to eq([{ reference: "A.b" }])
     end
 
-    # lutaml-model#746 fixed the present? gate: custom from methods now
+    # lutaml#746 fixed the present? gate: custom from methods now
     # receive empty values, so an empty sequence survives as a present
     # (non-nil) value.
     it "preserves an empty list" do

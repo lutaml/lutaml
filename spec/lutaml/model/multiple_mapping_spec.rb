@@ -266,11 +266,6 @@ RSpec.describe MultipleMapping do
                       Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri)
     end
 
-    context "with Ox adapter" do
-      it_behaves_like "xml adapter with multiple mappings",
-                      Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-    end
-
     context "with Rexml adapter" do
       if TestAdapterConfig.adapter_enabled?(:rexml)
         it_behaves_like "xml adapter with multiple mappings",
@@ -351,13 +346,6 @@ RSpec.describe MultipleMapping do
       context "with Nokogiri adapter" do
         it_behaves_like "xml adapter with custom methods",
                         Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri)
-      end
-
-      context "with Ox adapter" do
-        if TestAdapterConfig.adapter_enabled?(:ox)
-          it_behaves_like "xml adapter with custom methods",
-                          Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-        end
       end
 
       context "with Rexml adapter" do

@@ -26,7 +26,7 @@ mappings.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MySerializedCollection < Lutaml::Model::Collection
   instances {attribute}, ModelType
@@ -50,7 +50,7 @@ A singular model may also utilize collection data models in the following manner
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class MySerializedCollection < Lutaml::Model::Serializeable
   attribute {attribute}, ModelType, collection: true

@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#88: `when_attribute` partitioning under `ordered` mappings.
+# lutaml#88: `when_attribute` partitioning under `ordered` mappings.
 # The ordered walk routes each element_order entry by its recorded
 # attributes, so `<component type="guidance">` and `<component
 # type="purpose">` interleave on to_xml exactly as the source document did.

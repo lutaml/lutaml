@@ -1,5 +1,7 @@
 = PARG ⇄ LML — the grammar block: the design record (v1-v4)
 
+Status:: Draft design record (not a shipped-API reference). The shipped grammar-backed format path is documented in link:guides/grammar-backed-formats[Grammar-backed string formats]. Last reviewed 2026-12-23.
+
 The design history behind the grammar-defined lenses (issues
 https://github.com/lutaml/lutaml/issues/1437[#1437] (umbrella and plan
 of record), https://github.com/lutaml/lutaml/issues/1438[#1438],
@@ -35,7 +37,7 @@ grammar toml {
   bindings layer lives (`parg/bindings.rs` + the checksummed
   parg-bindings artifact). The `grammar` block carries only the join:
   source, root, rule→class.
-* Engineering is name-free: the adapter is a lutaml-model feature (LML
+* Engineering is name-free: the adapter is a lutaml feature (LML
   + its existing Grammar module) fed by `Parsanol::PARG::Bindings`. No
   new gem, no new namespace.
 * Launch-dress (optional, parked): Keramo / Forna — RDAP-verified
@@ -82,10 +84,10 @@ edition-v2 tree (named rules + spans)
   | 2. SHAPE — the walker: nests, names, orders. Text stays text.
   v
 the value tree — canonical, text-valued, shaped like the model
-  | 3. materialize — lutaml-model: types, patterns, collections
+  | 3. materialize — lutaml: types, patterns, collections
   v
 model objects — the accessor: typed attributes, errors with spans
-  | 4. export — lutaml-model: XML, YAML, JSON, ...
+  | 4. export — lutaml: XML, YAML, JSON, ...
   v
 documents — round-trippable; (v2) comment/trivia-preserving
 ----
@@ -102,7 +104,7 @@ shaped document.
   Byte-identical trees across five runtimes become TRIVIAL — there is
   nothing to drift.
 * **Typed at the boundary.** The LML attribute declarations (Integer,
-  Decimal, Date, Boolean, pattern) are applied by lutaml-model's
+  Decimal, Date, Boolean, pattern) are applied by lutaml's
   materializer — the one place conversion happens, in the one language
   that owns validation, with its existing rejection machinery.
 * **Canonical form: RFC 8785 (JCS).** The value tree serializes to
@@ -110,7 +112,7 @@ shaped document.
   forms — text-valued scalars make this trivially exact). The checksum
   is `sha256(JCS(value tree))`.
 * **Versioned.** The tree carries a version envelope; the schema is
-  validated on the lutaml-model side (RejectedError, never rewrite —
+  validated on the lutaml side (RejectedError, never rewrite —
   their own rule).
 * **The error tree.** Materialization collects every violation as
   `{attribute, rule, span {offset line column}, expected, got}` —
@@ -184,7 +186,7 @@ the model layer.
 === Phases (v2, revised — Rust first)
 
 . The walker in parsanol-rs over the engine's edition-v2 trees; value
-   trees → JCS checksums; Ruby consumes via lutaml-model
+   trees → JCS checksums; Ruby consumes via lutaml
    materialization + export. Deliverable: the round-trip + canonical
    gates green, the neutral-hash schema frozen.
 . The declaration: the block in LML v2; the walker reads the
@@ -206,7 +208,7 @@ the model layer.
 | grammar → parse | codegen | yes | — | sealed artifact, 5 runtimes
 | parse → model | generated visitors, per language | hand code, per language | — | one declaration, interpreted
 | validation | actions (host code) | — | data | data (LML), split from syntax
-| serializers | — | — | partially | inherited from lutaml-model
+| serializers | — | — | partially | inherited from lutaml
 | checksummed grammar↔model binding | — | — | — | yes
 | cross-runtime model identity | — | — | — | yes (canonical gate)
 | live model on edits | — | — | — | yes (the incremental tier)

@@ -1,0 +1,80 @@
+= Ractor support
+
+Status:: Active; Ruby 3.0+ MRI Ractor semantics, with native-lane limits.
+
+== Overview
+
+LutaML models, mappings, configuration, and serialization caches are designed
+to run in non-main Ractors on MRI. Each Ractor owns its configuration and
+transformation caches, and shareable snapshots publish model metadata and
+mappings to workers.
+
+== Context architecture
+
+Two kinds of state, two stores, owned by the gem-wide `Lutaml::Context`:
+
+* **Global read-only content** is derived from class definitions or
+  declarations, computed once by the main Ractor, and shared with every Ractor:
+  compiled seeds and raw readers and their plans, metadata, mappings,
+  registries, and published snapshots (`Lutaml::Context.publish`,
+  `Lutaml::Context.global`). A worker only reads it.
+* **Context** is per-Ractor and per-fiber: the per-Ractor `Context::Runtime`
+  holds the caches and derived data (`Lutaml::Context.local`, `local_read`,
+  `local_set`, `local_clear`), and the per-fiber `Context.current` holds the
+  dynamic scopes — recursion/cycle-guard stacks, pools, flags and context
+  selectors (`Context.current.stack`, `read`, `write`, `Context.with`). It is
+  never shared unless that is explicitly useful and safe.
+
+`Lutaml::Context.current` is the only dynamic scope in the library: there are
+no ad-hoc `Thread.current[...]` or `Ractor.current[...]` slots. A worker never
+modifies a class. Ruby 4.1 rejects `class_eval` and `define_method` from a
+non-main Ractor on a main-created class (lutaml/lutaml#1853); a worker reuses
+a method the main Ractor compiled and otherwise interprets the same published
+plan. `Lutaml::Context.available?` and `Lutaml::Context.main?` let integrations
+branch without referencing `Ractor` directly; engines without Ractor always
+run in the main context.
+
+== What is shared
+
+* Configuration is per-Ractor and seeded from the main Ractor's shareable
+  snapshot; a worker can change its own adapters/options without affecting main.
+* Model mappings are published as shareable per-format snapshots; workers
+  reconstruct their own mapping objects.
+* Format type serializers registered with shareable callables are visible in
+  workers. On Ruby 4.0+, non-shareable consumer lambdas are converted with
+  `Ractor.shareable_lambda`/`Ractor.shareable_proc` for workers while main
+  keeps the original entry; older Rubies keep those entries main-only.
+* Schema/type/rule/namespace caches and register resolution caches are
+  per-Ractor.
+
+== Native KV lane limits
+
+The bundled native key-value plan lane runs only in the main Ractor. Workers
+use the pure-Ruby lane. With `Config.native_kv_lane = :native` and
+`Config.native_strict = true`, a worker raises
+`Lutaml::Native::FallbackError` instead of silently degrading. The extension
+is also skipped on non-MRI engines.
+
+== Warming the autoloads for workers
+
+Ruby 3.3 refuses `require` by an autoload in a non-main Ractor
+(`Ractor::UnsafeError`). Call `Lutaml.warm_for_ractors!` once in the main
+Ractor before spawning workers: it resolves every lazy autoload under
+`Lutaml::Model` and `Lutaml::Xml` (including the nested namespaces) on the
+main Ractor, so a worker never triggers an autoload. It is a no-op outside
+the main Ractor and safe to call repeatedly.
+
+[source,ruby]
+----
+Lutaml.warm_for_ractors!
+Ractor.new { MyModel.from_xml(xml).to_xml }
+----
+
+== Requirements
+
+* Ruby's experimental Ractor API is available on MRI 3.0+; `Ractor::Port`
+  (used by the worker specs) requires Ruby 4.0+.
+* Callables passed to worker-shareable registries must be shareable or
+  convertible via the Ruby 4.0+ `Ractor.shareable_*` helpers.
+* On Ruby 3.3, call `Lutaml.warm_for_ractors!` in the main Ractor before
+  spawning workers.

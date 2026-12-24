@@ -16,7 +16,7 @@ module Lutaml
           NOTE: For using XML and TOML adapters, install the respective gems.
 
           For more details, check the configuration guide:
-          https://github.com/lutaml/lutaml-model#configuration-1
+          https://github.com/lutaml/lutaml#configuration-1
         MSG
         )
       end

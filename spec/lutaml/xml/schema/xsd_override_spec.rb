@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1286: xs:override (XSD 1.1 §4.2.4) — the schema-wide
+# lutaml#1286: xs:override (XSD 1.1 §4.2.4) — the schema-wide
 # component replacement mechanism — was absent from the Schema model,
 # so the roundtrip erased both the schemaLocation target and the
 # replacing components (the W3C suite saxonData/Override shape).

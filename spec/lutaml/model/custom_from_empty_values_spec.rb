@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#746: an empty value ("", [], {}) is a PRESENT value per
+# lutaml#746: an empty value ("", [], {}) is a PRESENT value per
 # docs/_guides/missing-values-handling.adoc and must reach custom `from`
 # methods. Only nil (non-existent) and an omitted key (undefined) skip them.
 module CustomFromEmptyValuesSpec

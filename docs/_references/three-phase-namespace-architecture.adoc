@@ -332,7 +332,7 @@ The `DeclarationPlanner` creates optimal xmlns declaration strategies:
 
 Applies the plan during XML generation.
 
-All XML adapters (Nokogiri, Ox) use the three-phase architecture:
+All XML adapters (Nokogiri, leptris) use the three-phase architecture:
 
 * `build_element_with_plan` - Core element building with namespace plan
 * `build_ordered_element_with_plan` - Ordered content support
@@ -358,7 +358,7 @@ transparently behind the scenes to ensure optimal namespace declarations.
 
 [source,ruby]
 ----
-class ExampleNamespaceClass < Lutaml::Model::XmlNamespace
+class ExampleNamespaceClass < Lutaml::Xml::Namespace
   uri "http://example.com/schema"
   prefix "ex"
 end
@@ -439,7 +439,7 @@ an optimal declaration strategy:
 All XML adapters have been updated to use the three-phase architecture:
 
 **NokogiriAdapter** (`lib/lutaml/model/xml/nokogiri_adapter.rb`)
-**OxAdapter** (`lib/lutaml/model/xml/ox_adapter.rb`)
+**LeptrisAdapter** (moxml engine)
 
 Each adapter implements:
 
@@ -463,7 +463,7 @@ The three-phase architecture includes comprehensive testing:
 
 For comprehensive user-facing documentation on namespace declaration strategies:
 
-- link:../guides/xml-namespace-declarations.adoc[XML Namespace Declarations Guide] -
+- link:../../guides/xml-namespace-declarations[XML Namespace Declarations Guide] -
   Comprehensive guide to declaration strategies and best practices
-- link:../guides/xml-namespaces.adoc[XML Namespaces Guide] -
+- link:../../guides/xml-namespaces[XML Namespaces Guide] -
   Complete namespace feature documentation

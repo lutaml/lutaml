@@ -65,11 +65,11 @@ module Lutaml
         # wall profile. The host transformation freezes itself after
         # compile, so the cache lives in an isolated holder (TypeProbeCache
         # precedent): host object -> identity-keyed rule plans.
-        plans = if Ractor.current == Ractor.main
+        plans = if Lutaml::Context.main?
                   SKIP_PLANS
                 else
-                  Ractor.current[:__lutaml_render_skip_plans__] ||=
-                    {}.compare_by_identity
+                  Lutaml::Context.local(:__lutaml_render_skip_plans__,
+                    {}.compare_by_identity)
                 end
         per_host = (plans[self] ||= {}.compare_by_identity)
         skip_plan = (per_host[rule] ||= [extract_attribute_name(rule), to_value_map(rule)])

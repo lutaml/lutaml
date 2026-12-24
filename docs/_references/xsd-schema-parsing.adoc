@@ -17,10 +17,10 @@ without generating Ruby model classes.
 The XSD parsing functionality is available in the `Lutaml::Xml::Schema::Xsd`
 namespace and provides a complete object model for XSD schema constructs.
 
-NOTE: There are two XSD-related features in lutaml-model:
+NOTE: There are two XSD-related features in lutaml:
 
 1. *XSD Schema Parsing* - Parse XSD schemas into Ruby objects for inspection
-   and manipulation. See link:./_references/xsd-schema-parsing.adoc[XSD Schema Parsing Reference].
+   and manipulation (this document).
 2. *Schema Import* (this section) - Generate Ruby model classes from XSD schemas
    that can be used for serialization.
 
@@ -34,7 +34,7 @@ NOTE: There are two XSD-related features in lutaml-model:
 
 === Feature distinction
 
-NOTE: This feature is distinct from link:../_guides/schema-import.adoc[Schema Import]
+NOTE: This feature is distinct from link:../../guides/schema-import[Schema Import]
 which generates Ruby model classes from XSD schemas. XSD Schema Parsing is for
 working with XSD schemas as objects.
 
@@ -935,7 +935,7 @@ The validator performs the following checks:
 == Liquid template helpers
 
 Parsed XSD objects expose helper methods designed for use with Liquid
-templates (see link:../_guides/liquid-templates.adoc[Liquid Templates]).
+templates (see link:../../guides/liquid-templates[Liquid Templates]).
 These helpers resolve cross-references, flatten nested content models,
 and provide sorted access to schema components.
 
@@ -1256,5 +1256,5 @@ Support for JSON and YAML schema import is planned for a future release.
 
 == See Also
 
-* link:../_guides/schema-import.adoc[Schema Import] - Generate Ruby model classes from XSD
-* link:./xsd-generation-with-namespace-support.adoc[XSD Generation] - Generate XSD from LutaML models
+* link:../../guides/schema-import[Schema Import] - Generate Ruby model classes from XSD
+* link:../xsd-generation-with-namespace-support[XSD Generation] - Generate XSD from LutaML models

@@ -3,7 +3,7 @@
 require "spec_helper"
 
 # The element_order contract for a model whose content maps to an
-# attribute without mixed_content (lutaml-model#1373): both lanes
+# attribute without mixed_content (lutaml#1373): both lanes
 # record the document order — text runs included — on the parsed
 # instance, standalone and nested under a mixed parent, so
 # document-order consumers (the NISO STS HTML renderer) see the text.

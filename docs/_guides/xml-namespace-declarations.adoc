@@ -653,10 +653,10 @@ Key points to remember:
 . **Type::Value namespace is a future enhancement** (not yet implemented)
 
 For schema location support, see
-link:xml/schema-location.adoc[XML Schema Location Guide].
+link:../xml/schema-location[XML Schema Location Guide].
 
 For detailed namespace configuration options, see
-link:xml-namespaces.adoc[XML Namespaces Guide].
+link:../xml-namespaces[XML Namespaces Guide].
 
 For architectural details, see
-link:../references/three-phase-namespace-architecture.adoc[Three-Phase Namespace Architecture].
+link:../../references/three-phase-namespace-architecture[Three-Phase Namespace Architecture].

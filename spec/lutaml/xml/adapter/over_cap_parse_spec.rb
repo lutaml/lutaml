@@ -6,7 +6,7 @@ require "lutaml/model"
 require "lutaml/xml"
 require "lutaml/xml/adapter/moxml_adapter"
 
-# Regression coverage for lutaml-model#871: very large documents must
+# Regression coverage for lutaml#871: very large documents must
 # deserialize completely, with no silent truncation and no data loss.
 #
 # libxml2's default mode caps its input buffer at 10 MB and, in recover

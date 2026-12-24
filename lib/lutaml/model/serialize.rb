@@ -85,14 +85,23 @@ module Lutaml
         include Serialize::TransformationBuilder
         include Serialize::DeltaProjection
 
-        attr_accessor :choice_attributes, :register_records
-        attr_writer :mappings
+        attr_accessor :register_records
+        attr_writer :choice_attributes, :mappings
+
+        # Class-level choice groups. A non-main Ractor reconstructs them
+        # from the published metadata snapshot (#1854): the class
+        # instance variable is not readable there.
+        def choice_attributes(register = nil)
+          return ractor_choice_attributes(register) unless Lutaml::Context.main?
+
+          @choice_attributes
+        end
       end
 
       def self.register_format_mapping_method(format)
         method_name = format == :hash ? :hsh : format
 
-        Lutaml::Model::RactorSupport.define_shareable_method(
+        Lutaml::Context.define_shareable_method(
           ::Lutaml::Model::Serialize::ClassMethods, method_name
         ) do |*args, &block|
           process_mapping(format, *args, &block)
@@ -100,7 +109,7 @@ module Lutaml
       end
 
       def self.register_from_format_method(format)
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"from_#{format}") do |data, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"from_#{format}") do |data, options = {}|
           # #265 version routing: with a family detector declared, the
           # document's version picks the family class that parses it.
           # Terminates because the routed class resolves the same
@@ -116,7 +125,7 @@ module Lutaml
           from(format, data, options)
         end
 
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"of_#{format}") do |doc, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"of_#{format}") do |doc, options = {}|
           of(format, doc, options)
         end
 
@@ -124,7 +133,7 @@ module Lutaml
         # yields both the model and the complement that carries the
         # document's unmodeled residue. The same complement is also
         # available on the instance as `model.complement`.
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"from_#{format}_with_complement") do |data, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"from_#{format}_with_complement") do |data, options = {}|
           instance = public_send(:"from_#{format}", data, options)
           complement = if instance.is_a?(Lutaml::Model::Complementable)
                          instance.complement ||
@@ -134,13 +143,13 @@ module Lutaml
         end
       end
 
-      # lutaml-model#436: multi-document streams. `from_<f>_stream`
+      # lutaml#436: multi-document streams. `from_<f>_stream`
       # parses each document separately; `discriminator:` receives each
       # parsed document hash and returns the model class to build with,
       # enabling polymorphic streams. `to_<f>_stream` joins instances
       # into one stream document.
       def self.register_stream_methods(format)
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"from_#{format}_stream") do |data, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"from_#{format}_stream") do |data, options = {}|
           docs = Lutaml::Model::Serialize.stream_documents(data, format, options)
           discriminator = options[:discriminator]
           docs.map do |doc|
@@ -149,7 +158,7 @@ module Lutaml
           end
         end
 
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"to_#{format}_stream") do |instances, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"to_#{format}_stream") do |instances, options = {}|
           instances.map do |instance|
             instance.send(:"to_#{format}", options)
           end.join("---\n")
@@ -178,19 +187,19 @@ module Lutaml
       end
 
       def self.register_to_format_method(format)
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"to_#{format}") do |instance, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"to_#{format}") do |instance, options = {}|
           to(format, instance, options)
         end
 
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"as_#{format}") do |instance, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"as_#{format}") do |instance, options = {}|
           as(format, instance, options)
         end
 
-        Lutaml::Model::RactorSupport.define_shareable_method(ClassMethods, :"to_#{format}_with_complement") do |instance, complement, options = {}|
+        Lutaml::Context.define_shareable_method(ClassMethods, :"to_#{format}_with_complement") do |instance, complement, options = {}|
           to(format, instance, options.merge(complement: complement))
         end
 
-        Lutaml::Model::RactorSupport.define_shareable_method(self, :"to_#{format}") do |options = {}|
+        Lutaml::Context.define_shareable_method(self, :"to_#{format}") do |options = {}|
           to_format(format, options)
         end
       end
@@ -244,9 +253,7 @@ module Lutaml
         @using_default = nil
         @lutaml_register = register
         @lutaml_sparse_state = true
-        public_send(self.class.sparse_state_defaults_name!(
-                      self.class.extract_register_id(register),
-                    ))
+        self.class.seed_sparse_state(self, self.class.extract_register_id(register))
       end
 
       # Whether this instance was seeded sparse (#1358): an attribute
@@ -268,9 +275,31 @@ module Lutaml
       def reset_deserialization_state(register)
         @using_default = nil
         @lutaml_register = register
-        public_send(self.class.compiled_state_defaults_name!(
-                      self.class.extract_register_id(register),
-                    ))
+        self.class.seed_dense_state(self, self.class.extract_register_id(register))
+      end
+
+      # Worker-side application of the dense seed plan (#1853): a
+      # non-main Ractor cannot define methods on a main-Ractor class, so
+      # it applies the plan the compiled method was built from. Same
+      # end state, interpreted instead of compiled.
+      def lutaml_seed_dense_state(lazy_ivars, scalar_ivars)
+        lazy_ivars.each { |ivar| instance_variable_set(ivar, LAZY_EMPTY_COLLECTION) }
+        scalar_ivars.each { |ivar| instance_variable_set(ivar, UninitializedClass.instance) }
+      end
+
+      # Worker-side application of the walk seed plan (#1003, #1853).
+      def lutaml_seed_walk_state(plan)
+        marks, simple_ivars, lazy_ivars, complex_names = plan
+        @using_default = marks.dup
+        simple_ivars.each { |ivar| instance_variable_set(ivar, nil) }
+        lazy_ivars.each { |ivar| instance_variable_set(ivar, LAZY_EMPTY_COLLECTION) }
+        complex_names.each do |name|
+          initialize_single_attribute(
+            {}, name,
+            self.class.attributes(@lutaml_register)[name],
+            DEFAULT_VALUE_MAP
+          )
+        end
       end
 
       # Complete deserialization initialization after allocation.
@@ -301,7 +330,7 @@ module Lutaml
       # Walk-state initialization for an already-resolved register id.
       def walk_init_fast(register_id)
         @lutaml_register = register_id
-        public_send(self.class.walk_state_defaults_name!(register_id))
+        self.class.seed_walk_state(self, register_id)
         define_singleton_attribute_methods
         register_in_reference_store
       end
@@ -347,7 +376,7 @@ module Lutaml
       # collection of whatever its type casts nil into. A value a writer
       # assigned meanwhile stays (#922). The interpretive XML walk ends
       # its unmapped attributes through the same entry
-      # (lutaml-model#1354, #1357).
+      # (lutaml#1354, #1357).
       def seed_absent_attribute(name, attribute, register_id, writer, raw_reader)
         raw = public_send(raw_reader)
         unset = raw.nil? ||
@@ -460,10 +489,10 @@ module Lutaml
       # Ractor memoizes per-Ractor instead, because the shared table is
       # not shareable (lutaml/lutaml#1753).
       def lutaml_attribute_ivar(name)
-        if Ractor.current == Ractor.main
+        if Lutaml::Context.main?
           ATTRIBUTE_IVAR[name] ||= :"@#{name}"
         else
-          cache = (Ractor.current[RACTOR_ATTRIBUTE_IVAR_SLOT] ||= {})
+          cache = Lutaml::Context.local(RACTOR_ATTRIBUTE_IVAR_SLOT, {})
           cache[name] ||= :"@#{name}"
         end
       end
@@ -530,7 +559,7 @@ module Lutaml
       end
 
       # Yields each attribute of this instance that carries content, as
-      # its name and value, in declaration order (lutaml-model#1345).
+      # its name and value, in declaration order (lutaml#1345).
       #
       # A model class declares hundreds of attributes and an instance
       # carries a few. A consumer that reads every attribute to find
@@ -549,9 +578,45 @@ module Lutaml
       def each_lutaml_content_attribute(&block)
         return enum_for(:each_lutaml_content_attribute) unless block
 
-        public_send(self.class.lutaml_content_scanner_name!(lutaml_register),
-                    &block)
+        if Lutaml::Context.main?
+          public_send(self.class.lutaml_content_scanner_name!(lutaml_register),
+                      &block)
+        else
+          # A worker cannot compile the scanner (#1853); it walks the
+          # same plan the compiled method was built from.
+          each_lutaml_content_attribute_from_plan(
+            self.class.lutaml_content_scanner_plan(lutaml_register),
+            &block
+          )
+        end
         self
+      end
+
+      # Worker-side application of the content-scanner plan (#1853):
+      # each entry is `[name, ivar]` — the ivar symbol for a stored-state
+      # read, nil for a read through the attribute's reader.
+      def each_lutaml_content_attribute_from_plan(plan)
+        plan.each do |name, ivar|
+          value = if ivar
+                    instance_variable_get(ivar) if instance_variable_defined?(ivar)
+                  else
+                    public_send(name)
+                  end
+          yield name, value if lutaml_content_carries?(value)
+        end
+        nil
+      end
+
+      # The stored state carries content unless it is nil, the
+      # uninitialized marker, the lazy-collection sentinel, or an empty
+      # Array, String or Hash; `false` and `0` carry content.
+      def lutaml_content_carries?(value)
+        !value.nil? &&
+          !value.equal?(Lutaml::Model::UninitializedClass.instance) &&
+          !value.equal?(LAZY_EMPTY_COLLECTION) &&
+          !(value.is_a?(::Array) && value.empty?) &&
+          !(value.is_a?(::String) && value.empty?) &&
+          !(value.is_a?(::Hash) && value.empty?)
       end
 
       # The attributes of this instance that carry content, as
@@ -685,7 +750,7 @@ module Lutaml
       end
 
       def register_in_reference_store
-        return unless Ractor.current == Ractor.main
+        return unless Lutaml::Context.main?
 
         Lutaml::Model::Store.register(self) if self.class.reference_resolvable?
       end
@@ -696,7 +761,7 @@ module Lutaml
       # Used by class-level setter methods to get the correct Attribute
       # for the instance's active register.
       def resolve_register_attr(name)
-        if Ractor.current != Ractor.main
+        if !Lutaml::Context.main?
           return self.class.attributes(lutaml_register)[name]
         end
 

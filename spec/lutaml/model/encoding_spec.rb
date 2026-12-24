@@ -260,13 +260,4 @@ RSpec.describe "XML Encoding Handling" do
       it_behaves_like "encoding behavior", Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri)
     end
   end
-
-  if defined?(Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox))
-    describe "with Ox adapter" do
-      if TestAdapterConfig.adapter_enabled?(:ox)
-        it_behaves_like "encoding behavior",
-                        Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-      end
-    end
-  end
 end

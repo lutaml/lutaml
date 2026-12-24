@@ -73,7 +73,7 @@ module Lutaml
       TypeProbeCache = ::Class.new do
         class << self
           def cache
-            return {} unless Ractor.current == Ractor.main
+            return {} unless Lutaml::Context.main?
 
             @cache ||= {}
           end
@@ -158,7 +158,7 @@ module Lutaml
       @shared_format_specific_warn_names = [].freeze
 
       def self.format_specific_warn_names
-        if !defined?(Ractor) || Ractor.current == Ractor.main
+        if !defined?(Ractor) || Lutaml::Context.main?
           @format_specific_warn_names ||= WarnNamesList.new
         else
           @shared_format_specific_warn_names || [].freeze
@@ -170,10 +170,10 @@ module Lutaml
       end
 
       def self.refresh_format_specific_warn_names!
-        return unless !defined?(Ractor) || Ractor.current == Ractor.main
+        return unless !defined?(Ractor) || Lutaml::Context.main?
 
         @shared_format_specific_warn_names =
-          Ractor.make_shareable(@format_specific_warn_names.to_a.freeze)
+          Lutaml::Context.publish(@format_specific_warn_names.to_a)
       end
 
       def self.warn_on_override_names
@@ -181,10 +181,10 @@ module Lutaml
       end
 
       def self.namespace_eager_state
-        if !defined?(Ractor) || Ractor.current == Ractor.main
+        if !defined?(Ractor) || Lutaml::Context.main?
           @namespace_eager_state ||= { loaded: {}, mutex: Mutex.new }
         else
-          Ractor.current[:lutaml_namespace_eager_state] ||= { loaded: {}, mutex: Mutex.new }
+          Lutaml::Context.local(:lutaml_namespace_eager_state, { loaded: {}, mutex: Mutex.new })
         end
       end
 
@@ -381,7 +381,7 @@ module Lutaml
         # runs register type substitutions over it (a flavour replacing a
         # base model type). Non-main Ractors read the shareable attribute
         # snapshot and must not touch the resolution caches.
-        if Ractor.current != Ractor.main
+        if !Lutaml::Context.main?
           return unresolved_type if unresolved_type.is_a?(Class)
 
           context_id = case context_or_register
@@ -480,7 +480,7 @@ module Lutaml
         # The namespace-aware lookup resolves the register through
         # GlobalRegister, which is main-Ractor state: a non-main Ractor
         # falls back to the standard type resolution.
-        return type(register) unless Ractor.current == Ractor.main
+        return type(register) unless Lutaml::Context.main?
 
         # Performance: Memoize type resolution per (register, namespace_uri) pair
         # This avoids repeated resolve_in_namespace calls for the same attribute
@@ -804,7 +804,7 @@ module Lutaml
 
         # nil reaches the type's cast — the long-shipped contract
         # ST_OnOff-style types depend on (absent attribute -> cast(nil)
-        # -> false; lutaml-model#795). What nil must NOT do is
+        # -> false; lutaml#795). What nil must NOT do is
         # manufacture a typed INSTANCE from nothing: that is the
         # phantom #793 removed, suppressed by the post-check below.
         if value.nil?
@@ -824,10 +824,12 @@ module Lutaml
       # Type::Value subclasses keep the wrapper/shaping contract.
       # Lazy: the Type constants load after this class body.
       def self.native_value_types
-        Thread.current[:lutaml_attribute_native_value_types] ||= [
-          Type::String, Type::Integer, Type::Float, Type::Date,
-          Type::Time, Type::DateTime, Type::Symbol
-        ].each_with_object({}.compare_by_identity) { |t, h| h[t] = true }.freeze
+        Lutaml::Context.runtime.fetch(:lutaml_attribute_native_value_types) do
+          [
+            Type::String, Type::Integer, Type::Float, Type::Date,
+            Type::Time, Type::DateTime, Type::Symbol
+          ].each_with_object({}.compare_by_identity) { |t, h| h[t] = true }.freeze
+        end
       end
 
       def cast_element_present(value, register, resolved_type = nil)
@@ -840,7 +842,7 @@ module Lutaml
         # builtin scalar Value type receiving structured data keeps the
         # data verbatim — stringifying (Type::String#cast's to_s, or a
         # wrapper holding the raw hash in @value) silently destroyed
-        # it (lutaml-model#1114, fontist's Google Fonts files map). A
+        # it (lutaml#1114, fontist's Google Fonts files map). A
         # CUSTOM Value subclass keeps the wrapper contract: its custom
         # from-shaping receives the hash deliberately (the value-policy
         # contract).
@@ -1107,17 +1109,17 @@ instance_object = nil)
       # Marks the dynamic extent in which a default proc runs against a
       # model instance, so Serialize#method_missing can fall back to the
       # model class for methods the instance does not define (0.7.x
-      # compatibility, lutaml-model#745).
+      # compatibility, lutaml#745).
       def self.evaluating_default
-        previous = Thread.current[:__lutaml_evaluating_default]
-        Thread.current[:__lutaml_evaluating_default] = true
+        previous = Lutaml::Context.current.read(:__lutaml_evaluating_default)
+        Lutaml::Context.current.write(:__lutaml_evaluating_default, true)
         yield
       ensure
-        Thread.current[:__lutaml_evaluating_default] = previous
+        Lutaml::Context.current.write(:__lutaml_evaluating_default, previous)
       end
 
       def self.default_evaluation?
-        Thread.current[:__lutaml_evaluating_default] == true
+        Lutaml::Context.current.read(:__lutaml_evaluating_default) == true
       end
 
       def default_set?(register, instance_object = nil)
@@ -1706,7 +1708,7 @@ instance_object = nil)
       end
 
       # Public validation contract: mappings check their targets at
-      # finalize (lutaml-model#296), the cast path checks per value.
+      # finalize (lutaml#296), the cast path checks per value.
       def validate_attr_type!(resolved_type)
         return true if resolved_type <= Serializable || resolved_type <= Type::Value
         return true if resolved_type.include?(Serialize)
@@ -1738,7 +1740,7 @@ instance_object = nil)
       end
 
       def warn_name_conflict(name)
-        # Find the first caller location outside the lutaml-model gem's lib directory
+        # Find the first caller location outside the lutaml gem's lib directory
         # This ensures we report the user's code line, not internal gem code
         gem_lib_dir = File.expand_path("../..", __dir__)
         location = caller_locations.find do |cl|

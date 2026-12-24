@@ -35,7 +35,7 @@ module ValueTransformationComprehensive
 
     # The json-gem contract: to_json returns JSON TEXT — the quoted
     # spelling of the formatted date (a bare return would splice as a
-    # JSON number; lutaml-model#1394).
+    # JSON number; lutaml#1394).
     def to_json(*_args)
       ::Yeptris::JSON.dump(value&.strftime("%d%m%Y"))
     end

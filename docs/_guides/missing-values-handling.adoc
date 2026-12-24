@@ -124,11 +124,11 @@ Lutaml::Model. Many schemas and systems adopt "different" conventions for
 representing missing value semantics (sometimes very awkward ones).
 
 The solution for the first challenge is to understand the behavior of the
-different technologies used. The default mappings are described in <<value_representation_in_lutaml-model>>
+different technologies used. The default mappings are described in <<value_representation_in_lutaml>>
 and <<value_representation_in_serialization_formats>>.
 
 
-[[value_representation_in_lutaml-model]]
+[[value_representation_in_lutaml]]
 === Value representation in Lutaml::Model
 
 The following table summarizes the behavior of the Lutaml::Model
@@ -297,7 +297,7 @@ serialized format.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 {map_command} 'format-key', to: :attribute_name, value_map: { <1>
   from: {
@@ -1037,7 +1037,7 @@ value map provided for the different serialization formats.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 {map_command} 'format-key', to: :attribute_name, <1>
   :render_{model-value}: :as_{format-value}, <2>
@@ -1141,14 +1141,14 @@ For key-value formats, this behaves like `:as_empty`.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 xml do
   map_element 'key_value_model_attribute_name', to: :name_of_attribute, render_nil: {option}
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 hsh | json | yaml | toml do
   map 'key_value_model_attribute_name', to: :name_of_attribute, render_nil: {option}
@@ -1397,14 +1397,14 @@ mappings → Error: "`:as_blank` is not supported for key-value mappings. Use
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 xml do
   map_element 'key_value_model_attribute_name', to: :name_of_attribute, render_empty: {option}
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 hsh | json | yaml | toml do
   map 'key_value_model_attribute_name', to: :name_of_attribute, render_empty: {option}

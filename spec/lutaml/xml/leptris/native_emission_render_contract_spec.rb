@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# lutaml-model#1136: the native emission lane ignored the DOM lane's
+# lutaml#1136: the native emission lane ignored the DOM lane's
 # render contract for attributes — an attribute whose value is still
 # the default (a parse that omitted it from the source) must not
 # emit when the mapping declares render_default: false. uniword's

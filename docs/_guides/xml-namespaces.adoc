@@ -55,7 +55,7 @@ to have a blank namespace using `#to_xml(prefix: "")` or `#to_xml(prefix: nil)`.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/ceramic'
   prefix_default 'cer'
 end
@@ -97,7 +97,7 @@ Prefix independence extends to nested models where parent and child use differen
 ====
 [source,ruby]
 ----
-class GlazeNamespace < Lutaml::Model::XmlNamespace
+class GlazeNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/glaze'
   prefix_default 'glz'
 end
@@ -151,7 +151,7 @@ types also support prefix-independent parsing:
 ====
 [source,ruby]
 ----
-class ColorNamespace < Lutaml::Model::XmlNamespace
+class ColorNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/color'
   prefix_default 'clr'
 end
@@ -280,10 +280,10 @@ When multiple format sources exist, priority is:
 
 === Adapter Support
 
-All three XML adapters support format preservation:
+All supported XML adapters support format preservation:
 
 * **Nokogiri** - Full support ✅
-* **Ox** - Full support ✅
+* **leptris** - Full support ✅
 
 
 ==== Elements in blank namespace
@@ -348,7 +348,7 @@ Per W3C XML Namespace specification, unprefixed elements normally inherit their
 parent's default namespace. The `xmlns=""` declaration explicitly removes that
 inheritance.
 
-**Parsing support**: All three adapters (Nokogiri, Ox) correctly handle both patterns.
+**Parsing support**: All adapters (Nokogiri, leptris) correctly handle both patterns.
 ====
 
 [[namespace-priority-system]]
@@ -380,13 +380,13 @@ sources are available:
 ====
 [source,ruby]
 ----
-class ItemNamespace < Lutaml::Model::XmlNamespace
+class ItemNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/items"
   prefix_default "item"
   element_form_default :qualified
 end
 
-class BlankNamespace < Lutaml::Model::XmlNamespace
+class BlankNamespace < Lutaml::Xml::Namespace
   uri ""  # Blank namespace
 end
 
@@ -463,7 +463,7 @@ Lutaml::Model correctly handles this W3C requirement - the xml namespace is neve
 ====
 [source,ruby]
 ----
-class XmlNamespace < Lutaml::Model::XmlNamespace
+class XmlNamespace < Lutaml::Xml::Namespace
   uri "http://www.w3.org/XML/1998/namespace"
   prefix_default "xml"
 end
@@ -844,7 +844,7 @@ For example:
 ====
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/myns'
   prefix_default 'myns'
   element_form_default :qualified
@@ -867,18 +867,18 @@ my_model = MyModel.new(name: "Example", age: 30)
 
 puts my_model.to_xml # defaults to using default prefix
 #=>
-  <MyType xmlns:hello="http://example.com/myns" age="30">
-    <name>Example</name>
-  </MyType>
+#   <MyType xmlns:hello="http://example.com/myns" age="30">
+#     <name>Example</name>
+#   </MyType>
 # Note: No prefix on elements (W3C Namespace standard says unprefixed elements
 # are in default namespace), no prefix on attribute (W3C Namespace standard says
 # unprefixed attributes are in blank namespace)
 
 puts my_model.to_xml(prefix: "hello") # Force custom prefix usage
 #=>
-  <hello:MyType xmlns:hello="http://example.com/myns" age="30">
-    <hello:name>Example</hello:name>
-  </hello:MyType>
+#   <hello:MyType xmlns:hello="http://example.com/myns" age="30">
+#     <hello:name>Example</hello:name>
+#   </hello:MyType>
 # Note: Prefix on elements (qualified), no prefix on attribute (unqualified)
 ----
 ====
@@ -887,7 +887,7 @@ puts my_model.to_xml(prefix: "hello") # Force custom prefix usage
 ====
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/myns'
   prefix_default 'myns'
   element_form_default :qualified
@@ -912,9 +912,9 @@ puts my_model.to_xml # defaults to using default prefix, prefix is forced
 # to indicate its namespace, hence the parent element must provide a prefixed
 # namespace.
 #=>
-  <myns:MyType xmlns:myns="http://example.com/myns" myns:age="30">
-    <myns:name>Example</myns:name>
-  </myns:MyType>
+#   <myns:MyType xmlns:myns="http://example.com/myns" myns:age="30">
+#     <myns:name>Example</myns:name>
+#   </myns:MyType>
 ----
 
 Remember it is only the no-namespace model attributes that are affected by these
@@ -928,12 +928,12 @@ qualified according to that namespace's rules.
 ====
 [source,ruby]
 ----
-class ElementNamespace < Lutaml::Model::XmlNamespace
+class ElementNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/elementns'
   prefix_default 'elns'
 end
 
-class AttributeNamespace < Lutaml::Model::XmlNamespace
+class AttributeNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/attributens'
   prefix_default 'atns'
 end
@@ -959,11 +959,11 @@ puts my_model.to_xml # element uses element namespace (which defaults to the
 # default namespace), attribute uses attribute namespace, forcing a prefixed
 # namespace
 #=>
-  <MyType xmlns="http://example.com/elementns"
-          xmlns:atns="http://example.com/attributens"
-          atns:type="Special">
-    <name>Example</name>
-  </MyType>
+#   <MyType xmlns="http://example.com/elementns"
+#           xmlns:atns="http://example.com/attributens"
+#           atns:type="Special">
+#     <name>Example</name>
+#   </MyType>
 ----
 ====
 
@@ -971,14 +971,14 @@ puts my_model.to_xml # element uses element namespace (which defaults to the
 
 ==== Creating namespace classes
 
-A namespace class inherits from `Lutaml::Model::XmlNamespace`
+A namespace class inherits from `Lutaml::Xml::Namespace`
 and uses a DSL to declare metadata.
 
 Syntax:
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri 'namespace-uri'                    # Required: namespace URI
   schema_location 'schema-url'           # Optional: XSD location
   prefix_default 'default-prefix'        # Optional: default prefix
@@ -1012,7 +1012,7 @@ declarations.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
 end
 
@@ -1029,7 +1029,7 @@ and preserves the original URI during serialization.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 uri_aliases 'alias-uri-1', 'alias-uri-2', ...
 ----
@@ -1050,7 +1050,7 @@ All alias URIs must be non-empty strings. Attempting to set an invalid alias
 ====
 [source,ruby]
 ----
-class ReqIfNamespace < Lutaml::Model::XmlNamespace
+class ReqIfNamespace < Lutaml::Xml::Namespace
   uri "http://www.omg.org/spec/ReqIF/20110401/reqif.xsd"
   uri_aliases "http://www.omg.org/spec/ReqIF/20110401/"
   prefix_default "reqif"
@@ -1094,7 +1094,7 @@ Used in `xsi:schemaLocation` attributes for schema validation.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   schema_location 'https://example.com/schemas/ceramic/v1/ceramic.xsd'
 end
@@ -1119,7 +1119,7 @@ The prefix can be overridden at runtime when creating namespace instances.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
 end
@@ -1152,7 +1152,7 @@ Values:
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
   element_form_default :qualified
@@ -1187,7 +1187,7 @@ NOTE: Per W3C conventions, attributes are typically unqualified.
 ====
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/ceramic/v1'
   prefix_default 'cer'
   attribute_form_default :unqualified  # Typically left unqualified
@@ -1201,7 +1201,7 @@ Declares dependencies on other namespaces via XSD `import` directive.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 imports OtherNamespace1, OtherNamespace2, ...
 ----
@@ -1213,12 +1213,12 @@ Used when referencing types from other namespaces.
 ====
 [source,ruby]
 ----
-class AddressNamespace < Lutaml::Model::XmlNamespace
+class AddressNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/address/v1'
   prefix_default 'addr'
 end
 
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   prefix_default 'contact'
   imports AddressNamespace  # Import address namespace
@@ -1236,7 +1236,7 @@ Declares schema components from the same namespace via XSD `include` directive.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 includes 'schema-file.xsd', 'another-file.xsd', ...
 ----
@@ -1248,7 +1248,7 @@ Used for modular schema organization within the same namespace.
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   prefix_default 'contact'
   includes 'contact-common.xsd', 'contact-extensions.xsd'
@@ -1276,7 +1276,7 @@ version 'version-string'
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   version '1.0.0'
 end
@@ -1301,7 +1301,7 @@ documentation 'description text'
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   documentation "Contact information schema for Example Corp"
 end
@@ -1321,14 +1321,14 @@ end
 [source,ruby]
 ----
 # Define dependent namespace
-class AddressNamespace < Lutaml::Model::XmlNamespace
+class AddressNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/address/v1'
   schema_location 'https://example.com/schemas/address/v1/address.xsd'
   prefix_default 'addr'
 end
 
 # Define main namespace with all features
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   schema_location 'https://example.com/schemas/contact/v1/contact.xsd'
   prefix_default 'contact'
@@ -1474,12 +1474,12 @@ additional namespaces to be included in the output.
 ====
 [source,ruby]
 ----
-class AppNamespace < Lutaml::Model::XmlNamespace
+class AppNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'
   prefix_default 'app'
 end
 
-class VtNamespace < Lutaml::Model::XmlNamespace
+class VtNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes'
   prefix_default 'vt'
 end
@@ -1545,7 +1545,7 @@ Namespace prefixes can be overridden when building namespace instances.
 ====
 [source,ruby]
 ----
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/schemas/contact/v1'
   prefix_default 'contact'
 end
@@ -1579,7 +1579,7 @@ ShortPerson.new.to_xml
 
 NOTE: For detailed information on xmlns declaration strategies and the
 minimal-subtree principle, see
-link:xml-namespace-declarations.adoc[XML Namespace Declarations Guide].
+link:../xml-namespace-declarations[XML Namespace Declarations Guide].
 
 ===== General
 
@@ -1637,17 +1637,17 @@ mode.
 ====
 [source,ruby]
 ----
-class VcardNamespace < Lutaml::Model::XmlNamespace
+class VcardNamespace < Lutaml::Xml::Namespace
   uri "urn:ietf:params:xml:ns:vcard-4.0"
   prefix_default "vcard"
 end
 
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/elements/1.1/"
   prefix_default "dc"
 end
 
-class DctermsNamespace < Lutaml::Model::XmlNamespace
+class DctermsNamespace < Lutaml::Xml::Namespace
   uri "http://purl.org/dc/terms/"
   prefix_default "dcterms"
 end
@@ -1716,12 +1716,12 @@ Use `declare: :always` to force namespace declarations even when not used:
 ====
 [source,ruby]
 ----
-class AppNamespace < Lutaml::Model::XmlNamespace
+class AppNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'
   prefix_default 'app'
 end
 
-class VtNamespace < Lutaml::Model::XmlNamespace
+class VtNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes'
   prefix_default 'vt'
 end
@@ -1769,17 +1769,17 @@ Use Hash format for fine-grained control over individual namespaces:
 ====
 [source,ruby]
 ----
-class CorePropertiesNamespace < Lutaml::Model::XmlNamespace
+class CorePropertiesNamespace < Lutaml::Xml::Namespace
   uri 'http://schemas.openxmlformats.org/package/2006/metadata/core-properties'
   prefix_default 'cp'
 end
 
-class DcNamespace < Lutaml::Model::XmlNamespace
+class DcNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/elements/1.1/'
   prefix_default 'dc'
 end
 
-class XsiNamespace < Lutaml::Model::XmlNamespace
+class XsiNamespace < Lutaml::Xml::Namespace
   uri 'http://www.w3.org/2001/XMLSchema-instance'
   prefix_default 'xsi'
 end
@@ -1900,7 +1900,7 @@ end
 ====
 [source,ruby]
 ----
-class ReportNamespace < Lutaml::Model::XmlNamespace
+class ReportNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/reports"
   prefix_default "r"
   element_form_default :qualified  # All elements qualified by default
@@ -2118,7 +2118,7 @@ end
 
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > parsed = Kiln.from_xml(xml)
 # => [
@@ -2196,7 +2196,7 @@ round-trip serialization.
 
 [source,ruby]
 ----
-class ColorXmlNamespace < Lutaml::Model::XmlNamespace
+class ColorXmlNamespace < Lutaml::Xml::Namespace
   uri 'http://example.com/color'
   default_prefix 'clr'
 end
@@ -2231,7 +2231,7 @@ xml_content = <<~HERE
 HERE
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > c = Ceramic.from_xml(xml_content)
 =>
@@ -2283,7 +2283,7 @@ Use `uri_aliases` to declare additional URIs that should resolve to the same nam
 
 [source,ruby]
 ----
-class ReqIfNamespace < Lutaml::Model::XmlNamespace
+class ReqIfNamespace < Lutaml::Xml::Namespace
   uri "http://www.omg.org/spec/ReqIF/20110401/reqif.xsd"
   uri_aliases "http://www.omg.org/spec/ReqIF/20110401/"
   prefix_default "reqif"
@@ -2294,7 +2294,7 @@ The `uri_aliases` method accepts multiple alias URIs:
 
 [source,ruby]
 ----
-class MyNamespace < Lutaml::Model::XmlNamespace
+class MyNamespace < Lutaml::Xml::Namespace
   uri "http://example.com/schema/main.xsd"
   uri_aliases "http://example.com/schema/", "http://example.com/schema"
   prefix_default "ex"
@@ -2459,7 +2459,7 @@ declarations.
 
 When you parse XML that has an FPI in a namespace position, the parsing will succeed
 because the underlying XML parser can store the value. However, when serializing back to XML,
-the underlying parser (Nokogiri, Ox, REXML) will reject the FPI as an invalid
+the underlying parser (Nokogiri, leptris, REXML) will reject the FPI as an invalid
 namespace URI:
 
 [source]

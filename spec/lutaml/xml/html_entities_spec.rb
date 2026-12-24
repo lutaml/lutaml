@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#154: HTML named/numeric entities decode only for
+# lutaml#154: HTML named/numeric entities decode only for
 # mappings that opt in via `html_entities` — XML otherwise keeps
 # undefined entities literal.
 RSpec.describe "Opt-in HTML entity decoding" do

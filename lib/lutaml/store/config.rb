@@ -57,7 +57,7 @@ module Lutaml
         raise ConfigurationError, "Invalid YAML configuration: #{e.message}"
       end
 
-      # Parse through the active lutaml-model YAML adapter so config
+      # Parse through the active lutaml YAML adapter so config
       # files ride the same engine as document parsing (native yeptris
       # when installed, Psych otherwise). The adapters re-raise parse
       # failures as Psych::SyntaxError, keeping the mapping above.

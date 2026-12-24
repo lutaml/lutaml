@@ -4,7 +4,7 @@ require_relative "../../../../spec_helper"
 require "tmpdir"
 require "lutaml/xml/schema/xsd"
 
-# lutaml-model#1087: schemaLocation on xs:include / xs:import /
+# lutaml#1087: schemaLocation on xs:include / xs:import /
 # xs:redefine is a hint (XSD 1.0 §4.2.3). An unresolvable hint warns
 # and the assembly continues without the referenced components — the
 # W3C suite's expected reading (msData anyURI_a001 et al.) — instead
