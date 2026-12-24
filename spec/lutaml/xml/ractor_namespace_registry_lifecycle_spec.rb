@@ -34,6 +34,7 @@ RSpec.describe "NamespaceClassRegistry worker seeding lifecycle" do
     registry.instance.register_named(
       RactorNamespaceRegistryLifecycleProbe::Seeded,
     )
+    skip "Ractor::Port is required" unless defined?(Ractor::Port)
     skip_without_ractor_workers
   end
 

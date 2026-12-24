@@ -36,6 +36,7 @@ RSpec.describe "Format registration from a worker Ractor" do
   let(:bound_format) { RactorFormatRegistrationSpecProbe::BOUND_FORMAT }
 
   before do
+    skip "Ractor::Port is required" unless defined?(Ractor::Port)
     skip_without_ractor_workers
   end
 

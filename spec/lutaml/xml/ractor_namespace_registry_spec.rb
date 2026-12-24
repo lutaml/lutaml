@@ -25,6 +25,7 @@ RSpec.describe "NamespaceClassRegistry in a worker Ractor" do
 
   before do
     Lutaml::Xml::NamespaceClassRegistry.instance.clear!
+    skip "Ractor::Port is required" unless defined?(Ractor::Port)
     skip_without_ractor_workers
   end
 
