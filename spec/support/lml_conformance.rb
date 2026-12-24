@@ -51,6 +51,13 @@ module LmlConformance
     ::Yeptris::JSON.dump(canonical(value))
   end
 
+  def yaml(value)
+    # Some Psych builds link a pre-fix libyaml whose block-mode emitter
+    # writes a trailing space after an empty scalar ("key: " for nil);
+    # strip it so the pinned package bytes are host-independent.
+    YAML.safe_dump(canonical(value)).gsub(/[ \t]+$/, "")
+  end
+
   def digest(bytes)
     "sha256:#{Digest::SHA256.hexdigest(bytes)}"
   end
@@ -172,7 +179,7 @@ module LmlConformance
               "xml_canon_profile" => XML_PROFILE, "profiles" => profiles,
               "target_profiles" => target_profiles, "cases" => oracle_cases }
     payload = { "index.json" => json(index), "schema.json" => json(schema),
-                "schema.yaml" => YAML.safe_dump(canonical(schema)) }
+                "schema.yaml" => yaml(schema) }
     manifest = {
       "manifest" => 1, "lml_checksum" => schema_checksum, "schema_version" => 2,
       "generator_version" => "ruby-core-oracle-v2", "target" => "ruby",
