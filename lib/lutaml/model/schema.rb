@@ -40,6 +40,7 @@ module Lutaml
       # @param block [Proc] The implementation
       def self.register_method(name, &block)
         @registered_methods[name] = block
+        publish_registered_methods
         Lutaml::Context.define_shareable_singleton_method(self, name, &block)
       rescue ArgumentError, TypeError
         define_singleton_method(name, &block)
@@ -57,8 +58,27 @@ module Lutaml
       # @param name [Symbol] The method name
       # @return [Boolean]
       def self.method_registered?(name)
-        @registered_methods.key?(name)
+        published = @registered_method_names
+        return published.key?(name) if published
+
+        # No published key set: nothing has registered a method yet, and
+        # the registry itself stays on the main context (its blocks are
+        # not shareable) — a worker has nothing to find.
+        Lutaml::Context.main? && @registered_methods.key?(name)
       end
+
+      # The registered names are global read-only content: every
+      # registration republishes the frozen key set, so a worker answers the
+      # introspection query by reading it (lutaml/lutaml#1912) instead of
+      # reaching into the registry. The blocks themselves stay on the main
+      # context; the singleton methods they define are already shareable,
+      # and those are what a worker calls.
+      def self.publish_registered_methods
+        @registered_method_names = Lutaml::Context.publish(
+          @registered_methods.keys.to_h { |name| [name, true] },
+        )
+      end
+      private_class_method :publish_registered_methods
 
       def self.to_json(klass, options = {})
         # The generator signatures are keyword-only; splat so callers may
