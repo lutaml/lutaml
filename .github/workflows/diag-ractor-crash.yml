@@ -1,0 +1,35 @@
+name: diag-ractor-crash
+on:
+  push:
+    branches: [diag/ractor-crash]
+jobs:
+  exclude-ractor-specs:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - name: Full suite without ractor_* specs
+        run: bundle exec rspec --exclude-pattern "**/ractor_*_spec.rb" --format progress; echo "RSPEC_EXIT:$?"
+  exclude-ractor-serialization:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - name: Full suite without ractor_serialization_spec
+        run: bundle exec rspec --exclude-pattern "**/ractor_serialization_spec.rb" --format progress; echo "RSPEC_EXIT:$?"
+  full-suite:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: true
+      - name: Full suite
+        run: bundle exec rspec --format progress; echo "RSPEC_EXIT:$?"
