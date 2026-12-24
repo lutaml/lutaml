@@ -79,6 +79,33 @@ module Lutaml
       Lutaml::Model::Config.xml_adapter_type
     end
 
+    # Engines known to be Ractor-safe: the leptris native engine and
+    # the pure-Ruby REXML fallback. The nokogiri engine's document
+    # constructor is flagged Ractor-unsafe by its gem, so a worker that
+    # reaches it dies with a raw Ractor::UnsafeError from inside moxml
+    # (lutaml/lutaml#1906).
+    RACTOR_SAFE_ENGINES = %i[leptris rexml].freeze
+
+    # Resolved at load time (this file loads in the main Ractor): on
+    # Ruby 3.3 a worker cannot trigger an autoload require (#1866), and
+    # the engine contract error must be raisable from a worker there.
+    RACTOR_ENGINE_ERROR = Error::XmlConfigurationError
+
+    # Fail fast with the contract error when a non-main Ractor would
+    # drive an engine that cannot run there. Called wherever the
+    # serving engine is resolved (#1906); the raw failure names neither
+    # the engine nor the remedy.
+    def self.ensure_ractor_engine!(engine)
+      return if Lutaml::Context.main? ||
+        RACTOR_SAFE_ENGINES.include?(engine)
+
+      raise RACTOR_ENGINE_ERROR,
+            "the XML engine `:#{engine}` cannot run in a non-main " \
+            "Ractor (its XML objects are not Ractor-safe): install the " \
+            "leptris gem (at or above its moxml floor) or run the XML " \
+            "work in the main Ractor"
+    end
+
     # The moxml ENGINE matching the current configuration.
     #
     # The configured xml adapter type names a LANE (:moxml is the
@@ -91,9 +118,13 @@ module Lutaml
     # @return [Symbol] a Moxml adapter name (:nokogiri, :leptris, ...)
     def self.moxml_engine
       type = Lutaml::Model::Config.xml_adapter_type
-      return Moxml::Config.default.adapter_name if type.nil? || type == :moxml
-
-      type
+      engine = if type.nil? || type == :moxml
+                 Moxml::Config.default.adapter_name
+               else
+                 type
+               end
+      ensure_ractor_engine!(engine)
+      engine
     end
 
     # Autoload core classes
