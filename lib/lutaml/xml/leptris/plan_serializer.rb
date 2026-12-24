@@ -596,8 +596,9 @@ module Lutaml
                   # own wire name is spelled separately — the old
                   # [class, name] pair minted one Array per emitted
                   # nested item (round-9 emission audit, #1359).
-                  child_plan = nested_plans[item.class] ||
-                    (nested_plans[item.class] = PlanCompiler.compile(item.class, reg))
+                  child_plan = nested_child_plan(nested_plans, item.class, reg)
+                  return nil unless child_plan
+
                   row_ns = nested_child_ns(child_plan, ns_index[name],
                                            inherited_ns, plan[:tree][:ns],
                                            rule)
@@ -671,6 +672,16 @@ module Lutaml
           # finding, #1359).
           def nested_plans_for(plan)
             plan[:nested_plans] ||= {}
+          end
+
+          # The compiled child plan for a nested item, memoised per
+          # plan. PlanCompiler.compile answers nil for an opted-out
+          # child; the caller hands the document to the interpretive
+          # writer (lutaml#1886).
+          def nested_child_plan(nested_plans, child_class, reg)
+            nested_plans[child_class] ||
+              (nested_plans[child_class] =
+                 PlanCompiler.compile(child_class, reg))
           end
 
           # The row's exact element URI — the child type's namespace,
@@ -893,8 +904,9 @@ module Lutaml
                   end
 
                   # Class-keyed memo — see #build's nested case (#1359).
-                  child_plan = nested_plans_for(plan)[item.class] ||
-                    (nested_plans_for(plan)[item.class] = PlanCompiler.compile(item.class, reg))
+                  child_plan = nested_child_plan(nested_plans_for(plan), item.class, reg)
+                  return nil unless child_plan
+
                   child_ns = nested_child_ns(child_plan, row_ns, inherited_ns,
                                              plan[:tree][:ns], row_rule)
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])
@@ -1147,10 +1159,10 @@ module Lutaml
                   next if item.nil?
 
                   # Class-keyed memo — see #build's nested case (#1359).
-                  child_plan =
-                    nested_plans_for(plan)[item.class] ||
-                    (nested_plans_for(plan)[item.class] =
-                       PlanCompiler.compile(item.class, reg))
+                  child_plan = nested_child_plan(nested_plans_for(plan),
+                                                 item.class, reg)
+                  return false unless child_plan
+
                   child_ns = nested_child_ns(child_plan, ns_form, inherited_ns,
                                              plan[:tree][:ns], row_rule)
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])

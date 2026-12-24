@@ -28,6 +28,7 @@ RSpec.describe "Worker-Ractor state seeds" do
 
   before do
     skip "Ractor::Port is required" unless defined?(Ractor::Port)
+    skip_without_ractor_workers
     # The class has to be instantiated in the main Ractor first: that is
     # exactly the state Ruby 4.1's isolation check reacts to, while no
     # seed is compiled here so the worker meets an uncompiled class.

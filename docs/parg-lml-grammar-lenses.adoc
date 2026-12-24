@@ -57,7 +57,7 @@ grammar toml {
    canonicalization drift (leading zeros, decimal forms, dates) would
    have broken the byte-identical checksum gate at its foundation.
 . **Wrong tree for the spike.** Phase 1 proposed a Ruby walker over
-   the Ruby runtime's parslet-shaped values — which carry neither the
+   the Ruby runtime's slice-shaped values — which carry neither the
    rule names nor the spans. The named-tree source of truth is the
    engine's edition-v2 output: the walker is Rust-first, behind the C
    ABI every runtime already has.

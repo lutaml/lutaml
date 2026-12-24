@@ -24,7 +24,7 @@ end
 
 RSpec.describe "Ractor-safe implicit collection defaults" do
   before do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    skip_without_ractor_workers
   end
 
   it "keeps initialize_empty collections readable in a worker Ractor" do
