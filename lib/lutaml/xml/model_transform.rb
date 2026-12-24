@@ -664,13 +664,24 @@ module Lutaml
         # each of their replays wrote it. An exception above drops the
         # pooled list; the next element takes another.
         if visit
-          instance.public_send(dispatch.nil_seed, visit)
+          if dispatch.nil_seed
+            instance.public_send(dispatch.nil_seed, visit)
+          elsif dispatch.nil_seed_plan
+            instance.lutaml_apply_unmatched_nil_seed(dispatch.nil_seed_plan,
+                                                     visit)
+          end
           release_visit(visit)
         end
         # The attributes no rule covers end at the plan lane's absent
         # state (lutaml#1354).
-        if dispatch&.unmapped_seed && instance.is_a?(::Lutaml::Model::Serialize)
-          instance.public_send(dispatch.unmapped_seed)
+        if instance.is_a?(::Lutaml::Model::Serialize)
+          if dispatch&.unmapped_seed
+            instance.public_send(dispatch.unmapped_seed)
+          elsif dispatch&.unmapped_seed_plan
+            instance.lutaml_apply_unmapped_absent_seed(
+              dispatch.unmapped_seed_plan,
+            )
+          end
         end
         # A named-mapping parse runs no compiled ender (the dispatch is
         # the class's own mapping's), so every attribute its rules did
@@ -1145,10 +1156,11 @@ _effective_register)
       # rules' replays amounted to (see compile_rule_dispatch).
       RuleDispatch = Struct.new(:rules, :eligible, :always_visited,
                                 :name_index, :attribute_index, :nil_seed,
-                                :unmapped_seed)
+                                :unmapped_seed, :nil_seed_plan,
+                                :unmapped_seed_plan)
 
       def compile_rule_dispatch(model_class, register, mapping, records)
-        dispatch = RuleDispatch.new(nil, false, nil, nil, nil, nil, nil)
+        dispatch = RuleDispatch.new(nil, false, nil, nil, nil, nil, nil, nil, nil)
         return dispatch unless mapping
 
         rules = mapping.mappings(register)
@@ -1198,13 +1210,12 @@ _effective_register)
         dispatch.eligible = !writer_rule && !own_setter_rule &&
           targets.values.all?(1)
         if dispatch.eligible
-          dispatch.nil_seed = compile_unmatched_nil_seed(model_class, register,
-                                                          mapping, rules,
-                                                          records)
+          dispatch.nil_seed, dispatch.nil_seed_plan =
+            compile_unmatched_nil_seed(model_class, register, mapping, rules,
+                                       records)
         end
-        dispatch.unmapped_seed = compile_unmapped_absent_seed(model_class,
-                                                               register, mapping,
-                                                               rules)
+        dispatch.unmapped_seed, dispatch.unmapped_seed_plan =
+          compile_unmapped_absent_seed(model_class, register, mapping, rules)
         dispatch
       end
 
@@ -1217,7 +1228,7 @@ _effective_register)
       # defaulted attribute used to read as the uninitialized marker
       # here (lutaml#1354).
       def compile_unmapped_absent_seed(model_class, register, mapping, rules)
-        return nil unless model_class.include?(::Lutaml::Model::Serialize)
+        return nil, nil unless model_class.include?(::Lutaml::Model::Serialize)
 
         register_id = register || Lutaml::Model::Config.default_register
         mapped = rules.flat_map { |rule| [rule.to, rule.delegate] }
@@ -1226,6 +1237,7 @@ _effective_register)
         end
         plain = []
         seeded = []
+        plan = []
         model_class.attributes(register_id).each do |name, attr|
           next if attr.derived? || mapped.include?(name)
 
@@ -1233,17 +1245,23 @@ _effective_register)
               model_class.instantiate_plain_attribute?(attr, name, register_id)
             plain << "@#{name} = nil if @#{name}.equal?(" \
                      "Lutaml::Model::UninitializedClass.instance)"
+            plan << [:plain, name]
           else
             seeded << "seed_absent_attribute(:#{name}, " \
                       "self.class.attributes(#{register_id.inspect})[:#{name}], " \
                       "#{register_id.inspect}, :#{name}=, :__lutaml_raw_#{name})"
+            plan << [:seed_absent, name, register_id]
           end
         end
-        return nil if plain.empty? && seeded.empty?
+        return nil, nil if plain.empty? && seeded.empty?
 
         register_name = register_id.to_s.gsub(/[^a-zA-Z0-9_]/, "_")
         method_name = :"__lutaml_xml_unmapped_absent_#{register_name}_v#{mapping.rule_records_version}"
-        return method_name if model_class.method_defined?(method_name, false)
+        return method_name, nil if model_class.method_defined?(method_name, false)
+        # A non-main Ractor cannot define the compiled method on a
+        # main-created class (Ruby 4.1, lutaml#1853/#1898): the worker
+        # interprets the same plan instead.
+        return nil, plan unless Lutaml::Context.main?
 
         Lutaml::Context.compile_global_state!(
           model_class, "unmapped absent seed (#{register_id.inspect})"
@@ -1256,7 +1274,7 @@ _effective_register)
             end
           RUBY
         end
-        method_name
+        [method_name, nil]
       end
 
       # The compiled seed for the unvisited replayable scalar rules: the
@@ -1268,8 +1286,9 @@ _effective_register)
         register_id = register || :default
         register_name = register_id.to_s.gsub(/[^a-zA-Z0-9_]/, "_")
         method_name = :"__lutaml_xml_unmatched_nil_#{register_name}_v#{mapping.rule_records_version}"
-        return method_name if model_class.method_defined?(method_name, false)
+        return method_name, nil if model_class.method_defined?(method_name, false)
 
+        plan = []
         lines = rules.each_with_index.filter_map do |rule, index|
           record = records[rule]
           if record.unmatched_mode == :drop
@@ -1283,6 +1302,12 @@ _effective_register)
                      else
                        "Lutaml::Model::UninitializedClass.instance"
                      end
+            plan << [:restore_marker, index, rule.to,
+                     if record.attr.collection?
+                       ::Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION
+                     else
+                       ::Lutaml::Model::UninitializedClass.instance
+                     end]
             next "@#{rule.to} = #{marker} " \
                  "if !visit.include?(#{index}) && !defined?(@#{rule.to})"
           end
@@ -1305,6 +1330,7 @@ _effective_register)
           # absent cast is something else (an absent OnOff flag is
           # false) takes the cast through the setter — the same contract
           # the per-rule replay applies.
+          plan << [:seed_absent, index, rule.to, register_id]
           "unless visit.include?(#{index})\n  " \
             "if #{absent_guard}\n    " \
             "seed_absent_attribute(:#{rule.to}, " \
@@ -1313,6 +1339,11 @@ _effective_register)
             "end\n" \
             "end"
         end
+        # A non-main Ractor cannot define the compiled method on a
+        # main-created class (Ruby 4.1, lutaml#1853/#1898): the worker
+        # interprets the same plan instead.
+        return nil, plan unless Lutaml::Context.main?
+
         Lutaml::Context.compile_global_state!(
           model_class, "unmatched nil seed (#{register_id.inspect})"
         ) do
@@ -1324,7 +1355,7 @@ _effective_register)
             end
           RUBY
         end
-        method_name
+        [method_name, nil]
       end
 
       def compiled_rule_records(model_class, register, grouped_plain_rules)

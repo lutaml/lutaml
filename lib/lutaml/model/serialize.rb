@@ -302,6 +302,53 @@ module Lutaml
         end
       end
 
+      # Worker-side application of the XML unmatched-nil seed plan
+      # (#1898): a non-main Ractor cannot define the compiled seed
+      # method on a main-created class (Ruby 4.1, lutaml#1853), so it
+      # applies the plan the compiled method was built from. Same end
+      # state, interpreted instead of compiled.
+      def lutaml_apply_unmatched_nil_seed(plan, visit)
+        plan.each do |kind, index, name, extra|
+          next if visit.include?(index)
+
+          ivar = :"@#{name}"
+          case kind
+          when :restore_marker
+            instance_variable_set(ivar, extra) unless instance_variable_defined?(ivar)
+          when :seed_absent
+            next if instance_variable_defined?(ivar) &&
+              !instance_variable_get(ivar).equal?(Lutaml::Model::UninitializedClass.instance)
+
+            seed_absent_attribute(
+              name, self.class.attributes(extra)[name], extra,
+              :"#{name}=", :"__lutaml_raw_#{name}"
+            )
+          end
+        end
+        nil
+      end
+
+      # Worker-side application of the XML unmapped-absent seed plan
+      # (#1898): the compiled twin of this plan is defined only on the
+      # main Ractor.
+      def lutaml_apply_unmapped_absent_seed(plan)
+        plan.each do |kind, name, register_id|
+          ivar = :"@#{name}"
+          case kind
+          when :plain
+            if instance_variable_get(ivar).equal?(Lutaml::Model::UninitializedClass.instance)
+              instance_variable_set(ivar, nil)
+            end
+          when :seed_absent
+            seed_absent_attribute(
+              name, self.class.attributes(register_id)[name], register_id,
+              :"#{name}=", :"__lutaml_raw_#{name}"
+            )
+          end
+        end
+        nil
+      end
+
       # Complete deserialization initialization after allocation.
       # Called by allocate_for_deserialization to set up instance state,
       # define register-specific methods, and register in the reference store.
