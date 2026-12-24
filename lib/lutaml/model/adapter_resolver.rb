@@ -25,7 +25,7 @@ module Lutaml
     #   adapter_class = AdapterResolver.adapter_for(:xml)
     #
     # @example Per-operation override
-    #   adapter_class = AdapterResolver.resolved_adapter_class(:xml, :ox)
+    #   adapter_class = AdapterResolver.resolved_adapter_class(:xml, :leptris)
     #
     class AdapterResolver
       STATE_SLOT = :__lutaml_adapter_resolver_state__
@@ -133,7 +133,7 @@ module Lutaml
         #
         # @param format [Symbol] the format name
         # @param type_name [Symbol, nil] the adapter type name (:nokogiri,
-        #   :ox, etc.); nil restores the unset/default delegate form
+        #   :leptris, etc.); nil restores the unset/default delegate form
         #   (#1234) — the documented save/restore contract writes the
         #   saved reader value back, and that value is nil when no pin
         #   was set
@@ -180,7 +180,7 @@ module Lutaml
         end
 
         # Load and resolve an adapter class by type name.
-        # Used for per-operation overrides (from_xml adapter: :ox).
+        # Used for per-operation overrides (from_xml adapter: :leptris).
         #
         # @param format [Symbol] the format name
         # @param type_name [Symbol, String] the adapter type name

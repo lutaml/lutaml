@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1114: a hash-valued entry in a string-collection
+# lutaml#1114: a hash-valued entry in a string-collection
 # attribute materialized as a Type::String wrapper holding the JSON
 # text (data loss). Builtin scalars now keep structured data verbatim
 # on parse and emit it verbatim on serialize; custom Value subclasses

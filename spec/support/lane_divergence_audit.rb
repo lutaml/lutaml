@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# Lane divergence audit (lutaml-model #1360, phase 5).
+# Lane divergence audit (lutaml #1360, phase 5).
 #
 # XML deserialization has two implementations: the plan lane (leptris —
 # Lutaml::Xml::Leptris::PlanCompiler/PlanHydrator plus the native
@@ -56,7 +56,7 @@ module LaneDivergenceAudit
       "By design until the plan lane records a reorder signature: the " \
       "walk replays the input's attribute order on every parsed " \
       "instance, the plan lane emits its attribute rows in mapping " \
-      "order and records no attribute_order (lutaml-model#1360, the " \
+      "order and records no attribute_order (lutaml#1360, the " \
       "owner's reorder-signature proposal).",
     REASONS[:element_order] =>
       "By design (#909): the walk fills element_order for every instance " \

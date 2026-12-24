@@ -672,19 +672,6 @@ RSpec.describe "XML Namespace Handling" do
     it_behaves_like "namespace inheritance behavior"
   end
 
-  describe "with Ox adapter" do
-    around do |example|
-      Lutaml::Model::Config.xml_adapter_type = :ox
-      example.run
-    end
-
-    after(:all) do
-      Lutaml::Model::Config.xml_adapter_type = :nokogiri
-    end
-
-    it_behaves_like "namespace inheritance behavior"
-  end
-
   describe "with REXML adapter" do
     if TestAdapterConfig.adapter_enabled?(:rexml)
       around do |example|

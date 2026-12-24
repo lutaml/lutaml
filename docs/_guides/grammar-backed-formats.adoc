@@ -2,7 +2,7 @@
 
 A serialization format whose input is a *grammar*, not a data structure:
 identifier strings, query languages, DSLs — text that is parsed, not
-decoded. lutaml-model supports registering these as first-class formats
+decoded. lutaml supports registering these as first-class formats
 through the same `FormatRegistry` extension point as xml/json/yaml.
 Two entry points: `Lutaml::Lml::GrammarLens` for models declared in LML
 (below), and https://github.com/parsanol/parsanol-ruby[Parsanol]'s

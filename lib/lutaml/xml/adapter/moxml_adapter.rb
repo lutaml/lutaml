@@ -14,8 +14,8 @@ module Lutaml
       #   engine resolves at call time from moxml's runtime answer.
       # - `for_engine(engine)` returns a memoized pinned subclass for
       #   an explicit engine selection (AdapterResolver type pins such
-      #   as :nokogiri, and per-operation overrides such as
-      #   `from_xml ..., adapter: :ox`).
+      #   as :nokogiri or :leptris, and per-operation overrides such as
+      #   `from_xml ..., adapter: :nokogiri`).
       #
       # The per-engine adapter classes this replaces were constant
       # shells differing only in the engine triple (moxml adapter,
@@ -40,11 +40,6 @@ module Lutaml
             leptris: {
               requires: ["moxml/adapter/leptris"],
               moxml_adapter: "Moxml::Adapter::Leptris",
-              parse_error: "Moxml::ParseError",
-            },
-            ox: {
-              requires: ["moxml/adapter/ox"],
-              moxml_adapter: "Moxml::Adapter::Ox",
               parse_error: "Moxml::ParseError",
             },
             rexml: {

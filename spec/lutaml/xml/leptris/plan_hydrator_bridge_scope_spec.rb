@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1335: wrappers for deferred islands bridge leptris nodes
+# lutaml#1335: wrappers for deferred islands bridge leptris nodes
 # into a moxml context. On Ruby >= 4.0 (and < 3.4) that context's
 # wrapper registry is a strong Hash, so a context kept for the process
 # pinned every deserialized document's whole tree for the life of the

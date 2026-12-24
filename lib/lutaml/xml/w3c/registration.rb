@@ -56,7 +56,7 @@ module Lutaml
 
       # Automatically register types when a constant is accessed via const_missing.
       # This ensures symbol-based type access works even if autoload order
-      # causes w3c.rb to load before lutaml-model's Type module.
+      # causes w3c.rb to load before lutaml's Type module.
       def const_missing(name)
         register_types!
         const_get(name)

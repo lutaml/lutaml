@@ -107,11 +107,11 @@ module Lutaml
         # entry (leptris/leptris#1032). Tried in order; the first engine
         # whose adapter actually loads is used, so a moxml-only bundle
         # without Nokogiri still serializes prolog residue.
-        PROLOG_RESIDUE_ENGINES = %i[nokogiri ox rexml].freeze
+        PROLOG_RESIDUE_ENGINES = %i[nokogiri rexml].freeze
         # Nokogiri's document constructor is ractor-unsafe on Ruby 4.x
         # (Ractor::UnsafeError from create_document), so a worker tries
         # the other engines first.
-        WORKER_PROLOG_RESIDUE_ENGINES = %i[ox rexml nokogiri].freeze
+        WORKER_PROLOG_RESIDUE_ENGINES = %i[rexml nokogiri].freeze
 
         # moxml's Leptris engine has no document-level comment/PI
         # prolog entry (leptris/leptris#1032); when the model's
@@ -378,7 +378,7 @@ module Lutaml
             if xml_element.is_a?(Lutaml::Xml::DataModel::XmlElement)
               raw_content = xml_element.raw_content
               if raw_content && !raw_content.to_s.empty?
-                # lutaml-model#223: with coexisting map_all, the raw
+                # lutaml#223: with coexisting map_all, the raw
                 # remainder is the tail — mapped children render first.
                 # Standalone map_all (no mapped children) keeps the
                 # historical raw-only rendering.

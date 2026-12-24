@@ -16,7 +16,7 @@ module Lutaml
     # This is a critical step toward symmetric OOP architecture
     # across all serialization formats.
     # Coerces values the model layer accepted into a rule's declared
-    # nested type (lutaml-model#1089): constructors and writers accept
+    # nested type (lutaml#1089): constructors and writers accept
     # raw hashes, sibling Serializable instances, and content scalars,
     # but the KeyValue serializer demanded exact declared-class
     # instances — accept-then-explode mid-render. Hashes construct
@@ -178,7 +178,7 @@ register = self.register)
         type_class.transformation_for(format, register)
       end
 
-      # lutaml-model#88: rules sharing a wire key through when_attribute
+      # lutaml#88: rules sharing a wire key through when_attribute
       # must serialize as ONE value — group them here, before freeze.
       # Rules with custom `to` methods or delegates keep their own path;
       # a key mixing them with discriminator rules is not a partition.
@@ -360,7 +360,7 @@ register = self.register)
           # flattened to {key => nil} and crashed the merge). Seed the
           # value hash and merge only hash-shaped results.
           doc.value = {}
-          # lutaml-model#550: custom methods may declare a third context
+          # lutaml#550: custom methods may declare a third context
           # parameter to receive the options passed to `to_*`.
           if Lutaml::Model::MappingRule.custom_method_arity(model_instance.class, to_method).to_i >= 3
             model_instance.public_send(to_method, model_instance,
@@ -372,7 +372,7 @@ register = self.register)
           # its return value is ignored. (A mutation-style handler whose
           # last statement is an assignment returns the assigned inner
           # value; honoring it merged child content at the wrong level —
-          # lutaml-model#892.) A doc whose payload is not a hash — nil
+          # lutaml#892.) A doc whose payload is not a hash — nil
           # (untouched), a scalar, or an array of primitives — serializes
           # as nothing, matching the pre-0.8.74 behavior.
           merged = doc.payload
@@ -1348,7 +1348,7 @@ child_mappings, options)
                    else :"to_#{format}"
                    end
           emitted = type.new(value).public_send(reader)
-          # The standard json-gem contract (lutaml-model#1394): a custom
+          # The standard json-gem contract (lutaml#1394): a custom
           # type's to_json returns JSON TEXT, and the emission carries
           # that text's VALUE — the singular path resolves it exactly
           # like the collection path does (ValueSerializer#serialize_item).

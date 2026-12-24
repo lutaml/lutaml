@@ -72,7 +72,7 @@ module Lutaml
         end
       end
 
-      # lutaml-model#550: `with:` custom methods opt into the options
+      # lutaml#550: `with:` custom methods opt into the options
       # passed to `from_*` / `to_*` by declaring a second parameter
       # (exact arity 2); one-parameter methods keep the historical
       # single-argument call.

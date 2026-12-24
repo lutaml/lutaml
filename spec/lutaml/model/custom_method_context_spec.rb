@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#550: options passed to `from_*` / `to_*` flow to custom
+# lutaml#550: options passed to `from_*` / `to_*` flow to custom
 # methods that declare the extra context parameter (arity-aware; the
 # historical signatures keep working).
 RSpec.describe "Custom method context forwarding" do

@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1287: xs:all drops xs:any members — XSD 1.1 (§3.8.2)
+# lutaml#1287: xs:all drops xs:any members — XSD 1.1 (§3.8.2)
 # permits wildcards as xs:all members, and the All model mapped
 # element only, so the wildcard member was erased at parse and the
 # content model lost its absorbing slot (the W3C suite zing shape).

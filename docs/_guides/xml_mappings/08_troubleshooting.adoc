@@ -283,7 +283,7 @@ Configure XML adapter before use:
 ----
 # Add this to your initialization code
 Lutaml::Model::Config.configure do |config|
-  config.xml_adapter_type = :nokogiri  # or :ox
+  config.xml_adapter_type = :nokogiri  # or :leptris
 end
 ----
 
@@ -718,27 +718,6 @@ xml = instance.to_xml(encoding: "UTF-8")
 
 == Adapter-specific issues
 
-=== Ox adapter with special characters
-
-**Issue:**
-
-Ox uses `ASCII-8bit` by default, may corrupt UTF-8.
-
-**Solution:**
-
-Always specify encoding when using Ox with UTF-8:
-
-[source,ruby]
-----
-Lutaml::Model::Config.configure do |config|
-  config.xml_adapter_type = :ox
-end
-
-# Always specify encoding
-xml = model.to_xml(encoding: "UTF-8")
-parsed = Model.from_xml(xml, encoding: "UTF-8")
-----
-
 === Tomlib segfault on Windows
 
 **Issue:**
@@ -772,9 +751,9 @@ Switch to faster adapter if possible:
 
 [source,ruby]
 ----
-# Ox is fastest
+# leptris is fastest when the gem is bundled
 Lutaml::Model::Config.configure do |config|
-  config.xml_adapter_type = :ox
+  config.xml_adapter_type = :leptris
 end
 
 # Nokogiri is good balance
@@ -885,11 +864,11 @@ end
 
 **Problem:**
 
-`NameError: uninitialized constant Lutaml::Model::Xml::OxAdapter`
+`Lutaml::Model::UnknownAdapterTypeError: Unknown adapter type: leptris for xml format.`
 
 **Cause:**
 
-Adapter gem not installed.
+Adapter engine gem not installed.
 
 **Solution:**
 
@@ -897,9 +876,9 @@ Install required gem:
 
 [source,shell]
 ----
-# For Ox
-gem install ox
-# or add to Gemfile: gem 'ox'
+# For leptris
+gem install leptris
+# or add to Gemfile: gem 'leptris'
 
 # Nokogiri usually already installed
 gem install nokogiri
@@ -920,15 +899,15 @@ Configuration must happen before first model use:
 # WRONG: Configure after using models
 Model.from_xml(xml)  # Uses default adapter
 Lutaml::Model::Config.configure do |config|
-  config.xml_adapter_type = :ox  # Too late!
+  config.xml_adapter_type = :leptris  # Too late!
 end
 
 # CORRECT: Configure early
 Lutaml::Model::Config.configure do |config|
-  config.xml_adapter_type = :ox
+  config.xml_adapter_type = :leptris
 end
 
-Model.from_xml(xml)  # Uses Ox
+Model.from_xml(xml)  # Uses leptris
 ----
 
 == Getting help

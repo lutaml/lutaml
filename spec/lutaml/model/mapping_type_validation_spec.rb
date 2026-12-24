@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#296: a mapped rule whose attribute type can never accept
+# lutaml#296: a mapped rule whose attribute type can never accept
 # the serialization shape fails at mapping definition, naming the
 # attribute and the type, instead of surfacing mid-parse.
 RSpec.describe "Mapping-time attribute type validation" do

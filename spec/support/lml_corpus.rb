@@ -4,7 +4,7 @@ require "digest"
 require "open3"
 require "tmpdir"
 
-# The generated mml package's large payloads (lutaml-model#1033) live in
+# The generated mml package's large payloads (lutaml#1033) live in
 # lutaml/lutaml-model-corpus. The package directory keeps every small
 # file and the manifest whose sha256 entries verify each fetch.
 module LmlCorpus

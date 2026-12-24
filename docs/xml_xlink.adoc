@@ -510,7 +510,7 @@ When building an XLink processor:
 - [ ] Handle error cases gracefully
 - [ ] Document conformance level and supported features
 
-== Implementation Status in lutaml-model
+== Implementation Status in lutaml
 
 Status re-audited against the codebase on 2026-12-23 (owner: LutaML maintainers).
 
@@ -536,6 +536,6 @@ Status re-audited against the codebase on 2026-12-23 (owner: LutaML maintainers)
 | Documentation of conformance level | Implemented | This document
 |===
 
-*Summary*: lutaml-model provides the W3C XLink namespace and typed attribute definitions (`lib/lutaml/xml/w3c.rb`), including enumeration validation for the `type`, `show`, and `actuate` attributes. It does not implement an XLink processor: element-type detection, arc traversal, linkbase processing, and XML Base resolution are not provided.
+*Summary*: lutaml provides the W3C XLink namespace and typed attribute definitions (`lib/lutaml/xml/w3c.rb`), including enumeration validation for the `type`, `show`, and `actuate` attributes. It does not implement an XLink processor: element-type detection, arc traversal, linkbase processing, and XML Base resolution are not provided.
 
 ---

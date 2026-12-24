@@ -119,6 +119,6 @@ Task-oriented documentation:
 
 == Getting help
 
-* link:https://github.com/lutaml/lutaml-model/issues[Report issues on GitHub]
-* link:https://github.com/lutaml/lutaml-model/discussions[Ask questions in Discussions]
+* link:https://github.com/lutaml/lutaml/issues[Report issues on GitHub]
+* link:https://github.com/lutaml/lutaml/discussions[Ask questions in Discussions]
 * link:../references/index[Browse reference documentation]

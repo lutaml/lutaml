@@ -5,7 +5,7 @@ require "lutaml/xml/adapter/moxml_adapter"
 require_relative "../../support/xml_mapping_namespaces"
 
 # Test for issue #504: Default namespace handling
-# https://github.com/lutaml/lutaml-model/issues/504
+# https://github.com/lutaml/lutaml/issues/504
 module DefaultNamespaceSpec
   class NestedItem < Lutaml::Model::Serializable
     attribute :name, :string
@@ -95,7 +95,7 @@ RSpec.describe DefaultNamespaceSpec do
         # and namespace has element_form_default: :unqualified (W3C default),
         # so child is in BLANK namespace and MUST declare xmlns="".
         #
-        # All adapters (Nokogiri, Ox) now correctly add xmlns=""
+        # All adapters (Nokogiri, leptris) now correctly add xmlns=""
         # to explicitly place child in blank namespace.
         expect(xml).to include('xmlns="http://example.com/ns"')
         expect(xml).to include('<child xmlns="">Content</child>')
@@ -171,12 +171,5 @@ RSpec.describe DefaultNamespaceSpec do
 
   describe Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri) do
     it_behaves_like "default namespace serialization", described_class
-  end
-
-  describe Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox) do
-    if TestAdapterConfig.adapter_enabled?(:ox)
-      it_behaves_like "default namespace serialization",
-                      described_class
-    end
   end
 end

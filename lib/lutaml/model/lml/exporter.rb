@@ -10,7 +10,7 @@ module Lutaml
       # Reads a model class's declaration surfaces — the Attribute
       # registry and the TransformationRegistry-resolved per-format
       # mappings — and projects them into the neutral Document
-      # (lutaml-model#1033 Phase 1).
+      # (lutaml#1033 Phase 1).
       #
       # Only public introspection is used: `Klass.attributes(register)`,
       # `Klass.mappings_for(format, register)`, `Klass.mappings` (the
@@ -211,7 +211,7 @@ module Lutaml
           V1Projector.new(klass, register: register, names: names).export
         end
 
-        # Portable-v2 model document (lutaml-model#1033 contract in
+        # Portable-v2 model document (lutaml#1033 contract in
         # 01-DOCUMENT-CONTRACT): tagged types, typed defaults, resolved
         # render policies, namespace modes and the ordered-content
         # descriptor. `export` keeps the v1 document unchanged.

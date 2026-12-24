@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Custom lutaml-model types shared by LML models.
+# Custom lutaml types shared by LML models.
 module Lutaml
   module Lml
     module Types

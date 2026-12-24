@@ -3,7 +3,7 @@
 require "spec_helper"
 require_relative "../../../lib/lutaml/model"
 
-# lutaml-model#758: a plain (unnamespaced) map_attribute rule on an
+# lutaml#758: a plain (unnamespaced) map_attribute rule on an
 # element-namespaced class must not absorb a namespaced sibling attribute
 # (and vice versa), and a type-level `namespace :blank` must not crash.
 module ElementNsDisjointSpec

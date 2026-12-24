@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# lutaml-model#834: merge N benchmark-attempt JSONs into one result set,
+# lutaml#834: merge N benchmark-attempt JSONs into one result set,
 # taking the per-fixture minimum of every metric. Contention inflates
 # timings; the minimum across attempts is the least-interfered
 # measurement, so gates evaluated on merged output misfire only when

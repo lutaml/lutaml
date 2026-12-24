@@ -57,8 +57,8 @@ module Lutaml
       # @return [Object] the block's return value
       #
       # @example Testing with a specific adapter
-      #   Config.with_adapter(xml: :ox) do
-      #     MyClass.from_xml(xml)  # Uses Ox
+      #   Config.with_adapter(xml: :leptris) do
+      #     MyClass.from_xml(xml)  # Uses leptris
       #   end
       #
       # @example Library stacking

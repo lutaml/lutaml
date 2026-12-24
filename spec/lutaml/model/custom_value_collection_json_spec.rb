@@ -3,7 +3,7 @@
 require "spec_helper"
 
 # A custom Type::Value used as a COLLECTION item emits through the
-# standard json-gem contract (lutaml-model#1394): the type's to_json
+# standard json-gem contract (lutaml#1394): the type's to_json
 # returns JSON TEXT, and the emission carries that text's VALUE — the
 # native parser resolves the text before it reaches the document tree,
 # so a structured fragment splices verbatim and a string-valued type
@@ -43,7 +43,7 @@ module CustomValueCollectionJsonSpec
     end
   end
 
-  # The protocol violation lutaml-model#1386 documented: a to_json
+  # The protocol violation lutaml#1386 documented: a to_json
   # whose return is bare Ruby content, not JSON text. This is the
   # TYPE-SIDE obligation, not a supported shape — the emission's
   # documented degradation carries the text as content, which the

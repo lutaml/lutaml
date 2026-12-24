@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#765: two element rules mapped to one collection attribute
+# lutaml#765: two element rules mapped to one collection attribute
 # (spelling tolerance, e.g. metanorma's editorial-group/editorialgroup).
 # Parse must merge the spellings' content in document order — never drop
 # the first silently — and serialization must emit the value once, under

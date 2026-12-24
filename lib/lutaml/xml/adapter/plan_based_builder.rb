@@ -308,7 +308,7 @@ module Lutaml
           # Create element
           xml.create_and_add_element(tag_name, attributes: attributes,
                                                prefix: prefix) do |inner_xml|
-            # Handle raw content (map_all directive). lutaml-model#223:
+            # Handle raw content (map_all directive). lutaml#223:
             # with coexisting mappings the raw remainder is the TAIL —
             # mapped children render first through the normal paths
             # below, then the fragment is appended. Standalone map_all

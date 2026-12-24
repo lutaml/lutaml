@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#88: `unmatched: :raise` on a when_attribute rule fails the
+# lutaml#88: `unmatched: :raise` on a when_attribute rule fails the
 # parse when an occurrence is claimed by no rule — no discriminator match
 # and no plain sibling on the wire name. The default (:drop) keeps the
 # silent-drop behavior.

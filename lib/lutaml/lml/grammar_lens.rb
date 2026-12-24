@@ -10,7 +10,7 @@ module Lutaml
     # lutaml/lutaml#1437). The grammar's bindings turn the parse into
     # the attribute map; the :hash materialization turns the map into
     # the typed instance. Binding registers the grammar as a
-    # lutaml-model format, so every model class gains from_<format>,
+    # lutaml format, so every model class gains from_<format>,
     # and the existing lenses (xml, yaml, json, ...) apply to the
     # result unchanged.
     #

@@ -185,7 +185,7 @@ module MapAllSpec
       end
     end
 
-    # lutaml-model#1167: a root model declaring element + map_all_content
+    # lutaml#1167: a root model declaring element + map_all_content
     # hydrates its content and round-trips exactly. The plan lane
     # materializes raw captures only for element-less models, so this
     # shape refuses the plan and rides the interpretive scoped capture.

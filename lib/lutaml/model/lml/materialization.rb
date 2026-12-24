@@ -7,7 +7,7 @@ module Lutaml
   module Model
     module Lml
       # Allocates and links a fresh Ruby declaration graph from a
-      # validated neutral LML bundle (lutaml-model#1033, card 03a).
+      # validated neutral LML bundle (lutaml#1033, card 03a).
       #
       # Two passes make nested and cyclic models work without the source
       # constants: every model id first gets an empty Serializable class

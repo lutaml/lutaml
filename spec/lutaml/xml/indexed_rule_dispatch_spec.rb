@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1333: the rule loop visits only the rules an element's own
+# lutaml#1333: the rule loop visits only the rules an element's own
 # names select, and the unvisited rules' replays are one compiled seed.
 #
 # The examples pin the end state against the per-rule path. That path is

@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe "XML plan serializer: namespaced models" do
-  # lutaml-model#847: the plan path used to refuse namespaced models
+  # lutaml#847: the plan path used to refuse namespaced models
   # outright (the xmlns dropped). The DOM emission now spells prefixed
   # names, hoists every distinct (prefix, uri) declaration exactly once
   # onto the output root, and prefixes type-namespaced attribute rows —

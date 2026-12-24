@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#436: multi-document YAML streams with per-document model
+# lutaml#436: multi-document YAML streams with per-document model
 # dispatch (the glossarist-ruby#132 / ISO 5843-6 shape).
 RSpec.describe "YAML streams" do
   let(:concept_class) do

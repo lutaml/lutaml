@@ -277,4 +277,4 @@ manifest in the same change.
 
 * link:../../references/lml-contract[LML contract reference]
 * link:../grammar-backed-formats[Grammar-backed string formats]
-* link:../gem-integration[Integrating lutaml-model in a gem]
+* link:../gem-integration[Integrating lutaml in a gem]

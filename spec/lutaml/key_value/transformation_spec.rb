@@ -339,7 +339,7 @@ RSpec.describe Lutaml::KeyValue::Transformation do
     it "ignores a custom method's return value (mutation-only contract)" do
       # A method returning a hash without touching the doc serializes
       # as nothing — honoring returns merged child content at the
-      # wrong level (lutaml-model#892).
+      # wrong level (lutaml#892).
       model = PubidRegress::ReturnOnly.new(code: "X")
       expect(model.to_hash).to eq({})
     end

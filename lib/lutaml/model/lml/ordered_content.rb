@@ -6,7 +6,7 @@ module Lutaml
   module Model
     module Lml
       # Per-instance document order of an `ordered` / mixed XML model as
-      # portable data (lutaml-model#1033, "Format mappings and
+      # portable data (lutaml#1033, "Format mappings and
       # per-instance order").
       #
       # The reserved instance member +__lml_content+ holds an ordered list

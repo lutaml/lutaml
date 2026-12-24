@@ -39,7 +39,7 @@ module Lutaml
       # gem (e.g. no nokogiri in the Gemfile) surfaces here chained as
       # an UnknownAdapterTypeError, not as a bare LoadError.
       #
-      # @param type_name [Symbol] The adapter type (:nokogiri, :ox, etc.)
+      # @param type_name [Symbol] The adapter type (:nokogiri, :leptris, etc.)
       # @param _adapter_name [Symbol] The format name (:xml)
       def self.load_moxml_adapter(type_name, _adapter_name)
         # The deferred lane (#1224): :moxml names no engine - the

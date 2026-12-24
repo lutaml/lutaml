@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#978 + #1228: a JSON scalar handed to a mapped-model
+# lutaml#978 + #1228: a JSON scalar handed to a mapped-model
 # attribute crashed with an internal NoMethodError (key? on String)
 # wrapped as InvalidFormatError. A type that declares its own .cast
 # owns scalar construction from that scalar; a cast-less type with a

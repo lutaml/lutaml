@@ -1899,7 +1899,7 @@ Attribute values cannot contain references to external entities.
 
 == Implementation Status in Codebase
 
-This section summarizes the current implementation status of XML 1.0 features in the `lutaml-model` codebase as of December 23, 2026 (re-audited; owner: LutaML maintainers). This record helps track which features are fully implemented, partially implemented, or not yet supported.
+This section summarizes the current implementation status of XML 1.0 features in the `lutaml` codebase as of December 23, 2026 (re-audited; owner: LutaML maintainers). This record helps track which features are fully implemented, partially implemented, or not yet supported.
 
 [cols="2,2,6",options="header"]
 |===
@@ -1930,7 +1930,7 @@ This table should be updated as new features are added or existing features are 
 
 === Detailed Feature Implementation Breakdown
 
-Below is a more detailed explanation of the implementation status for each XML 1.0 feature in the `lutaml-model` codebase:
+Below is a more detailed explanation of the implementation status for each XML 1.0 feature in the `lutaml` codebase:
 
 * Document Structure & Well-Formedness
     - **Implemented**: The parser enforces a single root element, proper nesting, and matching start/end tags. Unique attribute specification is checked. Most well-formedness constraints are validated during parsing.

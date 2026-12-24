@@ -89,7 +89,7 @@ KeyValueDataModel mirrors the proven XmlDataModel architecture:
 | `KeyValueDataModel::KeyValueElement`
 
 | **Adapters**
-| Nokogiri, Ox
+| Nokogiri, leptris, REXML
 | StandardJson, MultiJson, Oj, StandardYaml, TomlRb, Tomlib
 
 | **Output**
@@ -450,7 +450,7 @@ Model.to_json  # Uses Hash transformation → Adapter
 
 A mapping rule that declares `with: { to: :method_name }` receives the
 output document as its second argument and mutates it in place
-(mutation-only — the handler's return value is ignored, lutaml-model
+(mutation-only — the handler's return value is ignored, lutaml
 #892). Which object the handler receives depends on the serialization
 lane:
 

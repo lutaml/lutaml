@@ -69,7 +69,7 @@ module Lutaml
         end
       end
 
-      # lutaml-model#88: element wire names partitioned by `when_attribute`
+      # lutaml#88: element wire names partitioned by `when_attribute`
       # rules. One pass builds two views over the mapping's element rules:
       #
       # - name -> discriminator rules. A plain rule on a partitioned name
@@ -114,7 +114,7 @@ module Lutaml
 
       # The document's own namespace when it differs from the model's
       # bound namespace (lenient, out-of-namespace documents). Adopted as
-      # an implicit alias for element matching (lutaml-model#754).
+      # an implicit alias for element matching (lutaml#754).
       def adopted_namespace_uri
         @adopted_namespace_uri ||=
           instance_is_serialize ? instance.original_namespace_uri : nil

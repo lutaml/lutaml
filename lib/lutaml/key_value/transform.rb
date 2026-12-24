@@ -55,7 +55,7 @@ module Lutaml
         mappings = extract_mappings(options, format)
 
         rules = mappings.mappings(lutaml_register)
-        # lutaml-model#88: nil unless the mapping partitions a wire key
+        # lutaml#88: nil unless the mapping partitions a wire key
         # with when_attribute rules — the common case pays one scan.
         partition = kv_partition(rules)
         # #1311 lever 3: parent/root are the same for every rule of one
@@ -847,7 +847,7 @@ child_mappings)
       def process_mapping_for_instance(instance, hash, format, rule, options)
         if rule.custom_methods[:to]
           to_method = rule.custom_methods[:to]
-          # lutaml-model#550: custom methods may declare a third context
+          # lutaml#550: custom methods may declare a third context
           # parameter to receive the options passed to `to_*`.
           if Lutaml::Model::MappingRule.custom_method_arity(instance.class, to_method).to_i >= 3
             return instance.public_send(to_method, instance, hash,
@@ -1049,7 +1049,7 @@ child_mappings)
         options[:mappings] || mappings_for(format, lutaml_register)
       end
 
-      # ---- lutaml-model#88: when_attribute for key-value formats ----
+      # ---- lutaml#88: when_attribute for key-value formats ----
 
       # Wire keys partitioned by when_attribute rules: key -> { rules: all
       # rules on the key in declaration order, discriminators: the subset
@@ -1142,7 +1142,7 @@ child_mappings)
         end
       end
 
-      # lutaml-model#88: fail closed for `unmatched: :raise` — an item
+      # lutaml#88: fail closed for `unmatched: :raise` — an item
       # no rule on the key claims is exactly the data the default
       # policy silently drops.
       def check_unclaimed_kv_items!(value, rule, entry)
@@ -1215,7 +1215,7 @@ partition = nil, cast_options = nil)
 
         attr = plan.attr
 
-        # lutaml-model#88: discriminator rules (and plain rules on a
+        # lutaml#88: discriminator rules (and plain rules on a
         # partitioned key) must filter the raw value, so they keep the
         # interpretive path.
         partitioned = partition && kv_partition_group(rule, partition)
@@ -1245,7 +1245,7 @@ partition = nil, cast_options = nil)
 
         # An empty value ("", [], {}) is a present value per the
         # missing-values semantics and must reach the custom method;
-        # only nil (non-existent) skips it (lutaml-model#746).
+        # only nil (non-existent) skips it (lutaml#746).
         if (kind == :custom) && value.nil?
           return
         end

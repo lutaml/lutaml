@@ -8,7 +8,7 @@ require "tempfile"
 
 RSpec.describe Lutaml::Lml::Executor::XmlAdapter do
   # Mirrors what ModelCompiler produces: a Serializable subclass with
-  # lutaml-model XML mapping applied for from_xml/to_xml support.
+  # lutaml XML mapping applied for from_xml/to_xml support.
   def self.make_product_class(attr_specs)
     Class.new(Lutaml::Model::Serializable) do
       attr_specs.each do |name, type|

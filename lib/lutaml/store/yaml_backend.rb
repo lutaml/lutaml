@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# The backend configures lutaml-model's adapter registry at activation,
+# The backend configures lutaml's adapter registry at activation,
 # so the model namespace and its adapter autoloads must be loaded even
 # when the store itself is required standalone (rake tasks do).
 require "lutaml/model"
@@ -8,7 +8,7 @@ require "lutaml/model"
 module Lutaml
   module Store
     # Model YAML engine selection for serialization formats backed by
-    # lutaml-model. The yeptris engine (native loader, measured 4x
+    # lutaml. The yeptris engine (native loader, measured 4x
     # faster than Psych on large documents) activates only when
     # explicitly enabled with FONTIST_YAML=yeptris, sharing the switch
     # with fontist. It stays off by default because the yeptris
@@ -20,7 +20,7 @@ module Lutaml
       ENABLED_VALUE = "yeptris"
 
       class << self
-        # lutaml-model auto-selects yeptris for a format whenever the
+        # lutaml auto-selects yeptris for a format whenever the
         # yeptris gem is in the bundle, which would silently switch
         # YAML parsing and dumping (and its line-wrap behavior) for
         # every model in the process. The adapter is therefore pinned

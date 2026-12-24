@@ -185,9 +185,9 @@ Each primitive type includes:
 | **NOTATION**    | Declared Notation name            | (user-declared)             | pattern, enumeration, whiteSpace
 |===
 
-= Implementation Status in lutaml-model
+= Implementation Status in lutaml
 
-This section documents the current implementation status of XML Schema constraining facets and primitive datatypes in the lutaml-model project. Status re-audited against the codebase on 2026-12-23 (owner: LutaML maintainers).
+This section documents the current implementation status of XML Schema constraining facets and primitive datatypes in the lutaml project. Status re-audited against the codebase on 2026-12-23 (owner: LutaML maintainers).
 
 == Constraining Facets Implementation Status
 

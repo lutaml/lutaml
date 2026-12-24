@@ -448,7 +448,7 @@ RSpec.describe Lutaml::Model::Schema::XmlCompiler do
         end
       end
 
-      context "when processing example from lutaml-model#260" do
+      context "when processing example from lutaml#260" do
         let!(:address_dir) { Dir.mktmpdir }
         let(:address) do
           <<~ADD

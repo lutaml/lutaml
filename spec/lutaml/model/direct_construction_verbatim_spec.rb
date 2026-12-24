@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1252: direct construction must keep an assigned String
+# lutaml#1252: direct construction must keep an assigned String
 # verbatim, even when the declared type is a Serializable whose
 # (derived or explicit) mapping exposes a scalar `content` rule. The
 # scalar-coercion contract (#1228, #978) belongs to the format

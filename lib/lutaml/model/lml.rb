@@ -24,7 +24,7 @@ module Lutaml
       module_function
 
       # Export a model class's declarations to a neutral LML document
-      # (lutaml-model#1033 Phase 1).
+      # (lutaml#1033 Phase 1).
       #
       # The document is the model's `attribute` + per-format mapping
       # vocabulary, serialized with sorted keys and pinned by a sha256

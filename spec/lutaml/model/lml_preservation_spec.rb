@@ -145,7 +145,7 @@ RSpec.describe LmlPreservation do
   end
 
   it "scopes native adapters without changing the caller's adapter overrides" do
-    Lutaml::Model::Config.with_adapter(xml: :ox, json: :oj) do
+    Lutaml::Model::Config.with_adapter(xml: :nokogiri, json: :oj) do
       original = Lutaml::Model::AdapterScope.current
       expect(described_class.check(directory)).to include("executed_count" => 17, "errors" => [])
       expect(Lutaml::Model::AdapterScope.current).to equal(original)

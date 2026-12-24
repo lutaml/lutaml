@@ -312,8 +312,4 @@ RSpec.describe "DOCTYPE Preservation Issue #2" do
   describe "with Nokogiri adapter" do
     it_behaves_like "DOCTYPE preservation", :nokogiri
   end
-
-  describe "with Ox adapter" do
-    it_behaves_like "DOCTYPE preservation", :ox
-  end
 end

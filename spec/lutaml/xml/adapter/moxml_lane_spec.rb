@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml/lutaml-model#1224: the moxml lane in adapter selection —
+# lutaml/lutaml#1224: the moxml lane in adapter selection —
 # detection already delegates to moxml ("the authority on XML adapter
 # availability"), but selection could not express the facade lane:
 # no :moxml type, a registration-snapshot default, and no unset-pin
@@ -97,8 +97,8 @@ RSpec.describe "the moxml lane in adapter selection (#1224)" do
 
   describe "the unset-pin API" do
     it "restores auto-detection after a pin" do
-      Lutaml::Model::Config.xml_adapter_type = :ox
-      expect(Lutaml::Model::Config.xml_adapter_type).to eq(:ox)
+      Lutaml::Model::Config.xml_adapter_type = :nokogiri
+      expect(Lutaml::Model::Config.xml_adapter_type).to eq(:nokogiri)
 
       Lutaml::Model::Config.unset_adapter_type(:xml)
 
