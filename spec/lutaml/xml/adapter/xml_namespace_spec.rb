@@ -497,21 +497,6 @@ RSpec.describe "XmlNamespace" do
     it_behaves_like "an XML namespace parser", described_class
   end
 
-  describe Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox) do
-    around do |example|
-      if /(with prefixed namespace|with default namespace|mixing different namespaces)/.match?(example.metadata[:description])
-        skip "Ox adapter has known broken namespace implementation"
-      else
-        example.run
-      end
-    end
-
-    if TestAdapterConfig.adapter_enabled?(:ox)
-      it_behaves_like "an XML namespace parser",
-                      described_class
-    end
-  end
-
   describe Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:rexml) do
     if TestAdapterConfig.adapter_enabled?(:rexml)
       it_behaves_like "an XML namespace parser",

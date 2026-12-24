@@ -844,6 +844,7 @@ register.bind_namespace(Xmi20131001)
 
 register.handles_namespace?("http://www.omg.org/spec/XMI/20131001")
 # => true
+----
 
 Once bound, the register becomes the authoritative register for that namespace.
 `GlobalContext` maintains a bidirectional mapping so that namespace URIs can be

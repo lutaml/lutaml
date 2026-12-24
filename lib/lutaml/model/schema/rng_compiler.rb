@@ -9,7 +9,7 @@ module Lutaml
       # source. Mirrors XmlCompiler in API, options, and output format.
       #
       # Requires the `rng` gem (https://github.com/lutaml/rng) at runtime --
-      # that gem provides the Rng::Grammar parsing model. lutaml-model itself
+      # that gem provides the Rng::Grammar parsing model. lutaml itself
       # has no dependency on it. Registration of Schema.from_relaxng is done
       # in lib/lutaml/xml.rb (alongside Schema.from_xml and Schema.to_relaxng).
       #

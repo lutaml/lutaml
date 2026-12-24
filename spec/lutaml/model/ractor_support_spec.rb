@@ -4,7 +4,7 @@ require "spec_helper"
 
 module RactorSupportSpecProbe
   class Generated
-    Lutaml::Model::RactorSupport.define_shareable_method(self, :answer) { 42 }
+    Lutaml::Context.define_shareable_method(self, :answer) { 42 }
   end
 
   class Model
@@ -48,26 +48,29 @@ module RactorSupportSpecProbe
     when :isolated
       Lutaml::Model::Config.instance.default_register = :worker_only
       Lutaml::Model::Config.instance.default_register
+    when :native_strict
+      Lutaml::Model::Config.native_kv_lane = :native
+      Lutaml::Model::Config.native_strict = true
+      Lutaml::Native.hydrate_model(
+        Model, :default, { "title" => "x" }, :json, {}
+      )
     end
   end
 end
 
-def ractor_result(which)
-  port = Ractor::Port.new
-  Ractor.new(port, which) do |result_port, method_name|
-    result_port.send([:ok, RactorSupportSpecProbe.run(method_name)])
-  rescue Exception => e # rubocop:disable Lint/RescueException
-    result_port.send([:err, e.class, e.message])
-  end
-  status, *payload = port.receive
-  raise payload.join(": ") if status == :err
+def ractor_value(ractor)
+  ractor.respond_to?(:value) ? ractor.value : ractor.take
+end
 
-  payload.first
+def ractor_result(which)
+  ractor_value(Ractor.new(which) do |method_name|
+    RactorSupportSpecProbe.run(method_name)
+  end)
 end
 
 RSpec.describe "Ractor-safe configuration and generated methods" do
   before do
-    skip "Ractor::Port is required" unless defined?(Ractor::Port)
+    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
   end
 
   around do |example|
@@ -119,5 +122,59 @@ RSpec.describe "Ractor-safe configuration and generated methods" do
     )
     expect(ractor_result(:model_items_push)).to eq(["a", "b"])
     expect(ractor_result(:model_items_untouched)).to be(false)
+  end
+
+  it "exposes Context availability helpers" do
+    expect(Lutaml::Context.available?).to be(true)
+    expect(Lutaml::Context.main?).to be(true)
+  end
+
+  it "fails loudly for strict native lane in a worker Ractor" do
+    raised = nil
+    begin
+      ractor_result(:native_strict)
+    rescue StandardError => e
+      raised = e
+    end
+    expect(raised).not_to be_nil
+    cause = raised.cause || raised
+    expect(cause).to be_a(Lutaml::Native::FallbackError)
+    expect(cause.message).to match(/native KV lane runs only in the main Ractor/)
+  end
+end
+
+module RactorSupportSpecCollectionProbe
+  class Localized
+    include Lutaml::Model::Serialize
+
+    attribute :language_code, :string
+  end
+
+  class Localizations < Lutaml::Model::Collection
+    instances :localized_concepts, Localized
+
+    index_by :language_code
+  end
+
+  def self.run
+    localizations = Localizations.new
+    localizations.collection = [Localized.new(language_code: "eng")]
+
+    [localizations.find_by(:language_code, "eng")&.language_code,
+     localizations.size]
+  end
+end
+
+RSpec.describe "Collection class-level configuration in a Ractor (lutaml#1854)" do
+  before do
+    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+  end
+
+  it "builds an indexed collection in a non-main Ractor" do
+    value = ractor_value(Ractor.new do
+      RactorSupportSpecCollectionProbe.run
+    end)
+
+    expect(value).to eq(["eng", 1])
   end
 end

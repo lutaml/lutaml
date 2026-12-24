@@ -76,16 +76,16 @@ module Lutaml
         end
 
         # Frozen per-subclass ivar name for the `collection` accessors —
-        # see the instance-method memo below.
+        # set by `instances`; the fallback covers a subclass that did not
+        # redeclare `instances` without writing a class instance variable.
         def collection_ivar_name
-          @collection_ivar_name ||= :"@#{instance_name}"
+          @collection_ivar_name || :"@#{instance_name}"
         end
 
         attr_reader :instance_type,
                     :instance_name,
                     :sort_by_field,
                     :sort_direction,
-                    :indexes,
                     :collection_validations,
                     :organization
 
@@ -99,8 +99,12 @@ module Lutaml
 
           @instance_type = Lutaml::Model::Attribute.cast_type!(type)
           @instance_name = name
+          # Assigned here (class definition, main Ractor) rather than lazily:
+          # a non-main Ractor cannot write class instance variables, and the
+          # first collection built in a worker would otherwise raise.
+          @collection_ivar_name = :"@#{name}"
 
-          Lutaml::Model::RactorSupport.define_shareable_method(self, :"#{name}=") do |collection|
+          Lutaml::Context.define_shareable_method(self, :"#{name}=") do |collection|
             self.collection = collection
           end
         end
@@ -138,6 +142,7 @@ module Lutaml
             end
             @indexes[field.to_sym] = field.to_sym
           end
+          publish_index_snapshot!
         end
 
         # Named index with optional proc for custom key extraction
@@ -145,10 +150,31 @@ module Lutaml
         def index(name, by:)
           @indexes ||= {}
           @indexes[name.to_sym] = by
+          publish_index_snapshot!
         end
 
         def index_configured?
-          @indexes && !@indexes.empty?
+          indexes && !indexes.empty?
+        end
+
+        # Class instance variables are not readable from non-main Ractors
+        # unless the value is shareable, so each DSL call publishes a
+        # frozen snapshot of the index configuration. Proc indexes cannot
+        # be shared: a worker falls back to the uncached scan for them.
+        def publish_index_snapshot!
+          return unless Lutaml::Model::RactorContext.main?
+
+          shared = (@indexes || {}).reject { |_, target| target.is_a?(Proc) }
+          @__lutaml_index_snapshot__ =
+            Lutaml::Model::RactorContext.publish(shared)
+        rescue StandardError
+          nil
+        end
+
+        def indexes
+          return (@indexes || {}) if Lutaml::Model::RactorContext.main?
+
+          @__lutaml_index_snapshot__ || {}
         end
 
         # Define collection-level validations

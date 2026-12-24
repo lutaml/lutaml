@@ -7,7 +7,7 @@ interface Props {
 
 const { frontmatter } = Astro.props;
 const path = Astro.url.pathname;
-const base = import.meta.env.BASE_URL;
+const base = import.meta.env.BASE_URL.endsWith("/") ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 const rel = path.startsWith(base) ? path.slice(base.length) : path;
 
 const NAV = [

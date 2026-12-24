@@ -6,7 +6,7 @@ require "lutaml/model/lml/mapping_compiler"
 require "lutaml/model/lml/ordered_content"
 require_relative "../../support/lml_mapping_fixtures"
 
-# lutaml-model#1033 card 03b: rebuild Ruby mapping policies from a
+# lutaml#1033 card 03b: rebuild Ruby mapping policies from a
 # neutral bundle.
 RSpec.describe Lutaml::Model::Lml::MappingCompiler do
   let(:fx) { LmlMappingFixtures }

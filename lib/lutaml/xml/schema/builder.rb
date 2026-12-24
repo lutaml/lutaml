@@ -7,7 +7,7 @@ module Lutaml
       # It wraps XML builders (Nokogiri, or the moxml layer) to generate XSD documents
       #
       # NOTE: Schema generation is separate from XML parsing. While the XML parsing
-      # adapters (Nokogiri, Ox, REXML) handle reading/writing XML documents, schema
+      # adapters (Nokogiri, leptris, REXML) handle reading/writing XML documents, schema
       # generation requires an XML builder API: the Nokogiri wrapper keeps
       # byte-identical emission, and every other configured engine generates
       # through the moxml layer.

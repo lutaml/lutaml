@@ -3,7 +3,7 @@
 require "spec_helper"
 
 RSpec.describe "nested model namespace declarations on the plan serialization path" do
-  # The metanorma-standoc unitsml shape (lutaml-model#1268): a parent
+  # The metanorma-standoc unitsml shape (lutaml#1268): a parent
   # model with mixed content holds two same-class elements - one with
   # text content, one carrying a child model that declares its own
   # namespace. On the leptris plan path the child's namespace

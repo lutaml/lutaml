@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#88: `when_attribute` partitioning for key-value formats.
+# lutaml#88: `when_attribute` partitioning for key-value formats.
 # The discriminator is an object key: items of the array at a shared wire
 # key are claimed by the rule whose pairs their key values satisfy.
 # Serialization merges every rule's items back under the one key, each

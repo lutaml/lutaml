@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1292 — a polymorphic COLLECTION (Serializable base + a
+# lutaml#1292 — a polymorphic COLLECTION (Serializable base + a
 # Type::Value scalar member alongside model classes) serializes scalar
 # members as the primitives they are instead of raising the
 # nested-model validation.

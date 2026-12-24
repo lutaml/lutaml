@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1355: `collection?` and `singular?` memoized with `||=`,
+# lutaml#1355: `collection?` and `singular?` memoized with `||=`,
 # which recomputed the answer for the falsy case on every call — every
 # non-collection attribute on every node. The memo now holds both
 # answers, and `restrict` (which rewrites the same attribute's options)

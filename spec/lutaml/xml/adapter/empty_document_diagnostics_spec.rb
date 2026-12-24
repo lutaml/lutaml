@@ -8,7 +8,7 @@ require "lutaml/xml/adapter/moxml_adapter"
 # diagnostics ride the document (moxml attachments :parse_errors) and
 # must surface in the raised message — otherwise the error names the
 # input's emptiness while the input is neither empty nor the problem
-# (lutaml-model#956).
+# (lutaml#956).
 #
 # moxml#369 changed the recoverable-malformation contract: the leptris
 # adapter's non-strict parse now RECOVERS (the engine's recover mode,

@@ -18,7 +18,7 @@ module Lutaml
         # (w:document with w:val attributes) serializes prefixed whether
         # it was parsed or built, while a custom-properties-style part
         # (bare fmtid/pid/name attributes) serializes in default-xmlns
-        # form in both lanes (lutaml-model#1124).
+        # form in both lanes (lutaml#1124).
         #
         # IMPORTANT: This rule does NOT override input format preservation
         # (Priority 1). It only applies when no input format exists

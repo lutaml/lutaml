@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#288 step 1: the class-level annotation DSL —
+# lutaml#288 step 1: the class-level annotation DSL —
 # description/example/annotation — stored in a frozen per-class table.
 # Purely additive: the table is invisible to serialization and to the
 # #1033 exporter's declaration walk.

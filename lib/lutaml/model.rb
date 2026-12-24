@@ -2,6 +2,7 @@
 
 module Lutaml
   # Autoload top-level modules (outside Model namespace)
+  autoload :Context, "#{__dir__}/context"
   autoload :KeyValue, "#{__dir__}/key_value/format"
   autoload :Native, "#{__dir__}/native"
   # Bootstrapping constant: touching it loads the Ruby-side seam even when
@@ -43,7 +44,6 @@ module Lutaml
     autoload :AdapterResolver, "#{__dir__}/model/adapter_resolver"
     autoload :AdapterScope, "#{__dir__}/model/adapter_scope"
     autoload :Utils, "#{__dir__}/model/utils"
-    autoload :RactorSupport, "#{__dir__}/model/ractor_support"
     autoload :DeepDupable, "#{__dir__}/model/deep_dupable"
     autoload :Serializable, "#{__dir__}/model/serializable"
     autoload :Error, "#{__dir__}/model/error"
@@ -283,6 +283,58 @@ module Lutaml
       RuntimeCompatibility.windows?
     end
   end
+
+  # Resolve every lazy autoload under the serialization namespaces in the
+  # main context, so a worker Ractor never triggers an autoload: Ruby 3.3
+  # refuses `require` by an autoload in a non-main Ractor
+  # (`Ractor::UnsafeError`, lutaml/lutaml#1866).
+  #
+  # Call once in the main Ractor before spawning workers. Walks the
+  # autoload tables of `Lutaml::Model` and `Lutaml::Xml` (recursing into
+  # the nested namespaces) and resolves every entry; optional or missing
+  # entries are skipped. No-op outside the main Ractor; safe to repeat.
+  #
+  # @return [nil]
+  def self.warm_for_ractors!
+    return nil unless Context.main?
+
+    seen = {}.compare_by_identity
+    [Lutaml::Model, Lutaml::Xml].each do |namespace|
+      warm_autoloads(namespace, seen, 3)
+    end
+    nil
+  end
+
+  # Resolve the autoload entries of `namespace` and of the namespaces
+  # nested in it, to `depth` levels.
+  def self.warm_autoloads(namespace, seen, depth)
+    return if depth.negative? || seen[namespace]
+
+    seen[namespace] = true
+    namespace.constants(false).each do |name|
+      next unless namespace.autoload?(name)
+
+      begin
+        namespace.const_get(name)
+      rescue StandardError, LoadError
+        next
+      end
+    end
+    return if depth.zero?
+
+    namespace.constants(false).each do |name|
+      child = begin
+        namespace.const_get(name)
+      rescue StandardError, LoadError
+        next
+      end
+      next unless child.is_a?(Module) && !child.is_a?(Class) &&
+        child.name&.start_with?("Lutaml::")
+
+      warm_autoloads(child, seen, depth - 1)
+    end
+  end
+  private_class_method :warm_autoloads
 end
 
 # Format files register DSL methods - use require to ensure proper loading order

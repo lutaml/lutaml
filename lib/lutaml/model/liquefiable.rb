@@ -30,7 +30,7 @@ module Lutaml
           register_liquid_drop_class
         end
 
-        # lutaml-model#800: models defined before `require "liquid"` keep
+        # lutaml#800: models defined before `require "liquid"` keep
         # their `liquid do ... end` mappings; the drop class materializes
         # on first use. Consumers that require Liquid first keep the
         # eager path unchanged.
@@ -144,7 +144,7 @@ module Lutaml
           return if base_drop_class.method_defined?(method_name)
 
           captured = method_name.is_a?(String) ? method_name.dup.freeze : method_name
-          Lutaml::Model::RactorSupport.define_shareable_method(base_drop_class, method_name) do
+          Lutaml::Context.define_shareable_method(base_drop_class, method_name) do
             liquefy_value(@object.public_send(captured))
           end
         end
@@ -154,7 +154,7 @@ module Lutaml
 
           liquid_mappings.mappings.each do |key, method_name|
             captured_method = method_name.is_a?(String) ? method_name.dup.freeze : method_name
-            Lutaml::Model::RactorSupport.define_shareable_method(base_drop_class, key) do
+            Lutaml::Context.define_shareable_method(base_drop_class, key) do
               liquefy_value(@object.public_send(captured_method))
             end
           end

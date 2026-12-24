@@ -2,7 +2,7 @@
 
 module Lutaml
   module Lml
-    # A lutaml-model wire-name mapping declared inside an LML class:
+    # A lutaml wire-name mapping declared inside an LML class:
     #   mapping yaml { map "full-name", to: "name" }
     # One entry per map line; `format` is the target serialization
     # (yaml, xml, json, toml, csv).

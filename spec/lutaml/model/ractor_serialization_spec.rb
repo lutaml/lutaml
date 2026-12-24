@@ -208,22 +208,23 @@ module RactorSerializationSpecProbe
   end
 end
 
-def ractor_serialization_result(which)
-  port = Ractor::Port.new
-  Ractor.new(port, which) do |result_port, method_name|
-    result_port.send([:ok, RactorSerializationSpecProbe.run(method_name)])
-  rescue Exception => e # rubocop:disable Lint/RescueException
-    result_port.send([:err, e.class, e.message])
-  end
-  status, *payload = port.receive
-  raise payload.join(": ") if status == :err
+def ractor_value(ractor)
+  ractor.respond_to?(:value) ? ractor.value : ractor.take
+end
 
-  payload.first
+def ractor_serialization_worker(which)
+  Ractor.new(which) do |method_name|
+    RactorSerializationSpecProbe.run(method_name)
+  end
+end
+
+def ractor_serialization_result(which)
+  ractor_value(ractor_serialization_worker(which))
 end
 
 RSpec.describe "Ractor-safe serialization and schema generation" do
   before do
-    skip "Ractor::Port is required" unless defined?(Ractor::Port)
+    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
   end
 
   around do |example|
@@ -332,22 +333,13 @@ RSpec.describe "Ractor-safe serialization and schema generation" do
   end
 
   it "runs independent workers concurrently" do
-    ports = Array.new(4) do
-      port = Ractor::Port.new
-      Ractor.new(port) do |result_port|
-        result_port.send([:ok, RactorSerializationSpecProbe.run(:multi_format)])
-      rescue Exception => e # rubocop:disable Lint/RescueException
-        result_port.send([:err, e.class, e.message])
+    ractors = Array.new(4) do
+      Ractor.new do
+        RactorSerializationSpecProbe.run(:multi_format)
       end
-      port
     end
 
-    results = ports.map do |port|
-      status, *payload = port.receive
-      raise payload.join(": ") if status == :err
-
-      payload.first
-    end
+    results = ractors.map { |ractor| ractor_value(ractor) }
     expect(results).to all(eq(%w[Ada Ada Ada Ada]))
   end
 end

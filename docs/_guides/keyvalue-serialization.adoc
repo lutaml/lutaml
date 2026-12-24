@@ -29,7 +29,7 @@ The `map` method is used to define key-value mappings.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 {key_value_type_short} do <1>
   map 'key_value_model_attribute_name', to: :name_of_attribute
@@ -147,7 +147,7 @@ end
 items back under the one key, each stamped with its discriminator.
 `unmatched: :raise` fails the parse on items no rule claims. Works for
 all key-value formats. See
-link:advanced-mapping.adoc[the advanced mapping guide] for the full
+link:../advanced-mapping[the advanced mapping guide] for the full
 semantics, including the per-rule form.
 
 === Specific format mappings
@@ -409,13 +409,13 @@ data structure in the same way that you would access / manipulate the second
 data structure, while retaining the serialization semantics of using an
 attribute as key.
 
-As a result, usage of lutaml-model across both types of collections are
+As a result, usage of lutaml across both types of collections are
 identical (except when serialized).
 
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeKeyedCollection < Lutaml::Model::Serializable
   attribute :name_of_attribute, AttributeValueType, collection: true
@@ -558,7 +558,7 @@ class CeramicCollection < Lutaml::Model::Serializable
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Parsing the YAML collection with dynamic data keys
 > ceramic_collection = CeramicCollection.from_yaml(yaml)
@@ -627,7 +627,7 @@ the mapping rules leading **to the `:key` keyword**.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeKeyedCollection < Lutaml::Model::Serializable
   attribute :name_of_attribute, AttributeValueType, collection: true
@@ -742,7 +742,7 @@ end
 
 The output becomes:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > ceramics_collection = CeramicCollection.from_yaml(yaml)
 => #<CeramicCollection:0x0000000107a2cf30
@@ -928,7 +928,7 @@ class CeramicCollection < Lutaml::Model::Serializable
 end
 ----
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 # Parsing the YAML collection with dynamic data keys
 > ceramic_collection = CeramicCollection.from_yaml(yaml)
@@ -1010,7 +1010,7 @@ provided.
 
 Syntax:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 class SomeObject < Lutaml::Model::Serializable
   attribute :name_of_attribute, AttributeValueType, collection: true
@@ -1169,7 +1169,7 @@ end
 
 The output becomes:
 
-[source,ruby]
+[source,ruby,role=schematic]
 ----
 > ChildMappingClass.from_json(json)
 > #<ChildMappingClass:0x0000000104ac7240

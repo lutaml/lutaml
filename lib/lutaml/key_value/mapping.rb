@@ -86,7 +86,7 @@ module Lutaml
         mapping_name = name_for_mapping(root_mappings, name)
         validate!(mapping_name, to, with, render_nil, render_empty)
 
-        # lutaml-model#88: grouped form — `when_attribute: "type"` plus
+        # lutaml#88: grouped form — `when_attribute: "type"` plus
         # `to: { value => attribute }` expands to one rule per value at
         # DSL time; the compiled rules are identical to the per-rule
         # form, so parse/serialize behavior and speed are unchanged.
@@ -147,7 +147,7 @@ module Lutaml
           unmatched: unmatched,
           serialize: serialize,
         )
-        # lutaml-model#88: rules may share a wire key (when_attribute
+        # lutaml#88: rules may share a wire key (when_attribute
         # partitions) — store per-key arrays, like the XML mapping.
         # Replacement policy, MECE by rule kind:
         #   * a bare rule (no when_attribute) replaces prior BARE rules
@@ -176,7 +176,7 @@ module Lutaml
         end
         # A later DSL block (e.g. a mixin-installed key_value combined
         # with an in-class one) mutates @mappings directly — the frozen
-        # flattened memo must not outlive it (lutaml-model#1122: the
+        # flattened memo must not outlive it (lutaml#1122: the
         # InternetDraft "version" rule vanished from to_hash when the
         # memo was built before the second block ran).
         @flattened_mappings = nil
@@ -405,7 +405,7 @@ module Lutaml
       end
 
       Lutaml::Model::Config::KEY_VALUE_FORMATS.each do |format|
-        Lutaml::Model::RactorSupport.define_shareable_method(self, :"format_#{format}?") do
+        Lutaml::Context.define_shareable_method(self, :"format_#{format}?") do
           @format == format
         end
       end

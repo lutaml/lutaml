@@ -21,7 +21,7 @@ framework checks document-level concerns like structural integrity,
 cross-references, and conformance rules.
 
 The framework is designed for reuse across the lutaml ecosystem
-(uniword, svg_conform, lutaml-model) and follows open/closed principles --
+(uniword, svg_conform, lutaml) and follows open/closed principles --
 you extend it by subclassing, not by modifying framework code.
 
 == Core components
@@ -298,6 +298,6 @@ issues = Lutaml::Model::Validation.validate(context, registry, profile: profile)
 
 * **Open/Closed**: Extend by subclassing Rule and Remediation, not by modifying framework code.
 * **Instance-based Registry**: Multiple registries can coexist for different validation contexts.
-* **Serializable**: Issue, Report, and RemediationResult serialize to JSON via lutaml-model.
+* **Serializable**: Issue, Report, and RemediationResult serialize to JSON via lutaml.
 * **Composable Profiles**: YAML profiles with import resolution for rule reuse.
 * **Orthogonal**: Works alongside existing attribute validation, not replacing it.

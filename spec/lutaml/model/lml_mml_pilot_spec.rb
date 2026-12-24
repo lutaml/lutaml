@@ -15,7 +15,7 @@ RSpec.describe LmlMml do
   let(:payloads) { described_class.files }
 
   # Regeneration needs the pinned mml 2.4.7 source (never a runtime or
-  # development dependency: mml pins its own lutaml-model range). Specs that
+  # development dependency: mml pins its own lutaml range). Specs that
   # read only the committed package always run.
   def require_source
     described_class.source_root

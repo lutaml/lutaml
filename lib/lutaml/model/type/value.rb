@@ -45,7 +45,7 @@ module Lutaml
 
         # Format type serializer registry
         # Keys: [format, TypeClass] => { to: Proc, from: Proc }
-        @format_type_serializers = Ractor.make_shareable({}.freeze)
+        @format_type_serializers = Lutaml::Context.publish({})
 
         class << self
           # Set the register context for this type class.
@@ -74,21 +74,29 @@ module Lutaml
 from: nil)
             entry = { to: to, from: from }.compact
             key = [format, type_class].freeze
-            if Ractor.current == Ractor.main
+            if Lutaml::Context.main?
               begin
-                @format_type_serializers = Ractor.make_shareable(
-                  @format_type_serializers.merge(key => entry).freeze,
+                @format_type_serializers = Lutaml::Context.publish(
+                  @format_type_serializers.merge(key => entry),
                 )
               rescue StandardError
                 # A consumer may register a proc whose self or captures
-                # are not shareable (e.g. a lambda closing over an
-                # instance): keep the entry in a main-only table instead
-                # of failing the registration.
+                # are not shareable (e.g. a top-level lambda closing over
+                # main). Publish a shareable equivalent for non-main
+                # Ractors when Ruby can convert one, and keep the
+                # original entry main-only so the main Ractor's lookup
+                # is unchanged.
+                shared = shareable_format_serializer_entry(entry)
+                if shared
+                  @format_type_serializers = Lutaml::Context.publish(
+                    @format_type_serializers.merge(key => shared),
+                  )
+                end
                 @main_only_format_type_serializers ||= {}
                 @main_only_format_type_serializers[key] = entry
               end
             else
-              cache = (Ractor.current[:__lutaml_format_type_serializers__] ||= {})
+              cache = Lutaml::Context.local(:__lutaml_format_type_serializers__, {})
               cache[key] = entry
             end
             entry
@@ -106,15 +114,15 @@ from: nil)
             # the object-mode profile). Identity-keyed nested maps; the
             # hierarchy walk below only runs on a miss, and format
             # serializers register at load time, so a hit is stable.
-            lookup_cache = if Ractor.current == Ractor.main
+            lookup_cache = if Lutaml::Context.main?
                              SERIALIZER_LOOKUP_CACHE
                            else
-                             Ractor.current[:__lutaml_serializer_lookup_cache__] ||= {}
+                             Lutaml::Context.local(:__lutaml_serializer_lookup_cache__, {})
                            end
             per_format = (lookup_cache[format] ||= {}.compare_by_identity)
             return per_format[type_class] if per_format.key?(type_class)
 
-            serializers = if Ractor.current == Ractor.main
+            serializers = if Lutaml::Context.main?
                             if @main_only_format_type_serializers
                               @format_type_serializers.merge(
                                 @main_only_format_type_serializers,
@@ -123,7 +131,7 @@ from: nil)
                               @format_type_serializers
                             end
                           else
-                            worker = Ractor.current[:__lutaml_format_type_serializers__]
+                            worker = Lutaml::Context.local_read(:__lutaml_format_type_serializers__)
                             worker ? @format_type_serializers.merge(worker) : @format_type_serializers
                           end
             klass = type_class
@@ -266,6 +274,45 @@ from: nil)
 
           private
 
+          # Build a shareable copy of a serializer entry that could not be
+          # shared as-is. Ruby 4.0+ can rebind a lambda/proc whose only
+          # unshareable component is its receiver (a top-level lambda's
+          # self is main) via Ractor.shareable_lambda; entries with
+          # unshareable captures cannot be converted and stay main-only.
+          def shareable_format_serializer_entry(entry)
+            return nil unless Ractor.respond_to?(:shareable_lambda)
+
+            converted = entry.each_with_object({}) do |(direction, callable), result|
+              shared = shareable_serializer_callable(callable)
+              return nil unless shared
+
+              result[direction] = shared
+            end
+            Ractor.make_shareable(converted.freeze)
+          rescue StandardError
+            nil
+          end
+
+          def shareable_serializer_callable(callable)
+            return callable if Ractor.shareable?(callable)
+
+            begin
+              return Ractor.make_shareable(callable)
+            rescue StandardError
+              # Fall through to the shareable-lambda conversion.
+            end
+            unless Ractor.respond_to?(:shareable_lambda) && callable.is_a?(Proc)
+              return nil
+            end
+
+            converted = if callable.lambda?
+                          Ractor.shareable_lambda(&callable)
+                        else
+                          Ractor.shareable_proc(&callable)
+                        end
+            Ractor.shareable?(converted) ? converted : nil
+          end
+
           # Cast a bound/enumeration literal to this type at declaration, so
           # facets accumulate and compare as typed values (not raw strings whose
           # lexical order or `eql?` would differ from the cast value). A non-nil
@@ -403,12 +450,12 @@ from: nil)
         # Defines to_{format} and from_{format} methods that check the
         # serializer registry first, falling back to default behavior.
         def self.register_format_to_from_methods(format)
-          Lutaml::Model::RactorSupport.define_shareable_method(self, :"to_#{format}") do
+          Lutaml::Context.define_shareable_method(self, :"to_#{format}") do
             s = Value.format_type_serializer_for(format, self.class)
             s&.dig(:to) ? s[:to].call(self) : value
           end
 
-          Lutaml::Model::RactorSupport.define_shareable_singleton_method(self, :"from_#{format}") do |v|
+          Lutaml::Context.define_shareable_singleton_method(self, :"from_#{format}") do |v|
             s = Value.format_type_serializer_for(format, self)
             s&.dig(:from) ? s[:from].call(v) : cast(v)
           end

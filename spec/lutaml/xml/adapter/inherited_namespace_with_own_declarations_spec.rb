@@ -6,7 +6,7 @@ require "lutaml/xml/adapter/moxml_adapter"
 # An element carrying its own xmlns:* declarations must keep every
 # inherited in-scope binding (XML Namespaces scoping: own declarations
 # shadow same-prefix parent bindings; all other prefixes inherit).
-# lutaml-model#1430: an xs:anyAttribute with xmlns:xsl="..." lost the
+# lutaml#1430: an xs:anyAttribute with xmlns:xsl="..." lost the
 # inherited xs binding and was dropped by both hydration lanes.
 RSpec.describe "inherited namespace scope with own declarations" do
   let(:xsd_uri) { "http://www.w3.org/2001/XMLSchema" }
@@ -47,7 +47,7 @@ RSpec.describe "inherited namespace scope with own declarations" do
     end
   end
 
-  describe "model hydration (lutaml-model#1430)" do
+  describe "model hydration (lutaml#1430)" do
     let(:schema) do
       Lutaml::Xml::Schema::Xsd.parse(xml, location: "t.xsd")
     end

@@ -71,7 +71,7 @@ module Lutaml
         # spec_helper adapter setup (24 broke); the union is pinned.
         # Overridable names such as display, hash or schema_location work
         # and stay allowed. The spec "re-derives the reserved attribute
-        # names" repeats the spec_helper measurement, so a lutaml-model
+        # names" repeats the spec_helper measurement, so a lutaml
         # change shows up.
         RESERVED_ATTRIBUTE_NAMES = %w[
           __id__ __lutaml_default_attribute_name__ __lutaml_default_owner__

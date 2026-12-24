@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1285: xs:key/xs:unique/xs:keyref drop the `ref` attribute
+# lutaml#1285: xs:key/xs:unique/xs:keyref drop the `ref` attribute
 # — XSD 1.1 §3.11.2 permits identity constraints by reference (a
 # top-level constraint definition reached via ref), and the reference
 # was erased at parse, so the referring element carried no evaluable

@@ -1395,11 +1395,13 @@ pub(crate) fn emit_models(ruby: &Ruby, args: &[Value]) -> Result<Value, Error> {
     emit_kv(ruby, args)
 }
 
+type EmitModelArguments = (Obj<PlanHandle>, Value, PlanFormat, Vec<(String, Neutral)>);
+
 fn model_emit_arguments(
     ruby: &Ruby,
     args: &[Value],
     name: &str,
-) -> Result<(Obj<PlanHandle>, Value, PlanFormat, Vec<(String, Neutral)>), Error> {
+) -> Result<EmitModelArguments, Error> {
     check_arity(ruby, args, 2, 4, name)?;
     let handle = Obj::<PlanHandle>::try_convert(args[0])?;
     let instance = args[1];

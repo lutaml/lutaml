@@ -9,16 +9,20 @@ begin
 
   gemspec = Gem::Specification.load("lutaml.gemspec")
 
+  # The glibc Linux gems carry the libc-explicit -linux-gnu suffix: a bare
+  # `-linux` platform also matches a musl host (Gem::Platform#=== treats the
+  # unversioned linux platform as compatible with -linux-musl), which lets
+  # Alpine resolve the glibc gem over the -linux-musl one.
   NATIVE_PLATFORMS = %w[
-    aarch64-linux
+    aarch64-linux-gnu
     aarch64-linux-musl
     aarch64-mingw-ucrt
-    arm-linux
+    arm-linux-gnu
     arm-linux-musl
     arm64-darwin
     x64-mingw-ucrt
     x86_64-darwin
-    x86_64-linux
+    x86_64-linux-gnu
     x86_64-linux-musl
   ].freeze
 

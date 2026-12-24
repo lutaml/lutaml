@@ -7,7 +7,7 @@ require "spec_helper"
 # binding unprefixed source attributes — per W3C Namespaces an
 # unprefixed attribute carries no namespace, and 0.8.19 matched it
 # leniently. The #758 strict prefixed-only match applies to rule- and
-# schema-level qualification, not to the value type's (lutaml-model#786).
+# schema-level qualification, not to the value type's (lutaml#786).
 module TypeQualifiedAttributeLeniencySpec
   class W14Ns < Lutaml::Xml::Namespace
     uri "http://schemas.microsoft.com/office/word/2010/wordml"

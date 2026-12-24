@@ -44,6 +44,16 @@ module NativeSeamSpec
     end
   end
 
+  class WireFloat < Lutaml::Model::Serializable
+    attribute :molecular_weight, :float
+    attribute :identifiers, :string, collection: true
+
+    key_value do
+      map "molecularWeight", to: :molecular_weight
+      map "identifiers", to: :identifiers
+    end
+  end
+
   class ExtraFields < Lutaml::Model::Serializable
     attribute :known, :string
     attribute :extra, :hash
@@ -321,6 +331,10 @@ RSpec.describe "Lutaml::Native key-value seam" do
 
     after { Lutaml::Native.clear_cached_plans! }
 
+    it "exposes a nil extension load error when loaded" do
+      expect(Lutaml::Native.extension_load_error).to be_nil
+    end
+
     def lanes_match?(model_class, input, format: :json)
       results = %i[ruby auto].to_h do |lane|
         Lutaml::Model::Config.native_kv_lane = lane
@@ -357,6 +371,14 @@ RSpec.describe "Lutaml::Native key-value seam" do
       expect(lanes_match?(NativeSeamSpec::Defaults, "{}")).to be(true)
       expect(lanes_match?(NativeSeamSpec::ExtraFields,
                           '{"known":"k","other":"x","n":5}')).to be(true)
+    end
+
+    it "converts wire-aliased float scalars to JSON numbers" do
+      json = '{"molecularWeight":180.16,"identifiers":["a","b"]}'
+      expect(lanes_match?(NativeSeamSpec::WireFloat, json)).to be(true)
+      model = NativeSeamSpec::WireFloat.from_json(json)
+      expect(NativeSeamSpec::WireFloat.to_json(model))
+        .to include('"molecularWeight":180.16')
     end
 
     it "matches hash-format symbols and child collections" do
@@ -468,10 +490,25 @@ RSpec.describe "Lutaml::Native key-value seam" do
         .to raise_error(Lutaml::Native::FallbackError, /custom serialization/)
     end
 
+    it "falls back silently for interpretive-walk plan shapes" do
+      Lutaml::Model::Config.native_kv_lane = :native
+      model = nil
+      expect do
+        model = NativeSeamSpec::WalkDefault.from_json('{"name":"x"}')
+      end.not_to output.to_stderr
+      expect(model.child.label).to eq("d")
+
+      expect do
+        model = NativeSeamSpec::WalkDefault.from_yaml("---\nname: x\n")
+      end.not_to output.to_stderr
+      expect(model.child.label).to eq("d")
+    end
+
     it "raises in strict mode when the engine falls back per parse" do
       Lutaml::Model::Config.native_strict = true
       expect { NativeSeamSpec::WalkDefault.from_json('{"name":"x"}') }
-        .to raise_error(Lutaml::Native::FallbackError, /native KV fallback/)
+        .to raise_error(Lutaml::Native::FallbackError,
+                        /native KV plan unavailable/)
       model = NativeSeamSpec::WalkDefault.from_json(
         '{"name":"x","child":{"label":"c"}}',
       )
@@ -554,6 +591,10 @@ RSpec.describe "Lutaml::Native key-value seam" do
   describe "with the native extension unavailable" do
     before do
       skip "lutaml_rs extension is loaded" if native_compatible?
+    end
+
+    it "records why the native extension did not load" do
+      expect(Lutaml::Native.extension_load_error).to be_a(Exception)
     end
 
     it "keeps the Ruby lane behavior unchanged in auto mode" do

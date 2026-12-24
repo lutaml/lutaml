@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# Lane parity for absent state and shared collections (lutaml-model
+# Lane parity for absent state and shared collections (lutaml
 # #1354, #1356, #1357): the interpretive walk ends the attributes no
 # rule covers at the plan lane's absent state (a defaulted attribute
 # used to read as the uninitialized marker there), a type whose cast of

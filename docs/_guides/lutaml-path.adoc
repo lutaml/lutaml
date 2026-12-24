@@ -766,7 +766,7 @@ it easier to reference and work with model elements programmatically.
 === Resolving instance data paths
 
 `Lutaml::Path.resolve(root, path)` resolves an instance path against a
-lutaml-model Serializable instance, a plain Hash, or collections thereof.
+lutaml Serializable instance, a plain Hash, or collections thereof.
 Filters, wildcard segments, and deep wildcards are supported. The root may be
 passed directly or a parsed `InstancePath` may be reused:
 
@@ -819,7 +819,7 @@ contains no evaluated code; it is data and can be reused across roots.
 === Views
 
 `Lutaml::Path.view(model, path)` returns a `Lutaml::Path::View`, and
-lutaml-model Serializable instances also respond to `model.at(path)`:
+lutaml Serializable instances also respond to `model.at(path)`:
 
 [source,ruby]
 ----
@@ -846,7 +846,7 @@ Lutaml::Path.view(plain_array, "0.name")
 ----
 
 Views are bound to their source object: mutations apply to the underlying
-lutaml-model Serializable, Hash, or Array, so re-serializing produces the same
+lutaml Serializable, Hash, or Array, so re-serializing produces the same
 result as the equivalent direct edit. A view accepts a path string, a parsed
 path, or a compiled `Lens`. Model attributes keep their model types (hash
 values assigned to typed model slots are cast), hash keys preserve existing
@@ -885,7 +885,7 @@ Lutaml::Path::Patch.from_entries(document_a.diff(document_b))
 Operations use `put` for add/replace and `delete` for removal, including
 nested attributes, collection indices, hash keys, added/removed collection
 elements, and nested model values. Patch values serialize to JSON-compatible
-data; symbols, dates/times, non-string-keyed hashes, and lutaml-model
+data; symbols, dates/times, non-string-keyed hashes, and lutaml
 Serializable values are tagged so a patch round-trips its semantics through
 `to_h`/`from_h` and `to_json`/`from_json`. Malformed patch data raises
 `Lutaml::Path::PatchError`.

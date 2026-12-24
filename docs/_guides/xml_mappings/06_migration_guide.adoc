@@ -93,7 +93,7 @@ end
 
 [source,ruby]
 ----
-class CeramicNamespace < Lutaml::Model::XmlNamespace
+class CeramicNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/ceramic'
   prefix_default 'cer'
   element_form_default :qualified
@@ -245,7 +245,7 @@ end
 [source,ruby]
 ----
 # Define once, reuse everywhere
-class ContactNamespace < Lutaml::Model::XmlNamespace
+class ContactNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/contact/v1'
   prefix_default 'contact'
   element_form_default :qualified
@@ -305,7 +305,7 @@ end
 
 [source,ruby]
 ----
-class DocNamespace < Lutaml::Model::XmlNamespace
+class DocNamespace < Lutaml::Xml::Namespace
   uri 'https://example.com/doc'
   prefix_default 'doc'
   element_form_default :qualified
@@ -402,7 +402,7 @@ assert_equal original, parsed
 assert_includes xml, 'xmlns:prefix="namespace-uri"'
 
 # XSD generation test (if using)
-xsd = Lutaml::Model::Schema.to_xml(YourModel)
+xsd = Lutaml::Model::Schema.to_xsd(YourModel)
 assert_includes xsd, '<xs:schema'
 assert_includes xsd, 'targetNamespace'
 ----
@@ -468,7 +468,7 @@ The deprecated `namespace` directive:
 .Before (deprecated)
 [source,ruby]
 ----
-class DublinCoreNamespace < Lutaml::Model::XmlNamespace
+class DublinCoreNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/elements/1.1/'
   prefix_default 'dc'
 end
@@ -495,7 +495,7 @@ end
 .After (current)
 [source,ruby]
 ----
-class DublinCoreNamespace < Lutaml::Model::XmlNamespace
+class DublinCoreNamespace < Lutaml::Xml::Namespace
   uri 'http://purl.org/dc/elements/1.1/'
   prefix_default 'dc'
 end

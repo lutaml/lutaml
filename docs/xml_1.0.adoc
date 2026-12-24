@@ -1899,7 +1899,7 @@ Attribute values cannot contain references to external entities.
 
 == Implementation Status in Codebase
 
-This section summarizes the current implementation status of XML 1.0 features in the `lutaml-model` codebase as of September 12, 2025. This record helps track which features are fully implemented, partially implemented, or not yet supported.
+This section summarizes the current implementation status of XML 1.0 features in the `lutaml` codebase as of December 23, 2026 (re-audited; owner: LutaML maintainers). This record helps track which features are fully implemented, partially implemented, or not yet supported.
 
 [cols="2,2,6",options="header"]
 |===
@@ -1913,14 +1913,14 @@ This section summarizes the current implementation status of XML 1.0 features in
 | Predefined Entities | Implemented | Standard XML entities (`&lt;`, `&gt;`, `&amp;`, `&apos;`, `&quot;`) are recognized.
 | Character Data & Escaping | Implemented | Character data parsing and escaping of special characters are supported.
 | CDATA Sections | Implemented | CDATA section parsing and handling are supported.
-| Processing Instructions | Partially Implemented | Basic PI parsing is supported. Application-specific PI handling may require extension.
+| Processing Instructions | Implemented | PI parsing and mapping (`map_processing_instruction`) are supported.
 | Comments | Implemented | XML comments are parsed and can be preserved or ignored as needed.
 | Notations & Unparsed Entities | Not Implemented | Notation declarations and unparsed entity support are not present.
 | Whitespace Handling | Implemented | Whitespace normalization and `xml:space` attribute handling are supported.
 | Language Identification (`xml:lang`) | Implemented | `xml:lang` attribute is recognized and propagated.
 | DTD Parsing & Validation | Partially Implemented | Internal DTD subset parsing is supported. Full validation and external DTD support are limited.
 | Validity Constraints | Partially Implemented | Some validity checks (element/attribute types, required attributes) are present. Full DTD-based validation is not complete.
-| Namespaces | Partially Implemented | Basic namespace parsing is present. Advanced namespace features may be limited.
+| Namespaces | Implemented | Full W3C namespace handling: declarations, qualification, planning (see `docs/namespace-management.adoc`).
 | Error Handling | Implemented | Well-formedness errors are reported. Validity errors may be partially reported.
 | Best Practices & Recommendations | N/A | Not directly applicable to codebase features.
 |===
@@ -1930,7 +1930,7 @@ This table should be updated as new features are added or existing features are 
 
 === Detailed Feature Implementation Breakdown
 
-Below is a more detailed explanation of the implementation status for each XML 1.0 feature in the `lutaml-model` codebase:
+Below is a more detailed explanation of the implementation status for each XML 1.0 feature in the `lutaml` codebase:
 
 * Document Structure & Well-Formedness
     - **Implemented**: The parser enforces a single root element, proper nesting, and matching start/end tags. Unique attribute specification is checked. Most well-formedness constraints are validated during parsing.

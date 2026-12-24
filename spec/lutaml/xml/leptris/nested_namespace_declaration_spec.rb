@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1342: a nested element in a namespace of its own declares
+# lutaml#1342: a nested element in a namespace of its own declares
 # that namespace where it appears. The plan serializer's type-analysis
 # plan keys its hoisted set by prefix, so a nested model's prefix-less
 # namespace displaced the root's own default declaration and both were

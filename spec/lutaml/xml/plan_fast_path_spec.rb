@@ -79,7 +79,7 @@ RSpec.describe "XML plan fast path" do
     expect(node.from_xml(parsed.to_xml).to_xml).to eq(parsed.to_xml)
   end
 
-  # lutaml-model#744/#758: a local name claimed by BOTH a
+  # lutaml#744/#758: a local name claimed by BOTH a
   # type-namespaced attribute row and a plain row stays interpretive —
   # the walk's ns form :none matches any qualification, so the plain
   # row would capture the qualified spelling too. The interpretive
@@ -675,7 +675,7 @@ RSpec.describe "XML plan fast path" do
       expect(model.to_xml).to eq(interpretive)
     end
 
-    # lutaml-model#88: name-keyed plan rows would hydrate every
+    # lutaml#88: name-keyed plan rows would hydrate every
     # same-name occurrence into EVERY partition attribute (verified
     # double-capture) — discriminator models must take the interpretive
     # path, and a partitioned CHILD model must opt its parent out too.
@@ -780,7 +780,7 @@ RSpec.describe "XML plan fast path" do
     end
   end
 
-  # lutaml-model#847: the plan serializer does not emit namespace
+  # lutaml#847: the plan serializer does not emit namespace
   # declarations — namespaced models must serialize through the
   # interpretive writer even standalone, or the element xmlns is lost.
   it "falls back to the interpretive writer for namespaced models" do
@@ -805,7 +805,7 @@ RSpec.describe "XML plan fast path" do
     expect(plan[:namespaced]).to be(true)
   end
 
-  # lutaml-model#850: a sole-claimant attribute rule binds any
+  # lutaml#850: a sole-claimant attribute rule binds any
   # qualification on the plan path (#754/#790 parity with the
   # interpretive matcher) — the qualified spelling is read off the
   # source node when the exact (URI, local) walk capture misses.
@@ -832,7 +832,7 @@ RSpec.describe "XML plan fast path" do
     ).value).to be(false)
   end
 
-  # lutaml-model#856: a deferred content row with no captured runs
+  # lutaml#856: a deferred content row with no captured runs
   # must still mark its attribute set — the interpretive pipeline
   # marks every applied rule (model_transform apply). Without the
   # mark, the serializer's default-suppression drops a mapped reader

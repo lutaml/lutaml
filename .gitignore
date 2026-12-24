@@ -52,3 +52,8 @@ TODO*
 # Native extension build artifacts
 /ext/lutaml_rs_native/target/
 /lib/lutaml_rs/
+
+# Astro site build artifacts (docs/store)
+/docs/store/node_modules/
+/docs/store/dist/
+/docs/store/.astro/

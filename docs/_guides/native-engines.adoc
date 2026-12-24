@@ -1,6 +1,6 @@
 = Native engines (leptris / yeptris / teptris)
 
-By default, `lutaml-model` serializes through the same engines every Ruby
+By default, `lutaml` serializes through the same engines every Ruby
 install already has: Nokogiri (via moxml) for XML, Psych for YAML, the
 `json` gem for JSON.
 
@@ -10,7 +10,7 @@ The leptris family of native engines is a drop-in performance upgrade:
   your bundle, moxml prefers it over Nokogiri for parsing and
   serialization.
 * **yeptris** — the YAML/JSON engine. When the `yeptris` gem is in your
-  bundle, lutaml-model's YAML and JSON adapters resolve to the yeptris
+  bundle, lutaml's YAML and JSON adapters resolve to the yeptris
   engine.
 * **teptris** — the TOML engine. When the `teptris` gem is in your
   bundle it becomes the TOML default on every platform (0.2.12+ parses
@@ -28,7 +28,7 @@ bundle add leptris yeptris teptris
 
 leptris and yeptris ship prebuilt platform gems for Linux and macOS
 (yeptris has no Windows prebuilts). teptris ships prebuilt gems for
-every platform, including Windows. When a gem is absent, lutaml-model
+every platform, including Windows. When a gem is absent, lutaml
 automatically falls back to the standard engine for that format.
 
 == YJIT doubles the model pipeline
@@ -166,6 +166,15 @@ Lutaml::Model::Config.toml_adapter_type = :teptris
   and column, wrapped as `InvalidFormatError` like the other TOML
   adapters.
 
+== Ractors
+
+The native key-value lane runs only in the main Ractor. A worker Ractor
+that reaches the native lane falls back to the Ruby lane under the auto
+configuration; a strict `:native` configuration raises
+`Lutaml::Native::FallbackError` ("native KV lane runs only in the main
+Ractor"). The Ruby-lane features remain available to workers; see the
+Ractor support document for the concurrency model.
+
 == Precompiled platform gems
 
 Every Rust-engine Ruby gem publishes a precompiled platform gem for the
@@ -175,7 +184,7 @@ the source gem and compiles the extension on a user's machine
 parsanol/unibuf protocol:
 
 * the platform matrix comes from `oxidize-rb/actions/fetch-ci-data@v1`
-  over the Ruby 3.2-4.0 support window (`x64-mingw32` excluded: Ruby >=
+  over the Ruby 3.2-4.1 support window (`x64-mingw32` excluded: Ruby >=
   3.2 never shipped a legacy-MinGW build); each platform gem is built by
   `oxidize-rb/actions/cross-gem@v1.5.0` in rake-compiler-dock
   containers, with `RUSTFLAGS=-C target-feature=-crt-static` for the
@@ -190,10 +199,13 @@ parsanol/unibuf protocol:
   idempotently, skipping platform gems already on RubyGems.
 
 The standard native platform set (11 platforms plus the `ruby` source
-gem) is: `aarch64-linux`, `aarch64-linux-musl`, `aarch64-mingw-ucrt`,
-`arm-linux`, `arm-linux-musl`, `arm64-darwin`, `x64-mingw-ucrt`,
-`x64-mingw32` (stub), `x86_64-darwin`, `x86_64-linux`,
-`x86_64-linux-musl`.
+gem) is: `aarch64-linux-gnu`, `aarch64-linux-musl`, `aarch64-mingw-ucrt`,
+`arm-linux-gnu`, `arm-linux-musl`, `arm64-darwin`, `x64-mingw-ucrt`,
+`x64-mingw32` (stub), `x86_64-darwin`, `x86_64-linux-gnu`,
+`x86_64-linux-musl`. The glibc Linux gems carry the `-linux-gnu` suffix
+rather than a bare `-linux`: an unversioned `-linux` platform also matches
+a musl host (`Gem::Platform#===`), so Alpine could resolve the glibc gem
+over the `-linux-musl` one.
 
 Platform coverage audit (RubyGems, 2026-12-20):
 

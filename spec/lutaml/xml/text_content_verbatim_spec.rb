@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#1249: text content emission must pass verbatim payloads
+# lutaml#1249: text content emission must pass verbatim payloads
 # through — a value that begins with an embedded XML declaration keeps
 # its original declaration spelling (rfc8794's <sourcecode> carries an
 # escaped XML example). moxml 0.6.23 fixed preprocess_entities to skip

@@ -2,7 +2,7 @@
 
 require "spec_helper"
 
-# lutaml-model#811: the parse path re-resolved per (element × rule) what is
+# lutaml#811: the parse path re-resolved per (element × rule) what is
 # static per (attribute/rule, register). These guards pin the hoisting
 # contracts: register-keyed type caching with replacement invalidation,
 # the lock-free child-register resolution, per-rule treatment flags, and

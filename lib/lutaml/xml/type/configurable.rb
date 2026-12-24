@@ -52,7 +52,10 @@ module Lutaml
               mapping.instance_eval(&block)
             end
             mapping ||= inherit_xml_mapping_from_parent
-            @xml_mapping = if defined?(Ractor) && Ractor.current == Ractor.main
+            # The mapping object itself is the published content (no
+            # mutable source is kept behind it), so it is made shareable
+            # in place rather than snapshotted.
+            @xml_mapping = if defined?(Ractor) && Lutaml::Context.main?
                              Ractor.make_shareable(mapping)
                            else
                              mapping

@@ -233,5 +233,5 @@ The `rdf` block also supports `members` for graph-level serialization, where a
 container model emits all member resources as separate subjects in the same
 Turtle document.
 
-See link:../_guides/rdf-serialization.adoc[Unified RDF Serialization] for the
+See link:../rdf-serialization[Unified RDF Serialization] for the
 complete guide.

@@ -261,13 +261,6 @@ RSpec.describe "XML Prefix Control" do
     it_behaves_like "prefix control behavior", Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:nokogiri)
   end
 
-  context "with Ox adapter" do
-    if TestAdapterConfig.adapter_enabled?(:ox)
-      it_behaves_like "prefix control behavior",
-                      Lutaml::Xml::Adapter::MoxmlAdapter.for_engine(:ox)
-    end
-  end
-
   context "with REXML adapter" do
     if TestAdapterConfig.adapter_enabled?(:rexml)
       it_behaves_like "prefix control behavior",
