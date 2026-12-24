@@ -6,7 +6,18 @@ module Lutaml
   module Formatter
     class << self
       def all
-        @all ||= []
+        return @all ||= [] if Lutaml::Context.main?
+
+        @shared_all || [].freeze
+      end
+
+      # Formatters register at class-definition time (main Ractor); every
+      # registration republishes the shareable snapshot a worker reads
+      # (lutaml/lutaml#1905).
+      def register(formatter)
+        all << formatter
+        @shared_all = Lutaml::Context.publish(all)
+        formatter
       end
 
       def find_by_name(name)
@@ -29,7 +40,7 @@ module Lutaml
       class << self
         def inherited(subclass)
           super
-          Formatter.all << subclass
+          Formatter.register(subclass)
         end
 
         def format(node, attributes = {})

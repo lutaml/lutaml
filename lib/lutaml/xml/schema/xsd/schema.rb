@@ -429,12 +429,16 @@ module Lutaml
 
           class << self
             def reset_processed_schemas
-              @processed_schemas = {}
-              @in_progress = []
+              processed_schemas.clear
+              in_progress.clear
             end
 
             def processed_schemas
-              @processed_schemas ||= {}
+              return @processed_schemas ||= {} if Lutaml::Context.main?
+
+              # Import bookkeeping is Ractor-local parse state: a worker
+              # keeps its own in Context (lutaml/lutaml#1905).
+              Lutaml::Context.local(:__lutaml_xsd_processed_schemas__, {})
             end
 
             def schema_processed?(location)
@@ -448,7 +452,9 @@ module Lutaml
             end
 
             def in_progress
-              @in_progress ||= []
+              return @in_progress ||= [] if Lutaml::Context.main?
+
+              Lutaml::Context.local(:__lutaml_xsd_schema_in_progress__, [])
             end
 
             def in_progress?(location)
