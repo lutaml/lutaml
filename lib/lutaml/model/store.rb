@@ -78,6 +78,43 @@ module Lutaml
         WeakBucket = WeakRefBucket
       end
 
+      # A non-main Ractor on Ruby < 3.4 can use neither bucket: WeakRef
+      # keeps a class variable (Ractor::IsolationError) and the WeakMap
+      # carries the pre-3.4 teardown hazard above. That worker's store
+      # lives as long as the Ractor, so a plain identity Hash holds its
+      # objects strongly (lutaml/lutaml#1904).
+      class RactorBucket
+        include Enumerable
+
+        def initialize
+          @objects = {}.compare_by_identity
+        end
+
+        def []=(object, _value)
+          @objects[object] = true
+        end
+
+        def each_key(&block)
+          return enum_for(:each_key) unless block
+
+          @objects.each_key(&block)
+          self
+        end
+
+        def each
+          return enum_for(:each) unless block_given?
+
+          each_key { |object| yield [object, true] }
+          self
+        end
+      end
+
+      def self.bucket_class
+        return WeakBucket if Lutaml::Context.main? || RUBY_VERSION >= "3.4"
+
+        RactorBucket
+      end
+
       # Ractor-local slot for the reference store: the index is Context
       # information (live objects, never published), so a non-main Ractor
       # keeps its own store instead of reading the main Ractor's instance
@@ -138,7 +175,8 @@ module Lutaml
       def initialize
         # WeakMap-based buckets: value presence marks liveness, no
         # per-instance allocation (lutaml#695).
-        @store = ::Hash.new { |hash, key| hash[key] = WeakBucket.new }
+        bucket = self.class.bucket_class
+        @store = ::Hash.new { |hash, key| hash[key] = bucket.new }
         # Nested index: { model_key => { reference_key => { value => object } } }
         # Grouped by model_key so register only iterates this class's own indices.
         @index = {}
