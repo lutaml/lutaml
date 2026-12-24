@@ -41,11 +41,12 @@ RSpec.describe "NamespaceClassRegistry worker seeding lifecycle" do
   it "reaches a class the main context registered after earlier workers ran" do
     port = Ractor::Port.new
     Ractor.new(port) do |result_port|
-      result_port.send([:ok, Lutaml::Xml::NamespaceClassRegistry.instance])
+      # Only a value crosses the port: the registry itself is not shareable.
+      result_port.send([:ok, !Lutaml::Xml::NamespaceClassRegistry.instance.nil?])
     rescue Exception => e # rubocop:disable Lint/RescueException
       result_port.send([:err, e.class, e.message])
     end
-    expect(port.receive.first).to eq(:ok)
+    expect(port.receive).to start_with(:ok)
 
     registry.instance.register_named(
       RactorNamespaceRegistryLifecycleProbe::LateSeeded,
