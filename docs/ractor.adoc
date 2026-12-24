@@ -38,6 +38,10 @@ run in the main context.
 
 * Configuration is per-Ractor and seeded from the main Ractor's shareable
   snapshot; a worker can change its own adapters/options without affecting main.
+  The legacy module-level API (`Lutaml::Model.configuration`, `.configure`,
+  `.reset_configuration!`) answers that same per-Ractor instance (#1913): a
+  worker's reset drops its own instance and re-seeds from the published
+  snapshot, and only the main Ractor republishes on reset.
 * Model mappings are published as shareable per-format snapshots; workers
   reconstruct their own mapping objects.
 * Format type serializers registered with shareable callables are visible in
@@ -78,3 +82,8 @@ Ractor.new { MyModel.from_xml(xml).to_xml }
   convertible via the Ruby 4.0+ `Ractor.shareable_*` helpers.
 * On Ruby 3.3, call `Lutaml.warm_for_ractors!` in the main Ractor before
   spawning workers.
+* On Windows, a worker Ractor that triggers garbage collection hangs the
+  process on Ruby before 4.1: the Win32 Ractor scheduler barrier deadlocks
+  (Ruby Bug #21537, fixed by the Win32 Ractor scheduler rewrite first
+  shipped in Ruby 4.1.0). The worker-Ractor specs skip on Windows below
+  Ruby 4.1; use Ruby 4.1+ for worker Ractors on Windows.

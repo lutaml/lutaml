@@ -630,7 +630,11 @@ module Lutaml
       end
 
       def method_missing(method_name, *args, &block)
-        if method_name.to_s.end_with?("=") && attribute_exist?(method_name)
+        if (accessor = worker_register_accessor(method_name))
+          # A worker's register accessor lives in this Ractor's own table
+          # instead of on the class (lutaml/lutaml#1909).
+          instance_exec(*args, &accessor)
+        elsif method_name.to_s.end_with?("=") && attribute_exist?(method_name)
           writer = method_name.to_s
           ivar = :"@#{writer.chomp('=')}"
           singleton_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
@@ -756,6 +760,17 @@ module Lutaml
       end
 
       private
+
+      # The register accessor this Ractor keeps in its own table instead
+      # of on the class (a worker cannot define it there — see
+      # Initialization#ensure_register_methods_defined, #1909), or nil.
+      # The main Ractor defines the accessors on the class and always
+      # answers nil here.
+      def worker_register_accessor(method_name)
+        return if Lutaml::Context.main?
+
+        self.class.ractor_register_accessor(lutaml_register, method_name)
+      end
 
       # Resolve the Attribute object for a register-specific attribute.
       # Used by class-level setter methods to get the correct Attribute

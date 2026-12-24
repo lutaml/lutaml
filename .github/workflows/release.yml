@@ -188,6 +188,7 @@ jobs:
             TAG="v${VERSION}"
             git tag -a "$TAG" -m "Release $VERSION" "$SHA"
             git push origin "$TAG"
+            echo "version=$VERSION" >> $GITHUB_OUTPUT
             echo "tag=$TAG" >> $GITHUB_OUTPUT
             echo "sha=$SHA" >> $GITHUB_OUTPUT
             echo "release=true" >> $GITHUB_OUTPUT

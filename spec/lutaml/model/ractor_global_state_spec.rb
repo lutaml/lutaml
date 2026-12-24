@@ -94,7 +94,8 @@ end
 
 RSpec.describe "global read-only model state across Ractors" do
   before do
-    skip "Ractor is required" unless defined?(Ractor) && Ractor.respond_to?(:new)
+    skip_without_ractor_workers
+    skip "Ractor::Port is required" unless defined?(Ractor::Port)
   end
 
   it "compiles the state seeds in the main Ractor and reads them from a worker" do

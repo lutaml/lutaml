@@ -37,7 +37,7 @@ results["800-expressions"] = measure("Unitsml 800 expressions") do
   end
 end
 
-puts "\n  Note: Unitsml uses parslet for parsing, not heavy lutaml XML deserialization."
+puts "\n  Note: Unitsml uses the asciiunits parser, not heavy lutaml XML deserialization."
 puts "  Performance gains here will come from Unitsml::Unit.from_xml and symbol rendering."
 
 write_results_json(json_output_path, results) if json_output_path
