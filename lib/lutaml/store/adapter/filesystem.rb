@@ -54,9 +54,7 @@ module Lutaml
           private
 
           def worker_ractor?
-            defined?(Lutaml::Context) &&
-              Lutaml::Context.respond_to?(:main?) &&
-              !Lutaml::Context.main?
+            defined?(Lutaml::Context) && !Lutaml::Context.main?
           end
 
           def lutaml_ractor_monitor_state
