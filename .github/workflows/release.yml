@@ -294,7 +294,16 @@ jobs:
       # source; the loader degrades to the interpreted lanes when the
       # native load fails (lutaml/support#6). Restore `4.1.0:` once an
       # rbsys image carries Ruby 4.1.0 final, together with 4.1 in
-      # stable-ruby-versions above.
+      # stable-ruby-versions above. Upstream state (2026-12-25): the
+      # dock's 4.1.0-final image is rake-compiler-dock#222 (PR #226,
+      # v1.13.0 — the prereleases rc1/rc2 carry preview1/preview2), and
+      # it is itself blocked on Docker Hub's ruby:4.1 images, whose
+      # update failed because Ruby 4.1.0 does not compile on Alpine
+      # (docker-library/ruby#541); every rbsys/*:docker-rake-compiler-
+      # dock-1.13 tag still dates from 2026-12-07 (preview1, ABI 5) and
+      # needs a rebuild after v1.13.0 lands. ruby/setup-ruby's `4.1` is
+      # 4.1.0 final since v1.350.0, so the native (non-cross) darwin
+      # builds already compile on the final.
       - uses: oxidize-rb/actions/cross-gem@v1.5.0
         id: cross-gem
         env:
