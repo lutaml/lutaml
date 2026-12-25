@@ -69,6 +69,11 @@ module Lutaml
           # Ensure @models_imported is a hash; migrate from legacy nil/false state
           @models_imported ||= {}
           @models_imported[reg] = true
+          # The worker snapshots were taken when the class was declared
+          # (or finalized), before this import grew the attribute set;
+          # a worker reads only the snapshots, so they follow the import
+          # (lutaml/lutaml#1927).
+          publish_ractor_metadata!
         end
 
         # Import mappings from another model
@@ -133,6 +138,7 @@ module Lutaml
           # See import_model_attributes: late-registered attributes
           # must recompile the register's state defaults (#933).
           invalidate_state_defaults!
+          publish_ractor_metadata!
         end
         private :register_only_import_model_attributes
 
@@ -298,6 +304,9 @@ module Lutaml
             options_list[:register] = register_id
             restrict(name, options_list)
           end
+          # The applied restrictions changed attribute options a worker
+          # reads from its snapshot (lutaml/lutaml#1927).
+          publish_ractor_metadata!
         end
 
         # Setup trace point to detect class finalization

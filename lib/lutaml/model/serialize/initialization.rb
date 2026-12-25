@@ -10,6 +10,12 @@ module Lutaml
       module Initialization
         RACTOR_ATTRIBUTES_SLOT = :__lutaml_model_ractor_attributes__
         RACTOR_CHOICES_SLOT = :__lutaml_model_ractor_choice_attributes__
+        ENSURE_IMPORTS_DEPTH_SLOT = :__lutaml_model_ensure_imports_depth__
+
+        # Resolved at load time (this file loads in the main Ractor): on
+        # Ruby 3.3 a worker cannot trigger an autoload require (#1866),
+        # and the import contract error must be raisable from a worker.
+        RACTOR_IMPORT_ERROR = Lutaml::Model::Error
 
         # Class-level namespace getter/setter.
         #
@@ -546,6 +552,22 @@ module Lutaml
         #
         # @param register [Symbol, nil] The register context
         def ensure_imports!(register = nil)
+          # Import resolution is main-only model state: it merges
+          # attributes, choices and mappings into the class. A worker
+          # reads the published snapshots, which the main Ractor
+          # republishes as imports resolve; a worker that still meets a
+          # mapping with pending imports (main never used the model)
+          # gets the contract error instead of a raw
+          # Ractor::IsolationError from the first class ivar it touches
+          # (lutaml/lutaml#1927).
+          unless Lutaml::Context.main?
+            raise RACTOR_IMPORT_ERROR,
+                  "deferred import resolution for #{self} is main-only " \
+                  "model state: resolve the imports in the main Ractor — " \
+                  "instantiate or serialize the model once there, or call " \
+                  "publish_ractor_state! — before spawning workers"
+          end
+
           # Bounded re-entry for the resolution chain. Each leg's
           # record_import_attempt tail calls attributes(), which calls
           # back into ensure_imports!; nested passes converge imports
@@ -555,11 +577,20 @@ module Lutaml
           # with SystemStackError (#938). Two levels allow one nested
           # convergence pass; deeper re-entry is suppressed per
           # register and the counter unwinds on error.
+          #
+          # The counter is per-Ractor Context state, never a class
+          # instance variable: a worker reaching the XML mapping import
+          # path (TransformationRegistry -> ensure_mappings_imported! ->
+          # the imported model's ensure_imports!) reads it, and a class
+          # ivar written by main is unshareable there
+          # (lutaml/lutaml#1927). Keyed per model class because the
+          # bound is per class and register.
           register_id = extract_register_id(register)
-          (@ensure_imports_depth ||= {})[register_id] ||= 0
-          return if @ensure_imports_depth[register_id] >= 2
+          depths = (Lutaml::Context.local(ENSURE_IMPORTS_DEPTH_SLOT, {})[self] ||= {})
+          depths[register_id] ||= 0
+          return if depths[register_id] >= 2
 
-          @ensure_imports_depth[register_id] += 1
+          depths[register_id] += 1
           begin
             ensure_model_imports!(register)
             ensure_choice_imports!(register)
@@ -568,7 +599,7 @@ module Lutaml
             # XML overrides this to call mappings[:xml]&.ensure_mappings_imported!(register)
             ensure_format_mapping_imports!(register)
           ensure
-            @ensure_imports_depth[register_id] -= 1
+            depths[register_id] -= 1
           end
         end
 
