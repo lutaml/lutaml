@@ -82,11 +82,20 @@ RSpec.describe "constructed models serialize foreign namespaces prefixed" do
     expect(xml).not_to include("<r>")
   end
 
-  it "round-trips constructed output to the identical form" do
+  it "round-trips constructed output to the same document and spellings" do
     xml = build_body.to_xml
     reparsed = ConstructedNs1124::Body.from_xml(xml)
+    again = reparsed.to_xml
 
-    expect(reparsed.to_xml).to eq(xml)
+    # The parsed instance carries its element_order record (#1928), so it
+    # takes the parsed emission path, which declares the root's own
+    # namespace before the foreign ones the constructed path lists first.
+    # Declaration order on one element is not significant (Canon's
+    # spec-friendly profile); the prefixed spellings are the contract.
+    expect(Canon::Comparison.equivalent?(again, xml, profile: :spec_friendly))
+      .to be(true), again
+    expect(again).to include("<w:body", "<w:p>", "<m:r>", "<m:t>")
+    expect(again).not_to include("<body", "<r>", 'xmlns="http://example.com/mathml"')
   end
 
   it "keeps the foreign-namespace child out of the parent's default form" do

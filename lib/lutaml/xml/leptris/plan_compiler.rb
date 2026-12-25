@@ -612,14 +612,18 @@ module Lutaml
             sequence = !mapping.element_sequence.empty?
             needs_nodes = true if sequence
 
-            # A content row's text runs sit in the element_order record
-            # the interpretive lane fills for every instance it builds
-            # (#1355): the plan lane records the order for them too, so
-            # document-order consumers see the runs — and the node must
-            # reach the hydrator for the record to be built, the
+            # The interpretive lane fills element_order for every
+            # instance it builds (model_transform#set_instance_ordering),
+            # and document-order consumers read it on models that are
+            # neither ordered nor content-bearing — metanorma's example
+            # and note blocks render their children from it. The plan
+            # lane records it for every model too (#1928; #1355 was the
+            # content-bearing case), gated by the same
+            # element_order_tracking config at hydration, and the node
+            # must reach the hydrator for the record to be built, the
             # sequence shape's precedent.
-            records_order = rows.any? { |row| row[:kind] == :content }
-            needs_nodes = true if records_order
+            records_order = true
+            needs_nodes = true
 
             { descriptor: descriptor, tree: tree, rows: compiled,
               attr_rows: attr_rows, mapping: mapping,
