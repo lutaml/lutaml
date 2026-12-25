@@ -231,7 +231,7 @@ jobs:
           supported-ruby-platforms: |
             exclude: [x64-mingw32]
           stable-ruby-versions: |
-            only: [3.2, 3.3, 3.4, 4.0, 4.1]
+            only: [3.2, 3.3, 3.4, 4.0]
 
       # A bare `-linux` gem also matches a musl host (Gem::Platform#===
       # treats the unversioned linux platform as compatible with -linux-musl),
@@ -276,14 +276,25 @@ jobs:
         if: matrix.ruby-platform == 'arm-linux-gnu'
         run: echo "RCD_IMAGE=rbsys/arm-linux:docker-rake-compiler-dock-1.13" >> "$GITHUB_ENV"
 
-      # Ruby 4.1 platform gems: rb_sys 0.9.130 pins rake-compiler-dock 1.12.0,
-      # whose cross-rubies map and image have no Ruby 4.1. The rc2 dock image
-      # is published in the rbsys/* repositories as
-      # `docker-rake-compiler-dock-1.13` and carries 4.1.0. Pass its ruby set
-      # via RUBY_CC_VERSION, which rb-sys-dock reads directly when
-      # --ruby-versions is omitted (the --ruby-versions resolver would read
-      # the pinned 1.12.0 map and reject 4.1), and select the image with tag.
-      # Drop this when a stable rb_sys ships a 4.1-capable dock.
+      # The dock image: rb_sys 0.9.130 pins rake-compiler-dock 1.12.0, whose
+      # cross-rubies map has no Ruby 4.1 and whose image the --ruby-versions
+      # resolver reads, so the ruby set is passed through RUBY_CC_VERSION
+      # instead (rb-sys-dock reads it directly) and the image is selected
+      # with its tag. The 1.13 tag is kept for its newer toolchain and for
+      # the arm-linux-gnu RCD_IMAGE above.
+      #
+      # Ruby 4.1 is deliberately absent from RUBY_CC_VERSION: the 1.13
+      # images (built 2026-12-07, before 4.1.0-preview2) carry
+      # 4.1.0-preview1, ABI 5, while preview2 and the final declare ABI 8.
+      # A release Ruby compiles no ABI gate, so such a binary would load
+      # silently on 4.1.0 final against a superseded ABI, and preview2
+      # rejects it outright (parsanol/parsanol#701). rake-compiler derives
+      # the platform gems' required_ruby_version from this set, so the cap
+      # stays below 4.1 and a Ruby 4.1 install builds the extension from
+      # source; the loader degrades to the interpreted lanes when the
+      # native load fails (lutaml/support#6). Restore `4.1.0:` once an
+      # rbsys image carries Ruby 4.1.0 final, together with 4.1 in
+      # stable-ruby-versions above.
       - uses: oxidize-rb/actions/cross-gem@v1.5.0
         id: cross-gem
         env:
@@ -291,7 +302,7 @@ jobs:
           # toolchains for the musl platforms are not built against; disable
           # it for those platforms (the unibuf/fontisan full-matrix fix).
           RUSTFLAGS: ${{ contains(matrix.ruby-platform, 'musl') && '-C target-feature=-crt-static' || '' }}
-          RUBY_CC_VERSION: "4.1.0:4.0.7:3.4.11:3.3.12:3.2.11"
+          RUBY_CC_VERSION: "4.0.7:3.4.11:3.3.12:3.2.11"
         with:
           platform: ${{ matrix.ruby-platform }}
           tag: "docker-rake-compiler-dock-1.13"
