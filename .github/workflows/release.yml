@@ -488,9 +488,17 @@ jobs:
         with:
           ref: ${{ needs.prepare-version.outputs.sha }}
 
+      # Ruby 4.0 runs the gate: Ruby 3.4.13's main Ractor segfaulted
+      # intermittently after the worker-Ractor specs on this runner image
+      # (two of four gates on 2026-12-24: a GC call-cache mark and a
+      # Module#extend subclass-list push, both VM-internal structures),
+      # while the same tree was green on 4.0 and locally on 3.4.13
+      # (lutaml/lutaml#1907). The rake matrix still covers 3.3 and 3.4 on
+      # every push; the gate's job is to refuse a release from a red tree,
+      # not to re-run the whole matrix.
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: "3.4"
+          ruby-version: "4.0"
           bundler-cache: true
 
       - name: Run the test suite
