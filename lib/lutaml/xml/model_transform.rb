@@ -1939,6 +1939,11 @@ _effective_register)
 
             cast_result = attr.cast(cast_child, :xml, effective_register,
                                     cast_options)
+            # A Serializable attribute type may bind a plain data class
+            # (`model Foo`) instead of returning a Serializable instance:
+            # namespace fidelity state cannot be carried on such a result.
+            cast_result_is_serialize = attr_type_is_serializable &&
+              cast_result.is_a?(::Lutaml::Model::Serialize)
 
             # Track original namespace prefix for doubly-defined namespace support.
             # When parsing <a:item> and <b:item> (same URI, different prefixes),
@@ -1957,7 +1962,7 @@ _effective_register)
             # class with canonical URI (e.g., "http://.../reqif.xsd"), store the original
             # alias URI so it can be serialized back correctly.
             child_uri = cast_child.namespace_uri
-            if child_uri && attr_type_is_serializable
+            if child_uri && cast_result_is_serialize
               child_mapping = cast_result.class.mappings_for(:xml)
               child_ns_class = child_mapping&.namespace_class
               if child_ns_class && child_ns_class.uri != child_uri
@@ -1980,7 +1985,7 @@ _effective_register)
             # - Set: mixed content case -> don't set (child has its own namespace)
             # Performance: Use cached parent_ns_prefix instead of re-fetching
             cast_child_ns_prefix = nested_collection_attribute_prefix(child, cast_child, ns_prefix)
-            if attr_type_is_serializable && cast_child_ns_prefix &&
+            if cast_result_is_serialize && cast_child_ns_prefix &&
                 (parent_ns_prefix.nil? || parent_ns_prefix.to_s.empty?)
               cast_result.xml_namespace_prefix = cast_child_ns_prefix
             end
