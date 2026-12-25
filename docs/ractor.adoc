@@ -72,6 +72,62 @@ run in the main context.
   target; a target parsed in another Ractor answers nil — the object
   graph is never shared across Ractors (#1904).
 
+== What a worker can do
+
+The sections above are the normative rule (global read-only content is
+shared, Context is per Ractor); this matrix is the per-surface summary of
+the Ractor audit (#1900-#1908). "works" means the call answers in a
+non-main Ractor with the main Ractor's result.
+
+[cols="3,1,3"]
+|===
+| Surface | In a worker | Notes
+
+| Parse, serialize, validate (`from_*`, `to_*`, JSON/YAML/TOML/Hash)
+| works
+| On the leptris engine (#1906); the plan fast path and the native KV lane fall to the interpretive/pure-Ruby lane.
+
+| Schema generation and validation (XSD, RELAX NG, RNC, `validate_xml_with`)
+| works
+| The validator's moxml context and compiled schemas are per-Ractor (#1901); schema method names and the LML tables are published (#1910, #1912).
+
+| LML grammar, document build, formatting
+| works
+| Version and artifact load once per Ractor (#1902); builder registry and formatter list are published (#1900).
+
+| Name conversion, register accessors, module-level memos
+| works
+| Per-Ractor Context (#1900-#1904); register-specific accessors are reused from main's prewarm or kept per Ractor (#1909).
+
+| Compiled seeds (state seeds, XML dispatch enders)
+| interprets
+| A worker reuses the method the main Ractor compiled or interprets the same plan; it never modifies the class (#1853, #1898).
+
+| Reference attributes
+| works, same Ractor only
+| A target parsed in another Ractor answers nil (#1904).
+
+| Instrumentation
+| runs uninstrumented
+| Subscribers and events are main-Ractor state (#1903).
+
+| Plan-cache invalidation (`clear_cache`, context rebuilds)
+| no-op
+| A worker compiled no plan; main owns the tables (#1915).
+
+| The native KV lane under `Config.native_strict = true`
+| refused
+| `Lutaml::Native::FallbackError`.
+
+| XML on the nokogiri engine
+| refused
+| `Lutaml::Xml::Error::XmlConfigurationError`, naming the leptris remedy (#1906).
+
+| Format registration, `Type.register`, the declaration DSL on a main-created class
+| refused
+| `Lutaml::Model::Error` with the publish-from-main instruction (#1853, #1905, #1916).
+|===
+
 == XML engines in workers
 
 Worker XML runs on an engine declared Ractor-safe: the leptris engine (with

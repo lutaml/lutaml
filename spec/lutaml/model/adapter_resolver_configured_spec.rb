@@ -23,9 +23,16 @@ RSpec.describe Lutaml::Model::AdapterResolver, ".adapter_for with a configured t
     expect(adapter.name).to include("Json::Standard")
   end
 
-  # Runs in a subprocess: whether the engine is already loaded is a
+  # Runs in a subprocess: which engine faces are loaded is a
   # process-global fact, so any in-process assertion would depend on
   # spec file order (the yeptris adapter faces load it).
+  #
+  # The contract (#978) is about the engine Lutaml serves: a dependency
+  # may require the yeptris gem for its own purposes at load time (moxml's
+  # entity registry does, so `::Yeptris` is defined whenever the gem is
+  # installed, lutaml/lutaml#1929), which says nothing about the adapters
+  # in use. The probe therefore asserts on the resolved adapter classes
+  # and on Lutaml's own yeptris adapter faces staying unloaded.
   it "does not load the optional yeptris engine when a standard adapter is configured" do
     probe = <<~RUBY
       require "lutaml/model"
@@ -43,7 +50,14 @@ RSpec.describe Lutaml::Model::AdapterResolver, ".adapter_for with a configured t
       adapter_yaml.parse("a: 1")
       adapter_json.parse('{"a":1}')
 
-      exit(Object.const_defined?(:Yeptris) ? 1 : 0)
+      loaded_yeptris_faces = $LOADED_FEATURES.grep(%r{lutaml/(json|yaml)/adapter/yeptris})
+      standard = [adapter_yaml, adapter_json].all? { |adapter| adapter.name.include?("Standard") }
+      unless standard && loaded_yeptris_faces.empty?
+        warn "adapters: \#{adapter_yaml.name}, \#{adapter_json.name}"
+        warn "lutaml yeptris faces loaded: \#{loaded_yeptris_faces.inspect}"
+        exit 1
+      end
+      exit 0
     RUBY
 
     _stdout, stderr, status = Open3.capture3(RbConfig.ruby, "-I", "lib", "-e", probe)
