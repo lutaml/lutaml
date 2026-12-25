@@ -35,7 +35,11 @@ module Lutaml
           end
 
           post_process_mapping(format)
-          publish_ractor_mappings!
+          # The block may have imported attributes into the class
+          # (import_model_mappings), so the metadata snapshot follows
+          # the block too, not only the mapping snapshot
+          # (lutaml/lutaml#1927).
+          publish_ractor_metadata!
         end
 
         # Declare a named serialization mapping (#176): a complete mapping
@@ -254,6 +258,13 @@ module Lutaml
           return nil unless adapter&.engine_name == :leptris
 
           register = extract_register_id(nil)
+          # Deferred XML mapping imports resolve before a plan compiles
+          # from the mapping: in the main Ractor that is the resolution
+          # itself; a worker reads the published snapshot and refuses one
+          # that still has pending imports instead of compiling a plan
+          # that silently drops them (lutaml/lutaml#1927). Resolved
+          # mappings answer from the imported flag.
+          mappings[:xml]&.ensure_mappings_imported!(register)
           # A type-only model's own error (validate_document) precedes
           # parsing on the interpretive path; the strict parse below
           # would answer a format error first.
@@ -649,7 +660,7 @@ module Lutaml
             mapping.instance_eval(&block)
             mapping.finalize(self)
           end
-          publish_ractor_mappings!
+          publish_ractor_metadata!
         end
 
         # Define RDF mappings for multiple formats (Turtle, JSON-LD, etc.).

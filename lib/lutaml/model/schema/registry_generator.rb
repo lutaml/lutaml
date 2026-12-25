@@ -13,7 +13,12 @@ module Lutaml
       # resolution phases) but inherit the shared module-wrap and
       # autoload/registration emit methods.
       class RegistryGenerator
-        DEFAULT_TEMPLATE = ERB.new(<<~TMPL, trim_mode: "-")
+        # The skeleton as source text: a frozen String is shareable, so a
+        # worker Ractor can read it. An ERB object held in a constant is
+        # not shareable, and reading it from a worker raised
+        # Ractor::IsolationError (lutaml/lutaml#1927); the compiler is
+        # built per generate call instead (#template).
+        TEMPLATE_SOURCE = <<~TMPL
           # frozen_string_literal: true
           # Auto-generated central registry for <%= @module_namespace %>
 
@@ -52,9 +57,12 @@ module Lutaml
 
         private
 
-        # Subclasses can override to use a different ERB skeleton.
+        # Subclasses can override to use a different ERB skeleton. The
+        # ERB compiler is built per call from the shareable source so
+        # no Ractor reads an unshareable object from a constant
+        # (lutaml/lutaml#1927).
         def template
-          self.class::DEFAULT_TEMPLATE
+          ERB.new(self.class::TEMPLATE_SOURCE, trim_mode: "-")
         end
 
         # The body of `def self.register_all`. Default is just the
