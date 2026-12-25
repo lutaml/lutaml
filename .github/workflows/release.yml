@@ -303,7 +303,13 @@ jobs:
       # dock-1.13 tag still dates from 2026-12-07 (preview1, ABI 5) and
       # needs a rebuild after v1.13.0 lands. ruby/setup-ruby's `4.1` is
       # 4.1.0 final since v1.350.0, so the native (non-cross) darwin
-      # builds already compile on the final.
+      # builds already compile on the final. The in-org short path
+      # before the official dock ships: parsanol-ruby carries the
+      # working recipe (.github/actions/rb-sys-dock-image — the rb-sys
+      # recipe built on the 1.13.0.rc2 base, whose cross rubies are
+      # 4.1.0-preview2, ABI 8 = final, parsanol-ruby#736/#756). The
+      # same port here needs the darwin stable-API shim fix
+      # (lutaml#1944) before the darwin 4.1 gems can be trusted.
       - uses: oxidize-rb/actions/cross-gem@v1.5.0
         id: cross-gem
         env:
