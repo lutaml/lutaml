@@ -153,6 +153,48 @@ module ComplementSpec
     end
   end
 
+  # The newsmlg2 LISTING_24 shape (lutaml/lutaml#1941): one container
+  # element whose children come from several collection attributes, where
+  # the residue sits inside the members — a text run in a newsItem, and
+  # itemRef children the packageItem model does not map.
+  class ListingNewsItem < Lutaml::Model::Serializable
+    attribute :guid, :string
+
+    xml do
+      element "newsItem"
+      map_attribute "guid", to: :guid
+    end
+  end
+
+  class ListingPackageItem < Lutaml::Model::Serializable
+    attribute :guid, :string
+
+    xml do
+      element "packageItem"
+      map_attribute "guid", to: :guid
+    end
+  end
+
+  class ListingItemSet < Lutaml::Model::Serializable
+    attribute :news_items, ListingNewsItem, collection: true
+    attribute :package_items, ListingPackageItem, collection: true
+
+    xml do
+      element "itemSet"
+      map_element "newsItem", to: :news_items
+      map_element "packageItem", to: :package_items
+    end
+  end
+
+  class ListingMessage < Lutaml::Model::Serializable
+    attribute :item_set, ListingItemSet
+
+    xml do
+      element "newsMessage"
+      map_element "itemSet", to: :item_set
+    end
+  end
+
   # The sts-ruby <fig>/<graphic> shape: an unordered child holding a PI
   # (<?isoimg-id ...?>) under an ordered parent.
   class PiGraphic < Lutaml::Model::Serializable
@@ -436,6 +478,60 @@ RSpec.describe "first-class Complement" do
         .to include("urn:complement:added" => ["nn"])
       reparsed.title = "again"
       expect(reparsed.to_xml).to include('xmlns:nn="urn:complement:added"')
+    end
+  end
+
+  describe "a container mixing several collection attributes" do
+    # Reduced from newsmlg2's LISTING_24 (lutaml/lutaml#1941): the
+    # dot-run text inside a newsItem and the itemRef children inside a
+    # packageItem are residue of those members; the itemSet's own
+    # children are modelled either way.
+    let(:source) do
+      "<newsMessage><itemSet>" \
+        "<packageItem guid=\"P\"><itemRef residref=\"N1\"/></packageItem>" \
+        "<newsItem guid=\"N1\"> ..... </newsItem>" \
+        "<newsItem guid=\"N2\"/>" \
+        "</itemSet></newsMessage>"
+    end
+    let(:model) { ComplementSpec::ListingMessage.from_xml(source) }
+
+    it "records the members as modelled and the residue on the members" do
+      item_set = model.item_set
+
+      expect(item_set.complement.residue_entries).to be_empty
+      expect(item_set.complement.entries.map(&:name))
+        .to eq(%w[packageItem newsItem newsItem])
+      expect(item_set.news_items.first.complement.text_residue.map(&:text))
+        .to eq([" ..... "])
+      expect(item_set.package_items.first.complement.unknown_children.keys)
+        .to eq(["itemRef"])
+    end
+
+    it "puts each member once, carrying the residue of each" do
+      output = model.to_xml
+
+      expect(output.scan("<newsItem ").length).to eq(2)
+      expect(output.scan("<packageItem ").length).to eq(1)
+      expect(output.scan("<itemRef ").length).to eq(1)
+      expect(output).to include(" ..... ")
+
+      reparsed = ComplementSpec::ListingMessage.from_xml(output)
+      expect(reparsed.to_xml).to eq(output)
+    end
+
+    it "flags nested residue on the ancestors and never on the members" do
+      item_set = model.item_set
+
+      expect(item_set.complement.nested_residue?).to be(true)
+      expect(item_set.complement.empty?).to be(false)
+      expect(model.complement.nested_residue?).to be(true)
+      expect(model.complement.merge_required?).to be(true)
+
+      # A member's own residue is direct residue, and a member without
+      # any carries no flag at all.
+      expect(item_set.news_items.first.complement.nested_residue?).to be(false)
+      expect(item_set.news_items.last.complement.nested_residue?).to be(false)
+      expect(item_set.news_items.last.complement.empty?).to be(true)
     end
   end
 

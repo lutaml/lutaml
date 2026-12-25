@@ -58,7 +58,9 @@ attribute.
 `Complement#merge_required?` tells the serialization lanes whether a
 merge is needed. Clean documents still carry the complement metadata
 (namespaces, prefix spellings, ordered entries) without forcing a
-merge.
+merge. Residue nested below an element flags `nested_residue?` on the
+complements of its ancestors, so `empty?` answers false for every
+ancestor of residue, never for a sibling of the element carrying it.
 
 == Compiled lane opt-outs
 
