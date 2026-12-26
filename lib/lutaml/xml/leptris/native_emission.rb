@@ -334,6 +334,11 @@ module Lutaml
               gate_row_kind?(row, register)
             end
             return false if content_cdata?(plan)
+            # when_attribute partition rows (#88) re-emit their
+            # discriminator pairs on the wire element; a scalar op has
+            # no attribute spelling for them, so the DOM lane writes
+            # these plans.
+            return false if plan[:row_tags]
             # Element rows with cdata: true have no native text-op spelling
             # (the engine walk emits plain text); the plan serializer mints
             # the CDATA node for them. The plan cdata flag also rides
