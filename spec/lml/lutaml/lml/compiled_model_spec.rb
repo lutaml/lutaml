@@ -139,8 +139,48 @@ RSpec.describe Lutaml::Lml::CompiledModel do
       expect(defined?(Lutaml::Lml::Generated::Concept)).to be_nil
     end
 
-    it "does not accept an array of paths in load" do
-      expect { Lutaml::Lml.load(paths) }.to raise_error(StandardError)
+    context "when loading a path array" do
+      before { stub_const("Lutaml::Lml::Generated", Module.new) }
+
+      it "returns a CompiledModel whose types resolve across the files" do
+        loaded = Lutaml::Lml.load(paths)
+
+        expect(loaded).to be_an_instance_of(described_class)
+        expect(loaded.classes.keys).to contain_exactly("Concept", "Status")
+        expect(loaded[:Concept].attributes[:status].type).to equal(loaded[:Status])
+        expect(loaded.documents.size).to eq(2)
+        schema = YAML.safe_load(loaded.to_yaml_schema(root: :Concept))
+        definitions = schema.fetch("$defs")
+        status_ref = definitions.fetch(schema.fetch("$ref").delete_prefix("#/$defs/"))
+          .dig("properties", "status", "$ref")
+        expect(definitions.size).to eq(2)
+        expect(definitions.fetch(status_ref.delete_prefix("#/$defs/"))
+          .dig("properties", "value", "enum")).to eq(%w[draft final])
+      end
+
+      it "registers the classes under the Generated namespace without namespace:" do
+        loaded = Lutaml::Lml.load(paths)
+
+        expect(Lutaml::Lml::Generated::Concept).to equal(loaded[:Concept])
+        expect(loaded[:Concept].name).to eq("Lutaml::Lml::Generated::Concept")
+      end
+
+      it "registers the classes in an explicit namespace" do
+        namespace = Module.new
+        loaded = Lutaml::Lml.load(paths, namespace: namespace)
+
+        expect(namespace::Concept).to equal(loaded[:Concept])
+        expect(Lutaml::Lml::Generated.const_defined?(:Concept, false)).to be false
+      end
+
+      it "raises when two files define the same class name" do
+        duplicate = File.join(dir, "duplicate.lml")
+        File.write(duplicate, "class Concept {}")
+
+        expect { Lutaml::Lml.load([*paths, duplicate]) }
+          .to raise_error(ArgumentError, /Lutaml::Lml::Generated::Concept: constant already exists/)
+        expect(Lutaml::Lml::Generated.const_defined?(:Concept, false)).to be false
+      end
     end
 
     it "compiles path arrays to a Hash that CompiledModel can wrap for a schema" do

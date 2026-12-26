@@ -527,6 +527,12 @@ module Lutaml
             # and the native emission gate walks the tree graph — a parent
             # carrying a wildcard child must refuse the ops lane too.
             tree[:all_attributes] = true if all_attributes_rule
+            # The :mixed_content engine flag rides every content row (it
+            # turns on text-run capture); the complement scanner needs
+            # the mapping's own mixed_content? to capture residue exactly
+            # as ComplementSupport.capture_element does. The descriptor
+            # ignores the key.
+            tree[:mixed_mapping] = true if mapping.mixed_content?
             tree[:flags] = flags unless flags.empty?
 
             return opt_out!(:attr_ns_claim_conflict) if attr_local_claims
@@ -768,6 +774,8 @@ module Lutaml
             copy[:children] = (tree[:children] || []).map do |row|
               if PLANNED_TREE_ROW_KINDS.include?(row[:kind]) && row[:plan]
                 row.merge(plan: engine_plan(row[:plan], lenient, memo))
+              elsif row.key?(:scan_tree)
+                row.except(:scan_tree)
               else
                 row
               end
@@ -961,8 +969,13 @@ module Lutaml
               [[rule, attr, :child_deferred, nil, delegate_ref, type],
                { name: rule.name.to_s, kind: :raw }]
             elsif child[:ordered]
+              # scan_tree: the child's own tree, so the scanner can tell
+              # an unknown element inside the ordered child (native
+              # hydration drops it) from a modeled one. engine_plan
+              # strips it.
               [[rule, attr, :ordered_deferred, nil, delegate_ref, type],
-               { name: rule.name.to_s, kind: :raw, deferred: :ordered }]
+               { name: rule.name.to_s, kind: :raw, deferred: :ordered,
+                 scan_tree: child[:tree] }]
             else
               row = { name: rule.name.to_s, kind: :nested,
                       plan: child[:tree] }

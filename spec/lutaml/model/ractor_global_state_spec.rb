@@ -84,6 +84,12 @@ module RactorGlobalStateSpecProbe
   rescue Lutaml::Model::Error => e
     e.message
   end
+
+  # A worker's result: Ractor#value (Ruby 3.5+) or Ractor#take, so the
+  # specs run on Ruby versions without Ractor::Port.
+  def self.outcome(ractor)
+    ractor.respond_to?(:value) ? ractor.value : ractor.take
+  end
 end
 
 RSpec.describe "global read-only model state across Ractors" do
@@ -98,13 +104,11 @@ RSpec.describe "global read-only model state across Ractors" do
     expect(klass.method_defined?(:__init_walk_state_defaults_default, false))
       .to be(true)
 
-    port = Ractor::Port.new
-    Ractor.new(port) do |result_port|
-      result_port.send([:ok, RactorGlobalStateSpecProbe.hydrate_published])
+    status, *payload = RactorGlobalStateSpecProbe.outcome(Ractor.new do
+      [:ok, RactorGlobalStateSpecProbe.hydrate_published]
     rescue Exception => e # rubocop:disable Lint/RescueException
-      result_port.send([:err, e.class, e.message])
-    end
-    status, *payload = port.receive
+      [:err, e.class, e.message]
+    end)
     expect(status).to eq(:ok), payload.join(": ")
     expect(payload.first).to eq(["worker", ["a"]])
   end
@@ -114,16 +118,12 @@ RSpec.describe "global read-only model state across Ractors" do
     # so the walk seed is not compiled; a worker either compiles it (Ruby
     # permits) or interprets the plan, never leaking Ractor::IsolationError.
     RactorGlobalStateSpecProbe::Unpublished.new(name: "main")
-    port = Ractor::Port.new
-    Ractor.new(port) do |result_port|
-      result_port.send(
-        [:ok, RactorGlobalStateSpecProbe::Unpublished
-          .from_hash({ "name" => "worker" }).name],
-      )
+    status, *payload = RactorGlobalStateSpecProbe.outcome(Ractor.new do
+      [:ok, RactorGlobalStateSpecProbe::Unpublished
+        .from_hash({ "name" => "worker" }).name]
     rescue Exception => e # rubocop:disable Lint/RescueException
-      result_port.send([:err, e.class, e.message])
-    end
-    status, *payload = port.receive
+      [:err, e.class, e.message]
+    end)
     expect(status).to eq(:ok), payload.join(": ")
     expect(payload.first).to eq("worker")
   end
@@ -147,25 +147,21 @@ RSpec.describe "global read-only model state across Ractors" do
     klass.publish_ractor_state!
     expect(klass.instance_methods(false).grep(/__lutaml_xml_/)).not_to be_empty
 
-    port = Ractor::Port.new
-    Ractor.new(port) do |result_port|
-      result_port.send([:ok, RactorGlobalStateSpecProbe.parse_published])
+    status, *payload = RactorGlobalStateSpecProbe.outcome(Ractor.new do
+      [:ok, RactorGlobalStateSpecProbe.parse_published]
     rescue Exception => e # rubocop:disable Lint/RescueException
-      result_port.send([:err, e.class, e.message])
-    end
-    status, *payload = port.receive
+      [:err, e.class, e.message]
+    end)
     expect(status).to eq(:ok), payload.join(": ")
     expect(payload.first).to eq(["worker", nil])
   end
 
   it "does not leak a raw IsolationError when a worker reaches an unpublished XML seed" do
-    port = Ractor::Port.new
-    Ractor.new(port) do |result_port|
-      result_port.send([:ok, RactorGlobalStateSpecProbe.parse_unpublished])
+    status, *payload = RactorGlobalStateSpecProbe.outcome(Ractor.new do
+      [:ok, RactorGlobalStateSpecProbe.parse_unpublished]
     rescue Exception => e # rubocop:disable Lint/RescueException
-      result_port.send([:err, e.class, e.message])
-    end
-    status, *payload = port.receive
+      [:err, e.class, e.message]
+    end)
     if status == :ok
       expect(payload.first).to eq("worker")
     else
@@ -175,16 +171,12 @@ RSpec.describe "global read-only model state across Ractors" do
 
     # Publishing from main is the fix, exactly as for the state seeds.
     RactorGlobalStateSpecProbe::XmlUnpublished.publish_ractor_state!
-    port = Ractor::Port.new
-    Ractor.new(port) do |result_port|
-      result_port.send(
-        [:ok, RactorGlobalStateSpecProbe::XmlUnpublished
-          .from_xml("<thing><name>worker</name></thing>").name],
-      )
+    status, *payload = RactorGlobalStateSpecProbe.outcome(Ractor.new do
+      [:ok, RactorGlobalStateSpecProbe::XmlUnpublished
+        .from_xml("<thing><name>worker</name></thing>").name]
     rescue Exception => e # rubocop:disable Lint/RescueException
-      result_port.send([:err, e.class, e.message])
-    end
-    status, *payload = port.receive
+      [:err, e.class, e.message]
+    end)
     expect(status).to eq(:ok), payload.join(": ")
     expect(payload.first).to eq("worker")
   end
