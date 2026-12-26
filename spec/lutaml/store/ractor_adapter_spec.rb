@@ -28,7 +28,7 @@ RSpec.describe "Lutaml::Store adapters in a non-main Ractor" do
         second = Lutaml::Store::Adapter::FileSystem.monitor_for(path)
         [first.class.name, first.equal?(second)]
       end)
-      expect(outcome).to eq(["Monitor", true])
+      expect(outcome).to eq([Monitor.name, true])
     end
   end
 end
