@@ -30,3 +30,7 @@ num-traits = "=0.2.19"
 [build-dependencies]
 lutaml-rs = { version = "=0.1.4", default-features = false, features = ["generator"] }
 serde_json = "1.0"
+
+# Standalone workspace root: the source gem unpacks under the consumer's
+# directory tree, whose root may itself be a Cargo workspace.
+[workspace]
