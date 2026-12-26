@@ -38,7 +38,7 @@ module Lutaml
 
       def self.publish_registry_snapshot!
         return unless lutaml_context_main?
-        return unless defined?(::Ractor) && ::Ractor.respond_to?(:make_shareable)
+        return unless Lutaml::Context.available?
 
         @__lutaml_ractor_registry_snapshot__ =
           ::Ractor.make_shareable(@registry.dup)
@@ -47,8 +47,7 @@ module Lutaml
       end
 
       def self.lutaml_context_main?
-        !defined?(Lutaml::Context) ||
-          !Lutaml::Context.respond_to?(:main?) || Lutaml::Context.main?
+        !defined?(Lutaml::Context) || Lutaml::Context.main?
       end
 
       publish_registry_snapshot!

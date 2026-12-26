@@ -768,6 +768,7 @@ module Lutaml
               return build(element, instance, plan, doc, reg, ns_ctx,
                            inherited_ns, scope: scope)
             end
+            return nil if shared_name_partition?(plan)
 
             reg ||= register
             ns_ctx&.collect(plan[:tree])
@@ -993,6 +994,24 @@ module Lutaml
 
           def order_entry?(object)
             RECONCILER.order_entry?(object)
+          end
+
+          # Whether two element rows share a wire name and at least one
+          # of them is a `when_attribute` partition (lutaml-model#88).
+          # The ordered walks key rows by (URI, local) name alone, so
+          # such rows would share one dispatch slot and every entry would
+          # replay through the same row. The interpretive OrderedApplier
+          # routes them by each entry's recorded attributes; the ordered
+          # walks return nil (the interpretive fallback) instead.
+          def shared_name_partition?(plan)
+            return plan[:shared_name_partition] if
+              plan.key?(:shared_name_partition)
+
+            named = plan[:rows].filter_map { |rule, *| rule if rule.name }
+            plan[:shared_name_partition] =
+              named.group_by { |rule| rule.name.to_s }.any? do |_, rules|
+                rules.length > 1 && rules.any?(&:when_attribute?)
+              end
           end
 
           # Whether the parsed source declared anything the plan's own
@@ -1514,7 +1533,7 @@ module Lutaml
           # the render-policy placeholder and the coverage pre-check
           # decide what the ops lane cannot serve.
           public :order_entry?, :ordered_walk?, :placeholder_for, :order_uncovered?,
-                 :stored_declarations_uncovered?
+                 :stored_declarations_uncovered?, :shared_name_partition?
 
           # Whether a row's value reaches the output at all — the
           # interpretive should_skip_value? contract (RenderPolicy): an

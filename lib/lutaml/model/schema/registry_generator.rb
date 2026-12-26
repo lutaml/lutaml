@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "erb"
-
 module Lutaml
   module Model
     module Schema
@@ -9,31 +7,16 @@ module Lutaml
       # declares autoloads + a `self.register_all` that registers every
       # generated class with the model registry).
       #
-      # Subclasses customize the ERB skeleton (e.g., XSD adds import
-      # resolution phases) but inherit the shared module-wrap and
-      # autoload/registration emit methods.
+      # Subclasses customize the emitted pieces (e.g., XSD adds import
+      # resolution phases to the registration body) but inherit the shared
+      # module-wrap and autoload/registration emit methods.
+      #
+      # The skeleton is plain string interpolation (#generate): an ERB
+      # compiler cannot be built in a worker Ractor — the ERB object held
+      # in a constant was unshareable (lutaml/lutaml#1927), and building
+      # one per call still reads ERB's unshareable `NOT_GIVEN` default
+      # argument from a worker on the erb that ships with Ruby 3.4.
       class RegistryGenerator
-        # The skeleton as source text: a frozen String is shareable, so a
-        # worker Ractor can read it. An ERB object held in a constant is
-        # not shareable, and reading it from a worker raised
-        # Ractor::IsolationError (lutaml/lutaml#1927); the compiler is
-        # built per generate call instead (#template).
-        TEMPLATE_SOURCE = <<~TMPL
-          # frozen_string_literal: true
-          # Auto-generated central registry for <%= @module_namespace %>
-
-          <%= module_opening -%>
-          <%= autoload_declarations %>
-
-            def self.register_all
-              context = Lutaml::Model::GlobalContext.context(:<%= @register_id %>) ||
-                        Lutaml::Model::GlobalContext.create_context(id: :<%= @register_id %>)
-
-          <%= registration_body %>
-            end
-          <%= module_closing -%>
-        TMPL
-
         def self.generate(model_entries, options = {})
           new(model_entries, options).generate
         end
@@ -52,18 +35,26 @@ module Lutaml
         def generate
           return nil unless @module_namespace
 
-          template.result(binding)
+          source = <<~RUBY
+            # frozen_string_literal: true
+            # Auto-generated central registry for #{@module_namespace}
+
+            #{module_opening}#{autoload_declarations}
+
+              def self.register_all
+                context = Lutaml::Model::GlobalContext.context(:#{@register_id}) ||
+                          Lutaml::Model::GlobalContext.create_context(id: :#{@register_id})
+
+            #{registration_body}
+              end
+            #{module_closing}
+          RUBY
+          # The skeleton ends with the closing module line and no final
+          # newline, the shape the ERB template's trailing trim produced.
+          source.chomp
         end
 
         private
-
-        # Subclasses can override to use a different ERB skeleton. The
-        # ERB compiler is built per call from the shareable source so
-        # no Ractor reads an unshareable object from a constant
-        # (lutaml/lutaml#1927).
-        def template
-          ERB.new(self.class::TEMPLATE_SOURCE, trim_mode: "-")
-        end
 
         # The body of `def self.register_all`. Default is just the
         # registration block; subclasses can override to add extra phases
@@ -103,9 +94,9 @@ module Lutaml
           end.join("\n")
         end
 
-        # Thin forwarders so the ERB template using `<%= module_opening %>`
-        # / `<%= module_closing %>` keeps working. Logic lives in
-        # `Lutaml::Model::Schema::ModuleNesting`.
+        # Thin forwarders to the module wrap logic in
+        # `Lutaml::Model::Schema::ModuleNesting`, named for the skeleton's
+        # opening and closing lines.
         def module_opening
           ModuleNesting.opening(Array(@modules))
         end

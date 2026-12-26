@@ -527,6 +527,12 @@ module Lutaml
             # and the native emission gate walks the tree graph — a parent
             # carrying a wildcard child must refuse the ops lane too.
             tree[:all_attributes] = true if all_attributes_rule
+            # The :mixed_content engine flag rides every content row (it
+            # turns on text-run capture); the complement scanner needs
+            # the mapping's own mixed_content? to capture residue exactly
+            # as ComplementSupport.capture_element does. The descriptor
+            # ignores the key.
+            tree[:mixed_mapping] = true if mapping.mixed_content?
             tree[:flags] = flags unless flags.empty?
 
             return opt_out!(:attr_ns_claim_conflict) if attr_local_claims
@@ -612,14 +618,18 @@ module Lutaml
             sequence = !mapping.element_sequence.empty?
             needs_nodes = true if sequence
 
-            # A content row's text runs sit in the element_order record
-            # the interpretive lane fills for every instance it builds
-            # (#1355): the plan lane records the order for them too, so
-            # document-order consumers see the runs — and the node must
-            # reach the hydrator for the record to be built, the
+            # The interpretive lane fills element_order for every
+            # instance it builds (model_transform#set_instance_ordering),
+            # and document-order consumers read it on models that are
+            # neither ordered nor content-bearing — metanorma's example
+            # and note blocks render their children from it. The plan
+            # lane records it for every model too (#1928; #1355 was the
+            # content-bearing case), gated by the same
+            # element_order_tracking config at hydration, and the node
+            # must reach the hydrator for the record to be built, the
             # sequence shape's precedent.
-            records_order = rows.any? { |row| row[:kind] == :content }
-            needs_nodes = true if records_order
+            records_order = true
+            needs_nodes = true
 
             { descriptor: descriptor, tree: tree, rows: compiled,
               attr_rows: attr_rows, mapping: mapping,
@@ -764,6 +774,8 @@ module Lutaml
             copy[:children] = (tree[:children] || []).map do |row|
               if PLANNED_TREE_ROW_KINDS.include?(row[:kind]) && row[:plan]
                 row.merge(plan: engine_plan(row[:plan], lenient, memo))
+              elsif row.key?(:scan_tree)
+                row.except(:scan_tree)
               else
                 row
               end
@@ -957,8 +969,13 @@ module Lutaml
               [[rule, attr, :child_deferred, nil, delegate_ref, type],
                { name: rule.name.to_s, kind: :raw }]
             elsif child[:ordered]
+              # scan_tree: the child's own tree, so the scanner can tell
+              # an unknown element inside the ordered child (native
+              # hydration drops it) from a modeled one. engine_plan
+              # strips it.
               [[rule, attr, :ordered_deferred, nil, delegate_ref, type],
-               { name: rule.name.to_s, kind: :raw, deferred: :ordered }]
+               { name: rule.name.to_s, kind: :raw, deferred: :ordered,
+                 scan_tree: child[:tree] }]
             else
               row = { name: rule.name.to_s, kind: :nested,
                       plan: child[:tree] }

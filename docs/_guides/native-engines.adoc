@@ -184,15 +184,21 @@ the source gem and compiles the extension on a user's machine
 parsanol/unibuf protocol:
 
 * the platform matrix comes from `oxidize-rb/actions/fetch-ci-data@v1`
-  over the Ruby 3.2-4.0 prebuilt window (`x64-mingw32` excluded: Ruby >=
-  3.2 never shipped a legacy-MinGW build; Ruby 4.1 builds from source
-  until the dock image carries a 4.1.0 final cross ruby); each platform gem is built by
+  over the Ruby 3.2-4.1 prebuilt window (`x64-mingw32` excluded: Ruby >=
+  3.2 never shipped a legacy-MinGW build; the Windows gems stop at 4.0
+  and a Ruby 4.1 install there builds from source); each platform gem is built by
   `oxidize-rb/actions/cross-gem@v1.5.0` in rake-compiler-dock
   containers, with `RUSTFLAGS=-C target-feature=-crt-static` for the
-  musl targets;
+  musl targets. The 4.1 leg is built on the rake-compiler-dock 1.13.0.rc2
+  base (`.github/actions/rb-sys-dock-image` builds the rb-sys image recipe
+  on it per platform: its cross rubies are 4.1.0-preview2, which declares
+  the same ABI, 8, as the 4.1.0 final release) until the stable 1.13.0
+  image lands (rake-compiler/rake-compiler-dock#222);
 * smoke-install jobs on real runners (Linux x86_64 and arm64, macOS
   arm64 and x86_64, Windows x64 and arm64) install the built gem and
-  load the native module without a Rust toolchain;
+  load the native module without a Rust toolchain; the four Linux and
+  macOS gems are also installed and exercised on Ruby 4.1.0 final (the
+  `smoke-ruby41` leg), proving the cross-built 4.1 bundle loads;
 * a lib-only `x64-mingw32` stub completes the platform set for
   resolvers (it installs with no native extension; the extension is
   optional and its absence falls back cleanly);

@@ -140,6 +140,50 @@ module NativeSeamSpec
     key_value { map "value", to: :value }
   end
 
+  # An LSP-style range: two rows typed by one model class, the second
+  # under a wire name that differs from its attribute name.
+  class Position < Lutaml::Model::Serializable
+    attribute :line, :integer
+    attribute :character, :integer
+
+    key_value do
+      map "line", to: :line
+      map "character", to: :character
+    end
+  end
+
+  class Span < Lutaml::Model::Serializable
+    attribute :start, Position
+    attribute :finish, Position
+
+    key_value do
+      map "start", to: :start
+      map "end", to: :finish
+    end
+  end
+
+  class Related < Lutaml::Model::Serializable
+    attribute :range, Span
+    attribute :message, :string
+
+    key_value do
+      map "range", to: :range
+      map "message", to: :message
+    end
+  end
+
+  class Finding < Lutaml::Model::Serializable
+    attribute :range, Span
+    attribute :start_line, :integer
+    attribute :related, Related, collection: true
+
+    key_value do
+      map "range", to: :range
+      map "startLine", to: :start_line
+      map "related", to: :related
+    end
+  end
+
   FORMATS = %i[json yaml toml hash].freeze
 
   def self.attributes_state(model)
@@ -448,6 +492,43 @@ RSpec.describe "Lutaml::Native key-value seam" do
         model = NativeSeamSpec::IntegerOnly.from_json('{"value":"1.5e2"}')
       end.not_to output.to_stderr
       expect(model.value).to eq(150)
+    end
+
+    it "emits integers as numbers under wire names that differ from the attribute" do
+      Lutaml::Model::Config.native_kv_min_nodes = 16
+      Lutaml::Model::Config.native_kv_min_bytes = 512
+      span = lambda do |line|
+        NativeSeamSpec::Span.new(
+          start: NativeSeamSpec::Position.new(line: line, character: 4),
+          finish: NativeSeamSpec::Position.new(line: line + 1, character: 9),
+        )
+      end
+      finding = NativeSeamSpec::Finding.new(
+        range: span.call(1), start_line: 1,
+        related: Array.new(5) do |index|
+          NativeSeamSpec::Related.new(range: span.call(index + 10), message: "m")
+        end
+      )
+      allow(Lutaml::Native).to receive(:emit_model_json).and_call_original
+      allow(Lutaml::Native).to receive(:emit_model_wire).and_call_original
+
+      native = %i[json yaml hash].to_h do |format|
+        [format, NativeSeamSpec::Finding.public_send(:"to_#{format}", finding)]
+      end
+      Lutaml::Model::Config.native_kv_lane = :ruby
+      ruby = %i[json yaml hash].to_h do |format|
+        [format, NativeSeamSpec::Finding.public_send(:"to_#{format}", finding)]
+      end
+
+      expect(Lutaml::Native).to have_received(:emit_model_json)
+      expect(Lutaml::Native).to have_received(:emit_model_wire).at_least(:once)
+      expect(native).to eq(ruby)
+      parsed = JSON.parse(native[:json])
+      expect(parsed["startLine"]).to eq(1)
+      expect(parsed["range"]["end"]).to eq("line" => 2, "character" => 9)
+      expect(parsed["related"].map { |item| item["range"]["end"]["line"] })
+        .to eq([11, 12, 13, 14, 15])
+      expect(native[:hash]["range"]["end"]).to eq("line" => 2, "character" => 9)
     end
 
     it "lets strict mode bypass the small-document size gate" do

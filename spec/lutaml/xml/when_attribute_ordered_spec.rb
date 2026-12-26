@@ -145,4 +145,28 @@ RSpec.describe "when_attribute under ordered mappings" do
     expect(out.scan(%r{<item[^>]*>([^<]*)</item>})).to eq([["a"], ["b"]])
     expect(out).to include('kind="special"')
   end
+
+  # Scalar partitions parse on the leptris plan lane (nested ones stay
+  # interpretive), so its element_order must record the attributes too.
+  it "records the discriminator attributes for scalar partitions" do
+    holder = Class.new(Lutaml::Model::Serializable) do
+      attribute :plain, :string
+      attribute :special, :string
+
+      xml do
+        element "holder"
+        ordered
+        map_element "item", to: :plain
+        map_element "item", to: :special, when_attribute: { "kind" => "special" }
+      end
+    end
+    stub_const("WhenOrdered::ScalarHolder", holder)
+
+    doc = holder.from_xml(
+      "<holder><item>a</item><item kind=\"special\">b</item></holder>",
+    )
+    entries = doc.element_order.select { |e| e.type == "Element" }
+
+    expect(entries.map(&:attributes)).to eq([nil, { "kind" => "special" }])
+  end
 end
