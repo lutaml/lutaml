@@ -1,0 +1,21 @@
+# Official schemas (vendored)
+
+Vendored on 2026-12-26 so the compiler specs in
+`spec/lutaml/xml/schema/compiler_spec.rb` compile the official schemas
+without a live network fetch (the raw.githubusercontent.com responses were
+occasionally HTML error pages or HTTP 503, failing the release gate —
+lutaml#1961).
+
+- `ooxml/` — the OOXML shared-math schema and its include closure
+  (`shared-math.xsd`, `wml.xsd`, `shared-customXmlSchemaProperties.xsd`,
+  `dml-wordprocessingDrawing.xsd`, `shared-relationshipReference.xsd`,
+  `dml-graphicalObject.xsd`, `dml-documentProperties.xsd`,
+  `dml-baseTypes.xsd`, `dml-shapeGeometry.xsd`) from
+  `https://raw.githubusercontent.com/t-yuki/ooxml-xsd/refs/heads/master/`.
+- `unitsml-v0.9.19.xsd`, `unitsml-v1.0-csd03.xsd`, `unitsml-v1.0-csd04.xsd`
+  from `https://raw.githubusercontent.com/unitsml/schemas/refs/heads/main/unitsml/`.
+
+The UnitsML v1.0 schemas still `xs:import` the XML namespace schema from
+`http://www.w3.org/2009/01/xml.xsd`; the compiler resolves that import
+live (w3.org — stable; it has never failed in our runs), so the specs need
+network access for that one URL only.
