@@ -538,9 +538,13 @@ module Lutaml
 
           # Wire-name strings are plan-frozen; materializing them per
           # hydration allocated two or three strings per attribute row
-          # per instance.
+          # per instance. The memo key is hydrator-private: the
+          # serializer's attr_row_names_for (plan_serializer.rb) stores
+          # plain name strings under :attr_row_names on the same plan
+          # hash, and a parse after a serialize read those strings as
+          # [rule, attr, row_name] tuples — binding no attributes.
           def plan_attr_rows(plan)
-            plan[:attr_row_names] ||= plan[:attr_rows].map do |rule, attr, row_name|
+            plan[:hydrator_attr_rows] ||= plan[:attr_rows].map do |rule, attr, row_name|
               [rule, attr, row_name || rule.name.to_s]
             end
           end
