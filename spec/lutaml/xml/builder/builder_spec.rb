@@ -182,9 +182,9 @@ RSpec.shared_examples "a consistent XML builder" do
         xml.create_and_add_element("contentTypeSchema",
                                    attributes: { "xmlns" => "urn:c" }) do
           xml.create_and_add_element("schema", prefix: "xs",
-                                     attributes: { "xmlns:xs" => "http://www.w3.org/2001/XMLSchema" }) do
+                                               attributes: { "xmlns:xs" => "http://www.w3.org/2001/XMLSchema" }) do
             xml.create_and_add_element("element", prefix: "xs",
-                                       attributes: { "name" => "properties" }) do
+                                                  attributes: { "name" => "properties" }) do
               xml.create_and_add_element("complexType", prefix: "xs")
             end
           end
@@ -218,9 +218,9 @@ RSpec.describe "XML Builder consistency" do
       builder = Lutaml::Xml::Builder::Base.build(engine: :leptris) do |xml|
         xml.contentTypeSchema("xmlns" => "urn:c") do
           xml.create_and_add_element("schema", prefix: "xs",
-                                     attributes: { "xmlns:xs" => "http://www.w3.org/2001/XMLSchema" }) do
+                                               attributes: { "xmlns:xs" => "http://www.w3.org/2001/XMLSchema" }) do
             xml.create_and_add_element("element", prefix: "xs",
-                                       attributes: { "name" => "properties" }) do
+                                                  attributes: { "name" => "properties" }) do
               xml.create_and_add_element("complexType", prefix: "xs")
             end
           end
