@@ -112,6 +112,8 @@ RSpec.describe Lutaml::Lml::EntityTypes do
       # the worker, so the worker memoizes its own copy in its Context.
       probe = <<~'RUBY'
         require "lutaml/lml"
+        # Ruby 3.3 refuses a require by autoload in a worker (#1866).
+        Lutaml.warm_for_ractors!
         ractor = Ractor.new do
           table = Lutaml::Lml::EntityTypes.by_symbol
           "#{table.keys.join(',')}|#{table.equal?(Lutaml::Lml::EntityTypes.by_symbol)}"

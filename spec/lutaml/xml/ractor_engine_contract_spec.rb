@@ -71,11 +71,6 @@ RSpec.describe "the XML engine contract in a non-main Ractor" do
   end
 
   it "keeps the leptris engine usable in a worker" do
-    # Ruby 3.3 refuses autoload requires in workers (#1866) and the
-    # worker XML path still resolves one; the warm only reaches the
-    # first autoload layers.
-    skip "Ruby 3.3 cannot resolve the worker XML autoloads" if
-      RUBY_VERSION < "3.4"
     skip "leptris engine is not installed" unless
       ractor_engine_available?(:leptris)
 

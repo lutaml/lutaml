@@ -309,24 +309,39 @@ module Lutaml
   # (lutaml/lutaml#1913).
   #
   # Call once in the main Ractor before spawning workers. Walks the
-  # autoload tables of `Lutaml::Model` and `Lutaml::Xml` (recursing into
-  # the nested namespaces) and resolves every entry; optional or missing
-  # entries are skipped. No-op outside the main Ractor; safe to repeat.
+  # autoload tables of the serialization namespaces — the model core
+  # and every loaded format lane — recursing into the namespaces and
+  # classes nested in them, and resolves every entry; optional or
+  # missing entries are skipped. No-op outside the main Ractor; safe to
+  # repeat.
   #
   # @return [nil]
   def self.warm_for_ractors!
     return nil unless Context.main?
 
     seen = {}.compare_by_identity
-    [Lutaml::Model, Lutaml::Xml].each do |namespace|
+    ractor_warm_namespaces.each do |namespace|
       warm_autoloads(namespace, seen, 3)
     end
     Lutaml::Model::Config.refresh_shared_state!
     nil
   end
 
+  # The namespaces a worker reads: the model core plus every format
+  # lane loaded in this process. The format lanes are part of the set
+  # because a worker that round-trips JSON/YAML/TOML/Hash reaches their
+  # autoloads exactly as it reaches the XML ones (lutaml/lutaml#1866).
+  def self.ractor_warm_namespaces
+    %i[Model Xml KeyValue Json Yaml Toml HashFormat Jsonl Yamls Vformat Lml]
+      .filter_map do |name|
+      Lutaml.const_get(name) if Lutaml.const_defined?(name, false)
+    end
+  end
+  private_class_method :ractor_warm_namespaces
+
   # Resolve the autoload entries of `namespace` and of the namespaces
-  # nested in it, to `depth` levels.
+  # nested in it (classes included: `DeclarationPlan::ElementNode` sits
+  # behind a class), to `depth` levels.
   def self.warm_autoloads(namespace, seen, depth)
     return if depth.negative? || seen[namespace]
 
@@ -348,7 +363,7 @@ module Lutaml
       rescue StandardError, LoadError
         next
       end
-      next unless child.is_a?(Module) && !child.is_a?(Class) &&
+      next unless child.is_a?(Module) &&
         child.name&.start_with?("Lutaml::")
 
       warm_autoloads(child, seen, depth - 1)
