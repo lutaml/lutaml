@@ -458,9 +458,14 @@ module Lutaml
 
       # Without a target namespace the class stays anonymous, and
       # lutaml's schema generators need a class name for $defs/$ref.
+      # Subclasses inherit singleton methods, so the override answers only
+      # for the compiled class itself; a subclass keeps its own Module#name.
+      # String-defined (no captured closure) so it stays callable from Ractors.
       def name_anonymous_class(klass, name)
         klass.singleton_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
           def name
+            return super unless singleton_class.method_defined?(:name, false)
+
             #{name.inspect}
           end
         RUBY
