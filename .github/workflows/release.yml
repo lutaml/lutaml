@@ -57,19 +57,17 @@ permissions:
 # The cross-build image (#1936, #1944, #1945). The published
 # rbsys/*:docker-rake-compiler-dock-1.13 images were built on 2026-12-07 and
 # carry the 4.1.0-preview1 cross rubies (ABI 5), which Ruby 4.1.0 final
-# (ABI 8 — the ABI 4.1.0-preview2 declares too) would load silently against
-# a superseded ABI. rake-compiler-dock 1.13.0.rc2 (2026-12-10) carries the
-# preview2 cross rubies, and every 1.13.0.rc2-mri-<platform> base exists on
-# ghcr.io — only no rbsys/* image is built on it (rb-sys's
+# (ABI 8) would load silently against a superseded ABI.
+# rake-compiler-dock 1.13.0 (stable, 2026-12-26) carries the 4.1.0 final
+# cross rubies (rake-compiler/rake-compiler-dock#226) and shebang-correct
+# osxcross wrappers (its #223), and every 1.13.0-mri-<platform> base exists
+# on ghcr.io — only no rbsys/* image is built on it (rb-sys's
 # docker-rake-compiler-dock-1.13 branch still says FROM ...1.13.0.rc1-...).
 # Each build job therefore builds oxidize-rb/rb-sys's image recipe at the
-# pinned commit on that base (actions/rb-sys-dock-image), which also puts
-# the osxcross wrappers on PATH with a shebang so the rb-sys stable-API
-# fallback shim compiles into the darwin 4.1 bundles (#1944).
-#
-# Switch RB_SYS_DOCK_BASE to the stable 1.13.0 base once
-# rake-compiler/rake-compiler-dock#222 ships it; the final dock v1.13.0 is
-# not released yet and rc2 is the newest base.
+# pinned commit on that base (actions/rb-sys-dock-image; only the recipe's
+# FROM line is rewritten), which also puts the osxcross wrappers on PATH
+# with a shebang so the rb-sys stable-API fallback shim compiles into the
+# darwin 4.1 bundles (#1944).
 #
 # The Rust toolchain is pinned to the compiler the published 1.13-image
 # binaries were built with (the recipe installs the floating `stable`):
@@ -78,7 +76,7 @@ permissions:
 # which also pins 1.100.1), and a new stable otherwise moves every
 # platform's binary at once.
 env:
-  RB_SYS_DOCK_BASE: "1.13.0.rc2"
+  RB_SYS_DOCK_BASE: "1.13.0"
   RB_SYS_DOCK_RECIPE_REV: "89f7dd964034567155c3dbf9a296402058659a1e"
   RB_SYS_DOCK_RUST_TOOLCHAIN: "1.100.1"
 
@@ -311,7 +309,7 @@ jobs:
 
       # The cross ruby set: 4.1.0 on every platform except mingw-ucrt.
       # Ruby 4.1 makes rb_len_t 64-bit on 64-bit Windows (NEWS Feature
-      # #22400), so the rc2 dock builds the mingw cross rubies with
+      # #22400), so the dock builds the mingw cross rubies with
       # SIZEOF_RB_LEN_T=8; magnus 0.9.4 passes c_long (32-bit there) for
       # every length argument and does not compile against that ABI
       # (parsanol/parsanol-ruby#750 hit it with the same magnus). The
@@ -527,8 +525,8 @@ jobs:
           ruby .github/scripts/test_installed_gem.rb
 
   # Ruby 4.1.0 final smoke: the 4.1 leg is cross-built on the
-  # rake-compiler-dock 1.13.0.rc2 base (4.1.0-preview2 cross rubies, ABI 8 —
-  # the ABI 4.1.0 final declares). Installing the platform gem on a real
+  # rake-compiler-dock 1.13.0 base (4.1.0 final cross rubies, ABI 8).
+  # Installing the platform gem on a real
   # Ruby 4.1.0 runner and calling the native lane proves the 4.1 bundle
   # loads and its rb-sys stable-API shim symbols resolve (#1944, #1945: the
   # darwin bundles aborted with dyld "missing symbol called" on first use

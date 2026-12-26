@@ -39,10 +39,8 @@ Source of truth:: release workflows in each runtime repository; capability detai
   3.4 and 4.0 (Ruby 4.1 has no Windows build in `ruby/setup-ruby` yet).
 * Precompiled platform gems are built for Ruby 3.2 through 4.1
   (`RUBY_CC_VERSION` in the release workflow) on every Linux and macOS
-  platform. The 4.1 leg is built on the rake-compiler-dock 1.13.0.rc2
-  base — its cross rubies are 4.1.0-preview2, which declares the same ABI
-  (8) as the 4.1.0 final release — until the stable 1.13.0 dock image
-  lands (rake-compiler/rake-compiler-dock#222). The Windows platform gems
+  platform, on the rake-compiler-dock 1.13.0 base (the 4.1 leg is built on
+  its 4.1.0 final cross rubies). The Windows platform gems
   stop at 4.0: Ruby 4.1 makes `rb_len_t` 64-bit there and magnus does not
   compile against it, so a Ruby 4.1 install on Windows builds the
   extension from source (or runs the pure-Ruby lane without a Rust

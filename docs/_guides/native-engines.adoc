@@ -189,11 +189,10 @@ parsanol/unibuf protocol:
   and a Ruby 4.1 install there builds from source); each platform gem is built by
   `oxidize-rb/actions/cross-gem@v1.5.0` in rake-compiler-dock
   containers, with `RUSTFLAGS=-C target-feature=-crt-static` for the
-  musl targets. The 4.1 leg is built on the rake-compiler-dock 1.13.0.rc2
-  base (`.github/actions/rb-sys-dock-image` builds the rb-sys image recipe
-  on it per platform: its cross rubies are 4.1.0-preview2, which declares
-  the same ABI, 8, as the 4.1.0 final release) until the stable 1.13.0
-  image lands (rake-compiler/rake-compiler-dock#222);
+  musl targets. The 4.1 leg is built on the rake-compiler-dock 1.13.0
+  base, whose cross rubies are the 4.1.0 final release
+  (`.github/actions/rb-sys-dock-image` builds the rb-sys image recipe
+  on it per platform);
 * smoke-install jobs on real runners (Linux x86_64 and arm64, macOS
   arm64 and x86_64, Windows x64 and arm64) install the built gem and
   load the native module without a Rust toolchain; the four Linux and
