@@ -1,5 +1,4 @@
 require "spec_helper"
-require "net/http"
 require "lutaml/model/schema"
 require "support/xml/schema_helper"
 
@@ -637,7 +636,7 @@ RSpec.describe Lutaml::Model::Schema::XmlCompiler do
           Lutaml::Model::Config.default_register = register_id
 
           described_class.to_models(
-            Net::HTTP.get(URI("#{schema_location}/shared-math.xsd")),
+            OfficialSchema.fetch("#{schema_location}/shared-math.xsd"),
             location: schema_location,
             namespace: "http://schemas.openxmlformats.org/officeDocument/2006/math",
             module_namespace: "OOXML",
@@ -695,7 +694,7 @@ RSpec.describe Lutaml::Model::Schema::XmlCompiler do
           Lutaml::Model::Config.default_register = register_id
 
           described_class.to_models(
-            Net::HTTP.get(URI(schema_url)),
+            OfficialSchema.fetch(schema_url),
             namespace: "http://unitsml.nist.gov/unitsml-v0.9.19",
             module_namespace: "UnitsMLV0919",
             register_id: :unitsmlv0919,
@@ -854,7 +853,7 @@ RSpec.describe Lutaml::Model::Schema::XmlCompiler do
           Lutaml::Model::Config.default_register = register_id
 
           described_class.to_models(
-            Net::HTTP.get(URI(schema_url)),
+            OfficialSchema.fetch(schema_url),
             module_namespace: "UnitsMLV10CSD03",
             register_id: :unitsml_v1_0_csd03,
             output_dir: dir,
@@ -956,7 +955,7 @@ RSpec.describe Lutaml::Model::Schema::XmlCompiler do
           Lutaml::Model::Config.default_register = register_id
 
           described_class.to_models(
-            Net::HTTP.get(URI(schema_url)),
+            OfficialSchema.fetch(schema_url),
             module_namespace: "UnitsMLV10CSD04",
             register_id: :unitsml_v1_0_csd04,
             output_dir: dir,

@@ -126,6 +126,10 @@ non-main Ractor with the main Ractor's result.
 | Format registration, `Type.register`, the declaration DSL on a main-created class
 | refused
 | `Lutaml::Model::Error` with the publish-from-main instruction (#1853, #1905, #1916).
+
+| Defining a method on a main-created class during a parse: a model-backed data class that lacks its `lutaml_register` / `lutaml_parent` / `lutaml_root` accessors
+| refused
+| `Lutaml::Model::Error`; `model` declares those accessors in the main Ractor, so a worker only writes the per-instance values (#1969).
 |===
 
 == XML engines in workers
