@@ -84,5 +84,17 @@ RSpec.describe "Comparison family" do
       expect(score).to be_a(Float)
       expect(tree).to include("age")
     end
+
+    it "renders the tree without ANSI escapes when use_colors is off (#1966)" do
+      a = Person.new(name: "Ada", age: 36, phones: [phone_a])
+      b = Person.new(name: "Grace", age: 37, phones: [phone_a, phone_b])
+
+      _, plain = Person.diff_with_score(a, b, use_colors: false)
+      _, colored = Person.diff_with_score(a, b, use_colors: true)
+
+      expect(plain).to include("age", "phones")
+      expect(plain).not_to include("\e[")
+      expect(colored).to include("\e[")
+    end
   end
 end
