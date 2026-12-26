@@ -30,7 +30,7 @@ RSpec.describe "Lutaml::Store adapters in a non-main Ractor" do
       end)
       # Ruby 4.1 names the class Thread::Monitor; older Rubies name it
       # Monitor. The per-Ractor map is what matters, not the class name.
-      monitor_class_name = ::Monitor.new.class.name
+      monitor_class_name = Monitor.new.class.name
       expect(outcome).to eq([monitor_class_name, true])
     end
   end
