@@ -16,6 +16,11 @@ concurrency:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    # The mswin-4.1 leg is informational until the MSVC Ruby has a
+    # prebuilt ffi: ffi 1.17.x ships no x64-mswin64 gem and its source
+    # build fails under clang-cl (dump.c: unistd.h not found), so
+    # `bundle install` cannot complete there.
+    continue-on-error: ${{ matrix.ruby == 'mswin-4.1' }}
     strategy:
       fail-fast: false
       matrix:
