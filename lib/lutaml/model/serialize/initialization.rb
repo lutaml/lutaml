@@ -698,6 +698,23 @@ module Lutaml
             !!@using_default[attribute_name]
           end
 
+          # The register accessors are declared here, in the Ractor that
+          # declares the model: a worker that instantiates the data class
+          # only writes the per-instance value, never a method on the class
+          # (Ruby 4.1 forbids defining one on a class another Ractor
+          # created, lutaml#1969). Same for the root/parent accessors a
+          # parse writes through.
+          Utils.add_method_if_not_defined(klass, :lutaml_register) do
+            @lutaml_register
+          end
+
+          Utils.add_method_if_not_defined(klass, :lutaml_register=) do |value|
+            @lutaml_register = value
+          end
+
+          Utils.add_accessor_if_not_defined(klass, :lutaml_parent)
+          Utils.add_accessor_if_not_defined(klass, :lutaml_root)
+
           # Hook for format-specific model methods (e.g., XML adds ordered, mixed, element_order)
           add_format_specific_model_methods(klass)
         end

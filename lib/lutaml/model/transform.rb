@@ -222,19 +222,23 @@ module Lutaml
 
       def register_accessor_methods_for(object, register)
         klass = object.class
-        unless klass.method_defined?(:lutaml_register)
-          klass.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
-            def lutaml_register
-              @lutaml_register
-            end
-          RUBY
-        end
-        unless klass.method_defined?(:lutaml_register=)
-          klass.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
-            def lutaml_register=(value)
-              @lutaml_register = value
-            end
-          RUBY
+        unless accessor_defined?(klass, :lutaml_register)
+          refuse_accessor_definition_from_worker(klass, :lutaml_register)
+
+          unless klass.method_defined?(:lutaml_register)
+            klass.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+              def lutaml_register
+                @lutaml_register
+              end
+            RUBY
+          end
+          unless klass.method_defined?(:lutaml_register=)
+            klass.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
+              def lutaml_register=(value)
+                @lutaml_register = value
+              end
+            RUBY
+          end
         end
         object.lutaml_register = register
       end
@@ -248,8 +252,30 @@ module Lutaml
       end
 
       def root_and_parent_accessor_methods_for(instance)
-        Utils.add_accessor_if_not_defined(instance.class, :lutaml_parent)
-        Utils.add_accessor_if_not_defined(instance.class, :lutaml_root)
+        klass = instance.class
+        %i[lutaml_parent lutaml_root].each do |accessor|
+          next if accessor_defined?(klass, accessor)
+
+          refuse_accessor_definition_from_worker(klass, accessor)
+          Utils.add_accessor_if_not_defined(klass, accessor)
+        end
+      end
+
+      def accessor_defined?(klass, accessor)
+        klass.method_defined?(accessor) && klass.method_defined?("#{accessor}=")
+      end
+
+      # A worker never defines a method on a class the main Ractor created
+      # (Ruby 4.1 raises Ractor::IsolationError): the accessors a parse
+      # writes through are declared with `model` in the main Ractor
+      # (lutaml#1969).
+      def refuse_accessor_definition_from_worker(klass, accessor)
+        return if Lutaml::Context.main?
+
+        raise Lutaml::Model::Error,
+              "#{klass} lacks the #{accessor} accessor and a worker Ractor cannot " \
+              "define it on a class the main Ractor created; declare the data " \
+              "class with `model` in the main Ractor first"
       end
     end
   end
