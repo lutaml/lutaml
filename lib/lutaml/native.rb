@@ -566,9 +566,17 @@ mapping_override: nil)
           extension_singleton_methods.include?(:emit_model_json)
       end
 
+      # The fused Rust emitter serializes from the plan wire, which carries
+      # render_nil and render_empty but not render_default: it would skip a
+      # render_default: true default like any other default (lutaml#1972).
+      # Such plans stay on the Ruby emitter (KvEmitter), whose per-row
+      # rule.render? honours render_default, or on the interpretive lane.
       def fusible_plan?(built)
         built.nodes.each_value.none? do |node|
-          node.rows.any? { |row| row.kind == :child_map }
+          node.rows.any? do |row|
+            row.kind == :child_map ||
+              (row.kind != :unmapped && row.rule&.render_default?)
+          end
         end
       end
 
