@@ -300,13 +300,23 @@ module Lutaml
         render_nil_map = Array(def_obj.attributes).to_h do |a|
           [a.name.to_sym, declared_render_nil(a)]
         end.compact
+        cardinality_map = declared_cardinalities(def_obj)
         # Always defined ({} when nothing was declared) so the mapping
         # passes can read declared render_nil flags unconditionally.
+        # lml_cardinality keeps the declared [min, max] bounds for schema
+        # generation only; the attributes themselves stay unconstrained.
+        # A Ruby subclass of a compiled class inherits its attributes, so
+        # it reads the nearest compiled ancestor's bounds.
         compiled_klass.class_eval do
           @lml_render_nil = render_nil_map
+          @lml_cardinality = cardinality_map
 
           class << self
             attr_reader :lml_render_nil
+
+            def lml_cardinality
+              @lml_cardinality || superclass.lml_cardinality
+            end
           end
         end
 
@@ -379,6 +389,21 @@ module Lutaml
       def declared_render_nil(attr)
         prop = Array(attr.properties).find { |prop| prop.name.to_s == "render_nil" }
         prop ? prop.value.to_s == "true" : nil
+      end
+
+      # { attr_name => [min, max] } for attributes with an explicit
+      # cardinality. A single bound ([n]) is n..n; a leading * ([*]) is 0..*.
+      # max is Float::INFINITY when unbounded.
+      def declared_cardinalities(def_obj)
+        Array(def_obj.attributes).each_with_object({}) do |attr, map|
+          card = attr.cardinality
+          next unless card
+
+          min = parse_cardinality_value(card.min)
+          max = parse_cardinality_value(card.max) || min
+          min = 0 if min == Float::INFINITY
+          map[attr.name.to_sym] = [min, max]
+        end
       end
 
       def parse_cardinality_value(val)
