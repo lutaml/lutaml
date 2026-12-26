@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "fileutils"
+require "json"
+require "open3"
+require "tmpdir"
 
 RSpec.describe "lutaml gem packaging" do
   let(:gemspec) do
@@ -54,6 +58,57 @@ RSpec.describe "lutaml gem packaging" do
       )
       expect(verifier[/EXPECTED_PLATFORMS = %w\[([^\]]*)\]/, 1].split)
         .to include(*gnu_platforms)
+    end
+  end
+
+  describe "native crate Cargo manifest" do
+    let(:crate_dir) { File.expand_path("../../ext/lutaml_rs_native", __dir__) }
+    let(:manifest_path) { File.join(crate_dir, "Cargo.toml") }
+
+    it "declares the crate its own Cargo workspace root" do
+      # Cargo walks parent directories looking for a `[workspace]` root, so a
+      # source-gem build under a consumer Cargo workspace tree (e.g. the
+      # consumer's own repo root) fails with "current package believes it's in
+      # a workspace when it's not" (lutaml#1954).
+      expect(File.read(manifest_path)).to match(/^\[workspace\]\s*$/)
+    end
+
+    it "stays out of an ancestor Cargo workspace when built from source" do
+      cargo = ENV.fetch("PATH", "").split(File::PATH_SEPARATOR)
+        .map { |dir| File.join(dir, "cargo") }
+        .find { |bin| File.executable?(bin) }
+      skip "cargo is not on PATH" unless cargo
+
+      Dir.mktmpdir do |dir|
+        # A consumer repo whose root manifest is a workspace, with the gem
+        # installed beneath it -- the layout bundler produces under
+        # `vendor/bundle`.
+        FileUtils.mkdir_p(File.join(dir, "crate-a/src"))
+        File.write(File.join(dir, "Cargo.toml"), <<~WORKSPACE)
+          [workspace]
+          members = ["crate-a"]
+        WORKSPACE
+        File.write(File.join(dir, "crate-a/Cargo.toml"), <<~CRATE)
+          [package]
+          name = "crate-a"
+          version = "0.1.0"
+          edition = "2021"
+        CRATE
+        File.write(File.join(dir, "crate-a/src/lib.rs"), "pub fn a() {}\n")
+
+        crate = File.join(dir, "vendor/bundle/ruby/#{RUBY_VERSION}/gems",
+                          "lutaml-0.12.48/ext/lutaml_rs_native")
+        FileUtils.mkdir_p(File.dirname(crate))
+        FileUtils.cp_r(crate_dir, crate)
+
+        metadata, stderr, status =
+          Open3.capture3(cargo, "metadata", "--no-deps", "--offline",
+                         "--format-version", "1", chdir: crate)
+        expect(stderr).to be_empty
+        expect(status).to be_success
+        expect(JSON.parse(metadata).fetch("workspace_root"))
+          .to eq(File.realpath(crate))
+      end
     end
   end
 end
