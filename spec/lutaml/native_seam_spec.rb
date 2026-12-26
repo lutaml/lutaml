@@ -184,6 +184,32 @@ module NativeSeamSpec
     end
   end
 
+  # lutaml#1972: a nested item with an associated model used to send the
+  # emission down the fused plan lane, which skipped these defaults.
+  class RenderDefaultChild < Lutaml::Model::Serializable
+    attribute :kind, :string, default: "label"
+    attribute :text, :string
+
+    json do
+      map "kind", to: :kind, render_default: true
+      map "text", to: :text
+    end
+  end
+
+  class RenderDefaultParent < Lutaml::Model::Serializable
+    attribute :dim, :string, default: "0.1"
+    attribute :notation, :string
+    attribute :child, RenderDefaultChild
+    attribute :children, RenderDefaultChild, collection: true, default: -> { [] }
+
+    json do
+      map "dim", to: :dim, render_default: true
+      map "notation", to: :notation
+      map "child", to: :child
+      map "children", to: :children
+    end
+  end
+
   FORMATS = %i[json yaml toml hash].freeze
 
   def self.attributes_state(model)
@@ -415,6 +441,41 @@ RSpec.describe "Lutaml::Native key-value seam" do
       expect(lanes_match?(NativeSeamSpec::Defaults, "{}")).to be(true)
       expect(lanes_match?(NativeSeamSpec::ExtraFields,
                           '{"known":"k","other":"x","n":5}')).to be(true)
+    end
+
+    it "renders render_default: true defaults with a nested associated model (#1972)" do
+      json = JSON.generate(
+        "notation" => "xsd",
+        "child" => { "text" => "hello" },
+        "children" => [{ "text" => "a", "kind" => "label" }],
+      )
+      expect(lanes_match?(NativeSeamSpec::RenderDefaultParent, json))
+        .to be(true)
+
+      doc = NativeSeamSpec::RenderDefaultParent.new(
+        notation: "xsd",
+        child: NativeSeamSpec::RenderDefaultChild.new(text: "hello"),
+        children: [NativeSeamSpec::RenderDefaultChild.new(text: "a")],
+      )
+      %i[ruby auto].each do |lane|
+        Lutaml::Model::Config.native_kv_lane = lane
+        parsed = JSON.parse(doc.to_json)
+        expect(parsed["dim"]).to eq("0.1"), "lane #{lane}: #{parsed.inspect}"
+        expect(parsed["child"]["kind"]).to eq("label"), "lane #{lane}"
+        expect(parsed["children"].first["kind"]).to eq("label"), "lane #{lane}"
+      end
+    end
+
+    it "keeps a render_default plan off the fused lane (#1972)" do
+      parent = NativeSeamSpec::RenderDefaultParent.new(
+        notation: "xsd",
+        child: NativeSeamSpec::RenderDefaultChild.new(text: "hello"),
+      )
+      expect(
+        Lutaml::Native.emit_json_source(
+          NativeSeamSpec::RenderDefaultParent, :default, parent, {}
+        ),
+      ).to equal(Lutaml::Native::NOT_HANDLED)
     end
 
     it "converts wire-aliased float scalars to JSON numbers" do
