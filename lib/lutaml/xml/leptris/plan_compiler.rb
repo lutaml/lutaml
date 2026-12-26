@@ -431,7 +431,7 @@ module Lutaml
                     rule, attr, type, child, delegate_ref, model_ns,
                     child_local_form(child, type, register, model_ns, rule,
                                      unqualified_form, blank_form, cyclic),
-                    cyclic: cyclic
+                    cyclic: cyclic, register: register
                   )
                   compiled << compiled_entry
                   needs_nodes ||= child && child[:needs_nodes]
@@ -959,12 +959,19 @@ module Lutaml
           # An :ordered_deferred row is marked (deferred: :ordered) so the
           # ComplementScanner can tell it from a verbatim raw capture: the
           # child hydrates natively and attaches no complement, so residue
-          # inside it needs the interpretive fallback.
+          # inside it needs the interpretive fallback. A cyclic row also
+          # names the child's compile key (child_type, child_register): at
+          # a cycle point the child tree is still being built, so the
+          # scanner resolves it through the compile cache at scan time, as
+          # the hydrator does (child_row_plans), to tell unknown elements
+          # from mapped ones.
           def child_row_for(rule, attr, type, child, delegate_ref,
-                            model_ns, local_form = nil, cyclic: false)
+                            model_ns, local_form = nil, cyclic: false,
+                            register: nil)
             if cyclic
               [[rule, attr, :ordered_deferred, nil, delegate_ref, type],
-               { name: rule.name.to_s, kind: :raw, deferred: :ordered }]
+               { name: rule.name.to_s, kind: :raw, deferred: :ordered,
+                 child_type: type, child_register: register }]
             elsif child.nil?
               [[rule, attr, :child_deferred, nil, delegate_ref, type],
                { name: rule.name.to_s, kind: :raw }]

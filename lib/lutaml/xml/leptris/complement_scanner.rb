@@ -252,7 +252,8 @@ module Lutaml
             if row[:plan]
               scan_element(child, row[:plan])
             elsif row[:deferred] == :ordered
-              scan_ordered_deferred(child, row[:scan_tree])
+              scan_ordered_deferred(child,
+                                    row[:scan_tree] || deferred_tree(row))
             elsif row[:kind] != :raw
               scan_subtree_for_comments(child)
             end
@@ -287,7 +288,24 @@ module Lutaml
               add_clause(:complement_unknown_children)
               return nil
             end
-            row[:plan] || row[:scan_tree]
+            row[:plan] || row[:scan_tree] || deferred_tree(row)
+          end
+
+          # The ordered child's own tree when the row carries a compile key
+          # instead of a tree: at a cycle point the child tree is still
+          # being built at compile time, so it is resolved through the
+          # compile cache at scan time (the outermost build has completed
+          # by then), as the hydrator does (child_row_plans). Memoized per
+          # row.
+          def deferred_tree(row)
+            @deferred_trees ||= {}.compare_by_identity
+            return @deferred_trees[row] if @deferred_trees.key?(row)
+
+            @deferred_trees[row] =
+              if row[:child_type]
+                PlanCompiler.compile(row[:child_type],
+                                     row[:child_register])&.dig(:tree)
+              end
           end
 
           def scan_unmatched_element(child, root:)
