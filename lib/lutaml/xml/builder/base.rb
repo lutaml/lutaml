@@ -271,7 +271,10 @@ module Lutaml
           else
             current_element.add_child(new_el)
 
-            if new_el.namespace.nil? && !prefix_unset && prefix
+            # The parent's declarations are in scope only now. An explicit
+            # prefix wins over any default namespace the attached element
+            # already inherited from the parent (lutaml#1973).
+            if !prefix_unset && prefix
               ns = new_el.in_scope_namespaces.find { |n| n.prefix == prefix }
               new_el.namespace = ns if ns
             end
