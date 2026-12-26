@@ -529,6 +529,13 @@ module Lutaml
         #
         # @return [Symbol] adapter type name
         def detect_xml_adapter
+          # In a non-main Ractor moxml's per-Ractor capability probe
+          # cannot run (Ruby < 3.4 refuses `require` there), so it
+          # answers :broken and falls back to nokogiri, which then
+          # refuses the worker. Read the default the main Ractor
+          # published instead of re-probing the runtime.
+          return Moxml::Config.default.adapter_name unless Lutaml::Context.main?
+
           Moxml::Config.runtime_default_adapter
         end
 

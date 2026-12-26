@@ -90,6 +90,9 @@ end
 RSpec.describe "import resolution and schema registry generation in a worker Ractor (#1927)" do
   before do
     skip_without_ractor_workers
+    # Ruby 3.3 refuses a require by autoload in a worker; the
+    # documented warm-up resolves them on the main Ractor (#1866).
+    Lutaml.warm_for_ractors!
   end
 
   it "resolves a deferred XML mapping import the main Ractor resolved first" do
