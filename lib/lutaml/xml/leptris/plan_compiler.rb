@@ -494,14 +494,6 @@ module Lutaml
             shared_collections = shared_collection_targets(compiled)
             return opt_out!(:shared_collection_unsafe) if shared_collections == :unsafe
 
-            # A row wire name that spells a prefix ("m:entry") is spelled
-            # verbatim, and the plan serializer declares no prefix on the
-            # row element; the interpretive writer declares it where the
-            # prefix is not in scope (lutaml#1980).
-            return opt_out!(:prefixed_row_name) if rows.any? do |row|
-              row[:name].to_s.include?(":")
-            end
-
             # The plan serializer does not emit namespace declarations —
             # namespaced models serialize through the interpretive
             # writer (lutaml#847: standalone to_xml under leptris

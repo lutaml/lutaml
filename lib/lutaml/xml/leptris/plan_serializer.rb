@@ -461,6 +461,33 @@ module Lutaml
               ns_form.is_a?(Hash) ? { prefix: spelled_prefix(ns_form), uri: ns_form[:exact] } : @forms[ns_form]
             end
 
+            # The ns form a row is spelled through. A row whose wire name
+            # spells a prefix ("m:entry") spells its namespace under that
+            # prefix — the doubly-defined shape, so qualify! declares
+            # xmlns:m on the row element when no in-scope declaration
+            # binds it — whichever prefix the root hoisted the URI under
+            # (lutaml#1994). A form without a URI (blank/unqualified, or
+            # a symbol) is returned unchanged.
+            def row_form(name, form)
+              prefix = name_prefix(name)
+              return form unless prefix && form.is_a?(::Hash) &&
+                form[:exact]
+
+              return form if spelled_prefix(form).to_s == prefix
+
+              { exact: form[:exact], prefix: prefix, nested: true }
+            end
+
+            # The prefix a wire name spells ("m:entry" => "m"); URI-form
+            # names carry a namespace, not a prefix.
+            def name_prefix(name)
+              name = name.to_s
+              return nil if name.include?("://") || name.start_with?("urn:")
+
+              index = name.index(":")
+              index&.positive? ? name[0...index] : nil
+            end
+
             # Declaration order matches the interpretive writer: the
             # prefixed namespaces sorted by prefix, the default
             # namespace last.
@@ -543,6 +570,7 @@ module Lutaml
                 name = row_name(rule, spelling)
                 form = spelled_form(ns_index[name] || inherited_ns,
                                     inherited_ns, plan)
+                form = ns_ctx.row_form(name, form) if ns_ctx
                 blank = blank_row_form?(ns_index[name] || inherited_ns, plan)
                 spelled = spell(ns_ctx, name, form)
                 placeholder = placeholder_for(rule, value)
@@ -576,6 +604,7 @@ module Lutaml
                 name = rule.name.to_s
                 form = spelled_form(ns_index[name] || inherited_ns,
                                     inherited_ns, plan)
+                form = ns_ctx.row_form(name, form) if ns_ctx
                 emit_collection(element, spell(ns_ctx, name, form), form,
                                 blank_row_form?(ns_index[name] || inherited_ns,
                                                 plan),
@@ -587,6 +616,7 @@ module Lutaml
                 if placeholder
                   form = spelled_form(ns_index[name] || inherited_ns,
                                       inherited_ns, plan)
+                  form = ns_ctx.row_form(name, form) if ns_ctx
                   qualify!(add_leaf(element, spell(ns_ctx, name, form),
                                     nil, doc, xsi_nil: placeholder == :xsi_nil),
                            form, blank_row_form?(ns_index[name] || inherited_ns,
@@ -612,6 +642,7 @@ module Lutaml
                   return nil unless row_ns
 
                   form = spelled_form(row_ns, inherited_ns, plan)
+                  form = ns_ctx.row_form(name, form) if ns_ctx
                   # The ROW's wire name wins over the child plan's
                   # root — distinct rows (sz, szCs) share one class.
                   child = element.create_child(spell(ns_ctx, name, form))
@@ -860,6 +891,7 @@ module Lutaml
                 value = value_of(instance, attr, delegate)
                 blank = blank_row_form?(row_ns, plan)
                 row_ns = spelled_form(row_ns, inherited_ns, plan)
+                row_ns = ns_ctx.row_form(object.name, row_ns) if ns_ctx
                 spelled = spell(ns_ctx, object.name, row_ns)
                 case kind
                 when :collection_native, :collection_cb
@@ -917,6 +949,7 @@ module Lutaml
                                              plan[:tree][:ns], row_rule)
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])
                   child_ns = ns_ctx.nested_form(item, child_plan) if ns_ctx && own_ns
+                  child_ns = ns_ctx.row_form(object.name, child_ns) if ns_ctx
                   return nil unless child_ns
 
                   child = element.create_child(spell(ns_ctx, object.name, child_ns))
@@ -1160,6 +1193,7 @@ module Lutaml
               row_ns = (ns_index && ns_index[name]) || inherited_ns
               blank = blank_row_form?(row_ns, plan)
               ns_form = spelled_form(row_ns, inherited_ns, plan)
+              ns_form = ns_ctx.row_form(name, ns_form) if ns_ctx
               spelled = spell(ns_ctx, name, ns_form)
               placeholder = placeholder_for(row_rule, value)
               if placeholder
@@ -1191,6 +1225,7 @@ module Lutaml
                                              plan[:tree][:ns], row_rule)
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])
                   child_ns = ns_ctx.nested_form(item, child_plan) if ns_ctx && own_ns
+                  child_ns = ns_ctx.row_form(name, child_ns) if ns_ctx
                   return false unless child_ns
 
                   child = element.create_child(
