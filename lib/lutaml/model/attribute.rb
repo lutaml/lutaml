@@ -270,9 +270,7 @@ module Lutaml
         skip_validation = options.fetch(:skip_validation, false)
 
         unless skip_validation
-          validate_name!(
-            name, reserved_methods: Lutaml::Model::Serializable.instance_methods
-          )
+          validate_name!(name)
         end
 
         @name = name
@@ -1746,11 +1744,16 @@ instance_object = nil)
 
       # validated_range_object is provided by CollectionHandler module
 
-      def validate_name!(name, reserved_methods:)
+      def validate_name!(name, reserved_methods: nil)
         # No errors - all names are allowed
         # Only warn for methods where accidental override is problematic
-        return unless reserved_methods.include?(name.to_sym)
-        return unless self.class.warn_on_override_names.include?(name.to_sym)
+        name_sym = name.to_sym
+        return unless self.class.warn_on_override_names.include?(name_sym)
+
+        unless reserved_methods
+          reserved_methods = Lutaml::Model::Serializable.instance_methods
+        end
+        return unless reserved_methods.include?(name_sym)
 
         warn_name_conflict(name)
       end
