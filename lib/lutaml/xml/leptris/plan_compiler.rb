@@ -631,6 +631,16 @@ module Lutaml
             records_order = true
             needs_nodes = true
 
+            # The tree names the mapping it was built from and the
+            # register that mapping resolves in. No row spells them, and
+            # the complement scanner needs both to capture the complement
+            # of a child the plan hydrates natively (an ordered child's
+            # residue) exactly as the interpretive lane captures it. The
+            # descriptor is built above, so the engine's copy of the tree
+            # carries neither key.
+            tree[:mapping] = mapping
+            tree[:mapping_register] = register
+
             { descriptor: descriptor, tree: tree, rows: compiled,
               attr_rows: attr_rows, mapping: mapping,
               row_tags: row_tags, namespaced: namespaced,
@@ -958,13 +968,14 @@ module Lutaml
 
           # An :ordered_deferred row is marked (deferred: :ordered) so the
           # ComplementScanner can tell it from a verbatim raw capture: the
-          # child hydrates natively and attaches no complement, so residue
-          # inside it needs the interpretive fallback. A cyclic row also
-          # names the child's compile key (child_type, child_register): at
-          # a cycle point the child tree is still being built, so the
-          # scanner resolves it through the compile cache at scan time, as
-          # the hydrator does (child_row_plans), to tell unknown elements
-          # from mapped ones.
+          # child hydrates natively from its own node, so the scanner
+          # walks the node's subtree against the child's tree and captures
+          # an element the child does not model on the child's complement.
+          # A cyclic row also names the child's compile key (child_type,
+          # child_register): at a cycle point the child tree is still
+          # being built, so the scanner resolves it through the compile
+          # cache at scan time, as the hydrator does (child_row_plans),
+          # to tell unknown elements from mapped ones.
           def child_row_for(rule, attr, type, child, delegate_ref,
                             model_ns, local_form = nil, cyclic: false,
                             register: nil)
@@ -978,8 +989,9 @@ module Lutaml
             elsif child[:ordered]
               # scan_tree: the child's own tree, so the scanner can tell
               # an unknown element inside the ordered child (native
-              # hydration drops it) from a modeled one. engine_plan
-              # strips it.
+              # hydration models nothing there) from a modeled one, and
+              # capture it on the child's complement. engine_plan strips
+              # it.
               [[rule, attr, :ordered_deferred, nil, delegate_ref, type],
                { name: rule.name.to_s, kind: :raw, deferred: :ordered,
                  scan_tree: child[:tree] }]

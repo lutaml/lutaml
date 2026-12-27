@@ -32,6 +32,8 @@ module Lutaml
                                          plan[:descriptor].walk(root),
                                          node: root,
                                          register: register,
+                                         child_complements:
+                                           report.child_complements,
                                          declaration_plan_mode:
                                            options.fetch(
                                              :import_declaration_plan, :eager
