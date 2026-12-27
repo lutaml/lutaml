@@ -51,6 +51,8 @@ module OrderedChildResidueSpec
       map_element "m", to: :m
     end
   end
+
+  FAST_PATH_SETTINGS = [true, false].freeze
 end
 
 RSpec.describe "Leptris ordered child residue" do
@@ -93,7 +95,7 @@ RSpec.describe "Leptris ordered child residue" do
     "with no other residue in the document" =>
       "<w><m>a<c>y</c><u>unk2</u>b</m></w>",
   }.each do |label, xml|
-    [true, false].each do |fast_path|
+    OrderedChildResidueSpec::FAST_PATH_SETTINGS.each do |fast_path|
       it "keeps an unknown element inside a mixed child #{label} " \
          "(xml_plan_fast_path: #{fast_path}), as nokogiri does" do
         leptris = round_trip(:leptris, xml, fast_path: fast_path)
