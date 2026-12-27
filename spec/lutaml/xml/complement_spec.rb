@@ -338,6 +338,31 @@ module ComplementSpec
   rescue StandardError
     false
   end
+
+  # Parse +xml+ with the plan fast path forced to +fast_path+ (restored
+  # afterwards), the other lane left as the interpretive walk.
+  def self.of_lane(klass, xml, fast_path:)
+    previous = Lutaml::Model::Config.instance.xml_plan_fast_path
+    Lutaml::Model::Config.instance.xml_plan_fast_path = fast_path
+    klass.from_xml(xml)
+  ensure
+    Lutaml::Model::Config.instance.xml_plan_fast_path = previous
+  end
+
+  # The complement state both lanes must agree on for the same element.
+  def self.complement_signature(complement)
+    {
+      nested: complement.nested_residue?,
+      merge: complement.merge_required?,
+      entries: complement.entries.map do |entry|
+        [entry.kind, entry.name, entry.modeled, entry.namespace_uri,
+         entry.namespace_prefix, entry.attributes, entry.text, entry.raw]
+      end,
+      namespaces: complement.namespaces.map do |use|
+        [use.uri, use.prefix, use.declared_at]
+      end,
+    }
+  end
 end
 
 RSpec.describe "first-class Complement" do
@@ -684,15 +709,21 @@ RSpec.describe "first-class Complement" do
   describe "compiled lane integration" do
     around do |example|
       previous = ENV.fetch("PLAN_COMPILE_STATS", nil)
+      previous_fast_path = Lutaml::Model::Config.instance.xml_plan_fast_path
       ENV["PLAN_COMPILE_STATS"] = "1"
+      Lutaml::Model::Config.instance.xml_plan_fast_path = true
       Lutaml::Xml::Leptris::PlanCompiler.plan_stats.clear
       example.run
     ensure
       Lutaml::Xml::Leptris::PlanCompiler.plan_stats.clear
+      Lutaml::Model::Config.instance.xml_plan_fast_path = previous_fast_path
       ENV["PLAN_COMPILE_STATS"] = previous
     end
 
     before do
+      # The examples below observe the compiled lane: pin it when the
+      # surrounding suite runs with the fast path off.
+      Lutaml::Model::Config.instance.xml_plan_fast_path = true
       require "leptris/xml"
       # The gem can install without a native library for this platform
       # (arm64-darwin in leptris 1.10.8.4); moxml's default then falls back
@@ -726,25 +757,60 @@ RSpec.describe "first-class Complement" do
         .to include(:complement_unknown_children)
     end
 
-    it "records the fallback clause for an unknown element in an ordered child" do
-      ComplementSpec::PiHolderParent.from_xml(
+    it "keeps an unknown element in an ordered child on the plan lane" do
+      holder = ComplementSpec::PiHolderParent.from_xml(
         "<parent><label>L</label><child><extra>x</extra></child></parent>",
       )
-      ComplementSpec::OrderedNode.from_xml(
+      node = ComplementSpec::OrderedNode.from_xml(
         '<node name="a"><node name="b"><zzz/></node></node>',
       )
 
-      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats[
-        :complement_unknown_children]).to eq(2)
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats)
+        .not_to include(:complement_unknown_children)
+      expect(holder.child.complement.unknown_children.keys).to eq(["extra"])
+      expect(node.node.first.complement.unknown_children.keys).to eq(["zzz"])
+      expect(node.complement.nested_residue?).to be(true)
     end
 
-    it "records the fallback clause for an element in a content-only mixed child" do
-      ComplementSpec::ContentOnlyParent.from_xml(
+    it "keeps an element in a content-only mixed child on the plan lane" do
+      model = ComplementSpec::ContentOnlyParent.from_xml(
         '<parent><child lang="x">hi<extra/></child></parent>',
       )
 
       expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats)
-        .to include(:complement_unknown_children)
+        .not_to include(:complement_unknown_children)
+      expect(model.child.complement.unknown_children.keys).to eq(["extra"])
+      expect(model.complement.nested_residue?).to be(true)
+    end
+
+    it "captures the same ordered-child residue as the interpretive lane" do
+      xml = '<parent><label>L</label><child><note lang="en"/>' \
+            '<extra a="1">x</extra></child></parent>'
+      [ComplementSpec::PiHolderParent,
+       ComplementSpec::PiOrderedHolderParent].each do |klass|
+        plan = ComplementSpec.of_lane(klass, xml, fast_path: true)
+        walk = ComplementSpec.of_lane(klass, xml, fast_path: false)
+
+        expect(ComplementSpec.complement_signature(plan.child.complement))
+          .to eq(ComplementSpec.complement_signature(walk.child.complement))
+        expect(ComplementSpec.complement_signature(plan.complement))
+          .to eq(ComplementSpec.complement_signature(walk.complement))
+        expect(plan.to_xml).to eq(walk.to_xml)
+      end
+    end
+
+    it "captures the same content-only mixed child residue as the interpretive lane" do
+      xml = '<parent><child lang="x">hi<extra/></child></parent>'
+      plan = ComplementSpec.of_lane(ComplementSpec::ContentOnlyParent, xml,
+                                    fast_path: true)
+      walk = ComplementSpec.of_lane(ComplementSpec::ContentOnlyParent, xml,
+                                    fast_path: false)
+
+      expect(ComplementSpec.complement_signature(plan.child.complement))
+        .to eq(ComplementSpec.complement_signature(walk.child.complement))
+      expect(ComplementSpec.complement_signature(plan.complement))
+        .to eq(ComplementSpec.complement_signature(walk.complement))
+      expect(plan.to_xml).to eq(walk.to_xml)
     end
 
     it "keeps a clean content-only mixed child on the plan lane" do
