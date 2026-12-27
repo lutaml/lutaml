@@ -303,6 +303,17 @@ module Lutaml
                                                                options.fetch(
                                                                  :import_declaration_plan, :eager
                                                                ))
+          # Residue the scan recorded for an element whose instance did
+          # not claim it: the interpretive lane parses the document
+          # instead, so nothing is dropped silently.
+          unless report.child_complements.empty?
+            report.child_complements.each_value do |complement|
+              Lutaml::Xml::Leptris::ComplementScanner.record_complement(
+                complement,
+              )
+            end
+            return nil
+          end
           Lutaml::Xml::Leptris::ComplementScanner.attach_clean(
             instance, report.complement
           )

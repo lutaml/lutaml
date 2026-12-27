@@ -66,14 +66,16 @@ ancestor of residue, never for a sibling of the element carrying it.
 
 The interpretive XML lane threads the complement directly. The leptris
 compiled lane threads root-level residue into the complement attached
-to the hydrated root, and the residue below an ordered or mixed child
-into the complement of the child instance hydrated from its node: the
-elements its mapping does not model, and the comments and text runs a
-plain nested child cannot replay. Residue it cannot thread (an
-unmodeled element or comment below a nested child outside an ordered
-subtree, a processing instruction below an ordered child) and prefix
-spellings the plan emission would canonicalize record the exact
-capability clause and hand the document to the interpretive lane. The
+to the hydrated root, and the residue of a node with a model instance
+of its own into that instance's complement: an element the mapping
+does not model, a comment, processing instruction or text run the
+model cannot replay from its element order (or that an ordered or mixed
+child's order does not carry), captured as the interpretive lane
+captures it, with the nested-residue flag on its ancestors. Residue a
+nested model instance cannot carry (an unknown element or comment below
+an element with no model of its own) and prefix spellings the plan
+emission would canonicalize record the exact capability clause and hand
+the document to the interpretive lane. The
 opt-out histogram (`PLAN_COMPILE_STATS=1`,
 `Lutaml::Xml::Leptris::PlanCompiler.plan_stats`) names the complement
 clauses: `:complement_unknown_children`, `:complement_comments`,
