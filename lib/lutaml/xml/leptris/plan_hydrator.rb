@@ -737,9 +737,9 @@ module Lutaml
                   items = selected.map do |n|
                     hydrate(child_type, child_plan,
                             child_plan[:descriptor].walk(n), node: n,
-                            register: child_register, intern: intern,
-                            parent_prefix: parent_prefix, root: false,
-                            child_complements: child_complements)
+                                                             register: child_register, intern: intern,
+                                                             parent_prefix: parent_prefix, root: false,
+                                                             child_complements: child_complements)
                   end
                   unless items.empty?
                     (children ||= []).concat(items)
@@ -853,9 +853,9 @@ module Lutaml
                   items = selected.map do |n|
                     hydrate(child_type, child_plan,
                             child_plan[:descriptor].walk(n), node: n,
-                            register: child_register, intern: intern,
-                            parent_prefix: parent_prefix, root: false,
-                            child_complements: child_complements)
+                                                             register: child_register, intern: intern,
+                                                             parent_prefix: parent_prefix, root: false,
+                                                             child_complements: child_complements)
                   end
                 else
                   values = grouped.fetch(name, [])
