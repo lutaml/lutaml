@@ -32,7 +32,7 @@ module Lutaml
     # TruffleRuby) always run in the main context. Fixed for the
     # process, so answered once.
     RACTOR_AVAILABLE = defined?(::Ractor) && ::Ractor.respond_to?(:current) &&
-                       ::Ractor.respond_to?(:main)
+      ::Ractor.respond_to?(:main)
     private_constant :RACTOR_AVAILABLE
 
     # The state that belongs to one Ractor: lazily filled caches and

@@ -1750,9 +1750,7 @@ instance_object = nil)
         name_sym = name.to_sym
         return unless self.class.warn_on_override_names.include?(name_sym)
 
-        unless reserved_methods
-          reserved_methods = Lutaml::Model::Serializable.instance_methods
-        end
+        reserved_methods ||= Lutaml::Model::Serializable.instance_methods
         return unless reserved_methods.include?(name_sym)
 
         warn_name_conflict(name)
