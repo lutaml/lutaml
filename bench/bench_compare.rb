@@ -122,9 +122,15 @@ module BenchCompare
       failures << "time_ratio: #{format('%.4f', time_ratio)} > #{threshold}"
     end
 
-    # Gate 3: Absolute time
+    # Gate 3: Absolute time — the safety net for a fixture without a base
+    # measurement to compare against (GateConfig's layering). With a base
+    # in hand the runner's speed moves both sides alike and the ratio
+    # gates carry the signal; the cap would then only measure how fast
+    # today's runner is (xmi `medium` reads 0.82s on one run and 0.98s on
+    # the next, against a 1.0s cap).
     abs_limit = gate[:absolute_max]
-    if abs_limit && current[:min_time] > abs_limit
+    if abs_limit && !base[:min_time].to_f.positive? &&
+        current[:min_time] > abs_limit
       failures << "absolute: #{format('%.3f',
                                       current[:min_time])}s > #{abs_limit}s"
     end
