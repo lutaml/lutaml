@@ -367,23 +367,17 @@ module Lutaml
 
         def ractor_attribute_descriptors(attrs)
           attrs.each_with_object({}) do |(name, attr), hash|
-            # loaded_type resolves without touching the resolver cache:
-            # attr.type would cache a failed resolution for a type name
-            # declared later in the file (forward reference) and keep
-            # raising it after the type exists.
-            resolved = begin
-              attr.loaded_type(nil)
-            rescue StandardError
-              nil
-            end
-            unresolved = attr.unresolved_type
-            type = if unresolved.is_a?(Symbol) || unresolved.is_a?(String)
-                     unresolved
-                   elsif resolved.is_a?(Class)
-                     resolved
-                   else
-                     unresolved
-                   end
+            hash[name] = ractor_attribute_descriptor(attr)
+          end
+        end
+
+        # The shareable descriptor for one attribute. Every attribute
+        # definition republishes the class metadata (a generated model
+        # declares hundreds of attributes), so the descriptor is memoized
+        # on the attribute for the options content it was built from and
+        # published once.
+        def ractor_attribute_descriptor(attr)
+          attr.ractor_descriptor do
             options = attr.options
             # The implicit collection default is a lambda closing over the
             # attribute object, which is not shareable. Drop it from the
@@ -395,12 +389,32 @@ module Lutaml
               options = options.except(:choice)
               choice_payload = ractor_choice_descriptor(choice)
             end
-            hash[name] = {
-              type: type,
-              options: options,
-              choice: choice_payload,
-            }
+            Lutaml::Context.publish(
+              {
+                type: ractor_attribute_type(attr),
+                options: options,
+                choice: choice_payload,
+              },
+            )
           end
+        end
+
+        def ractor_attribute_type(attr)
+          unresolved = attr.unresolved_type
+          return unresolved if unresolved.is_a?(Symbol) || unresolved.is_a?(String)
+
+          # A named type is kept as its name here, so only a class (or
+          # other) type needs resolving. loaded_type resolves without
+          # touching the resolver cache: attr.type would cache a failed
+          # resolution for a type name declared later in the file
+          # (forward reference) and keep raising it after the type
+          # exists.
+          resolved = begin
+            attr.loaded_type(nil)
+          rescue StandardError
+            nil
+          end
+          resolved.is_a?(Class) ? resolved : unresolved
         end
 
         def ractor_choice_descriptor(choice)

@@ -613,6 +613,22 @@ module Lutaml
         @implicit_collection_default == true
       end
 
+      # The shareable Ractor metadata descriptor built for this attribute,
+      # memoized for the options content it was built from. A choice stamp
+      # or a restatement mutates the options hash in place, so a changed
+      # options hash rebuilds the descriptor.
+      def ractor_descriptor
+        state = @options.dup
+        return @ractor_descriptor if @ractor_descriptor_state == state
+
+        descriptor = yield
+        unless frozen?
+          @ractor_descriptor = descriptor
+          @ractor_descriptor_state = state
+        end
+        descriptor
+      end
+
       # True when the default is the empty-collection lambda installed by
       # set_default_for_collection: the one default whose constructor
       # state (a plain empty Array) the LAZY_EMPTY_COLLECTION sentinel
