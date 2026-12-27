@@ -447,6 +447,13 @@ partition them, and a claimant cannot dispatch per source node (#758).
 is a row that cannot be merged in document order (#1356).
 | Feed the attribute from scalar, collection or nested rows.
 
+| `prefixed_row_name`
+| An element row's wire name spells a prefix (`"m:entry"`); the plan
+serializer spells it verbatim and declares no prefix on the row element,
+so the model serializes through the interpretive writer, which declares
+the prefix where it is not in scope (#1980).
+| None. A root `element` name that spells a prefix stays on the plan lane.
+
 | `attr_ns_claim_conflict`
 | An attribute's local name is claimed by both an exact-URI row and a
 plain row (#758).

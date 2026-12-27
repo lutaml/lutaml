@@ -11,6 +11,8 @@ module Lutaml
   module Xml
     module Decisions
       module Rules
+        autoload :ElementNamePrefixRule,
+                 "#{__dir__}/rules/element_name_prefix_rule"
         autoload :InheritFromParentRule,
                  "#{__dir__}/rules/inherit_from_parent_rule"
         autoload :ElementFormDefaultUnqualifiedRule,

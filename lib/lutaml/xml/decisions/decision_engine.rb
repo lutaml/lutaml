@@ -46,6 +46,7 @@ module Lutaml
         # @return [DecisionEngine] An engine with all priority rules
         def self.default
           rules = [
+            Rules::ElementNamePrefixRule.new, # Mapped name spells a prefix (#1980)
             Rules::InheritFromParentRule.new,
             Rules::UsedPrefixRule.new,
             Rules::ElementFormDefaultUnqualifiedRule.new,
