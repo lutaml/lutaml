@@ -100,6 +100,28 @@ RSpec.describe "Prefixed element name serialization" do
         expect(xml).to include("<value")
       end
 
+      it "keeps a prefixed row name on the plan lane (#1994)" do
+        plan = Lutaml::Xml::Leptris::PlanCompiler.compile(
+          holder_model, Lutaml::Model::Config.default_register
+        )
+
+        expect(plan).not_to be_nil
+        expect(Lutaml::Xml::Leptris::PlanSerializer.serializable?(plan))
+          .to be(true)
+      end
+
+      it "spells a prefixed row name as the interpretive writer does (#1994)" do
+        instance = holder_model.new(entry: entry_model.new(value: "v"))
+        xml = instance.to_xml
+        fast = Lutaml::Model::Config.instance.xml_plan_fast_path
+        begin
+          Lutaml::Model::Config.instance.xml_plan_fast_path = !fast
+          expect(xml).to eq(instance.to_xml)
+        ensure
+          Lutaml::Model::Config.instance.xml_plan_fast_path = fast
+        end
+      end
+
       it "round-trips a prefixed root" do
         source = '<m:properties xmlns:m="http://schemas.microsoft.com/office/2006/metadata/properties"/>'
 
