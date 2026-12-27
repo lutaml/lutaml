@@ -19,7 +19,8 @@ RSpec.describe Lutaml::Xml::Decisions::DecisionEngine do
 
   let(:mock_element) do
     instance_double(Lutaml::Xml::DataModel::XmlElement,
-                    namespace_class: namespace_class)
+                    namespace_class: namespace_class,
+                    name: "element")
   end
 
   let(:mock_mapping) { instance_double(Lutaml::Xml::Mapping) }

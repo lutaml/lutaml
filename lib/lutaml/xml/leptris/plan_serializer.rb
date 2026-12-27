@@ -433,6 +433,11 @@ module Lutaml
             # declared prefix for the URI, or unprefixed when the URI is
             # in default-namespace form.
             def spell(local, ns_form = nil)
+              # A mapped name that spells a prefix ("m:properties") is the
+              # wire spelling itself, and the declaration binds that prefix
+              # (lutaml#1980); prepending another one would double it.
+              return local if local.to_s.include?(":")
+
               if ns_form.nil?
                 # No row ns: the element belongs to the model's own
                 # namespace (element_form_default :qualified) - under
