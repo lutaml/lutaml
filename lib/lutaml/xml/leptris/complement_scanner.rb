@@ -295,10 +295,11 @@ module Lutaml
           # deferred island) — nothing is captured or checked there: the
           # interpretive machinery owns that subtree.
           #
-          # Returns whether the subtree carries residue.
+          # Returns the complement attached for the node, or nil when the
+          # subtree carries no residue.
           def scan_ordered_deferred(node, tree)
             rows = tree && (tree[:children] || [])
-            return false unless rows
+            return nil unless rows
 
             residue = false
             below = false
@@ -319,14 +320,13 @@ module Lutaml
                 residue ||= unreplayed_text?(child, tree)
               end
             end
-            return false unless residue || below
+            return nil unless residue || below
 
             # Direct residue is the instance's own; residue below a
             # modeled child flags it as nested, on the instance and on
             # every ancestor (the interpretive lane's attach contract).
-            attach_child_complement(node, tree, nested: below)
             @complement.nested_residue!
-            true
+            attach_child_complement(node, tree, nested: below)
           end
 
           # Whether a comment or text run under the node is residue the
@@ -339,11 +339,11 @@ module Lutaml
             return false if mapping.nil? || ordered_mapping?(mapping)
 
             rules = mapping.mappings(tree[:mapping_register])
-            !rules.any?(&:content_mapping?) && !mapping.raw_mapping
+            rules.none?(&:content_mapping?) && !mapping.raw_mapping
           end
 
           def unreplayed_text?(child, tree)
-            return false if child.content.to_s !~ /\S/
+            return false unless child.content.to_s.match?(/\S/)
 
             unreplayed_residue?(tree)
           end
@@ -405,13 +405,13 @@ module Lutaml
             content_rule = rules.find(&:content_mapping?)
             raw_mapping = mapping&.raw_mapping
             return [] if (content_rule || raw_mapping) &&
-                         !mapping&.mixed_content?
+              !mapping&.mixed_content?
 
             element_rules = rules.reject do |rule|
               rule.attribute? || rule.content_mapping? || rule.raw_mapping?
             end
             pi_targets = Array(mapping&.processing_instruction_mappings)
-                           .map { |pi| pi.target.to_s }
+              .map { |pi| pi.target.to_s }
             node.children.filter_map do |child|
               node_child_entry(child, element_rules, content_rule,
                                raw_mapping, pi_targets)
@@ -516,7 +516,7 @@ module Lutaml
             return unless ns
 
             complement.add_namespace_use(ns.href, prefix: ns.prefix,
-                                         declared_at: :element)
+                                                  declared_at: :element)
           end
 
           # A prefixed attribute's namespace: the engine resolves it
@@ -527,9 +527,9 @@ module Lutaml
 
             uri = attr.namespace_uri
             uri = element.namespaces["xmlns:#{prefix}"] if uri.nil? ||
-                                                          uri.empty?
+              uri.empty?
             complement.add_namespace_use(uri, prefix: prefix,
-                                         declared_at: :attribute)
+                                              declared_at: :attribute)
           end
 
           def scan_unmatched_element(child, root:)
