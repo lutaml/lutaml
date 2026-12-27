@@ -117,6 +117,7 @@ module NativeKvBench
   FIXTURE_ENV = "EXPRESSIR_KV_FIXTURE"
   ITERATIONS = (ENV["ITERS"] || 7).to_i
   PAIRS = (ENV["PAIRS"] || 3).to_i
+  MICRO_ROUNDS = (ENV["MICRO_ROUNDS"] || 10).to_i
 
   module_function
 
@@ -217,13 +218,38 @@ module NativeKvBench
     [cpu.sort[iterations / 2], allocs.sort[iterations / 2], output]
   end
 
-  # The measurement with the smallest median CPU time over PAIRS runs of
-  # one lane: the micro gates time a sub-millisecond call against a 5%
-  # margin, so each lane is taken at its best median.
-  def best_measure(lane, iterations, strict: true, &block)
-    Array.new(PAIRS) do
-      measure_with_output(lane, iterations, strict: strict, &block)
-    end.min_by { |measured| measured[0] }
+  # The Ruby and auto lanes' median CPU times for one call, measured in
+  # interleaved rounds. The micro gates time a sub-millisecond call
+  # against a 5% margin: a lane measured after the other inherits a
+  # different CPU state on a shared runner (single pairs read 1.00x to
+  # 1.11x for the same code), so the lanes alternate every
+  # MICRO_ROUNDS-th of the iterations and each median is taken over that
+  # lane's own iterations.
+  #
+  # Returns [ruby_median, auto_median].
+  def interleaved_medians(iterations, strict: true, &block)
+    lanes = %i[ruby auto]
+    per_round = [(iterations.to_f / MICRO_ROUNDS).ceil, 1].max
+    times = lanes.to_h { |lane| [lane, []] }
+    lanes.each do |lane|
+      Lutaml::Model::Config.native_kv_lane = lane
+      Lutaml::Model::Config.native_strict = strict
+      5.times(&block)
+    end
+    GC.start
+    MICRO_ROUNDS.times do
+      lanes.each do |lane|
+        Lutaml::Model::Config.native_kv_lane = lane
+        Lutaml::Model::Config.native_strict = strict
+        per_round.times do
+          GC.start
+          start = cpu_time
+          yield
+          times[lane] << (cpu_time - start)
+        end
+      end
+    end
+    lanes.map { |lane| times[lane].sort[times[lane].size / 2] }
   end
 
   def main
@@ -270,26 +296,24 @@ module NativeKvBench
     end
 
     # Tiny document gate: auto mode must not be slower than the Ruby lane.
-    # The call takes ~0.4 ms against a 5% margin, and one median swings
-    # ~10% from run to run on a shared runner (a spec-only branch measured
-    # 1.11x on main's own code), so each lane is taken at its best median
-    # over PAIRS runs.
+    # The call takes ~0.4 ms against a 5% margin, so the lanes are
+    # measured interleaved (interleaved_medians).
     tiny_object = MODEL.from_json(tiny)
-    tiny_ruby = best_measure(:ruby, 500, strict: false) { MODEL.to_json(tiny_object) }
     Lutaml::Model::Config.native_kv_min_nodes = 16
     Lutaml::Model::Config.native_kv_min_bytes = 512
-    tiny_auto = best_measure(:auto, 500, strict: false) { MODEL.to_json(tiny_object) }
-    ratio = tiny_auto[0] / tiny_ruby[0]
+    tiny_ruby, tiny_auto = interleaved_medians(500, strict: false) do
+      MODEL.to_json(tiny_object)
+    end
+    ratio = tiny_auto / tiny_ruby
     printf(
       "%<label>-10s ruby %<ruby>7.3fms | auto %<auto>7.3fms | ratio %<ratio>5.2fx\n",
-      label: "tiny-json", ruby: tiny_ruby[0] * 1000,
-      auto: tiny_auto[0] * 1000, ratio: ratio
+      label: "tiny-json", ruby: tiny_ruby * 1000,
+      auto: tiny_auto * 1000, ratio: ratio
     )
     failures << "tiny-json: auto #{ratio.round(2)}x slower than ruby" if ratio > 1.05
 
     # One-schema case: from_json must not fall below parity.
-    one_cpu, = best_measure(:auto, 50) { MODEL.from_json(one_schema) }
-    one_ruby, = best_measure(:ruby, 50) { MODEL.from_json(one_schema) }
+    one_ruby, one_cpu = interleaved_medians(50) { MODEL.from_json(one_schema) }
     ratio = one_cpu / one_ruby
     printf(
       "%<label>-10s ruby %<ruby>7.3fms | auto %<auto>7.3fms | ratio %<ratio>5.2fx\n",
