@@ -1286,7 +1286,13 @@ fn should_render_row_attribute(
             return Ok(true);
         }
     }
-    should_render_attribute(ruby, instance, attribute, value, collection)
+    if should_render_attribute(ruby, instance, attribute, value, collection)? {
+        return Ok(true);
+    }
+    // `render_default: true` keeps a default-valued attribute on the wire
+    // (MappingRule#render?); the emitter still applies render_nil and
+    // render_empty to nil and empty values.
+    Ok(row.render_default())
 }
 
 fn instance_register(

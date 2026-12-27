@@ -103,7 +103,7 @@ seam claims only what the loaded extension advertises.
 versioned plan graph: scalar (`string`, `integer`, `positive_integer`,
 `non_negative_integer`, `float`, `boolean`, `symbol`, temporal builtins, `hash`),
 model collections, child maps, unmapped keys, aliases, absent/default actions,
-`render_nil`, `render_empty`, and value maps. Custom construction hooks
+`render_nil`, `render_empty`, `render_default`, and value maps. Custom construction hooks
 (`initialize`, `self.new`) refuse with a named reason; custom serialization
 methods mark plans emission-incompatible and fall back by name.
 

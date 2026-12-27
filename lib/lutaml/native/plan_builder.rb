@@ -306,6 +306,7 @@ module Lutaml
         wire[:empty_collection_default] = true if empty_collection_default
         wire[:render_nil] = render_nil unless render_nil == "omit"
         wire[:render_empty] = render_empty.to_s unless render_empty == :omitted
+        wire[:render_default] = true if rule.render_default?
 
         meta = Row.new(
           kind: :scalar,
@@ -373,6 +374,7 @@ module Lutaml
         wire[:empty_collection_default] = true if empty_collection_default
         wire[:render_nil] = render_nil unless render_nil == "omit"
         wire[:render_empty] = render_empty.to_s unless render_empty == :omitted
+        wire[:render_default] = true if rule.render_default?
 
         meta = Row.new(
           kind: :model,
