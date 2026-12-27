@@ -32,3 +32,9 @@ lutaml-rs = { version = "=0.1.4", default-features = false, features = ["generat
 serde_json = "1.0"
 
 [workspace]
+
+# magnus 0.9.4 patched for Ruby 4.1's rb_len_t on 64-bit Windows
+# (lutaml#1995): ext/vendor/magnus/Cargo.toml has the detail. Drop both
+# once magnus ships the fix.
+[patch.crates-io]
+magnus = { path = "../vendor/magnus" }

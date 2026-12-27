@@ -310,26 +310,19 @@ jobs:
           recipe-rev: ${{ env.RB_SYS_DOCK_RECIPE_REV }}
           rust-toolchain: ${{ env.RB_SYS_DOCK_RUST_TOOLCHAIN }}
 
-      # The cross ruby set: 4.1.0 on every platform except mingw-ucrt.
+      # The cross ruby set: 4.1.0 on every platform, mingw-ucrt included.
       # Ruby 4.1 makes rb_len_t 64-bit on 64-bit Windows (NEWS Feature
-      # #22400), so the rc2 dock builds the mingw cross rubies with
-      # SIZEOF_RB_LEN_T=8; magnus 0.9.4 passes c_long (32-bit there) for
-      # every length argument and does not compile against that ABI
-      # (parsanol/parsanol-ruby#750 hit it with the same magnus). The
-      # Windows platform gems keep the 3.2-4.0 binaries, so rake-compiler
-      # caps their required_ruby_version below 4.1 and a Ruby 4.1 install
-      # there builds from source (the no-cargo path falls to the pure-Ruby
-      # lane). Restore 4.1.0 for mingw once magnus carries rb_len_t.
-      - name: Name the cross ruby set for this platform
+      # #22400), where long stays 32-bit; the vendored magnus carries the
+      # rb_len_t fix (ext/vendor/magnus, applied through [patch.crates-io]
+      # in ext/lutaml_rs_native/Cargo.toml — lutaml#1995), so the mingw
+      # cross rubies build the 4.1 binary too, rake-compiler derives
+      # `>= 3.2, < 4.2.dev` for the Windows platform gems, and a Ruby 4.1
+      # install there resolves the prebuilt gem instead of building from
+      # source.
+      - name: Name the cross ruby set
         id: rubies
-        env:
-          PLATFORM: ${{ matrix.ruby-platform }}
         run: |
-          if [[ "$PLATFORM" == *mingw* ]]; then
-            echo "ruby_cc_version=4.0.7:3.4.11:3.3.12:3.2.11" >> "$GITHUB_OUTPUT"
-          else
-            echo "ruby_cc_version=4.1.0:4.0.7:3.4.11:3.3.12:3.2.11" >> "$GITHUB_OUTPUT"
-          fi
+          echo "ruby_cc_version=4.1.0:4.0.7:3.4.11:3.3.12:3.2.11" >> "$GITHUB_OUTPUT"
 
       # The dock image is the one the step above exported through RCD_IMAGE
       # (rb-sys-dock's override). rb_sys 0.9.130 pins rake-compiler-dock
@@ -534,8 +527,9 @@ jobs:
   # loads and its rb-sys stable-API shim symbols resolve (#1944, #1945: the
   # darwin bundles aborted with dyld "missing symbol called" on first use
   # when the cross-built fallback archive was never compiled). The Windows
-  # gems carry no 4.1 leg (magnus / rb_len_t), so the four Linux and macOS
-  # platforms are covered. ruby/setup-ruby resolves "4.1" to 4.1.0 final.
+  # x64 leg (lutaml#1995) is the only one that loads the mingw 4.1 binary,
+  # cross-built against the 64-bit rb_len_t ABI through the vendored magnus.
+  # ruby/setup-ruby resolves "4.1" to 4.1.0 final.
   smoke-ruby41:
     name: Smoke test ${{ matrix.platform }} on Ruby 4.1
     needs: build
@@ -552,6 +546,8 @@ jobs:
             runner: macos-15
           - platform: x86_64-darwin
             runner: macos-15-intel
+          - platform: x64-mingw-ucrt
+            runner: windows-2025
     steps:
       - uses: actions/checkout@v4
 

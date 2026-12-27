@@ -1,0 +1,50 @@
+# Vendored magnus 0.9.4 with the Ruby 4.1 rb_len_t fix (lutaml#1995).
+#
+# Ruby 4.1 makes rb_len_t 64-bit on 64-bit Windows (NEWS Feature #22400),
+# where long stays 32-bit; magnus 0.9.4 passes c_long to every length-taking
+# C API function and does not compile against that ABI. RbLen (src/lib.rs)
+# is rb_sys::rb_len_t on 4.1+ and c_long before it. Drop this directory and
+# the [patch.crates-io] entry in the workspace Cargo.toml once magnus ships
+# the fix.
+[package]
+name = "magnus"
+version = "0.9.4"
+edition = "2024"
+rust-version = "1.85"
+description = "High level Ruby bindings. Write Ruby extension gems in Rust, or call Ruby code from a Rust binary."
+keywords = ["ruby", "rubygem", "extension", "gem", "ffi"]
+categories = ["api-bindings", "development-tools::ffi"]
+repository = "https://github.com/matsadler/magnus"
+documentation = "https://docs.rs/magnus/"
+license = "MIT"
+readme = "README.md"
+
+[features]
+default = ["old-api", "io"]
+bytes = ["dep:bytes"]
+chrono = ["dep:chrono"]
+embed = ["rb-sys/link-ruby"]
+old-api = []
+rb-sys = []
+io = []
+
+[dependencies]
+bytes = { version = "1", optional = true }
+chrono = { version = "0.4.38", optional = true }
+magnus-macros = { version = "0.9.1" }
+rb-sys = { version = "0.9.124", default-features = false, features = [
+    "bindgen-rbimpls",
+    "bindgen-deprecated-types",
+    "stable-api",
+] }
+seq-macro = "0.3"
+
+[build-dependencies]
+rb-sys-env = "0.2.3"
+
+[lib]
+doc-scrape-examples = false
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
