@@ -491,24 +491,30 @@ RSpec.describe "Lutaml::Native key-value seam" do
       end
     end
 
-    it "keeps a render_default plan off the fused lane (#1972)" do
+    it "emits a render_default plan on the fused lane (#1993)" do
       parent = NativeSeamSpec::RenderDefaultParent.new(
         notation: "xsd",
         child: NativeSeamSpec::RenderDefaultChild.new(text: "hello"),
       )
-      expect(
-        Lutaml::Native.emit_json_source(
-          NativeSeamSpec::RenderDefaultParent, :default, parent, {}
-        ),
-      ).to equal(Lutaml::Native::NOT_HANDLED)
+      emitted = Lutaml::Native.emit_json_source(
+        NativeSeamSpec::RenderDefaultParent, :default, parent, {}
+      )
+      expect(emitted).not_to equal(Lutaml::Native::NOT_HANDLED)
+      parsed = JSON.parse(emitted)
+      expect(parsed["dim"]).to eq("0.1")
+      expect(parsed["child"]["kind"]).to eq("label")
+
+      Lutaml::Model::Config.native_kv_lane = :ruby
+      expect(JSON.parse(NativeSeamSpec::RenderDefaultParent.to_json(parent)))
+        .to eq(parsed)
     end
 
-    it "hydrates a render_default plan on the fused lane without warning (#1983)" do
+    it "hydrates and emits a render_default plan on the fused lane without warning (#1983, #1993)" do
       plan = Lutaml::Native.plan_for(
         NativeSeamSpec::RenderDefaultParent, :json, :default
       )
       expect(plan.fusible).to be(true)
-      expect(plan.emit_fusible).to be(false)
+      expect(plan.emit_fusible).to be(true)
 
       json = JSON.generate(
         "notation" => "xsd",
