@@ -283,6 +283,54 @@ module ComplementSpec
     end
   end
 
+  class PiOrderedHolderParent < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :child, PiOrderedHolder
+
+    xml do
+      element "parent"
+      ordered
+      map_element "label", to: :label
+      map_element "child", to: :child
+    end
+  end
+
+  # A self-referential ordered model: its child row is the cycle point.
+  class OrderedNode < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :node, OrderedNode, collection: true
+
+    xml do
+      element "node"
+      ordered
+      map_attribute "name", to: :name
+      map_element "node", to: :node
+    end
+  end
+
+  # A mixed-content child whose plan has only content rows (plus
+  # attributes): every child element is unknown to it.
+  class ContentOnlyChild < Lutaml::Model::Serializable
+    attribute :text, :string, collection: true
+    attribute :lang, :string
+
+    xml do
+      element "child"
+      mixed_content
+      map_attribute "lang", to: :lang
+      map_content to: :text
+    end
+  end
+
+  class ContentOnlyParent < Lutaml::Model::Serializable
+    attribute :child, ContentOnlyChild
+
+    xml do
+      element "parent"
+      map_element "child", to: :child
+    end
+  end
+
   def self.canonical?(left, right)
     return true if left == right
 
@@ -426,6 +474,44 @@ RSpec.describe "first-class Complement" do
 
       expect(ComplementSpec.canonical?(output, xml)).to be(true)
       expect(output).to include("<?img x.eps?>")
+    end
+
+    it "keeps an unknown element inside an ordered child and below it" do
+      [
+        '<parent><label>L</label><child><extra a="1">x</extra></child>' \
+        "</parent>",
+        '<parent><label>L</label><child><note lang="en"><extra>x</extra>' \
+        "</note></child></parent>",
+      ].each do |xml|
+        [ComplementSpec::PiHolderParent,
+         ComplementSpec::PiOrderedHolderParent].each do |parent|
+          output = parent.from_xml(xml).to_xml
+
+          expect(ComplementSpec.canonical?(output, xml))
+            .to be(true), "#{parent.name} dropped <extra>: #{output}"
+        end
+      end
+    end
+
+    it "keeps an unknown element inside a self-referential ordered child" do
+      xml = '<node name="a"><node name="b"><zzz/></node></node>'
+      output = ComplementSpec::OrderedNode.from_xml(xml).to_xml
+
+      expect(ComplementSpec.canonical?(output, xml)).to be(true)
+      expect(output).to include("<zzz/>")
+    end
+
+    it "keeps an unknown element inside a content-only mixed child" do
+      [
+        '<parent><child lang="x">hi<extra/></child></parent>',
+        '<parent><child lang="x"><extra>e</extra></child></parent>',
+        "<parent><child>a<b>bold</b>c</child></parent>",
+      ].each do |xml|
+        output = ComplementSpec::ContentOnlyParent.from_xml(xml).to_xml
+
+        expect(ComplementSpec.canonical?(output, xml))
+          .to be(true), "dropped the unknown element: #{output}"
+      end
     end
 
     it "re-entangles ordered residue around a programmatic append" do
@@ -638,6 +724,48 @@ RSpec.describe "first-class Complement" do
 
       expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats)
         .to include(:complement_unknown_children)
+    end
+
+    it "records the fallback clause for an unknown element in an ordered child" do
+      ComplementSpec::PiHolderParent.from_xml(
+        "<parent><label>L</label><child><extra>x</extra></child></parent>",
+      )
+      ComplementSpec::OrderedNode.from_xml(
+        '<node name="a"><node name="b"><zzz/></node></node>',
+      )
+
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats[
+        :complement_unknown_children]).to eq(2)
+    end
+
+    it "records the fallback clause for an element in a content-only mixed child" do
+      ComplementSpec::ContentOnlyParent.from_xml(
+        '<parent><child lang="x">hi<extra/></child></parent>',
+      )
+
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats)
+        .to include(:complement_unknown_children)
+    end
+
+    it "keeps a clean content-only mixed child on the plan lane" do
+      ComplementSpec::ContentOnlyParent.from_xml(
+        '<parent><child lang="x">hi</child></parent>',
+      )
+
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats.keys)
+        .not_to include(:complement_unknown_children)
+    end
+
+    it "keeps a clean ordered child on the plan lane" do
+      ComplementSpec::PiHolderParent.from_xml(
+        '<parent><label>L</label><child><note lang="en"/></child></parent>',
+      )
+      ComplementSpec::OrderedNode.from_xml(
+        '<node name="a"><node name="b"/></node>',
+      )
+
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats.keys)
+        .not_to include(:complement_unknown_children)
     end
   end
 
