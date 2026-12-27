@@ -409,14 +409,18 @@ module Lutaml
           end
 
           # The scanner's complement for the instance hydrated from +node+:
-          # the residue of an ordered child's subtree (its unmatched
-          # elements, and the nested-residue flag below a modeled child),
-          # captured before hydration. A clean nested instance has no
-          # entry and gets no complement — this lane builds none for it.
+          # the residue of the node's subtree (its unmatched elements,
+          # comments, processing instructions and text, and the
+          # nested-residue flag below a modeled child), captured before
+          # hydration. The entry is consumed: one no instance claimed
+          # means the residue could not be threaded and the caller falls
+          # back. A clean nested instance has no entry and gets no
+          # complement — this lane builds none for it.
           def attach_child_complement(instance, node, child_complements)
-            return unless child_complements
+            return unless node && child_complements &&
+              !child_complements.empty?
 
-            complement = child_complements[node]
+            complement = child_complements.delete(node)
             return unless complement
 
             Lutaml::Xml::ComplementSupport.attach_complement(instance,
