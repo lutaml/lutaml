@@ -217,6 +217,15 @@ module NativeKvBench
     [cpu.sort[iterations / 2], allocs.sort[iterations / 2], output]
   end
 
+  # The measurement with the smallest median CPU time over PAIRS runs of
+  # one lane: the micro gates time a sub-millisecond call against a 5%
+  # margin, so each lane is taken at its best median.
+  def best_measure(lane, iterations, strict: true, &block)
+    Array.new(PAIRS) do
+      measure_with_output(lane, iterations, strict: strict, &block)
+    end.min_by { |measured| measured[0] }
+  end
+
   def main
     Lutaml::Native.extension_loaded?
     unless Lutaml::Native.capability?(:kv_fused)
@@ -261,11 +270,15 @@ module NativeKvBench
     end
 
     # Tiny document gate: auto mode must not be slower than the Ruby lane.
+    # The call takes ~0.4 ms against a 5% margin, and one median swings
+    # ~10% from run to run on a shared runner (a spec-only branch measured
+    # 1.11x on main's own code), so each lane is taken at its best median
+    # over PAIRS runs.
     tiny_object = MODEL.from_json(tiny)
-    tiny_ruby = measure_with_output(:ruby, 500, strict: false) { MODEL.to_json(tiny_object) }
+    tiny_ruby = best_measure(:ruby, 500, strict: false) { MODEL.to_json(tiny_object) }
     Lutaml::Model::Config.native_kv_min_nodes = 16
     Lutaml::Model::Config.native_kv_min_bytes = 512
-    tiny_auto = measure_with_output(:auto, 500, strict: false) { MODEL.to_json(tiny_object) }
+    tiny_auto = best_measure(:auto, 500, strict: false) { MODEL.to_json(tiny_object) }
     ratio = tiny_auto[0] / tiny_ruby[0]
     printf(
       "%<label>-10s ruby %<ruby>7.3fms | auto %<auto>7.3fms | ratio %<ratio>5.2fx\n",
@@ -275,8 +288,8 @@ module NativeKvBench
     failures << "tiny-json: auto #{ratio.round(2)}x slower than ruby" if ratio > 1.05
 
     # One-schema case: from_json must not fall below parity.
-    one_cpu, = measure_with_output(:auto, 50) { MODEL.from_json(one_schema) }
-    one_ruby, = measure_with_output(:ruby, 50) { MODEL.from_json(one_schema) }
+    one_cpu, = best_measure(:auto, 50) { MODEL.from_json(one_schema) }
+    one_ruby, = best_measure(:ruby, 50) { MODEL.from_json(one_schema) }
     ratio = one_cpu / one_ruby
     printf(
       "%<label>-10s ruby %<ruby>7.3fms | auto %<auto>7.3fms | ratio %<ratio>5.2fx\n",
