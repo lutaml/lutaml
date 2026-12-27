@@ -210,6 +210,31 @@ module NativeSeamSpec
     end
   end
 
+  # lutaml#1983: a child_map plan is not fusible; it hydrates through the
+  # Ruby-side instantiator over the extension's attribute-keyed Hash.
+  class ChildMapEntry < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :value, :string
+
+    key_value do
+      map "name", to: :name
+      map "value", to: :value
+    end
+  end
+
+  class ChildMapHolder < Lutaml::Model::Serializable
+    attribute :title, :string
+    attribute :entries, ChildMapEntry, collection: true
+
+    key_value do
+      map "title", to: :title
+      map "entries", to: :entries, child_mappings: {
+        name: :key,
+        value: :value,
+      }
+    end
+  end
+
   FORMATS = %i[json yaml toml hash].freeze
 
   def self.attributes_state(model)
@@ -476,6 +501,57 @@ RSpec.describe "Lutaml::Native key-value seam" do
           NativeSeamSpec::RenderDefaultParent, :default, parent, {}
         ),
       ).to equal(Lutaml::Native::NOT_HANDLED)
+    end
+
+    it "hydrates a render_default plan on the fused lane without warning (#1983)" do
+      plan = Lutaml::Native.plan_for(
+        NativeSeamSpec::RenderDefaultParent, :json, :default
+      )
+      expect(plan.fusible).to be(true)
+      expect(plan.emit_fusible).to be(false)
+
+      json = JSON.generate(
+        "notation" => "xsd",
+        "child" => { "text" => "hello" },
+        "children" => [{ "text" => "a" }],
+      )
+      model = nil
+      expect do
+        model = NativeSeamSpec::RenderDefaultParent.from_json(json)
+      end.not_to output.to_stderr
+      expect(model.dim).to eq("0.1")
+      expect(model.child.kind).to eq("label")
+      expect(model.children.map(&:kind)).to eq(["label"])
+    end
+
+    it "hydrates a child_map plan through the Ruby instantiator without warning (#1983)" do
+      plan = Lutaml::Native.plan_for(
+        NativeSeamSpec::ChildMapHolder, :json, :default
+      )
+      expect(plan.fusible).to be(false)
+
+      json = JSON.generate(
+        "title" => "t", "entries" => { "a" => "1", "b" => "2" },
+      )
+      model = nil
+      expect do
+        model = NativeSeamSpec::ChildMapHolder.from_json(json)
+      end.not_to output.to_stderr
+      expect(model.entries.map { |entry| [entry.name, entry.value] })
+        .to eq([["a", "1"], ["b", "2"]])
+      expect(NativeSeamSpec::ChildMapHolder.to_json(model))
+        .to eq('{"title":"t","entries":{"a":"1","b":"2"}}')
+    end
+
+    it "warns once per model, format and reason for a repeated engine fallback (#1983)" do
+      Lutaml::Model::Config.native_kv_lane = :native
+      expect do
+        NativeSeamSpec::IntegerOnly.from_json('{"value":"1.5e2"}')
+      end.to output(/native KV fallback for NativeSeamSpec::IntegerOnly/)
+        .to_stderr
+      expect do
+        2.times { NativeSeamSpec::IntegerOnly.from_json('{"value":"1.5e2"}') }
+      end.not_to output.to_stderr
     end
 
     it "converts wire-aliased float scalars to JSON numbers" do
