@@ -223,6 +223,7 @@ module Lutaml
       # state.
       def shareable_copy(value)
         return value unless available?
+        return value if ::Ractor.shareable?(value)
 
         copied = case value
                  when ::Hash
