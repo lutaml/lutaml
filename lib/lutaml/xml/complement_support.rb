@@ -16,6 +16,53 @@ module Lutaml
     module ComplementSupport
       module_function
 
+      CAPTURE_PLAN_SLOT = :__lutaml_complement_capture_plans__
+      EMPTY_CAPTURE_PLAN = [nil, [].freeze, [].freeze, {}.freeze].freeze
+
+      # Classification of a mapping's rules that capture_element needs:
+      # [content_rule, element_rules, pi_targets, modeled_names]. A pure
+      # function of the rules, memoized per mapping identity, register
+      # and rule_records_version so residue capture does not rescan (or
+      # re-allocate) every rule for every parsed element. Unfinalized
+      # mappings still scan live because their rules can still change.
+      def capture_plan(mapping, register)
+        return EMPTY_CAPTURE_PLAN unless mapping
+        return build_capture_plan(mapping, register) unless mapping.finalized?
+
+        cache = if Lutaml::Context.main?
+                  @capture_plans ||= {}.compare_by_identity
+                else
+                  Lutaml::Context.local(CAPTURE_PLAN_SLOT,
+                                        {}.compare_by_identity)
+                end
+        reg_key = register || :default
+        version = mapping.rule_records_version
+        per_register = cache[mapping] ||= {}
+        cached = per_register[reg_key]
+        return cached[1] if cached && cached[0] == version
+
+        plan = build_capture_plan(mapping, reg_key)
+        per_register[reg_key] = [version, plan].freeze
+        plan
+      end
+
+      def build_capture_plan(mapping, register)
+        rules = mapping.mappings(register)
+        content_rule = rules.find(&:content_mapping?)
+        element_rules = rules.select do |rule|
+          !rule.attribute? && !rule.content_mapping? && !rule.raw_mapping?
+        end
+        pi_targets = Array(mapping.processing_instruction_mappings).map do |pi|
+          pi.target.to_s
+        end
+        modeled_names = {}
+        element_rules.each do |rule|
+          rule_local_names(rule).each { |name| modeled_names[name] = true }
+        end
+        [content_rule, element_rules.freeze, pi_targets.freeze,
+         modeled_names.freeze].freeze
+      end
+
       # Build the complement for one parsed element and attach it to
       # +instance+ (the Serialize instance or plain model class).
       def attach(instance, data, mapping, register = nil, options = {})
@@ -93,15 +140,9 @@ module Lutaml
       # Capture one parsed element's direct-child residue.
       def capture_element(element, mapping, register = nil)
         complement = ::Lutaml::Model::Complement.new(format: :xml)
-        rules = mapping ? mapping.mappings(register) : []
-        content_rule = rules.find(&:content_mapping?)
+        content_rule, element_rules, pi_targets, modeled_names =
+          capture_plan(mapping, register)
         raw_mapping = mapping&.raw_mapping
-        element_rules = rules.select do |rule|
-          !rule.attribute? && !rule.content_mapping? && !rule.raw_mapping?
-        end
-        pi_targets = Array(mapping&.processing_instruction_mappings).map do |pi|
-          pi.target.to_s
-        end
 
         collect_namespaces(complement, element)
 
@@ -116,8 +157,8 @@ module Lutaml
         element.children.each do |child|
           next unless child.is_a?(XmlElement)
 
-          entry = capture_child(child, element_rules, content_rule, raw_mapping,
-                                pi_targets)
+          entry = capture_child(child, element_rules, content_rule,
+                                raw_mapping, pi_targets, modeled_names)
           complement.add_entry(entry) if entry
         end
         complement
@@ -139,7 +180,7 @@ module Lutaml
       end
 
       def capture_child(child, element_rules, content_rule, raw_mapping,
-                        pi_targets)
+                        pi_targets, modeled_names = nil)
         if child.comment?
           return ::Lutaml::Model::Complement::Entry.new(
             kind: :comment, text: child.text.to_s, modeled: false,
@@ -159,7 +200,7 @@ module Lutaml
         end
         return unless child.element?
 
-        capture_element_child(child, element_rules, raw_mapping)
+        capture_element_child(child, element_rules, raw_mapping, modeled_names)
       end
 
       def capture_text(child, content_rule)
@@ -179,10 +220,15 @@ module Lutaml
         )
       end
 
-      def capture_element_child(child, element_rules, raw_mapping)
+      def capture_element_child(child, element_rules, raw_mapping,
+                                modeled_names = nil)
         name = child.unprefixed_name.to_s
         modeled = !!raw_mapping ||
-          element_rules.any? { |rule| rule_local_names(rule).include?(name) }
+          if modeled_names
+            modeled_names.key?(name)
+          else
+            element_rules.any? { |rule| rule_local_names(rule).include?(name) }
+          end
         ::Lutaml::Model::Complement::Entry.new(
           kind: :element,
           name: name,
@@ -192,7 +238,6 @@ module Lutaml
           raw: modeled ? nil : raw_child_xml(child),
           modeled: modeled,
         )
-        
       end
 
       def raw_child_xml(child)

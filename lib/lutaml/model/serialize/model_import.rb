@@ -62,6 +62,7 @@ module Lutaml
           model.attributes.each_value { |attr| define_attribute_methods(attr) }
           @attributes.merge!(Utils.deep_dup(model.attributes))
           @choice_attributes.concat(deep_duplicate_choice_attributes(model))
+          @collection_consolidation_attributes = nil
           # Imported attributes grow the state-defaults surface (the
           # raw readers live there) — a first use may already have
           # compiled it for the pre-import attribute set (#933).
@@ -135,6 +136,7 @@ module Lutaml
             deep_duplicate_choice_attributes(model, register_id),
           )
           @merged_attributes_cache = nil
+          @collection_consolidation_attributes = nil
           # See import_model_attributes: late-registered attributes
           # must recompile the register's state defaults (#933).
           invalidate_state_defaults!

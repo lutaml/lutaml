@@ -124,9 +124,12 @@ module Lutaml
       end
 
       # Whether this is the main context: the only one allowed to
-      # publish global content or to modify a class.
+      # publish global content or to modify a class. The constant is
+      # read directly: this predicate is on the per-instance hot path
+      # (ivar/attribute-table caches, seeds and register resolution), and
+      # the extra `available?` method dispatch was measurable there.
       def main?
-        !available? || ::Ractor.current == ::Ractor.main
+        !RACTOR_AVAILABLE || ::Ractor.current == ::Ractor.main
       end
 
       # ---- Global read-only content -----------------------------------

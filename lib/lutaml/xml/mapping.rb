@@ -1631,8 +1631,24 @@ module Lutaml
         end
       end
 
+      # The rule carrying the discriminator mapping, if any. Asked by
+      # ValueMapping#apply_mappings on every cast of a model instance
+      # (twice): the scan over the mapping's rules was ~4.4% of a GB
+      # presentation parse. Memoized per rule_records_version once the
+      # mapping is finalized (rules are immutable then); unfinalized
+      # mappings still scan live.
       def polymorphic_mapping
-        mappings.find(&:polymorphic_mapping?)
+        unless @finalized
+          return mappings.find(&:polymorphic_mapping?)
+        end
+
+        version = rule_records_version
+        cached = @polymorphic_mapping_cache
+        return cached[1] if cached && cached[0] == version
+
+        result = mappings.find(&:polymorphic_mapping?)
+        @polymorphic_mapping_cache = [version, result].freeze
+        result
       end
 
       ATTRIBUTES_TO_DUP = %i[

@@ -292,4 +292,43 @@ RSpec.describe "Consolidation Mapping" do
       expect(map.rules.size).to eq(3)
     end
   end
+
+  describe "CollectionConsolidation candidates" do
+    it "memoizes the custom-collection attributes of a class" do
+      item_class = Class.new(Lutaml::Model::Serializable) do
+        attribute :name, :string
+      end
+      items_class = Class.new(Lutaml::Model::Collection) do
+        instances :items, item_class
+      end
+      parent_class = Class.new(Lutaml::Model::Serializable) do
+        attribute :name, :string
+        attribute :tags, :string, collection: true
+        attribute :items, item_class, collection: items_class
+      end
+
+      candidates = parent_class.collection_consolidation_attributes
+      expect(candidates.map(&:name)).to eq([:items])
+      expect(candidates).to be_frozen
+      expect(parent_class.collection_consolidation_attributes).to equal(candidates)
+    end
+
+    it "refreshes when an attribute is declared after the candidates were computed" do
+      item_class = Class.new(Lutaml::Model::Serializable) do
+        attribute :name, :string
+      end
+      items_class = Class.new(Lutaml::Model::Collection) do
+        instances :items, item_class
+      end
+      parent_class = Class.new(Lutaml::Model::Serializable) do
+        attribute :name, :string
+      end
+
+      expect(parent_class.collection_consolidation_attributes).to be_empty
+
+      parent_class.attribute :items, item_class, collection: items_class
+      expect(parent_class.collection_consolidation_attributes.map(&:name))
+        .to eq([:items])
+    end
+  end
 end

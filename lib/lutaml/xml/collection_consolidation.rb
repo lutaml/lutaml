@@ -9,10 +9,16 @@ module Lutaml
       def self.call(instance, register, instance_is_serialize = nil)
         return unless instance_is_serialize || instance.is_a?(::Lutaml::Model::Serialize)
 
-        instance.class.attributes.each_value do |attr|
-          next unless attr.collection?
-          next unless attr.custom_collection?
+        candidates =
+          if instance.class.respond_to?(:collection_consolidation_attributes)
+            instance.class.collection_consolidation_attributes
+          else
+            instance.class.attributes.each_value.select do |attr|
+              attr.collection? && attr.custom_collection?
+            end
+          end
 
+        candidates.each do |attr|
           collection = instance.public_send(attr.name)
           next unless collection.is_a?(::Lutaml::Model::Collection)
           next unless collection.class.organization
