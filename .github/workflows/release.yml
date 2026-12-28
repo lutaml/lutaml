@@ -604,6 +604,15 @@ jobs:
           ruby-version: "4.0"
           bundler-cache: true
 
+      - uses: dtolnay/rust-toolchain@stable
+
+      # The published gems bundle the native lane, and the fused lane is
+      # what the release will run: compile the extension so the gate
+      # exercises it instead of skipping the fused-lane examples
+      # (lutaml/lutaml#1991).
+      - name: Compile the native extension
+        run: bundle exec rake compile
+
       - name: Run the test suite
         run: bundle exec rake spec
 
