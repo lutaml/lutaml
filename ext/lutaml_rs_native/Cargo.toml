@@ -1,6 +1,6 @@
 [package]
 name = "lutaml-rs-native"
-version = "0.1.6"
+version = "0.1.8"
 edition = "2021"
 rust-version = "1.85"
 publish = false
@@ -18,7 +18,7 @@ grammar = ["lutaml-rs/grammar"]
 canon = ["lutaml-rs/canon"]
 
 [dependencies]
-lutaml-rs = { version = "=0.1.6", default-features = false, features = ["runtime"] }
+lutaml-rs = { version = "=0.1.8", default-features = false, features = ["runtime"] }
 magnus = "=0.9.4"
 rb-sys = { version = "=0.9.130", default-features = false, features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api", "stable-api-compiled-fallback"] }
 serde = { version = "1.0", features = ["derive"] }
@@ -28,7 +28,7 @@ num-rational = "=0.4.2"
 num-traits = "=0.2.19"
 
 [build-dependencies]
-lutaml-rs = { version = "=0.1.6", default-features = false, features = ["generator"] }
+lutaml-rs = { version = "=0.1.8", default-features = false, features = ["generator"] }
 serde_json = "1.0"
 
 [workspace]
