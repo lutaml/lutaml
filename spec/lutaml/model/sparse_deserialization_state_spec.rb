@@ -52,12 +52,14 @@ module SparseInstanceStateSpec
   # markers, densely.
   class OwnInitialize < Lutaml::Model::Serializable
     attribute :name, :string
+    attribute :count, :integer
     attribute :tags, :string, collection: true
     attr_reader :initialize_ran
 
     xml do
       element "own"
       map_attribute "name", to: :name
+      map_element "count", to: :count
       map_element "tag", to: :tags
     end
 
@@ -197,9 +199,20 @@ RSpec.describe "sparse deserialization instance state" do
 
       expect(model.initialize_ran).to be(true)
       expect(model.name).to eq("o")
+      expect(model.count).to be_nil
+      expect(model.using_default?(:count)).to be(true)
       expect(model.using_default?(:tags)).to be(true)
       expect(model.__lutaml_raw_tags)
         .to be(Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION)
+    end
+
+    it "parses a present scalar on the dense seed" do
+      model = SparseInstanceStateSpec::OwnInitialize.from_xml(
+        "<own name='o'><count>3</count></own>",
+      )
+
+      expect(model.count).to eq(3)
+      expect(model.using_default?(:count)).to be(false)
     end
   end
 
@@ -255,6 +268,19 @@ RSpec.describe "sparse deserialization instance state" do
 
       expect(model.__lutaml_raw_name).to eq("set")
       expect(model.using_default?(:name)).to be(false)
+    end
+
+    it "keeps absent attributes answering using-default after a value is set" do
+      model = SparseInstanceStateSpec::Wide.from_xml("<wide/>")
+
+      expect(model.using_default?(:scalar1)).to be(true)
+      expect(model.using_default?(:scalar2)).to be(true)
+
+      model.name = "set"
+
+      expect(model.using_default?(:name)).to be(false)
+      expect(model.using_default?(:scalar1)).to be(true)
+      expect(model.using_default?(:scalar2)).to be(true)
     end
   end
 end

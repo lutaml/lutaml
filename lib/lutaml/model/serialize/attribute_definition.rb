@@ -921,6 +921,7 @@ module Lutaml
           @instantiate_writers = nil
           @instantiate_plans = nil
           @absent_passthrough_attributes = nil
+          @collection_consolidation_attributes = nil
           invalidate_state_defaults!
           define_attribute_methods(attr)
           publish_ractor_metadata!
@@ -950,6 +951,7 @@ module Lutaml
           attr = attributes(register_id)[name]
           attr.options.merge!(options)
           attr.process_options!
+          @collection_consolidation_attributes = nil
           name
         end
 

@@ -1071,4 +1071,25 @@ RSpec.describe "first-class Complement" do
       ).to include("vt")
     end
   end
+
+  describe "capture plan" do
+    it "memoizes the rule classification of a finalized mapping" do
+      mapping = ComplementSpec::Record.mappings_for(:xml)
+      first = Lutaml::Xml::ComplementSupport.capture_plan(mapping, nil)
+      second = Lutaml::Xml::ComplementSupport.capture_plan(mapping, nil)
+
+      expect(second).to equal(first)
+      content_rule, element_rules, pi_targets, modeled_names = first
+      expect(content_rule).to be_nil
+      expect(element_rules.map(&:name)).to eq(%w[title tag])
+      expect(pi_targets).to eq([])
+      expect(modeled_names.keys).to include("title", "tag")
+      expect(second).to be_frozen
+    end
+
+    it "uses an empty plan when the model has no mapping" do
+      plan = Lutaml::Xml::ComplementSupport.capture_plan(nil, nil)
+      expect(plan).to equal(Lutaml::Xml::ComplementSupport::EMPTY_CAPTURE_PLAN)
+    end
+  end
 end

@@ -1286,6 +1286,18 @@ _effective_register)
                                       records)
         register_id = register || :default
 
+        # The absent pass leaves a plain no-default scalar at nil (the
+        # sparse seed's undefined ivar already reads as nil; the dense
+        # seed's marker becomes nil). Compiling that single state change
+        # inline skips the per-attribute seed_absent_attribute call — the
+        # raw reader, default, collection and passthrough lookups — that
+        # a wide class (hundreds of rules, a handful visited per element)
+        # otherwise pays for every unvisited rule on every element.
+        passthrough =
+          if model_class.respond_to?(:absent_passthrough_attributes)
+            model_class.absent_passthrough_attributes(register_id)
+          end
+
         lines = rules.each_with_index.filter_map do |rule, index|
           record = records[rule]
           if record.unmatched_mode == :drop
@@ -1303,6 +1315,13 @@ _effective_register)
                  "if !visit.include?(#{index}) && !defined?(@#{rule.to})"
           end
           next unless record.unmatched_mode == :write_nil && !record.attr.collection?
+
+          if passthrough&.key?(rule.to)
+            next "unless visit.include?(#{index})\n  " \
+                 "@#{rule.to} = nil if defined?(@#{rule.to}) && " \
+                 "@#{rule.to}.equal?(Lutaml::Model::UninitializedClass.instance)\n" \
+                 "end"
+          end
 
           # The marker guard is the per-rule replay's own (#922): a
           # value a writer assigned stays. Under the sparse seed an

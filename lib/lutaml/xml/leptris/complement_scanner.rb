@@ -601,12 +601,30 @@ module Lutaml
 
           def matching_row(rows, child)
             name = child.name.to_s
-            matches = rows.select do |row|
-              row[:kind] != :content && row[:name].to_s == name
-            end
-            return nil if matches.empty?
+            entry = row_index(rows)[name]
+            entry && (entry[1] || entry[0])
+          end
 
-            matches.find { |row| row[:plan] } || matches.first
+          # First matching row per name, and the first plan-bearing
+          # matching row (a plan row wins over an earlier plan-less
+          # sibling, as `rows.select { ... }.find(&:plan) || matches.first`
+          # did). Built once per rows array so every child element of a
+          # parent does not rescan the whole rule list or allocate an
+          # intermediate matches Array.
+          def row_index(rows)
+            @row_index ||= {}.compare_by_identity
+            @row_index[rows] ||= begin
+              index = {}
+              rows.each do |row|
+                next if row[:kind] == :content
+
+                name = row[:name].to_s
+                entry = index[name] ||= [nil, nil]
+                entry[0] ||= row
+                entry[1] ||= row if row[:plan]
+              end
+              index
+            end
           end
 
           def root_entry_for(child)

@@ -363,8 +363,12 @@ module Lutaml
       end
 
       def using_default_for(attribute_name)
-        @using_default ||= ::Hash.new(true)
-        @using_default[attribute_name] = true
+        # A nil @using_default means "every attribute uses its default"
+        # (using_default? answers true without a hash). Writing a true
+        # mark into that state is a no-op; allocating the hash just to
+        # store the value the nil state already answers was paid per
+        # absent attribute on the sparse deserialization seed.
+        @using_default[attribute_name] = true if @using_default
       end
 
       # The absent-attribute seeding of instantiate's per-pair pass, for

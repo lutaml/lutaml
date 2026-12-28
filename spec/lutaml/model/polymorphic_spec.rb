@@ -574,4 +574,30 @@ RSpec.describe "Polymorphic" do
       expect(model.name).to eq("x")
     end
   end
+
+  describe "polymorphic mapping lookup" do
+    it "finds and memoizes the rule once the mapping is finalized" do
+      mapping = PolymorphicSpec::Base::Reference.mappings_for(:xml)
+      first = mapping.polymorphic_mapping
+
+      expect(first).to be_a(Lutaml::Xml::MappingRule)
+      expect(first.polymorphic_mapping?).to be(true)
+      expect(first.to).to eq(:_class)
+      expect(mapping.polymorphic_mapping).to equal(first)
+    end
+
+    it "returns nil for a mapping without a polymorphic map" do
+      plain_class = Class.new(Lutaml::Model::Serializable) do
+        attribute :name, :string
+
+        xml do
+          element "plain"
+          map_element "name", to: :name
+        end
+      end
+
+      expect(plain_class.mappings_for(:xml).polymorphic_mapping).to be_nil
+      expect(plain_class.mappings_for(:xml).polymorphic_mapping).to be_nil
+    end
+  end
 end

@@ -211,6 +211,7 @@ module Lutaml
           # The merged attribute view is built from the structures
           # below; a replacement makes any cached merge stale.
           @merged_attributes_cache = nil
+          @collection_consolidation_attributes = nil
           case structure
           when :mappings
             # Entries are shared with the source class as well as the
@@ -644,6 +645,7 @@ module Lutaml
           @instantiate_writers = nil
           @instantiate_attr_pairs = nil
           @absent_passthrough_attributes = nil
+          @collection_consolidation_attributes = nil
 
           # Clear per-Attribute type caches (stale entries from GC'd TypeContext objects)
           class_attributes.each_value(&:clear_type_cache)
@@ -1165,6 +1167,29 @@ module Lutaml
 
               memo[name] = true if instantiate_plain_attribute?(attr, name,
                                                                  register_id)
+            end.freeze
+        end
+
+        # Attributes that can take part in XML collection consolidation
+        # (custom collection classes). CollectionConsolidation runs after
+        # every element on both parse lanes, and most classes declare no
+        # custom collection at all: walking every attribute of the class
+        # per parsed instance was ~4.5% of a GB presentation parse.
+        # Memoized per register beside the instantiate tables (cleared
+        # with them).
+        def collection_consolidation_attributes(register_id = nil)
+          cache = if Lutaml::Context.main?
+                    @collection_consolidation_attributes ||= {}
+                  else
+                    worker = Lutaml::Context.local(
+                      :__lutaml_collection_consolidation__,
+                      {},
+                    )
+                    worker[self] ||= {}
+                  end
+          cache[register_id] ||=
+            attributes(register_id).each_value.select do |attr|
+              attr.collection? && attr.custom_collection?
             end.freeze
         end
 
