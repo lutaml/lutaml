@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "lutaml/model"
+require_relative "lutaml/model"
 
 module Lutaml
   autoload :CLI, "lutaml/cli"
