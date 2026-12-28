@@ -3,13 +3,11 @@
 require "spec_helper"
 
 # A mixed_content child compiles to an :ordered_deferred row: it
-# hydrates natively from its node and gets no complement. Native
-# hydration drops an element the child does not model, which the
-# interpretive lane keeps, so the ComplementScanner must send such a
-# document to the interpretive lane. It used to look only for processing
-# instructions below an ordered child; the unknown element only survived
-# when some other residue (a comment in a non-mixed content sibling)
-# happened to force the fallback.
+# hydrates natively from its node. Hydration does not model an element
+# the child has no mapping for, so the ComplementScanner captures the
+# child's residue on its complement (and the hydrator attaches it) —
+# the document stays on the plan lane, and the round trip keeps the
+# element as the interpretive lane does.
 module OrderedChildResidueSpec
   class Child < Lutaml::Model::Serializable
     attribute :content, :string
@@ -53,12 +51,17 @@ module OrderedChildResidueSpec
       map_element "m", to: :m
     end
   end
+
+  FAST_PATH_SETTINGS = [true, false].freeze
 end
 
 RSpec.describe "Leptris ordered child residue" do
   # Checked in a before hook: skip raised from an around hook is
   # reported as a failure.
   let!(:original_adapter) { Lutaml::Model::Config.xml_adapter }
+  let!(:original_fast_path) do
+    Lutaml::Model::Config.instance.xml_plan_fast_path
+  end
 
   before do
     Moxml::Adapter.load(:leptris)
@@ -68,11 +71,19 @@ RSpec.describe "Leptris ordered child residue" do
 
   after do
     Lutaml::Model::Config.xml_adapter = original_adapter
+    Lutaml::Model::Config.instance.xml_plan_fast_path = original_fast_path
   end
 
-  def round_trip(lane, xml)
+  def round_trip(lane, xml, fast_path: true)
+    Lutaml::Model::Config.instance.xml_plan_fast_path = fast_path
     Lutaml::Model::Config.xml_adapter_type = lane
     OrderedChildResidueSpec::Wrap.from_xml(xml).to_xml
+  end
+
+  def parse_on_plan_lane(xml)
+    Lutaml::Model::Config.instance.xml_plan_fast_path = true
+    Lutaml::Model::Config.xml_adapter_type = :leptris
+    OrderedChildResidueSpec::Wrap.from_xml(xml)
   end
 
   {
@@ -84,16 +95,19 @@ RSpec.describe "Leptris ordered child residue" do
     "with no other residue in the document" =>
       "<w><m>a<c>y</c><u>unk2</u>b</m></w>",
   }.each do |label, xml|
-    it "keeps an unknown element inside a mixed child #{label}, as nokogiri does" do
-      leptris = round_trip(:leptris, xml)
-      nokogiri = round_trip(:nokogiri, xml)
+    OrderedChildResidueSpec::FAST_PATH_SETTINGS.each do |fast_path|
+      it "keeps an unknown element inside a mixed child #{label} " \
+         "(xml_plan_fast_path: #{fast_path}), as nokogiri does" do
+        leptris = round_trip(:leptris, xml, fast_path: fast_path)
+        nokogiri = round_trip(:nokogiri, xml)
 
-      expect(leptris).to eq(nokogiri)
-      expect(leptris).to include("<u>unk2</u>")
+        expect(leptris).to eq(nokogiri)
+        expect(leptris).to include("<u>unk2</u>")
+      end
     end
   end
 
-  it "routes the document to the interpretive lane with the unknown-children clause" do
+  it "keeps an unknown element in a mixed child on the plan lane" do
     plan = Lutaml::Xml::Leptris::PlanCompiler.compile(
       OrderedChildResidueSpec::Wrap, :default
     )
@@ -101,7 +115,25 @@ RSpec.describe "Leptris ordered child residue" do
 
     report = Lutaml::Xml::Leptris::ComplementScanner.scan(document, plan)
 
-    expect(report.clauses).to include(:complement_unknown_children)
+    expect(report.clauses).to be_empty
+    mixed = report.child_complements.values.first
+    expect(mixed.unknown_children.keys).to eq(["u"])
+    expect(mixed.unknown_children["u"].first.raw).to eq("<u>unk2</u>")
+  end
+
+  it "hydrates the mixed child's residue on its complement without a fallback clause" do
+    previous = ENV.fetch("PLAN_COMPILE_STATS", nil)
+    ENV["PLAN_COMPILE_STATS"] = "1"
+    Lutaml::Xml::Leptris::PlanCompiler.plan_stats.clear
+    model = parse_on_plan_lane("<w><m>a<c>y</c><u>unk2</u>b</m></w>")
+
+    expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats.keys)
+      .not_to include(:complement_unknown_children)
+    expect(model.m.complement.unknown_children.keys).to eq(["u"])
+    expect(model.complement.nested_residue?).to be(true)
+  ensure
+    Lutaml::Xml::Leptris::PlanCompiler.plan_stats.clear
+    ENV["PLAN_COMPILE_STATS"] = previous
   end
 
   it "keeps a mixed child with only modeled elements on the native lane" do
@@ -113,5 +145,6 @@ RSpec.describe "Leptris ordered child residue" do
     report = Lutaml::Xml::Leptris::ComplementScanner.scan(document, plan)
 
     expect(report.clauses).to be_empty
+    expect(report.child_complements).to be_empty
   end
 end

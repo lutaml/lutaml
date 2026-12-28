@@ -779,7 +779,7 @@ order for an instance without a record.
 A class that declares `cache_conversions` stores the result of a
 conversion keyed by its input, so a repeated `from_xml` of the same
 bytes returns the stored model without parsing. The cache needs a
-backend (`lutaml-store` in the bundle, or any object answering `get`
+backend (`Lutaml::Store` built into lutaml, or any object answering `get`
 and `set` assigned to `Config.instance.conversion_cache=`); without one
 it is a no-op. See link:../conversion_caching[Conversion caching].
 

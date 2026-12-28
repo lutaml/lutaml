@@ -229,9 +229,14 @@ RSpec.describe Lutaml::Model::Type::Reference do
     context "when from_* methods process references in data" do
       before do
         Lutaml::Model::Store.clear
-        # Pre-load some authors
-        Author.from_yaml("id: ref-author-1\nname: Ref Author 1\nemail: ref1@example.com")
-        Author.from_json('{"id":"ref-author-2","name":"Ref Author 2","email":"ref2@example.com"}')
+        # Pre-load some authors. The store indexes instances weakly
+        # (#695), so the example has to hold them: without a strong
+        # reference a GC during the parse reclaims them and the
+        # reference resolves to nil (#1968).
+        @authors = [
+          Author.from_yaml("id: ref-author-1\nname: Ref Author 1\nemail: ref1@example.com"),
+          Author.from_json('{"id":"ref-author-2","name":"Ref Author 2","email":"ref2@example.com"}'),
+        ]
       end
 
       it "from_yaml creates references from string keys in data" do

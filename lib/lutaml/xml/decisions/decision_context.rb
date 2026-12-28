@@ -20,7 +20,8 @@ module Lutaml
                     :namespace_class,
                     :namespace_uri,
                     :namespace_key,
-                    :element_used_prefix
+                    :element_used_prefix,
+                    :element_name_prefix
 
         def initialize(element:, mapping:, needs:, options: {},
                        is_root: false,
@@ -44,6 +45,18 @@ module Lutaml
           @namespace_class = element&.namespace_class
           @namespace_uri = @namespace_class&.uri
           @namespace_key = @namespace_class&.to_key
+          # The prefix the element's name spells: "m:properties" => "m".
+          # The element is serialized under that spelling verbatim, so its
+          # namespace has to be declared under the same prefix. A URI-form
+          # name ("http://…/ns:properties", "urn:…:properties") carries a
+          # namespace, not a prefix, and a local name carries neither.
+          name = element&.name.to_s
+          @element_name_prefix = if name.empty? || name.include?("://") || name.start_with?("urn:")
+                                   nil
+                                 else
+                                   index = name.index(":")
+                                   index&.positive? ? name[0...index] : nil
+                                 end
 
           freeze
         end

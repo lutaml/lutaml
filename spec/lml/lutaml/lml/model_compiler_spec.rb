@@ -253,6 +253,29 @@ RSpec.describe Lutaml::Lml::ModelCompiler do
       file.close!
     end
 
+    it "names a class compiled without a namespace" do
+      file = Tempfile.new(%w[test .lml])
+      file.write("models NS {\n  class Item {\n    attribute name { type String cardinality 1 }\n  }\n}")
+      file.rewind
+
+      expect(compiler.compile(file)["Item"].name).to eq("Item")
+      file.close!
+    end
+
+    it "does not pass the compiled name on to subclasses" do
+      file = Tempfile.new(%w[test .lml])
+      file.write("models NS {\n  class Item {\n    attribute name { type String cardinality 1 }\n  }\n}")
+      file.rewind
+
+      item = compiler.compile(file)["Item"]
+      stub_const("LmlNamedSubItem", Class.new(item))
+
+      expect(LmlNamedSubItem.name).to eq("LmlNamedSubItem")
+      expect(Class.new(item).name).to be_nil
+      expect(item.name).to eq("Item")
+      file.close!
+    end
+
     it "creates the default namespace nested under Lutaml::Lml" do
       file = Tempfile.new(%w[test .lml])
       file.write("models NS {\n  class Item {\n    attribute name { type String cardinality 1 }\n  }\n}")

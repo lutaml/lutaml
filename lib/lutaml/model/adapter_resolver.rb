@@ -42,7 +42,7 @@ module Lutaml
         # with the leptris native engine preferred when present) is the
         # supported lane; the pure-Ruby REXML engine remains loadable
         # but selects for the last time in the 0.8 line.
-        DEPRECATED_ADAPTERS = Ractor.make_shareable(
+        DEPRECATED_ADAPTERS = Lutaml::Context.publish(
           {
             %i[xml rexml] => "the REXML engine is deprecated; moxml's " \
                              "default engine (Nokogiri, or the leptris " \
@@ -529,6 +529,13 @@ module Lutaml
         #
         # @return [Symbol] adapter type name
         def detect_xml_adapter
+          # In a non-main Ractor moxml's per-Ractor capability probe
+          # cannot run (Ruby < 3.4 refuses `require` there), so it
+          # answers :broken and falls back to nokogiri, which then
+          # refuses the worker. Read the default the main Ractor
+          # published instead of re-probing the runtime.
+          return Moxml::Config.default.adapter_name unless Lutaml::Context.main?
+
           Moxml::Config.runtime_default_adapter
         end
 

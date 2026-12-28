@@ -73,12 +73,23 @@ module Lutaml
         false
       end
 
+      # The moxml context and the compiled schemas are Ractor-local
+      # state: a compiled schema object is not shareable, and a non-main
+      # Ractor can neither read nor write the module's own ivars
+      # (lutaml/lutaml#1901). The main Ractor keeps the process-wide
+      # Concurrent::Maps; a worker keeps plain Hashes in its own Context.
+      CONTEXT_SLOT = :__lutaml_xsd_validator_context__
+      SCHEMAS_SLOT = :__lutaml_xsd_validator_schemas__
+      NOKOGIRI_SCHEMAS_SLOT = :__lutaml_xsd_validator_nokogiri_schemas__
+
       def self.context
-        @context ||= Moxml.new(backend)
+        return @context ||= Moxml.new(backend) if Lutaml::Context.main?
+
+        Lutaml::Context.runtime.fetch(CONTEXT_SLOT) { Moxml.new(backend) }
       end
 
       def self.schema_for(path)
-        @schemas.compute_if_absent(path) do
+        compile = lambda do
           # One error contract across lanes: engines with file-based
           # compilation (leptris) read the schema themselves and would
           # surface their own error for a missing path; checking here
@@ -88,6 +99,9 @@ module Lutaml
 
           context.xsd_file(path)
         end
+        return @schemas.compute_if_absent(path, &compile) if Lutaml::Context.main?
+
+        Lutaml::Context.local(SCHEMAS_SLOT, {})[path] ||= compile.call
       end
 
       def self.ensure_nokogiri!
@@ -100,8 +114,11 @@ module Lutaml
       end
 
       def self.nokogiri_schema_for(path)
-        @nokogiri_schemas.compute_if_absent(path) do
-          ::Nokogiri::XML::Schema(File.read(path))
+        compile = -> { ::Nokogiri::XML::Schema(File.read(path)) }
+        if Lutaml::Context.main?
+          @nokogiri_schemas.compute_if_absent(path, &compile)
+        else
+          Lutaml::Context.local(NOKOGIRI_SCHEMAS_SLOT, {})[path] ||= compile.call
         end
       end
 

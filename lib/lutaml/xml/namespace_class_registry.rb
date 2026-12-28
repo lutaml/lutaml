@@ -16,15 +16,49 @@ module Lutaml
       # a Mutex, so a non-main Ractor gets its own instance.
       INSTANCE_SLOT = :__lutaml_xml_namespace_class_registry__
 
-      # Get singleton instance (per Ractor)
-      def self.instance
-        Lutaml::Context.local(INSTANCE_SLOT, new)
+      # The shareable `{uri => class}` snapshot of the named namespace
+      # classes the main context registered. A worker cannot read the main
+      # registry — those hashes are mutable and Ractor-local — so the main
+      # context publishes this snapshot and every worker merges it into its
+      # own registry (lutaml/lutaml#1917). Without it a worker answers nil
+      # for a namespace class main defined, and recreates anonymous
+      # duplicates of it.
+      @shared_named_classes = Lutaml::Context.publish(
+        generation: 0, classes: {},
+      )
+      @snapshot_generation = 0
+
+      class << self
+        # Get singleton instance (per Ractor)
+        def instance
+          registry = Lutaml::Context.local(INSTANCE_SLOT, new)
+          registry.merge_main_snapshot! unless Lutaml::Context.main?
+          registry
+        end
+
+        # The published snapshot of the main context's named classes, as
+        # global read-only content every Ractor may read.
+        def shared_named_classes
+          @shared_named_classes
+        end
+
+        # Publish `classes` ({uri => class}) as the snapshot workers merge.
+        # Main context only: a worker never publishes, it merges.
+        def publish_named_classes!(classes)
+          return unless Lutaml::Context.main?
+
+          @snapshot_generation += 1
+          @shared_named_classes = Lutaml::Context.publish(
+            generation: @snapshot_generation, classes: classes,
+          )
+        end
       end
 
       def initialize
         @classes = {}
         @named_classes = {}
         @mutex = Mutex.new
+        @merged_generation = 0
       end
 
       # Get or create anonymous namespace class with specific configuration.
@@ -67,9 +101,11 @@ module Lutaml
 
         key = build_key_from_class(ns_class)
 
-        @mutex.synchronize do
+        registered = @mutex.synchronize do
           @named_classes[key] ||= ns_class
         end
+        publish_named_snapshot!
+        registered
       end
 
       # Find namespace class by URI or alias URI
@@ -94,9 +130,44 @@ module Lutaml
           @classes.clear
           @named_classes.clear
         end
+        publish_named_snapshot!
+        nil
+      end
+
+      # Merge the main context's published `{uri => class}` snapshot into
+      # this registry. The main context is the snapshot's source and merges
+      # nothing; a worker merges each generation once, so a class main
+      # registered later is picked up on the worker's next lookup. Keys are
+      # rebuilt from the class, so the merged entry answers lookups by
+      # canonical URI and by alias exactly as the main registry does.
+      # @api private
+      def merge_main_snapshot!
+        return if Lutaml::Context.main?
+
+        snapshot = self.class.shared_named_classes
+        return if snapshot.nil? || snapshot[:generation] == @merged_generation
+
+        @mutex.synchronize do
+          snapshot[:classes].each_value do |ns_class|
+            @named_classes[build_key_from_class(ns_class)] ||= ns_class
+          end
+        end
+        @merged_generation = snapshot[:generation]
+        nil
       end
 
       private
+
+      # Republish the named classes as the shareable snapshot. A no-op
+      # outside the main context, where the snapshot is published.
+      def publish_named_snapshot!
+        return unless Lutaml::Context.main?
+
+        classes = @mutex.synchronize do
+          @named_classes.each_value.to_h { |ns_class| [ns_class.uri, ns_class] }
+        end
+        self.class.publish_named_classes!(classes)
+      end
 
       # Build unique key for namespace configuration
       def build_key(uri, prefix, element_form, attribute_form,

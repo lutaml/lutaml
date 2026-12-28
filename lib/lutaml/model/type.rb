@@ -152,6 +152,18 @@ module Lutaml
                   "class '#{type_class}' is not a valid Lutaml::Model::Type::Value"
           end
 
+          # Declaration-time setup: the registry is the frozen map the
+          # main Ractor republishes, and a worker cannot write the
+          # module's ivar — fail with the instruction instead of Ruby's
+          # raw refusal (lutaml/lutaml#1905).
+          unless Lutaml::Context.main?
+            raise Lutaml::Model::Error,
+                  "Type.register is main-Ractor setup: a non-main Ractor " \
+                  "cannot register the type :#{type_name}. Register the " \
+                  "type in the main Ractor — before spawning workers — " \
+                  "and use the registered type from the workers"
+          end
+
           @registry = registry.merge(type_name.to_sym => type_class).freeze
           Lutaml::Model::RegistrationEpoch.bump!(type_name) if defined?(Lutaml::Model::RegistrationEpoch)
           type_class

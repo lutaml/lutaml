@@ -71,17 +71,23 @@ module Lutaml
           nested_class_definition = generate_class_definition(
             nested_class_name, schema
           )
-          @nested_classes ||= []
-          @nested_classes << nested_class_definition
+          nested_classes << nested_class_definition
           nested_class_name
         end
 
+        # Generation scratch: per-Ractor Context, so a worker builds its
+        # own list instead of writing the module's ivar
+        # (lutaml/lutaml#1905).
+        NESTED_CLASSES_SLOT = :__lutaml_json_schema_parser_nested_classes__
+
         def self.nested_classes
-          @nested_classes ||= []
+          return @nested_classes ||= [] if Lutaml::Context.main?
+
+          Lutaml::Context.local(NESTED_CLASSES_SLOT, [])
         end
 
         def self.generate(schema_json)
-          @nested_classes = []
+          nested_classes.clear
           main_classes = parse(schema_json)
           (nested_classes + [main_classes]).join("\n")
         end

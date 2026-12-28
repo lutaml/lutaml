@@ -9,32 +9,38 @@ module Lutaml
       # (method, not load-time constant): the model classes live in the
       # boot's later sections, and eager evaluation would load them
       # before they are defined.
+      # The registry is global read-only content derived from the model
+      # classes; the main Ractor memoizes it, a worker builds its own copy
+      # once in Context rather than writing the module's ivar
+      # (lutaml/lutaml#1905).
       def self.default_registry
-        @default_registry ||= {
-          document: ::Lutaml::Lml::Document,
-          package: ::Lutaml::Lml::Package,
-          class: ::Lutaml::Lml::UmlClass,
-          enum: ::Lutaml::Lml::Enum,
-          data_type: ::Lutaml::Lml::DataType,
-          diagram: ::Lutaml::Lml::Diagram,
-          attribute: ::Lutaml::Lml::TopElementAttribute,
-          cardinality: ::Lutaml::Lml::Cardinality,
-          association: ::Lutaml::Lml::Association,
-          operation: ::Lutaml::Lml::Operation,
-          constraint: ::Lutaml::Lml::Constraint,
-          value: ::Lutaml::Lml::Value,
-          instance: ::Lutaml::Lml::Instance,
-          instance_collection: ::Lutaml::Lml::InstanceCollection,
-          view_import: ::Lutaml::Lml::ViewImport,
-          view_filter: ::Lutaml::Lml::ViewFilter,
-          grammar: ::Lutaml::Lml::GrammarDeclaration,
-          mapping: ::Lutaml::Lml::Mapping,
-          string_format: ::Lutaml::Lml::StringFormat,
-          derived_field: ::Lutaml::Lml::DerivedField,
-          member_field: ::Lutaml::Lml::MemberField,
-          namespace: ::Lutaml::Lml::Namespace,
-          serialization_mapping: ::Lutaml::Lml::SerializationMapping,
-        }.freeze
+        Lutaml::Context.global(self, -> { @registry_cache ||= {} }, :default) do
+          {
+            document: ::Lutaml::Lml::Document,
+            package: ::Lutaml::Lml::Package,
+            class: ::Lutaml::Lml::UmlClass,
+            enum: ::Lutaml::Lml::Enum,
+            data_type: ::Lutaml::Lml::DataType,
+            diagram: ::Lutaml::Lml::Diagram,
+            attribute: ::Lutaml::Lml::TopElementAttribute,
+            cardinality: ::Lutaml::Lml::Cardinality,
+            association: ::Lutaml::Lml::Association,
+            operation: ::Lutaml::Lml::Operation,
+            constraint: ::Lutaml::Lml::Constraint,
+            value: ::Lutaml::Lml::Value,
+            instance: ::Lutaml::Lml::Instance,
+            instance_collection: ::Lutaml::Lml::InstanceCollection,
+            view_import: ::Lutaml::Lml::ViewImport,
+            view_filter: ::Lutaml::Lml::ViewFilter,
+            grammar: ::Lutaml::Lml::GrammarDeclaration,
+            mapping: ::Lutaml::Lml::Mapping,
+            string_format: ::Lutaml::Lml::StringFormat,
+            derived_field: ::Lutaml::Lml::DerivedField,
+            member_field: ::Lutaml::Lml::MemberField,
+            namespace: ::Lutaml::Lml::Namespace,
+            serialization_mapping: ::Lutaml::Lml::SerializationMapping,
+          }.freeze
+        end
       end
 
       attr_reader :registry

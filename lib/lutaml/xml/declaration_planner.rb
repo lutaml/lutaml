@@ -87,7 +87,14 @@ module Lutaml
             # Check use_prefix option (Tier 1 priority)
             use_prefix_option = options[:use_prefix]
 
-            if element_ns_in_attributes
+            # The root element name spells a prefix ("m:properties"): the
+            # element is serialized under that spelling, so the namespace
+            # is declared under it — a default xmlns would leave the prefix
+            # unbound (lutaml#1980). The name's spelling outranks the
+            # option: no other format can be well-formed.
+            if (name_prefix = element_name_prefix(mapping&.root_element || mapping&.element_name))
+              hoisted[name_prefix] = element_namespace.uri
+            elsif element_ns_in_attributes
               # Namespace used in attributes - MUST use prefix format
               prefix = element_namespace.prefix_default || "ns#{hoisted.keys.length}"
               hoisted[prefix] = element_namespace.uri
@@ -1173,15 +1180,26 @@ mapper_class: nil)
 
       # Build qualified element name with prefix
       #
+      # The prefix a mapped element name spells ("m:properties" => "m").
+      # A URI-form name ("http://…/ns:properties", "urn:…:properties")
+      # carries a namespace, not a prefix; a local name carries neither.
+      def element_name_prefix(name)
+        name = name.to_s
+        return nil if name.empty? || name.include?("://") ||
+          name.start_with?("urn:")
+
+        index = name.index(":")
+        index&.positive? ? name[0...index] : nil
+      end
+
       # @param xml_element [XmlDataModel::XmlElement] Element
       # @param prefix [String, nil] Prefix (nil = no prefix)
       # @return [String] Qualified name: "prefix:name" or "name"
       def build_qualified_element_name(xml_element, prefix)
-        if prefix
-          "#{prefix}:#{xml_element.name}"
-        else
-          xml_element.name
-        end
+        name = xml_element.name.to_s
+        return name if prefix.nil? || name.start_with?("#{prefix}:")
+
+        "#{prefix}:#{name}"
       end
 
       # Determine which xmlns declarations to hoist at this element

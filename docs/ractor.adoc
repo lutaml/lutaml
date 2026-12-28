@@ -38,6 +38,10 @@ run in the main context.
 
 * Configuration is per-Ractor and seeded from the main Ractor's shareable
   snapshot; a worker can change its own adapters/options without affecting main.
+  The legacy module-level API (`Lutaml::Model.configuration`, `.configure`,
+  `.reset_configuration!`) answers that same per-Ractor instance (#1913): a
+  worker's reset drops its own instance and re-seeds from the published
+  snapshot, and only the main Ractor republishes on reset.
 * Model mappings are published as shareable per-format snapshots; workers
   reconstruct their own mapping objects.
 * Format type serializers registered with shareable callables are visible in
@@ -46,6 +50,99 @@ run in the main context.
   keeps the original entry; older Rubies keep those entries main-only.
 * Schema/type/rule/namespace caches and register resolution caches are
   per-Ractor.
+* Module-level memos answer in a worker from its own Context: name
+  conversion (`Utils.camel_case`/`snake_case`), the XSD validator's moxml
+  context and compiled schemas, the LML grammar version and artifact
+  (loaded once per Ractor), and the reference store (#1900-#1904).
+* The XML dispatch seeds (the unmatched-nil and unmapped-absent enders)
+  are compiled on the class by the main Ractor; a worker without a
+  compiled seed interprets the same plan and never modifies the class
+  (#1898), like the state seeds below.
+
+== What stays main-only
+
+* The declaration DSL (attributes, mappings, namespaces, registers,
+  `Type.register`): a worker reads the published declarations and never
+  defines. Ruby refuses the class modification; publish from main first.
+* Instrumentation subscribers and recorded events: a worker runs an
+  instrumented block uninstrumented (#1903).
+* The Nokogiri XML engine: `Nokogiri::XML::Document.new` is flagged
+  Ractor-unsafe, so worker XML needs the leptris engine (#1906).
+* Reference attributes resolve within the Ractor that parsed the
+  target; a target parsed in another Ractor answers nil — the object
+  graph is never shared across Ractors (#1904).
+
+== What a worker can do
+
+The sections above are the normative rule (global read-only content is
+shared, Context is per Ractor); this matrix is the per-surface summary of
+the Ractor audit (#1900-#1908). "works" means the call answers in a
+non-main Ractor with the main Ractor's result.
+
+[cols="3,1,3"]
+|===
+| Surface | In a worker | Notes
+
+| Parse, serialize, validate (`from_*`, `to_*`, JSON/YAML/TOML/Hash)
+| works
+| On the leptris engine (#1906); the plan fast path and the native KV lane fall to the interpretive/pure-Ruby lane.
+
+| Schema generation and validation (XSD, RELAX NG, RNC, `validate_xml_with`)
+| works
+| The validator's moxml context and compiled schemas are per-Ractor (#1901); schema method names and the LML tables are published (#1910, #1912).
+
+| LML grammar, document build, formatting
+| works
+| Version and artifact load once per Ractor (#1902); builder registry and formatter list are published (#1900).
+
+| Name conversion, register accessors, module-level memos
+| works
+| Per-Ractor Context (#1900-#1904); register-specific accessors are reused from main's prewarm or kept per Ractor (#1909).
+
+| Compiled seeds (state seeds, XML dispatch enders)
+| interprets
+| A worker reuses the method the main Ractor compiled or interprets the same plan; it never modifies the class (#1853, #1898).
+
+| Reference attributes
+| works, same Ractor only
+| A target parsed in another Ractor answers nil (#1904).
+
+| Instrumentation
+| runs uninstrumented
+| Subscribers and events are main-Ractor state (#1903).
+
+| Plan-cache invalidation (`clear_cache`, context rebuilds)
+| no-op
+| A worker compiled no plan; main owns the tables (#1915).
+
+| The native KV lane under `Config.native_strict = true`
+| refused
+| `Lutaml::Native::FallbackError`.
+
+| XML on the nokogiri engine
+| refused
+| `Lutaml::Xml::Error::XmlConfigurationError`, naming the leptris remedy (#1906).
+
+| Format registration, `Type.register`, the declaration DSL on a main-created class
+| refused
+| `Lutaml::Model::Error` with the publish-from-main instruction (#1853, #1905, #1916).
+
+| Defining a method on a main-created class during a parse: a model-backed data class that lacks its `lutaml_register` / `lutaml_parent` / `lutaml_root` accessors
+| refused
+| `Lutaml::Model::Error`; `model` declares those accessors in the main Ractor, so a worker only writes the per-instance values (#1969).
+|===
+
+== XML engines in workers
+
+Worker XML runs on an engine declared Ractor-safe: the leptris engine (with
+the deprecated pure-Ruby REXML fallback). The nokogiri engine is not
+Ractor-safe — its document constructor is flagged unsafe by its gem — so a
+non-main Ractor that resolves it fails fast with
+`Lutaml::Xml::Error::XmlConfigurationError` (naming the engine and the
+remedy: install the leptris gem at or above its moxml floor, or run the XML
+work in the main Ractor) instead of a raw `Ractor::UnsafeError` from inside
+moxml. Worker XML therefore requires the leptris engine; the nokogiri lane
+is main-only (lutaml/lutaml#1906).
 
 == Native KV lane limits
 

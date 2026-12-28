@@ -433,6 +433,11 @@ module Lutaml
             # declared prefix for the URI, or unprefixed when the URI is
             # in default-namespace form.
             def spell(local, ns_form = nil)
+              # A mapped name that spells a prefix ("m:properties") is the
+              # wire spelling itself, and the declaration binds that prefix
+              # (lutaml#1980); prepending another one would double it.
+              return local if local.to_s.include?(":")
+
               if ns_form.nil?
                 # No row ns: the element belongs to the model's own
                 # namespace (element_form_default :qualified) - under
@@ -454,6 +459,33 @@ module Lutaml
               return nil if ns_form.nil? || ns_form == :none
 
               ns_form.is_a?(Hash) ? { prefix: spelled_prefix(ns_form), uri: ns_form[:exact] } : @forms[ns_form]
+            end
+
+            # The ns form a row is spelled through. A row whose wire name
+            # spells a prefix ("m:entry") spells its namespace under that
+            # prefix — the doubly-defined shape, so qualify! declares
+            # xmlns:m on the row element when no in-scope declaration
+            # binds it — whichever prefix the root hoisted the URI under
+            # (lutaml#1994). A form without a URI (blank/unqualified, or
+            # a symbol) is returned unchanged.
+            def row_form(name, form)
+              prefix = name_prefix(name)
+              return form unless prefix && form.is_a?(::Hash) &&
+                form[:exact]
+
+              return form if spelled_prefix(form).to_s == prefix
+
+              { exact: form[:exact], prefix: prefix, nested: true }
+            end
+
+            # The prefix a wire name spells ("m:entry" => "m"); URI-form
+            # names carry a namespace, not a prefix.
+            def name_prefix(name)
+              name = name.to_s
+              return nil if name.include?("://") || name.start_with?("urn:")
+
+              index = name.index(":")
+              index&.positive? ? name[0...index] : nil
             end
 
             # Declaration order matches the interpretive writer: the
@@ -538,6 +570,7 @@ module Lutaml
                 name = row_name(rule, spelling)
                 form = spelled_form(ns_index[name] || inherited_ns,
                                     inherited_ns, plan)
+                form = ns_ctx.row_form(name, form) if ns_ctx
                 blank = blank_row_form?(ns_index[name] || inherited_ns, plan)
                 spelled = spell(ns_ctx, name, form)
                 placeholder = placeholder_for(rule, value)
@@ -571,6 +604,7 @@ module Lutaml
                 name = rule.name.to_s
                 form = spelled_form(ns_index[name] || inherited_ns,
                                     inherited_ns, plan)
+                form = ns_ctx.row_form(name, form) if ns_ctx
                 emit_collection(element, spell(ns_ctx, name, form), form,
                                 blank_row_form?(ns_index[name] || inherited_ns,
                                                 plan),
@@ -582,6 +616,7 @@ module Lutaml
                 if placeholder
                   form = spelled_form(ns_index[name] || inherited_ns,
                                       inherited_ns, plan)
+                  form = ns_ctx.row_form(name, form) if ns_ctx
                   qualify!(add_leaf(element, spell(ns_ctx, name, form),
                                     nil, doc, xsi_nil: placeholder == :xsi_nil),
                            form, blank_row_form?(ns_index[name] || inherited_ns,
@@ -596,8 +631,9 @@ module Lutaml
                   # own wire name is spelled separately — the old
                   # [class, name] pair minted one Array per emitted
                   # nested item (round-9 emission audit, #1359).
-                  child_plan = nested_plans[item.class] ||
-                    (nested_plans[item.class] = PlanCompiler.compile(item.class, reg))
+                  child_plan = nested_child_plan(nested_plans, item.class, reg)
+                  return nil unless child_plan
+
                   row_ns = nested_child_ns(child_plan, ns_index[name],
                                            inherited_ns, plan[:tree][:ns],
                                            rule)
@@ -606,6 +642,7 @@ module Lutaml
                   return nil unless row_ns
 
                   form = spelled_form(row_ns, inherited_ns, plan)
+                  form = ns_ctx.row_form(name, form) if ns_ctx
                   # The ROW's wire name wins over the child plan's
                   # root — distinct rows (sz, szCs) share one class.
                   child = element.create_child(spell(ns_ctx, name, form))
@@ -671,6 +708,16 @@ module Lutaml
           # finding, #1359).
           def nested_plans_for(plan)
             plan[:nested_plans] ||= {}
+          end
+
+          # The compiled child plan for a nested item, memoised per
+          # plan. PlanCompiler.compile answers nil for an opted-out
+          # child; the caller hands the document to the interpretive
+          # writer (lutaml#1886).
+          def nested_child_plan(nested_plans, child_class, reg)
+            nested_plans[child_class] ||
+              (nested_plans[child_class] =
+                 PlanCompiler.compile(child_class, reg))
           end
 
           # The row's exact element URI — the child type's namespace,
@@ -757,6 +804,7 @@ module Lutaml
               return build(element, instance, plan, doc, reg, ns_ctx,
                            inherited_ns, scope: scope)
             end
+            return nil if shared_name_partition?(plan)
 
             reg ||= register
             ns_ctx&.collect(plan[:tree])
@@ -843,6 +891,7 @@ module Lutaml
                 value = value_of(instance, attr, delegate)
                 blank = blank_row_form?(row_ns, plan)
                 row_ns = spelled_form(row_ns, inherited_ns, plan)
+                row_ns = ns_ctx.row_form(object.name, row_ns) if ns_ctx
                 spelled = spell(ns_ctx, object.name, row_ns)
                 case kind
                 when :collection_native, :collection_cb
@@ -893,12 +942,14 @@ module Lutaml
                   end
 
                   # Class-keyed memo — see #build's nested case (#1359).
-                  child_plan = nested_plans_for(plan)[item.class] ||
-                    (nested_plans_for(plan)[item.class] = PlanCompiler.compile(item.class, reg))
+                  child_plan = nested_child_plan(nested_plans_for(plan), item.class, reg)
+                  return nil unless child_plan
+
                   child_ns = nested_child_ns(child_plan, row_ns, inherited_ns,
                                              plan[:tree][:ns], row_rule)
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])
                   child_ns = ns_ctx.nested_form(item, child_plan) if ns_ctx && own_ns
+                  child_ns = ns_ctx.row_form(object.name, child_ns) if ns_ctx
                   return nil unless child_ns
 
                   child = element.create_child(spell(ns_ctx, object.name, child_ns))
@@ -981,6 +1032,24 @@ module Lutaml
 
           def order_entry?(object)
             RECONCILER.order_entry?(object)
+          end
+
+          # Whether two element rows share a wire name and at least one
+          # of them is a `when_attribute` partition (lutaml-model#88).
+          # The ordered walks key rows by (URI, local) name alone, so
+          # such rows would share one dispatch slot and every entry would
+          # replay through the same row. The interpretive OrderedApplier
+          # routes them by each entry's recorded attributes; the ordered
+          # walks return nil (the interpretive fallback) instead.
+          def shared_name_partition?(plan)
+            return plan[:shared_name_partition] if
+              plan.key?(:shared_name_partition)
+
+            named = plan[:rows].filter_map { |rule, *| rule if rule.name }
+            plan[:shared_name_partition] =
+              named.group_by { |rule| rule.name.to_s }.any? do |_, rules|
+                rules.length > 1 && rules.any?(&:when_attribute?)
+              end
           end
 
           # Whether the parsed source declared anything the plan's own
@@ -1124,6 +1193,7 @@ module Lutaml
               row_ns = (ns_index && ns_index[name]) || inherited_ns
               blank = blank_row_form?(row_ns, plan)
               ns_form = spelled_form(row_ns, inherited_ns, plan)
+              ns_form = ns_ctx.row_form(name, ns_form) if ns_ctx
               spelled = spell(ns_ctx, name, ns_form)
               placeholder = placeholder_for(row_rule, value)
               if placeholder
@@ -1147,14 +1217,15 @@ module Lutaml
                   next if item.nil?
 
                   # Class-keyed memo — see #build's nested case (#1359).
-                  child_plan =
-                    nested_plans_for(plan)[item.class] ||
-                    (nested_plans_for(plan)[item.class] =
-                       PlanCompiler.compile(item.class, reg))
+                  child_plan = nested_child_plan(nested_plans_for(plan),
+                                                 item.class, reg)
+                  return false unless child_plan
+
                   child_ns = nested_child_ns(child_plan, ns_form, inherited_ns,
                                              plan[:tree][:ns], row_rule)
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])
                   child_ns = ns_ctx.nested_form(item, child_plan) if ns_ctx && own_ns
+                  child_ns = ns_ctx.row_form(name, child_ns) if ns_ctx
                   return false unless child_ns
 
                   child = element.create_child(
@@ -1502,7 +1573,7 @@ module Lutaml
           # the render-policy placeholder and the coverage pre-check
           # decide what the ops lane cannot serve.
           public :order_entry?, :ordered_walk?, :placeholder_for, :order_uncovered?,
-                 :stored_declarations_uncovered?
+                 :stored_declarations_uncovered?, :shared_name_partition?
 
           # Whether a row's value reaches the output at all — the
           # interpretive should_skip_value? contract (RenderPolicy): an

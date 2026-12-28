@@ -219,6 +219,13 @@ fn builtin_name(builtin: &BuiltinType) -> &'static str {
         BuiltinType::YearMonthDuration => "year_month_duration",
         BuiltinType::PositiveInteger => "positive_integer",
         BuiltinType::NonNegativeInteger => "non_negative_integer",
+        BuiltinType::GYear => "g_year",
+        BuiltinType::GYearMonth => "g_year_month",
+        BuiltinType::GMonth => "g_month",
+        BuiltinType::GMonthDay => "g_month_day",
+        BuiltinType::GDay => "g_day",
+        BuiltinType::IdRefs => "idrefs",
+        BuiltinType::NmTokens => "nmtokens",
     }
 }
 

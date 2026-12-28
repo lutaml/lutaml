@@ -58,16 +58,25 @@ attribute.
 `Complement#merge_required?` tells the serialization lanes whether a
 merge is needed. Clean documents still carry the complement metadata
 (namespaces, prefix spellings, ordered entries) without forcing a
-merge.
+merge. Residue nested below an element flags `nested_residue?` on the
+complements of its ancestors, so `empty?` answers false for every
+ancestor of residue, never for a sibling of the element carrying it.
 
 == Compiled lane opt-outs
 
 The interpretive XML lane threads the complement directly. The leptris
 compiled lane threads root-level residue into the complement attached
-to the hydrated root; residue it cannot attach (nested unmodeled nodes)
-and prefix spellings the plan emission would canonicalize record the
-exact capability clause and hand the document to the interpretive
-lane. The opt-out histogram (`PLAN_COMPILE_STATS=1`,
+to the hydrated root, and the residue of a node with a model instance
+of its own into that instance's complement: an element the mapping
+does not model, a comment, processing instruction or text run the
+model cannot replay from its element order (or that an ordered or mixed
+child's order does not carry), captured as the interpretive lane
+captures it, with the nested-residue flag on its ancestors. Residue a
+nested model instance cannot carry (an unknown element or comment below
+an element with no model of its own) and prefix spellings the plan
+emission would canonicalize record the exact capability clause and hand
+the document to the interpretive lane. The
+opt-out histogram (`PLAN_COMPILE_STATS=1`,
 `Lutaml::Xml::Leptris::PlanCompiler.plan_stats`) names the complement
 clauses: `:complement_unknown_children`, `:complement_comments`,
 `:complement_processing_instructions`, `:complement_text_residue`,

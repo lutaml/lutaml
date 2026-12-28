@@ -32,8 +32,6 @@ module LaneDivergenceAudit
   REASONS = {
     attr_order:
       "attribute_order is the plan lane's mapping order (by design)",
-    element_order:
-      "element_order is recorded only for order-bearing plans (by design)",
     declarations:
       "the plan lane records no xmlns declarations (unsettled)",
     cdata_read:
@@ -58,11 +56,6 @@ module LaneDivergenceAudit
       "instance, the plan lane emits its attribute rows in mapping " \
       "order and records no attribute_order (lutaml#1360, the " \
       "owner's reorder-signature proposal).",
-    REASONS[:element_order] =>
-      "By design (#909): the walk fills element_order for every instance " \
-      "it builds, the plan lane records it only for ordered, sequence " \
-      "and content-bearing plans. Serialization bytes agree, so the " \
-      "difference is the public order record alone.",
     REASONS[:declarations] =>
       "Unsettled, namespace-form work in flight: the interpretive " \
       "transform records the root element's own xmlns declarations on " \
@@ -283,7 +276,10 @@ module LaneDivergenceAudit
       File.read(File.expand_path("../fixtures/#{relative}", __dir__))
     end
 
-    order = { order: REASONS[:element_order] }
+    # Every AttrModel row's root carries the `name` attribute: the walk
+    # records attribute_order on the parsed root and the plan lane does
+    # not (the #1360 reorder-signature reason).
+    attrs_known = { order: REASONS[:attr_order] }.freeze
     rows = []
     add = lambda do |id, model, xml, options = {}, known: {}, tolerate: [], note: nil|
       rows << AuditCase.new(id, model, xml, options, known: known,
@@ -292,37 +288,37 @@ module LaneDivergenceAudit
 
     # --- attribute and element shapes ------------------------------
     add.call("attrs/plain", Shapes::AttrModel,
-             '<simple name="n"><value>42</value></simple>', known: order)
+             '<simple name="n"><value>42</value></simple>', known: attrs_known)
     add.call("attrs/reordered", Shapes::AttrModel, '<simple value="42" name="n"/>',
-             known: order.merge(order: REASONS[:attr_order]))
+             known: { order: REASONS[:attr_order] })
     add.call("attrs/empty-element", Shapes::AttrModel, '<simple name="n"><value/></simple>',
-             known: order)
+             known: attrs_known)
     add.call("attrs/blank-element", Shapes::AttrModel,
-             '<simple name="n"><value></value></simple>', known: order)
+             '<simple name="n"><value></value></simple>', known: attrs_known)
     add.call("attrs/whitespace", Shapes::AttrModel,
-             "<simple name=\"n\">\n  <value>42</value>\n</simple>", known: order)
+             "<simple name=\"n\">\n  <value>42</value>\n</simple>", known: attrs_known)
     add.call("attrs/comment", Shapes::AttrModel,
-             '<simple name="n"><!--c--><value>42</value></simple>', known: order)
+             '<simple name="n"><!--c--><value>42</value></simple>', known: attrs_known)
     add.call("attrs/entity", Shapes::AttrModel,
-             '<simple name="a&amp;b"><value>42</value></simple>', known: order)
+             '<simple name="a&amp;b"><value>42</value></simple>', known: attrs_known)
     add.call("typed/present", Shapes::Typed,
              "<typed><i>1</i><f>1.5</f><b>true</b><d>2020-01-02</d>" \
              "<t>10:00:00</t><dt>2020-01-02T10:00:00Z</dt><dec>1.25</dec>" \
-             "<str>s</str></typed>", known: order)
-    add.call("typed/absent", Shapes::Typed, "<typed/>", known: order)
-    add.call("defaults/absent", Shapes::Defaults, "<defaults/>", known: order)
+             "<str>s</str></typed>")
+    add.call("typed/absent", Shapes::Typed, "<typed/>")
+    add.call("defaults/absent", Shapes::Defaults, "<defaults/>")
     add.call("defaults/present", Shapes::Defaults,
-             "<defaults><name>x</name><count>5</count><item>a</item></defaults>", known: order)
-    add.call("collection/absent", Shapes::Collection, "<collection/>", known: order)
+             "<defaults><name>x</name><count>5</count><item>a</item></defaults>")
+    add.call("collection/absent", Shapes::Collection, "<collection/>")
     add.call("collection/one", Shapes::Collection,
-             "<collection><item>a</item></collection>", known: order)
+             "<collection><item>a</item></collection>")
     add.call("collection/many", Shapes::Collection,
-             "<collection><item>a</item><item>b</item></collection>", known: order)
+             "<collection><item>a</item><item>b</item></collection>")
     add.call("nested/one", Shapes::Outer,
-             '<outer><title>t</title><nested name="n"/><many name="m"/></outer>', known: order)
+             '<outer><title>t</title><nested name="n"/><many name="m"/></outer>')
     add.call("nested/many", Shapes::Outer,
-             '<outer><title>t</title><many name="m1"/><many name="m2"/></outer>', known: order)
-    add.call("nested/absent", Shapes::Outer, "<outer/>", known: order)
+             '<outer><title>t</title><many name="m1"/><many name="m2"/></outer>')
+    add.call("nested/absent", Shapes::Outer, "<outer/>")
     add.call("content/text", Shapes::ContentOnly, "<content-only>hello</content-only>",
              known: { state: REASONS[:plan_mutated] })
     add.call("content/empty", Shapes::ContentOnly, "<content-only/>",
@@ -330,21 +326,20 @@ module LaneDivergenceAudit
 
     # --- cdata, custom methods, delegates, wildcards ---------------
     add.call("cdata/section", Shapes::Cdata,
-             "<cdata><code><![CDATA[a < b]]></code></cdata>", known: order)
+             "<cdata><code><![CDATA[a < b]]></code></cdata>")
     add.call("cdata/plain-text", Shapes::Cdata, "<cdata><code>a &lt; b</code></cdata>",
-             known: order.merge(values: REASONS[:cdata_read],
-                                defaults: REASONS[:cdata_read],
-                                bytes: REASONS[:cdata_read]))
+             known: { values: REASONS[:cdata_read],
+                      defaults: REASONS[:cdata_read],
+                      bytes: REASONS[:cdata_read] })
     add.call("cdata/empty", Shapes::Cdata, "<cdata><code/></cdata>",
-             known: order.merge(defaults: REASONS[:cdata_read]))
+             known: { defaults: REASONS[:cdata_read] })
     add.call("custom/methods", Shapes::Custom,
              "<custom><raw>R</raw><up>Ab</up></custom>",
-             known: order.merge(defaults: REASONS[:custom_absent]))
-    add.call("custom/transform-only", Shapes::Transformed, "<custom><up>Ab</up></custom>",
-             known: order)
+             known: { defaults: REASONS[:custom_absent] })
+    add.call("custom/transform-only", Shapes::Transformed, "<custom><up>Ab</up></custom>")
     add.call("custom/with-only", Shapes::WithMethod, "<custom><raw>R</raw></custom>",
-             known: order.merge(defaults: REASONS[:custom_absent]))
-    add.call("custom/absent", Shapes::WithMethod, "<custom/>", known: order)
+             known: { defaults: REASONS[:custom_absent] })
+    add.call("custom/absent", Shapes::WithMethod, "<custom/>")
     # The delegate rows' bytes flip between the isolated run and the
     # full suite (a leaked suite config drives the serializer's
     # order-reconciliation), so the byte dimension is tolerated rather
@@ -358,13 +353,13 @@ module LaneDivergenceAudit
              tolerate: %i[bytes])
     add.call("wildcard/any-element", Shapes::AnyElement,
              "<any><name>n</name><other>o</other><more>m</more></any>",
-             known: order.merge(state: REASONS[:plan_mutated]))
+             known: { state: REASONS[:plan_mutated] })
     add.call("wildcard/any-element-none", Shapes::AnyElement, "<any><name>n</name></any>",
-             known: order.merge(defaults: REASONS[:catch_all_absent]))
+             known: { defaults: REASONS[:catch_all_absent] })
     add.call("wildcard/all-attributes", Shapes::AllAttributes,
              '<all known="k" extra="e"/>',
-             known: order.merge(order: REASONS[:attr_order],
-                                state: REASONS[:plan_mutated]))
+             known: { order: REASONS[:attr_order],
+                      state: REASONS[:plan_mutated] })
 
     # --- namespaces ------------------------------------------------
     # The child's byte spelling flips with the suite context (the
@@ -373,39 +368,36 @@ module LaneDivergenceAudit
     add.call("namespaced/prefixed", Shapes::Namespaced,
              '<ex:with-ns xmlns:ex="http://example.com/lane-audit/ns">' \
              "<ex:name>n</ex:name></ex:with-ns>",
-             known: { order: REASONS[:element_order],
-                      document: REASONS[:declarations] },
+             known: { document: REASONS[:declarations] },
              tolerate: %i[bytes])
     add.call("namespaced/default", Shapes::Namespaced,
              '<with-ns xmlns="http://example.com/lane-audit/ns"><name>n</name></with-ns>',
-             known: { order: REASONS[:element_order],
-                      document: REASONS[:declarations] })
-    add.call("namespaced/none", Shapes::Namespaced, "<with-ns><name>n</name></with-ns>",
-             known: order)
+             known: { document: REASONS[:declarations] })
+    add.call("namespaced/none", Shapes::Namespaced, "<with-ns><name>n</name></with-ns>")
     add.call("schema-location/root", Shapes::AttrModel,
              '<simple xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ' \
              'xsi:schemaLocation="http://example.com/x.xsd" name="n"><value>1</value></simple>',
-             known: order.merge(order: REASONS[:attr_order],
-                                document: REASONS[:declarations]))
+             known: { order: REASONS[:attr_order],
+                      document: REASONS[:declarations] })
 
     # --- document-level metadata the round trip replays ------------
     add.call("declaration/version-encoding", Shapes::AttrModel,
              "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<simple name=\"n\">" \
-             "<value>42</value></simple>", known: order)
+             "<value>42</value></simple>", known: attrs_known)
     add.call("declaration/standalone", Shapes::AttrModel,
              "<?xml version=\"1.0\" standalone=\"yes\"?>\n<simple name=\"n\">" \
-             "<value>42</value></simple>", known: order)
+             "<value>42</value></simple>", known: attrs_known)
     add.call("declaration/absent", Shapes::AttrModel,
-             '<simple name="n"><value>42</value></simple>', known: order)
+             '<simple name="n"><value>42</value></simple>', known: attrs_known)
     add.call("doctype/public", Shapes::AttrModel,
              "<!DOCTYPE simple PUBLIC \"-//X//EN\" \"x.dtd\">\n" \
-             '<simple name="n"><value>42</value></simple>', known: order)
+             '<simple name="n"><value>42</value></simple>', known: attrs_known)
     add.call("doctype/system", Shapes::AttrModel,
              "<!DOCTYPE simple SYSTEM \"x.dtd\">\n" \
-             '<simple name="n"><value>42</value></simple>', known: order)
+             '<simple name="n"><value>42</value></simple>', known: attrs_known)
     add.call("doctype/with-declaration", Shapes::AttrModel,
              "<?xml version=\"1.0\"?>\n<!DOCTYPE simple SYSTEM \"x.dtd\">\n" \
-             '<simple name="n"><value>42</value></simple>', known: order)
+             '<simple name="n"><value>42</value></simple>', known: attrs_known)
 
     # --- ordered and mixed shapes ----------------------------------
     add.call("ordered/reversed", Shapes::Ordered, "<ordered><b>2</b><a>1</a><item>i</item></ordered>")
@@ -420,19 +412,16 @@ module LaneDivergenceAudit
     #     slot numbering used to name every element from depth 3 down
     #     after the depth-2 row's name (fixed on this branch) --------
     add.call("fixture/nested-depth-three", Shapes::DepthTop,
-             "<top><mid><leaf><source><value>v</value></source></leaf></mid></top>",
-             known: order)
+             "<top><mid><leaf><source><value>v</value></source></leaf></mid></top>")
     add.call("fixture/shared-subtree", Shapes::SharedTop,
              "<top><left><shared><source><value>a</value></source></shared></left>" \
-             "<right><shared><source><value>b</value></source></shared></right></top>",
-             known: order)
+             "<right><shared><source><value>b</value></source></shared></right></top>")
 
     # --- the repository's own XML fixtures ------------------------
-    fixtures = { order: REASONS[:element_order] }
-    add.call("fixture/catalog", Shapes::ProductCatalog, fixture.call("xml/examples/valid_catalog.xml"), known: fixtures)
+    add.call("fixture/catalog", Shapes::ProductCatalog, fixture.call("xml/examples/valid_catalog.xml"))
     add.call("fixture/nested-categories", Shapes::ProductCatalog,
-             fixture.call("xml/examples/nested_categories.xml"), known: fixtures)
-    add.call("fixture/special-char", Shapes::Article, fixture.call("xml/special_char.xml"), known: fixtures)
+             fixture.call("xml/examples/nested_categories.xml"))
+    add.call("fixture/special-char", Shapes::Article, fixture.call("xml/special_char.xml"))
     rows.freeze
   end
 

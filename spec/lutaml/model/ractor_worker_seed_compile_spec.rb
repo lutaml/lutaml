@@ -16,6 +16,23 @@ module RactorWorkerSeedCompileSpecProbe
       map "tags", to: :tags
     end
   end
+
+  class Person
+    include Lutaml::Model::Serialize
+
+    attribute :name, :string
+    attribute :age, :integer
+    attribute :tags, :string, collection: true
+    # Unmapped on purpose: the absent pass has an attribute to seed.
+    attribute :note, :string
+
+    xml do
+      root "person"
+      map_element "name", to: :name
+      map_element "age", to: :age
+      map_element "tag", to: :tags
+    end
+  end
 end
 
 # Seed compilation happens in the main Ractor only: Ruby 4.1 rejects
@@ -140,5 +157,39 @@ RSpec.describe "Worker-Ractor state seeds" do
     status, *payload = port.receive
     expect(status).to eq(:ok), payload.join(": ")
     expect(payload).to eq(["main", 1])
+  end
+
+  it "ends an XML parse in a non-main Ractor without modifying the class" do
+    xml = "<person><name>Ada</name><tag>math</tag></person>"
+    person_class = RactorWorkerSeedCompileSpecProbe::Person
+    # Instantiated in main, never parsed there: the XML seeds are uncompiled
+    # when the worker meets the class.
+    person_class.new(name: "main")
+    seeds = /(__lutaml_xml_unmatched_nil_|__lutaml_xml_unmapped_absent_)/
+    expect(person_class.instance_methods(false).grep(seeds)).to be_empty
+
+    port = Ractor::Port.new
+    Ractor.new(port, person_class, xml) do |result_port, klass, payload|
+      model = klass.from_xml(payload)
+      result_port.send(
+        [:ok, model.name, model.age, model.tags, model.note,
+         model.using_default?(:age), model.using_default?(:note),
+         klass.instance_methods(false).grep(/__lutaml_xml_/)],
+      )
+    rescue Exception => e # rubocop:disable Lint/RescueException
+      result_port.send([:err, e.class, e.message])
+    end
+    status, *worker = port.receive
+    expect(status).to eq(:ok), worker.join(": ")
+    # The worker ran its seed Proc; it defined nothing on the class.
+    expect(worker.pop).to be_empty
+
+    # Parity with the main Ractor's own parse afterwards (the compiled
+    # seeds, or the plan lane where the bundle carries the leptris engine).
+    main = person_class.from_xml(xml)
+    expect(worker).to eq(
+      [main.name, main.age, main.tags, main.note,
+       main.using_default?(:age), main.using_default?(:note)],
+    )
   end
 end

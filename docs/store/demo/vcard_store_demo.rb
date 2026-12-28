@@ -10,7 +10,7 @@ require "table_tennis"
 require_relative "vcard_models"
 
 # VCard Store Demo
-# This demo showcases the lutaml-store functionality using vCard models
+# This demo showcases the Lutaml::Store functionality using vCard models
 class VCardStoreDemo
   include VCardDemo
 

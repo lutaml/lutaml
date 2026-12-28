@@ -201,14 +201,15 @@ module Lutaml
 
         # Explicit publication of a model's global read-only state in the
         # main Ractor: compile the state seeds, raw readers, content
-        # scanner and the XML transform's seeds so every worker reads
-        # them. Safe to re-run.
+        # scanner, register accessors and the XML transform's seeds so
+        # every worker reads them. Safe to re-run.
         def publish_ractor_state!(register = nil)
           register_id = extract_register_id(register)
           compiled_state_defaults_name!(register_id)
           sparse_state_defaults_name!(register_id)
           walk_state_defaults_name!(register_id)
           lutaml_content_scanner_name!(register_id)
+          ensure_register_methods_defined(register_id)
           publish_xml_ractor_state!(register_id)
           nil
         end

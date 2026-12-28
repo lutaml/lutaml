@@ -27,19 +27,28 @@ module Lutaml
         if root && element.is_a?(XmlElement)
           capture_document_residue(complement, element.document_residue)
         end
-        parent = options[:lutaml_parent]
-        if parent && existing_nested_residue?(parent)
-          complement.nested_residue!
-        end
+        # Children attach before their parent, so a child that raised the
+        # nested-residue flag on this instance's provisional complement
+        # describes this instance's own subtree. The instance's own
+        # complement carries the flag, or the attach below would drop it
+        # and no ancestor would learn about residue below.
+        carry_nested_residue!(complement, instance)
         attach_complement(instance, complement)
-        if complement.merge_required? && parent
+        parent = options[:lutaml_parent]
+        if parent && complement.merge_required?
           ensure_complement(parent).nested_residue!
         end
       end
 
-      def existing_nested_residue?(instance)
-        comp = complement_for(instance, {})
-        comp&.nested_residue? || false
+      # Move the nested-residue flag a child's attach raised on
+      # +instance+'s provisional complement onto +complement+. A
+      # sibling never reads it: a child's own residue is direct residue,
+      # not nested residue, so the flag belongs to the ancestors alone.
+      def carry_nested_residue!(complement, instance)
+        return if complement.nested_residue?
+
+        provisional = complement_for(instance, {})
+        complement.nested_residue! if provisional&.nested_residue?
       end
 
       def ensure_complement(instance)

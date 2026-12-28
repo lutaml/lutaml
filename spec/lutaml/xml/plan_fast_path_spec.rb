@@ -778,6 +778,35 @@ RSpec.describe "XML plan fast path" do
       expect(parsed.item.first.id).to eq(7)
       expect(parsed.to_xml).to eq(xml)
     end
+
+    # The serializer's attr-row name memo (attr_row_names_for: names)
+    # and the hydrator's tuple memo (plan_attr_rows: [rule, attr, name])
+    # shared one plan key (:attr_row_names). A parse after the plan had
+    # emitted read the name strings as tuples and bound no attributes.
+    it "keeps attributes when the plan has already named its attribute rows" do
+      item = Class.new(Lutaml::Model::Serializable) do
+        attribute :id, :integer
+        attribute :target, :string
+
+        xml do
+          element "xref"
+          map_attribute "id", to: :id
+          map_attribute "target", to: :target
+        end
+      end
+      plan = Lutaml::Xml::Leptris::PlanCompiler.compile(item, :default)
+      expect(plan).not_to be_nil
+
+      expect(Lutaml::Xml::Leptris::PlanSerializer.attr_row_names_for(plan))
+        .to eq(%w[id target])
+
+      parsed = item.from_xml('<xref id="3" target="c1"/>')
+      expect(parsed.id).to eq(3)
+      expect(parsed.target).to eq("c1")
+      # A parse first leaves the serializer reading the same names.
+      expect(Lutaml::Xml::Leptris::PlanSerializer.attr_row_names_for(plan))
+        .to eq(%w[id target])
+    end
   end
 
   # lutaml#847: the plan serializer does not emit namespace

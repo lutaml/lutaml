@@ -159,6 +159,13 @@ module Lutaml
 
         # Intercept method calls to track order for mixed_content
         def method_missing(method_name, *args, &block)
+          # A worker's register accessor (lutaml/lutaml#1909) is the
+          # attribute's own reader/writer: the builder-style
+          # `model.items("x")` append form is the reader's, not a nested
+          # block constructor. Main defines these as real methods, so its
+          # builder never sees them.
+          return super if worker_register_accessor(method_name)
+
           # Check if this is an attribute setter call
           setter_name = :"#{method_name}="
           if args.length == 1 && attribute_exist?(setter_name)

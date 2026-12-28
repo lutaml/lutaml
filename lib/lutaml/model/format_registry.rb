@@ -31,6 +31,7 @@ module Lutaml
                      adapter_loader: nil, castable_type: nil, key_value: nil,
                      rdf: nil, error_types: nil, adapter_options: nil,
                      stream_methods: false, lml_export: true)
+          ensure_main_ractor_registration!(format)
           validate_registration!(format, mapping_class, transformer)
 
           registered_formats[format] = {
@@ -211,6 +212,25 @@ module Lutaml
           short = name.split("::").last
           short = short.delete_suffix("Adapter")
           short.downcase.to_sym
+        end
+
+        # Refuse a registration from a non-main Ractor with the
+        # instruction instead of Ruby's raw refusal. Registration defines
+        # methods on the main-created Type::Value and Serialize classes
+        # and appends to shared metadata, which a worker may not touch:
+        # Ruby 4.1 answers Ractor::IsolationError and 4.0.7 FrozenError
+        # (lutaml/lutaml#1916). Every entry into the registry — a format
+        # plugin, a grammar lens bind — is setup-time, main-only work; a
+        # worker reads the published registry and uses what main bound.
+        def ensure_main_ractor_registration!(format)
+          return if Lutaml::Context.main?
+
+          raise Lutaml::Model::Error,
+                "registering the :#{format} format is main-Ractor setup: a " \
+                "non-main Ractor cannot register a format (registration " \
+                "defines methods on main-created classes). Bind or register " \
+                "the format in the main Ractor — before spawning workers — " \
+                "and use the registered format from the workers"
         end
 
         def validate_registration!(format, mapping_class, transformer)

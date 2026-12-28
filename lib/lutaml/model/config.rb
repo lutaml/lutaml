@@ -22,14 +22,15 @@ module Lutaml
       # Ractor-local key under which each Ractor's Configuration lives.
       CONFIG_SLOT = :__lutaml_model_configuration__
 
-      # Per-Ractor Configuration instance.
+      # Per-Ractor Configuration instance, minted on first use.
       #
       # A Configuration is mutable and cannot be shared between Ractors. The
       # main Ractor owns the active instance; a non-main Ractor creates its
       # own Configuration seeded from the shareable snapshot published by the
       # main Ractor.
       def instance
-        Lutaml::Context.local(CONFIG_SLOT, new_instance)
+        Lutaml::Context.local_read(CONFIG_SLOT) ||
+          Lutaml::Context.local_set(CONFIG_SLOT, new_instance)
       end
 
       # Shareable snapshot of the main Ractor's configuration settings.
@@ -45,6 +46,25 @@ module Lutaml
         configuration ||= Lutaml::Context.local_read(CONFIG_SLOT)
         state = configuration ? configuration.snapshot_state : Configuration.new.snapshot_state
         @shared_state = Lutaml::Context.publish(state)
+      end
+
+      # Reset the CURRENT Ractor's configuration to the defaults.
+      #
+      # The main Ractor owns the global configuration: it drops its
+      # instance and republishes the defaults, so workers spawned
+      # afterwards seed from them. A worker cannot publish, so its reset
+      # stays Context-local — its own instance is dropped and the next
+      # read re-seeds from the published snapshot — and no module state
+      # is written from there (lutaml/lutaml#1913).
+      #
+      # This is the Configuration-instance drop the legacy
+      # `Lutaml::Model.reset_configuration!` performed (next read is a
+      # default Configuration); it does not touch adapter pins, unlike
+      # `Configuration#reset!`, which resets an instance in place.
+      def reset!
+        Lutaml::Context.runtime.delete(CONFIG_SLOT)
+        refresh_shared_state!
+        nil
       end
 
       # Block-scoped adapter override (thread-safe).
@@ -131,9 +151,10 @@ module Lutaml
 
       # Store used by classes that declare `cache_conversions`.
       # Duck-typed: anything responding to #get(key) and #set(key, value).
-      # Defaults to a memory-backed Lutaml::Store::BasicStore when the
-      # lutaml-store gem is loaded; assign false to disable caching, or
-      # nil to return to auto-detection.
+      # Defaults to a memory-backed Lutaml::Store::BasicStore when
+      # Lutaml::Store is loaded (built into lutaml since 0.12.23);
+      # assign false to disable caching, or nil to return to
+      # auto-detection.
       def conversion_cache
         instance.conversion_cache
       end

@@ -1,5 +1,6 @@
 require "spec_helper"
 require "lutaml/model/schema"
+require "lutaml/lml"
 
 module YamlSchemaSpec
   class Glaze < Lutaml::Model::Serializable
@@ -253,6 +254,107 @@ RSpec.describe Lutaml::Model::Schema::YamlSchema do
 
       it "generates a YAML schema with polymorphic type constraints" do
         expect(schema.strip).to eq(expected_schema.strip)
+      end
+    end
+
+    context "with LML-compiled cardinality" do
+      def definition_for(source, root)
+        model = Lutaml::Lml.load(source)
+        schema = YAML.safe_load(described_class.generate(model[root]))
+        schema.fetch("$defs").fetch(root.to_s)
+      end
+
+      let(:concept) do
+        definition_for(<<~LML, :Concept)
+          class Concept {
+            id: String [1..1]
+            note: String [0..1]
+            tags: String [0..*]
+            names: String [1..*]
+            sources: Source [2..5]
+          }
+          class Source {
+            ref: String
+          }
+        LML
+      end
+      let(:properties) { concept.fetch("properties") }
+
+      it "lists only attributes with a lower bound of 1 or more as required" do
+        expect(concept.fetch("required")).to eq(%w[id names sources])
+      end
+
+      it "keeps single-valued attributes as plain properties" do
+        expect(properties.fetch("id")).to eq("type" => %w[string null])
+        expect(properties.fetch("note"))
+          .to eq("type" => %w[string null], "default" => nil)
+      end
+
+      it "emits an unconstrained array for [0..*]" do
+        expect(properties.fetch("tags"))
+          .to eq("type" => "array", "items" => { "type" => "string" })
+      end
+
+      it "emits minItems without maxItems for [1..*]" do
+        expect(properties.fetch("names")).to eq(
+          "type" => "array", "items" => { "type" => "string" },
+          "minItems" => 1
+        )
+      end
+
+      it "emits minItems and maxItems for [2..5]" do
+        expect(properties.fetch("sources")).to eq(
+          "type" => "array", "items" => { "$ref" => "#/$defs/Source" },
+          "minItems" => 2, "maxItems" => 5
+        )
+      end
+
+      it "omits required when every attribute is optional" do
+        expect(definition_for(<<~LML, :Source)).not_to have_key("required")
+          class Source {
+            ref: String [0..1]
+            tags: String [0..*]
+          }
+        LML
+      end
+
+      it "keeps definition text and enum values alongside cardinality" do
+        model = Lutaml::Lml.load(<<~LML)
+          class Concept {
+            status: Status [1..1] {
+              definition { Lifecycle state. }
+            }
+          }
+          enum Status {
+            draft
+            final
+          }
+        LML
+        schema = YAML.safe_load(described_class.generate(model[:Concept]))
+        concept = schema.dig("$defs", "Concept")
+
+        expect(concept.fetch("required")).to eq(%w[status])
+        expect(concept.dig("properties", "status", "description"))
+          .to eq("Lifecycle state.")
+        expect(schema.dig("$defs", "Status", "properties", "value", "enum"))
+          .to eq(%w[draft final])
+      end
+
+      it "inherits the declared cardinality in a Ruby subclass" do
+        model = Lutaml::Lml.load(<<~LML)
+          class P {
+            id: String [1..1]
+            tags: String [1..*]
+          }
+        LML
+        stub_const("SubP", Class.new(model[:P]) { attribute :extra, :string })
+        schema = YAML.safe_load(described_class.generate(SubP))
+        sub = schema.dig("$defs", schema.fetch("$ref").split("/").last)
+
+        expect(sub.fetch("required")).to eq(%w[id tags])
+        expect(sub.dig("properties", "tags", "minItems")).to eq(1)
+        expect(sub.dig("properties", "extra"))
+          .to eq("type" => %w[string null])
       end
     end
   end

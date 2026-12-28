@@ -140,6 +140,101 @@ module NativeSeamSpec
     key_value { map "value", to: :value }
   end
 
+  # An LSP-style range: two rows typed by one model class, the second
+  # under a wire name that differs from its attribute name.
+  class Position < Lutaml::Model::Serializable
+    attribute :line, :integer
+    attribute :character, :integer
+
+    key_value do
+      map "line", to: :line
+      map "character", to: :character
+    end
+  end
+
+  class Span < Lutaml::Model::Serializable
+    attribute :start, Position
+    attribute :finish, Position
+
+    key_value do
+      map "start", to: :start
+      map "end", to: :finish
+    end
+  end
+
+  class Related < Lutaml::Model::Serializable
+    attribute :range, Span
+    attribute :message, :string
+
+    key_value do
+      map "range", to: :range
+      map "message", to: :message
+    end
+  end
+
+  class Finding < Lutaml::Model::Serializable
+    attribute :range, Span
+    attribute :start_line, :integer
+    attribute :related, Related, collection: true
+
+    key_value do
+      map "range", to: :range
+      map "startLine", to: :start_line
+      map "related", to: :related
+    end
+  end
+
+  # lutaml#1972: a nested item with an associated model used to send the
+  # emission down the fused plan lane, which skipped these defaults.
+  class RenderDefaultChild < Lutaml::Model::Serializable
+    attribute :kind, :string, default: "label"
+    attribute :text, :string
+
+    json do
+      map "kind", to: :kind, render_default: true
+      map "text", to: :text
+    end
+  end
+
+  class RenderDefaultParent < Lutaml::Model::Serializable
+    attribute :dim, :string, default: "0.1"
+    attribute :notation, :string
+    attribute :child, RenderDefaultChild
+    attribute :children, RenderDefaultChild, collection: true, default: -> { [] }
+
+    json do
+      map "dim", to: :dim, render_default: true
+      map "notation", to: :notation
+      map "child", to: :child
+      map "children", to: :children
+    end
+  end
+
+  # lutaml#1983: a child_map plan is not fusible; it hydrates through the
+  # Ruby-side instantiator over the extension's attribute-keyed Hash.
+  class ChildMapEntry < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :value, :string
+
+    key_value do
+      map "name", to: :name
+      map "value", to: :value
+    end
+  end
+
+  class ChildMapHolder < Lutaml::Model::Serializable
+    attribute :title, :string
+    attribute :entries, ChildMapEntry, collection: true
+
+    key_value do
+      map "title", to: :title
+      map "entries", to: :entries, child_mappings: {
+        name: :key,
+        value: :value,
+      }
+    end
+  end
+
   FORMATS = %i[json yaml toml hash].freeze
 
   def self.attributes_state(model)
@@ -373,6 +468,98 @@ RSpec.describe "Lutaml::Native key-value seam" do
                           '{"known":"k","other":"x","n":5}')).to be(true)
     end
 
+    it "renders render_default: true defaults with a nested associated model (#1972)" do
+      json = JSON.generate(
+        "notation" => "xsd",
+        "child" => { "text" => "hello" },
+        "children" => [{ "text" => "a", "kind" => "label" }],
+      )
+      expect(lanes_match?(NativeSeamSpec::RenderDefaultParent, json))
+        .to be(true)
+
+      doc = NativeSeamSpec::RenderDefaultParent.new(
+        notation: "xsd",
+        child: NativeSeamSpec::RenderDefaultChild.new(text: "hello"),
+        children: [NativeSeamSpec::RenderDefaultChild.new(text: "a")],
+      )
+      %i[ruby auto].each do |lane|
+        Lutaml::Model::Config.native_kv_lane = lane
+        parsed = JSON.parse(doc.to_json)
+        expect(parsed["dim"]).to eq("0.1"), "lane #{lane}: #{parsed.inspect}"
+        expect(parsed["child"]["kind"]).to eq("label"), "lane #{lane}"
+        expect(parsed["children"].first["kind"]).to eq("label"), "lane #{lane}"
+      end
+    end
+
+    it "emits a render_default plan on the fused lane (#1993)" do
+      parent = NativeSeamSpec::RenderDefaultParent.new(
+        notation: "xsd",
+        child: NativeSeamSpec::RenderDefaultChild.new(text: "hello"),
+      )
+      emitted = Lutaml::Native.emit_json_source(
+        NativeSeamSpec::RenderDefaultParent, :default, parent, {}
+      )
+      expect(emitted).not_to equal(Lutaml::Native::NOT_HANDLED)
+      parsed = JSON.parse(emitted)
+      expect(parsed["dim"]).to eq("0.1")
+      expect(parsed["child"]["kind"]).to eq("label")
+
+      Lutaml::Model::Config.native_kv_lane = :ruby
+      expect(JSON.parse(NativeSeamSpec::RenderDefaultParent.to_json(parent)))
+        .to eq(parsed)
+    end
+
+    it "hydrates and emits a render_default plan on the fused lane without warning (#1983, #1993)" do
+      plan = Lutaml::Native.plan_for(
+        NativeSeamSpec::RenderDefaultParent, :json, :default
+      )
+      expect(plan.fusible).to be(true)
+      expect(plan.emit_fusible).to be(true)
+
+      json = JSON.generate(
+        "notation" => "xsd",
+        "child" => { "text" => "hello" },
+        "children" => [{ "text" => "a" }],
+      )
+      model = nil
+      expect do
+        model = NativeSeamSpec::RenderDefaultParent.from_json(json)
+      end.not_to output.to_stderr
+      expect(model.dim).to eq("0.1")
+      expect(model.child.kind).to eq("label")
+      expect(model.children.map(&:kind)).to eq(["label"])
+    end
+
+    it "hydrates a child_map plan through the Ruby instantiator without warning (#1983)" do
+      plan = Lutaml::Native.plan_for(
+        NativeSeamSpec::ChildMapHolder, :json, :default
+      )
+      expect(plan.fusible).to be(false)
+
+      json = JSON.generate(
+        "title" => "t", "entries" => { "a" => "1", "b" => "2" },
+      )
+      model = nil
+      expect do
+        model = NativeSeamSpec::ChildMapHolder.from_json(json)
+      end.not_to output.to_stderr
+      expect(model.entries.map { |entry| [entry.name, entry.value] })
+        .to eq([["a", "1"], ["b", "2"]])
+      expect(NativeSeamSpec::ChildMapHolder.to_json(model))
+        .to eq('{"title":"t","entries":{"a":"1","b":"2"}}')
+    end
+
+    it "warns once per model, format and reason for a repeated engine fallback (#1983)" do
+      Lutaml::Model::Config.native_kv_lane = :native
+      expect do
+        NativeSeamSpec::IntegerOnly.from_json('{"value":"1.5e2"}')
+      end.to output(/native KV fallback for NativeSeamSpec::IntegerOnly/)
+        .to_stderr
+      expect do
+        2.times { NativeSeamSpec::IntegerOnly.from_json('{"value":"1.5e2"}') }
+      end.not_to output.to_stderr
+    end
+
     it "converts wire-aliased float scalars to JSON numbers" do
       json = '{"molecularWeight":180.16,"identifiers":["a","b"]}'
       expect(lanes_match?(NativeSeamSpec::WireFloat, json)).to be(true)
@@ -448,6 +635,43 @@ RSpec.describe "Lutaml::Native key-value seam" do
         model = NativeSeamSpec::IntegerOnly.from_json('{"value":"1.5e2"}')
       end.not_to output.to_stderr
       expect(model.value).to eq(150)
+    end
+
+    it "emits integers as numbers under wire names that differ from the attribute" do
+      Lutaml::Model::Config.native_kv_min_nodes = 16
+      Lutaml::Model::Config.native_kv_min_bytes = 512
+      span = lambda do |line|
+        NativeSeamSpec::Span.new(
+          start: NativeSeamSpec::Position.new(line: line, character: 4),
+          finish: NativeSeamSpec::Position.new(line: line + 1, character: 9),
+        )
+      end
+      finding = NativeSeamSpec::Finding.new(
+        range: span.call(1), start_line: 1,
+        related: Array.new(5) do |index|
+          NativeSeamSpec::Related.new(range: span.call(index + 10), message: "m")
+        end
+      )
+      allow(Lutaml::Native).to receive(:emit_model_json).and_call_original
+      allow(Lutaml::Native).to receive(:emit_model_wire).and_call_original
+
+      native = %i[json yaml hash].to_h do |format|
+        [format, NativeSeamSpec::Finding.public_send(:"to_#{format}", finding)]
+      end
+      Lutaml::Model::Config.native_kv_lane = :ruby
+      ruby = %i[json yaml hash].to_h do |format|
+        [format, NativeSeamSpec::Finding.public_send(:"to_#{format}", finding)]
+      end
+
+      expect(Lutaml::Native).to have_received(:emit_model_json)
+      expect(Lutaml::Native).to have_received(:emit_model_wire).at_least(:once)
+      expect(native).to eq(ruby)
+      parsed = JSON.parse(native[:json])
+      expect(parsed["startLine"]).to eq(1)
+      expect(parsed["range"]["end"]).to eq("line" => 2, "character" => 9)
+      expect(parsed["related"].map { |item| item["range"]["end"]["line"] })
+        .to eq([11, 12, 13, 14, 15])
+      expect(native[:hash]["range"]["end"]).to eq("line" => 2, "character" => 9)
     end
 
     it "lets strict mode bypass the small-document size gate" do

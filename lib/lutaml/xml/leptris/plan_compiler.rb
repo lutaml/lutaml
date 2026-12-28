@@ -25,16 +25,23 @@ module Lutaml
       # full semantics audit (parent links, consolidation, ordering
       # metadata) completes.
       module PlanCompiler
+        PLAN_STATS_SLOT = :__lutaml_leptris_plan_stats__
+
         # TODO.perf/15: env-gated histogram of why models opt out of the
         # plan path. Set PLAN_COMPILE_STATS=1 and read
         # PlanCompiler.plan_stats after a parse. Zero cost when disabled.
+        #
+        # The histogram is per-Ractor Context: a worker's opt-out counts
+        # stay in its own Context instead of writing the module's ivar
+        # (lutaml/lutaml#1905).
         def self.plan_stats
-          @plan_stats ||= Hash.new(0)
+          return @plan_stats ||= Hash.new(0) if Lutaml::Context.main?
+
+          Lutaml::Context.runtime.fetch(PLAN_STATS_SLOT) { Hash.new(0) }
         end
 
         def self.opt_out!(clause)
-          @plan_stats ||= Hash.new(0)
-          @plan_stats[clause] += 1 if ENV["PLAN_COMPILE_STATS"]
+          plan_stats[clause] += 1 if ENV["PLAN_COMPILE_STATS"]
           nil
         end
 
@@ -100,7 +107,15 @@ module Lutaml
         class << self
           # Drop every compiled plan of a model class: its caches were
           # cleared (Serialization#clear_cache).
+          #
+          # Main Ractor state (lutaml/lutaml#1915): plans compile only
+          # where the plan path runs, and `compile` opts out in a worker
+          # (Leptris.plan_path_compatible? is false there), so a worker
+          # holds no compiled plan and cannot touch these main-created
+          # tables. Its call is a no-op; main owns the invalidation.
           def invalidate!(model_class)
+            return unless Lutaml::Context.main?
+
             PLAN_CACHE.each_key.to_a.each do |key|
               next unless key.first.equal?(model_class)
 
@@ -115,7 +130,12 @@ module Lutaml
           # context registry changes: a context rebuilt under the same
           # id resolves the same model's attribute types differently
           # while attribute/rule counts stay equal (#1720).
+          #
+          # Main Ractor state, like #invalidate!: a worker compiled no
+          # plan, so it clears nothing and writes no class-held table.
           def invalidate_all!
+            return unless Lutaml::Context.main?
+
             PLAN_CACHE.clear
             PLAN_SIGNATURES.clear
             COMPILE_KEYS.clear
@@ -411,7 +431,7 @@ module Lutaml
                     rule, attr, type, child, delegate_ref, model_ns,
                     child_local_form(child, type, register, model_ns, rule,
                                      unqualified_form, blank_form, cyclic),
-                    cyclic: cyclic
+                    cyclic: cyclic, register: register
                   )
                   compiled << compiled_entry
                   needs_nodes ||= child && child[:needs_nodes]
@@ -598,14 +618,28 @@ module Lutaml
             sequence = !mapping.element_sequence.empty?
             needs_nodes = true if sequence
 
-            # A content row's text runs sit in the element_order record
-            # the interpretive lane fills for every instance it builds
-            # (#1355): the plan lane records the order for them too, so
-            # document-order consumers see the runs — and the node must
-            # reach the hydrator for the record to be built, the
+            # The interpretive lane fills element_order for every
+            # instance it builds (model_transform#set_instance_ordering),
+            # and document-order consumers read it on models that are
+            # neither ordered nor content-bearing — metanorma's example
+            # and note blocks render their children from it. The plan
+            # lane records it for every model too (#1928; #1355 was the
+            # content-bearing case), gated by the same
+            # element_order_tracking config at hydration, and the node
+            # must reach the hydrator for the record to be built, the
             # sequence shape's precedent.
-            records_order = rows.any? { |row| row[:kind] == :content }
-            needs_nodes = true if records_order
+            records_order = true
+            needs_nodes = true
+
+            # The tree names the mapping it was built from and the
+            # register that mapping resolves in. No row spells them, and
+            # the complement scanner needs both to capture the complement
+            # of a child the plan hydrates natively (an ordered child's
+            # residue) exactly as the interpretive lane captures it. The
+            # descriptor is built above, so the engine's copy of the tree
+            # carries neither key.
+            tree[:mapping] = mapping
+            tree[:mapping_register] = register
 
             { descriptor: descriptor, tree: tree, rows: compiled,
               attr_rows: attr_rows, mapping: mapping,
@@ -934,21 +968,30 @@ module Lutaml
 
           # An :ordered_deferred row is marked (deferred: :ordered) so the
           # ComplementScanner can tell it from a verbatim raw capture: the
-          # child hydrates natively and attaches no complement, so residue
-          # inside it needs the interpretive fallback.
+          # child hydrates natively from its own node, so the scanner
+          # walks the node's subtree against the child's tree and captures
+          # an element the child does not model on the child's complement.
+          # A cyclic row also names the child's compile key (child_type,
+          # child_register): at a cycle point the child tree is still
+          # being built, so the scanner resolves it through the compile
+          # cache at scan time, as the hydrator does (child_row_plans),
+          # to tell unknown elements from mapped ones.
           def child_row_for(rule, attr, type, child, delegate_ref,
-                            model_ns, local_form = nil, cyclic: false)
+                            model_ns, local_form = nil, cyclic: false,
+                            register: nil)
             if cyclic
               [[rule, attr, :ordered_deferred, nil, delegate_ref, type],
-               { name: rule.name.to_s, kind: :raw, deferred: :ordered }]
+               { name: rule.name.to_s, kind: :raw, deferred: :ordered,
+                 child_type: type, child_register: register }]
             elsif child.nil?
               [[rule, attr, :child_deferred, nil, delegate_ref, type],
                { name: rule.name.to_s, kind: :raw }]
             elsif child[:ordered]
               # scan_tree: the child's own tree, so the scanner can tell
               # an unknown element inside the ordered child (native
-              # hydration drops it) from a modeled one. engine_plan
-              # strips it.
+              # hydration models nothing there) from a modeled one, and
+              # capture it on the child's complement. engine_plan strips
+              # it.
               [[rule, attr, :ordered_deferred, nil, delegate_ref, type],
                { name: rule.name.to_s, kind: :raw, deferred: :ordered,
                  scan_tree: child[:tree] }]

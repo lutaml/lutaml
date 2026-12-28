@@ -73,6 +73,12 @@ module Lutaml
               instance_variable_get(:"@#{var}"),
             )
           end
+          if instance_variable_defined?(:@__lutaml_organization_snapshot__)
+            subclass.instance_variable_set(
+              :@__lutaml_organization_snapshot__,
+              instance_variable_get(:@__lutaml_organization_snapshot__),
+            )
+          end
         end
 
         # Frozen per-subclass ivar name for the `collection` accessors —
@@ -86,8 +92,7 @@ module Lutaml
                     :instance_name,
                     :sort_by_field,
                     :sort_direction,
-                    :collection_validations,
-                    :organization
+                    :collection_validations
 
         def instances(name, type, options = {}, &block)
           if (invalid_opts = options.keys - ALLOWED_OPTIONS).any?
@@ -116,6 +121,26 @@ module Lutaml
         def organizes(name, group_class)
           attribute(name, group_class, collection: true)
           @organization = Organization.new(name, group_class)
+          publish_organization_snapshot!
+        end
+
+        # Class instance variables are not readable from non-main Ractors
+        # unless the value is shareable: publish a frozen snapshot of the
+        # organization declaration and read that in a worker.
+        def organization
+          return @organization if Lutaml::Context.main?
+
+          @__lutaml_organization_snapshot__
+        end
+
+        def publish_organization_snapshot!
+          return unless Lutaml::Context.main?
+          return unless defined?(::Ractor) && ::Ractor.respond_to?(:make_shareable)
+
+          @__lutaml_organization_snapshot__ =
+            ::Ractor.make_shareable(@organization)
+        rescue StandardError
+          nil
         end
 
         def sort(by:, order: :asc)

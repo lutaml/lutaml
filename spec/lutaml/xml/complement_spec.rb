@@ -153,6 +153,48 @@ module ComplementSpec
     end
   end
 
+  # The newsmlg2 LISTING_24 shape (lutaml/lutaml#1941): one container
+  # element whose children come from several collection attributes, where
+  # the residue sits inside the members — a text run in a newsItem, and
+  # itemRef children the packageItem model does not map.
+  class ListingNewsItem < Lutaml::Model::Serializable
+    attribute :guid, :string
+
+    xml do
+      element "newsItem"
+      map_attribute "guid", to: :guid
+    end
+  end
+
+  class ListingPackageItem < Lutaml::Model::Serializable
+    attribute :guid, :string
+
+    xml do
+      element "packageItem"
+      map_attribute "guid", to: :guid
+    end
+  end
+
+  class ListingItemSet < Lutaml::Model::Serializable
+    attribute :news_items, ListingNewsItem, collection: true
+    attribute :package_items, ListingPackageItem, collection: true
+
+    xml do
+      element "itemSet"
+      map_element "newsItem", to: :news_items
+      map_element "packageItem", to: :package_items
+    end
+  end
+
+  class ListingMessage < Lutaml::Model::Serializable
+    attribute :item_set, ListingItemSet
+
+    xml do
+      element "newsMessage"
+      map_element "itemSet", to: :item_set
+    end
+  end
+
   # The sts-ruby <fig>/<graphic> shape: an unordered child holding a PI
   # (<?isoimg-id ...?>) under an ordered parent.
   class PiGraphic < Lutaml::Model::Serializable
@@ -241,12 +283,118 @@ module ComplementSpec
     end
   end
 
+  class PiOrderedHolderParent < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :child, PiOrderedHolder
+
+    xml do
+      element "parent"
+      ordered
+      map_element "label", to: :label
+      map_element "child", to: :child
+    end
+  end
+
+  # A three-level chain whose every level can own comment or processing
+  # instruction residue.
+  class ResidueLeaf < Lutaml::Model::Serializable
+    attribute :name, :string
+
+    xml do
+      element "leaf"
+      map_element "name", to: :name
+    end
+  end
+
+  class ResidueMid < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :leaf, ResidueLeaf
+
+    xml do
+      element "mid"
+      map_element "label", to: :label
+      map_element "leaf", to: :leaf
+    end
+  end
+
+  class ResidueRoot < Lutaml::Model::Serializable
+    attribute :title, :string
+    attribute :mid, ResidueMid
+
+    xml do
+      element "root"
+      map_element "title", to: :title
+      map_element "mid", to: :mid
+    end
+  end
+
+  # A self-referential ordered model: its child row is the cycle point.
+  class OrderedNode < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :node, OrderedNode, collection: true
+
+    xml do
+      element "node"
+      ordered
+      map_attribute "name", to: :name
+      map_element "node", to: :node
+    end
+  end
+
+  # A mixed-content child whose plan has only content rows (plus
+  # attributes): every child element is unknown to it.
+  class ContentOnlyChild < Lutaml::Model::Serializable
+    attribute :text, :string, collection: true
+    attribute :lang, :string
+
+    xml do
+      element "child"
+      mixed_content
+      map_attribute "lang", to: :lang
+      map_content to: :text
+    end
+  end
+
+  class ContentOnlyParent < Lutaml::Model::Serializable
+    attribute :child, ContentOnlyChild
+
+    xml do
+      element "parent"
+      map_element "child", to: :child
+    end
+  end
+
   def self.canonical?(left, right)
     return true if left == right
 
     SotaLensLaws::XmlOracle.new.equivalent?(left, right)
   rescue StandardError
     false
+  end
+
+  # Parse +xml+ with the plan fast path forced to +fast_path+ (restored
+  # afterwards), the other lane left as the interpretive walk.
+  def self.of_lane(klass, xml, fast_path:)
+    previous = Lutaml::Model::Config.instance.xml_plan_fast_path
+    Lutaml::Model::Config.instance.xml_plan_fast_path = fast_path
+    klass.from_xml(xml)
+  ensure
+    Lutaml::Model::Config.instance.xml_plan_fast_path = previous
+  end
+
+  # The complement state both lanes must agree on for the same element.
+  def self.complement_signature(complement)
+    {
+      nested: complement.nested_residue?,
+      merge: complement.merge_required?,
+      entries: complement.entries.map do |entry|
+        [entry.kind, entry.name, entry.modeled, entry.namespace_uri,
+         entry.namespace_prefix, entry.attributes, entry.text, entry.raw]
+      end,
+      namespaces: complement.namespaces.map do |use|
+        [use.uri, use.prefix, use.declared_at]
+      end,
+    }
   end
 end
 
@@ -386,6 +534,44 @@ RSpec.describe "first-class Complement" do
       expect(output).to include("<?img x.eps?>")
     end
 
+    it "keeps an unknown element inside an ordered child and below it" do
+      [
+        '<parent><label>L</label><child><extra a="1">x</extra></child>' \
+        "</parent>",
+        '<parent><label>L</label><child><note lang="en"><extra>x</extra>' \
+        "</note></child></parent>",
+      ].each do |xml|
+        [ComplementSpec::PiHolderParent,
+         ComplementSpec::PiOrderedHolderParent].each do |parent|
+          output = parent.from_xml(xml).to_xml
+
+          expect(ComplementSpec.canonical?(output, xml))
+            .to be(true), "#{parent.name} dropped <extra>: #{output}"
+        end
+      end
+    end
+
+    it "keeps an unknown element inside a self-referential ordered child" do
+      xml = '<node name="a"><node name="b"><zzz/></node></node>'
+      output = ComplementSpec::OrderedNode.from_xml(xml).to_xml
+
+      expect(ComplementSpec.canonical?(output, xml)).to be(true)
+      expect(output).to include("<zzz/>")
+    end
+
+    it "keeps an unknown element inside a content-only mixed child" do
+      [
+        '<parent><child lang="x">hi<extra/></child></parent>',
+        '<parent><child lang="x"><extra>e</extra></child></parent>',
+        "<parent><child>a<b>bold</b>c</child></parent>",
+      ].each do |xml|
+        output = ComplementSpec::ContentOnlyParent.from_xml(xml).to_xml
+
+        expect(ComplementSpec.canonical?(output, xml))
+          .to be(true), "dropped the unknown element: #{output}"
+      end
+    end
+
     it "re-entangles ordered residue around a programmatic append" do
       xml = "<!--top--><container><!--c1--><alpha>A</alpha>" \
             "<unknown>u</unknown><item>i1</item>" \
@@ -436,6 +622,60 @@ RSpec.describe "first-class Complement" do
         .to include("urn:complement:added" => ["nn"])
       reparsed.title = "again"
       expect(reparsed.to_xml).to include('xmlns:nn="urn:complement:added"')
+    end
+  end
+
+  describe "a container mixing several collection attributes" do
+    # Reduced from newsmlg2's LISTING_24 (lutaml/lutaml#1941): the
+    # dot-run text inside a newsItem and the itemRef children inside a
+    # packageItem are residue of those members; the itemSet's own
+    # children are modelled either way.
+    let(:source) do
+      "<newsMessage><itemSet>" \
+        "<packageItem guid=\"P\"><itemRef residref=\"N1\"/></packageItem>" \
+        "<newsItem guid=\"N1\"> ..... </newsItem>" \
+        "<newsItem guid=\"N2\"/>" \
+        "</itemSet></newsMessage>"
+    end
+    let(:model) { ComplementSpec::ListingMessage.from_xml(source) }
+
+    it "records the members as modelled and the residue on the members" do
+      item_set = model.item_set
+
+      expect(item_set.complement.residue_entries).to be_empty
+      expect(item_set.complement.entries.map(&:name))
+        .to eq(%w[packageItem newsItem newsItem])
+      expect(item_set.news_items.first.complement.text_residue.map(&:text))
+        .to eq([" ..... "])
+      expect(item_set.package_items.first.complement.unknown_children.keys)
+        .to eq(["itemRef"])
+    end
+
+    it "puts each member once, carrying the residue of each" do
+      output = model.to_xml
+
+      expect(output.scan("<newsItem ").length).to eq(2)
+      expect(output.scan("<packageItem ").length).to eq(1)
+      expect(output.scan("<itemRef ").length).to eq(1)
+      expect(output).to include(" ..... ")
+
+      reparsed = ComplementSpec::ListingMessage.from_xml(output)
+      expect(reparsed.to_xml).to eq(output)
+    end
+
+    it "flags nested residue on the ancestors and never on the members" do
+      item_set = model.item_set
+
+      expect(item_set.complement.nested_residue?).to be(true)
+      expect(item_set.complement.empty?).to be(false)
+      expect(model.complement.nested_residue?).to be(true)
+      expect(model.complement.merge_required?).to be(true)
+
+      # A member's own residue is direct residue, and a member without
+      # any carries no flag at all.
+      expect(item_set.news_items.first.complement.nested_residue?).to be(false)
+      expect(item_set.news_items.last.complement.nested_residue?).to be(false)
+      expect(item_set.news_items.last.complement.empty?).to be(true)
     end
   end
 
@@ -502,15 +742,21 @@ RSpec.describe "first-class Complement" do
   describe "compiled lane integration" do
     around do |example|
       previous = ENV.fetch("PLAN_COMPILE_STATS", nil)
+      previous_fast_path = Lutaml::Model::Config.instance.xml_plan_fast_path
       ENV["PLAN_COMPILE_STATS"] = "1"
+      Lutaml::Model::Config.instance.xml_plan_fast_path = true
       Lutaml::Xml::Leptris::PlanCompiler.plan_stats.clear
       example.run
     ensure
       Lutaml::Xml::Leptris::PlanCompiler.plan_stats.clear
+      Lutaml::Model::Config.instance.xml_plan_fast_path = previous_fast_path
       ENV["PLAN_COMPILE_STATS"] = previous
     end
 
     before do
+      # The examples below observe the compiled lane: pin it when the
+      # surrounding suite runs with the fast path off.
+      Lutaml::Model::Config.instance.xml_plan_fast_path = true
       require "leptris/xml"
       # The gem can install without a native library for this platform
       # (arm64-darwin in leptris 1.10.8.4); moxml's default then falls back
@@ -542,6 +788,246 @@ RSpec.describe "first-class Complement" do
 
       expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats)
         .to include(:complement_unknown_children)
+    end
+
+    it "keeps an unknown element in an ordered child on the plan lane" do
+      holder = ComplementSpec::PiHolderParent.from_xml(
+        "<parent><label>L</label><child><extra>x</extra></child></parent>",
+      )
+      node = ComplementSpec::OrderedNode.from_xml(
+        '<node name="a"><node name="b"><zzz/></node></node>',
+      )
+
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats)
+        .not_to include(:complement_unknown_children)
+      expect(holder.child.complement.unknown_children.keys).to eq(["extra"])
+      expect(node.node.first.complement.unknown_children.keys).to eq(["zzz"])
+      expect(node.complement.nested_residue?).to be(true)
+    end
+
+    it "keeps an element in a content-only mixed child on the plan lane" do
+      model = ComplementSpec::ContentOnlyParent.from_xml(
+        '<parent><child lang="x">hi<extra/></child></parent>',
+      )
+
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats)
+        .not_to include(:complement_unknown_children)
+      expect(model.child.complement.unknown_children.keys).to eq(["extra"])
+      expect(model.complement.nested_residue?).to be(true)
+    end
+
+    it "captures the same ordered-child residue as the interpretive lane" do
+      xml = '<parent><label>L</label><child><note lang="en"/>' \
+            '<extra a="1">x</extra></child></parent>'
+      [ComplementSpec::PiHolderParent,
+       ComplementSpec::PiOrderedHolderParent].each do |klass|
+        plan = ComplementSpec.of_lane(klass, xml, fast_path: true)
+        walk = ComplementSpec.of_lane(klass, xml, fast_path: false)
+
+        expect(ComplementSpec.complement_signature(plan.child.complement))
+          .to eq(ComplementSpec.complement_signature(walk.child.complement))
+        expect(ComplementSpec.complement_signature(plan.complement))
+          .to eq(ComplementSpec.complement_signature(walk.complement))
+        expect(plan.to_xml).to eq(walk.to_xml)
+      end
+    end
+
+    it "captures the same content-only mixed child residue as the interpretive lane" do
+      xml = '<parent><child lang="x">hi<extra/></child></parent>'
+      plan = ComplementSpec.of_lane(ComplementSpec::ContentOnlyParent, xml,
+                                    fast_path: true)
+      walk = ComplementSpec.of_lane(ComplementSpec::ContentOnlyParent, xml,
+                                    fast_path: false)
+
+      expect(ComplementSpec.complement_signature(plan.child.complement))
+        .to eq(ComplementSpec.complement_signature(walk.child.complement))
+      expect(ComplementSpec.complement_signature(plan.complement))
+        .to eq(ComplementSpec.complement_signature(walk.complement))
+      expect(plan.to_xml).to eq(walk.to_xml)
+    end
+
+    it "keeps a clean content-only mixed child on the plan lane" do
+      ComplementSpec::ContentOnlyParent.from_xml(
+        '<parent><child lang="x">hi</child></parent>',
+      )
+
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats.keys)
+        .not_to include(:complement_unknown_children)
+    end
+
+    it "keeps a clean ordered child on the plan lane" do
+      ComplementSpec::PiHolderParent.from_xml(
+        '<parent><label>L</label><child><note lang="en"/></child></parent>',
+      )
+      ComplementSpec::OrderedNode.from_xml(
+        '<node name="a"><node name="b"/></node>',
+      )
+
+      expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats.keys)
+        .not_to include(:complement_unknown_children)
+    end
+  end
+
+  describe "nested comment and PI residue on the compiled lane" do
+    let(:fast_path) { true }
+    let(:nested_xml) do
+      "<root><!--r--><title>t</title>" \
+        "<mid><!--m--><label>L</label>" \
+        "<leaf><!--l--><?img x.eps?><name>n</name></leaf></mid></root>"
+    end
+
+    around do |example|
+      previous_stats = ENV.fetch("PLAN_COMPILE_STATS", nil)
+      previous_fast = Lutaml::Model::Config.instance.xml_plan_fast_path
+      ENV["PLAN_COMPILE_STATS"] = "1"
+      Lutaml::Xml::Leptris::PlanCompiler.plan_stats.clear
+      Lutaml::Model::Config.instance.xml_plan_fast_path = fast_path
+      example.run
+    ensure
+      Lutaml::Model::Config.instance.xml_plan_fast_path = previous_fast
+      Lutaml::Xml::Leptris::PlanCompiler.plan_stats.clear
+      ENV["PLAN_COMPILE_STATS"] = previous_stats
+    end
+
+    before do
+      require "leptris/xml"
+      skip "leptris not available" unless Lutaml::Xml.moxml_engine == :leptris
+    rescue LoadError
+      skip "leptris not available"
+    end
+
+    def parse_at_fast_path(klass, xml, enabled)
+      previous = Lutaml::Model::Config.instance.xml_plan_fast_path
+      Lutaml::Model::Config.instance.xml_plan_fast_path = enabled
+      klass.from_xml(xml)
+    ensure
+      Lutaml::Model::Config.instance.xml_plan_fast_path = previous
+    end
+
+    def nested_state(model)
+      [model, model.mid, model.mid.leaf].map { |m| m.complement.to_h }
+    end
+
+    [true, false].each do |enabled|
+      context "with the plan fast path #{enabled ? 'on' : 'off'}" do
+        let(:fast_path) { enabled }
+
+        it "threads nested comments and PIs into the owning complements" do
+          model = ComplementSpec::ResidueRoot.from_xml(nested_xml)
+
+          expect(model.complement.nested_residue?).to be(true)
+          expect(model.complement.comments.map(&:text)).to eq(["r"])
+          expect(model.complement.entries.map { |e| [e.kind, e.name] })
+            .to eq([[:comment, nil], [:element, "title"],
+                    [:element, "mid"]])
+
+          expect(model.mid.complement.nested_residue?).to be(true)
+          expect(model.mid.complement.comments.map(&:text)).to eq(["m"])
+          expect(model.mid.complement.entries.map { |e| [e.kind, e.name] })
+            .to eq([[:comment, nil], [:element, "label"],
+                    [:element, "leaf"]])
+
+          leaf = model.mid.leaf.complement
+          expect(leaf.nested_residue?).to be(false)
+          expect(leaf.comments.map(&:text)).to eq(["l"])
+          expect(leaf.processing_instructions.map(&:name)).to eq(["img"])
+          expect(leaf.processing_instructions.map(&:text)).to eq(["x.eps"])
+          expect(leaf.entries.map { |e| [e.kind, e.name] }).to eq(
+            [[:comment, nil], [:processing_instruction, "img"],
+             [:element, "name"]],
+          )
+        end
+
+        it "matches the other lane's complement state and output" do
+          model = ComplementSpec::ResidueRoot.from_xml(nested_xml)
+          other = parse_at_fast_path(
+            ComplementSpec::ResidueRoot, nested_xml, !fast_path
+          )
+
+          expect(nested_state(model)).to eq(nested_state(other))
+          expect(model.to_xml).to eq(other.to_xml)
+        end
+
+        it "records no comment or PI fallback clause on the plan lane" do
+          ComplementSpec::ResidueRoot.from_xml(nested_xml)
+
+          expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats.keys)
+            .not_to include(:complement_comments,
+                            :complement_processing_instructions)
+        end
+
+        it "keeps a PI inside an ordered child on the plan lane" do
+          xml = "<parent><label>L</label>" \
+                '<child href="a"><?img x.eps?></child></parent>'
+          model = ComplementSpec::PiOrderedParent.from_xml(xml)
+          other = parse_at_fast_path(
+            ComplementSpec::PiOrderedParent, xml, !fast_path
+          )
+
+          expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats.keys)
+            .not_to include(:complement_processing_instructions)
+          expect(model.complement.nested_residue?).to be(true)
+          expect(model.child.complement.nested_residue?).to be(false)
+          expect(model.child.complement.processing_instructions.map(&:name))
+            .to eq(["img"])
+          expect(model.complement.to_h).to eq(other.complement.to_h)
+          expect(model.child.complement.to_h)
+            .to eq(other.child.complement.to_h)
+          expect(model.to_xml).to eq(other.to_xml)
+        end
+
+        it "keeps a PI in an element nested below an ordered child" do
+          xml = "<parent><label>L</label><child>" \
+                '<note lang="en"><?img x.eps?></note></child></parent>'
+          [ComplementSpec::PiHolderParent,
+           ComplementSpec::PiOrderedHolderParent].each do |klass|
+            model = klass.from_xml(xml)
+            other = parse_at_fast_path(klass, xml, !fast_path)
+
+            expect(Lutaml::Xml::Leptris::PlanCompiler.plan_stats.keys)
+              .not_to include(:complement_processing_instructions)
+            expect(model.child.complement.nested_residue?).to be(true)
+            expect(model.child.complement.entries.map(&:name))
+              .to eq(["note"])
+            expect(model.child.note.complement.processing_instructions
+              .map(&:name)).to eq(["img"])
+            expect(model.child.note.complement.nested_residue?).to be(false)
+            expect(model.complement.to_h).to eq(other.complement.to_h)
+            expect(model.child.complement.to_h)
+              .to eq(other.child.complement.to_h)
+            expect(model.child.note.complement.to_h)
+              .to eq(other.child.note.complement.to_h)
+            expect(model.to_xml).to eq(other.to_xml)
+          end
+        end
+      end
+    end
+
+    it "walks the document on the plan lane through PlanWalk" do
+      walked = Lutaml::Xml::Leptris::PlanWalk.call(
+        ComplementSpec::ResidueRoot, nested_xml
+      )
+
+      expect(walked).to be_a(ComplementSpec::ResidueRoot)
+      expect(walked.mid.leaf.complement.comments.map(&:text)).to eq(["l"])
+      expect(walked.mid.leaf.complement.processing_instructions.map(&:name))
+        .to eq(["img"])
+    end
+
+    it "scans nested residue into per-node complements with no clause" do
+      plan = Lutaml::Xml::Leptris::PlanCompiler.compile(
+        ComplementSpec::ResidueRoot, :default
+      )
+      document = Leptris::XML.parse(nested_xml)
+
+      report = Lutaml::Xml::Leptris::ComplementScanner.scan(document, plan)
+
+      expect(report.clauses).to be_empty
+      expect(report.child_complements.size).to eq(2)
+      expect(report.child_complements.values.flat_map(&:comments).map(&:text))
+        .to contain_exactly("m", "l")
+      expect(report.child_complements.values.count(&:nested_residue?))
+        .to eq(1)
     end
   end
 

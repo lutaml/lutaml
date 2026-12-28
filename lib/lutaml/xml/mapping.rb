@@ -9,6 +9,11 @@ module Lutaml
         processing_instruction: :map_processing_instruction,
       }.freeze
 
+      # Resolved at load time (this file loads in the main Ractor): on
+      # Ruby 3.3 a worker cannot trigger an autoload require (#1866),
+      # and the import contract error must be raisable from a worker.
+      RACTOR_IMPORT_ERROR = Lutaml::Model::Error
+
       # Class-level XML DSL for reusable mapping classes.
       #
       # When a subclass of Lutaml::Xml::Mapping uses `xml do...end` in its
@@ -1310,11 +1315,26 @@ module Lutaml
         # Check if there's any work to do - either regular imports OR sequence imports
         return if importable_mappings.empty? && sequence_importable_mappings.empty?
 
+        # A worker reads the published mapping snapshot, which the main
+        # Ractor republishes once deferred imports resolve. Pending
+        # imports here mean main never resolved them, and resolving
+        # merges attributes and mappings into the class — main-only
+        # state a worker cannot write (lutaml/lutaml#1927).
+        unless Lutaml::Context.main?
+          raise RACTOR_IMPORT_ERROR,
+                "the XML mapping of #{@mapper_class || self} still has " \
+                "deferred imports in a non-main Ractor: resolve them in " \
+                "the main Ractor — serialize or parse the model once " \
+                "there, or call publish_ractor_state! — before spawning " \
+                "workers"
+        end
+
         # Mark as currently importing to prevent re-entrance
         @importing_mappings = true
 
         # Track if all imports were successfully resolved
         all_resolved = true
+        imported_any = false
 
         # Process each deferred mapping import
         importable_mappings.dup.each do |model_sym|
@@ -1341,6 +1361,7 @@ module Lutaml
           # Now import the mappings
           import_model_mappings(model_class, register_id)
           importable_mappings.delete(model_sym)
+          imported_any = true
         end
 
         # CRITICAL FIX: Process sequence importable mappings
@@ -1374,6 +1395,7 @@ module Lutaml
               # This will call Sequence#import_model_mappings which adds to sequence.attributes
               # and also calls @model.import_model_mappings to add to main mapping
               sequence.import_model_mappings(model_class, register_id)
+              imported_any = true
 
               # Remove from queue after successful import
               model_syms.delete(model_sym)
@@ -1387,6 +1409,11 @@ module Lutaml
         # Mark as fully imported only if both queues are empty
         @mappings_imported[imported_flag] =
           all_resolved && importable_mappings.empty? && sequence_importable_mappings.empty?
+        # The worker snapshots were taken at finalize, which can precede
+        # this resolution (the imported model registers later); a worker
+        # reads only the snapshots, so they follow the import
+        # (lutaml/lutaml#1927).
+        @mapper_class&.publish_ractor_metadata! if imported_any
       ensure
         # CRITICAL: Always reset the importing flag to prevent deadlock
         # Even if an exception occurs, we must allow future import attempts

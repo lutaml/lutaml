@@ -81,9 +81,14 @@ module Lutaml
           #   that test because parent: was never threaded; 29k
           #   whole-subtree namespace snapshots per parse on the ISO
           #   skeleton (8.6% of the parse).
+          # child_complements: the ComplementScanner's per-node complements
+          #   ({source node => Complement}) — the residue of an ordered
+          #   child's subtree, attached to the instance hydrated from that
+          #   node. Nil or a miss attaches nothing: a clean nested
+          #   instance carries no complement on this lane.
           def hydrate(model_class, plan, value, parent: nil, node: nil,
                       register: nil, declaration_plan_mode: :eager, intern: nil,
-                      parent_prefix: nil, root: false)
+                      parent_prefix: nil, root: false, child_complements: nil)
             # Prefix fidelity (the interpretive transform records it from
             # the source element): prefixed sources keep their prefixes
             # through the serialize lane's format preservation — on the
@@ -122,7 +127,8 @@ module Lutaml
               children_kwargs(model_class, plan, value, buckets, register,
                               intern, node: node, parent_prefix: own_prefix,
                                       into: kwargs,
-                                      absent_bound: absent_bound)
+                                      absent_bound: absent_bound,
+                                      child_complements: child_complements)
             # A collection absent from the document keeps the
             # deserialization seed's lazy sentinel and its default mark
             # — the interpretive parse's state. The reader materializes
@@ -168,6 +174,7 @@ module Lutaml
             instance.lutaml_parent = parent if parent
             instance.lutaml_root ||= parent&.lutaml_root || parent
             instance.xml_namespace_prefix = own_prefix if own_prefix
+            attach_child_complement(instance, node, child_complements)
             # #909: order summaries are per-instance pinned records —
             # read-only consumers skip them via the config. Ordered and
             # sequence models record them: the ordered walk replays
@@ -401,6 +408,25 @@ module Lutaml
             instance.value_set_for(rule.to) if instance.is_a?(::Lutaml::Model::Serialize)
           end
 
+          # The scanner's complement for the instance hydrated from +node+:
+          # the residue of the node's subtree (its unmatched elements,
+          # comments, processing instructions and text, and the
+          # nested-residue flag below a modeled child), captured before
+          # hydration. The entry is consumed: one no instance claimed
+          # means the residue could not be threaded and the caller falls
+          # back. A clean nested instance has no entry and gets no
+          # complement — this lane builds none for it.
+          def attach_child_complement(instance, node, child_complements)
+            return unless node && child_complements &&
+              !child_complements.empty?
+
+            complement = child_complements.delete(node)
+            return unless complement
+
+            Lutaml::Xml::ComplementSupport.attach_complement(instance,
+                                                             complement)
+          end
+
           # An xsi:nil="true" element binds through the :nil key
           # (Attribute#apply_value_map's contract — the interpretive
           # nil_element? read).
@@ -538,9 +564,13 @@ module Lutaml
 
           # Wire-name strings are plan-frozen; materializing them per
           # hydration allocated two or three strings per attribute row
-          # per instance.
+          # per instance. The memo key is hydrator-private: the
+          # serializer's attr_row_names_for (plan_serializer.rb) stores
+          # plain name strings under :attr_row_names on the same plan
+          # hash, and a parse after a serialize read those strings as
+          # [rule, attr, row_name] tuples — binding no attributes.
           def plan_attr_rows(plan)
-            plan[:attr_row_names] ||= plan[:attr_rows].map do |rule, attr, row_name|
+            plan[:hydrator_attr_rows] ||= plan[:attr_rows].map do |rule, attr, row_name|
               [rule, attr, row_name || rule.name.to_s]
             end
           end
@@ -552,7 +582,7 @@ module Lutaml
           def children_kwargs(_model_class, plan, value, buckets = nil,
                               register = nil, intern = {}, node: nil,
                               parent_prefix: nil, into: nil,
-                              absent_bound: nil)
+                              absent_bound: nil, child_complements: nil)
             register ||= Lutaml::Model::Config.default_register
             grouped, tagged, run_children = group_children(value,
                                                            plan[:row_tags])
@@ -712,7 +742,8 @@ module Lutaml
                     hydrate(child_type, child_plan,
                             child_plan[:descriptor].walk(n), node: n,
                                                              register: child_register, intern: intern,
-                                                             parent_prefix: parent_prefix, root: false)
+                                                             parent_prefix: parent_prefix, root: false,
+                                                             child_complements: child_complements)
                   end
                   unless items.empty?
                     (children ||= []).concat(items)
@@ -827,7 +858,8 @@ module Lutaml
                     hydrate(child_type, child_plan,
                             child_plan[:descriptor].walk(n), node: n,
                                                              register: child_register, intern: intern,
-                                                             parent_prefix: parent_prefix, root: false)
+                                                             parent_prefix: parent_prefix, root: false,
+                                                             child_complements: child_complements)
                   end
                 else
                   values = grouped.fetch(name, [])
@@ -857,7 +889,8 @@ module Lutaml
                                          node: cursor && cursor[pos],
                                          register: child_register, intern: intern,
                                          parent_prefix: parent_prefix,
-                                         root: false)
+                                         root: false,
+                                         child_complements: child_complements)
                     pos += 1
                   end
                 end

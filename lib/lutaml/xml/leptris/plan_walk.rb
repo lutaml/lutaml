@@ -32,10 +32,18 @@ module Lutaml
                                          plan[:descriptor].walk(root),
                                          node: root,
                                          register: register,
+                                         child_complements:
+                                           report.child_complements,
                                          declaration_plan_mode:
                                            options.fetch(
                                              :import_declaration_plan, :eager
                                            ))
+            unless report.child_complements.empty?
+              report.child_complements.each_value do |complement|
+                ComplementScanner.record_complement(complement)
+              end
+              return nil
+            end
             ComplementScanner.attach_clean(instance, report.complement)
             # The same document metadata from_xml's fast path records —
             # a PlanWalk-parsed root carries the declaration, doctype and

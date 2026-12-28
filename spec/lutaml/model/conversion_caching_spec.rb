@@ -53,7 +53,7 @@ RSpec.describe "Conversion caching" do
   end
 
   describe "Config.conversion_cache" do
-    it "defaults to a memory-backed BasicStore when lutaml-store is loaded" do
+    it "defaults to a memory-backed BasicStore when Lutaml::Store is loaded" do
       expect(Lutaml::Model::Config.conversion_cache)
         .to be_a(Lutaml::Store::BasicStore)
     end

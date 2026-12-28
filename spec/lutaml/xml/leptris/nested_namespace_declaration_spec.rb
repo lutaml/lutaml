@@ -214,10 +214,10 @@ RSpec.describe "nested namespace declarations on the plan lane" do
     )
   end
 
-  # The plan lane's walk capture carries no element prefix, so a nested
-  # island parsed with its declared prefix re-emits in the planner's
-  # default form here (the interpretive writer preserves the prefix). The
-  # output stays well-formed and namespace-correct either way.
+  # A nested island parsed with its declared prefix re-emits with that
+  # prefix — the element_order record carries it (#1928), as the
+  # interpretive writer's record does — and never as a second default
+  # namespace on the same element.
   it "never declares two default namespaces on one element for a prefix-parsed nested model" do
     source = '<root xmlns="https://example.org/unitsml">' \
              '<p:leaf xmlns:p="https://example.org/prefixed"><p:v>x</p:v></p:leaf></root>'
@@ -226,8 +226,8 @@ RSpec.describe "nested namespace declarations on the plan lane" do
     xml.scan(/<[^>]+>/).each do |tag|
       expect(tag.scan(' xmlns="').length).to be <= 1
     end
-    expect(xml).to include('xmlns="https://example.org/unitsml"',
-                           'xmlns="https://example.org/prefixed"')
+    expect(xml).to include('<root xmlns="https://example.org/unitsml">',
+                           '<p:leaf xmlns:p="https://example.org/prefixed">')
     reparsed = NestedNamespaceDeclarationSpec::RootDefaultPrefixedIsland.from_xml(xml)
     expect(reparsed.leaf.v).to eq("x")
   end

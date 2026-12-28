@@ -783,6 +783,10 @@ module Lutaml
           # the declaration-order walk pushes.
           def emit_ordered(buf, len, instance, plan, register, plan_index,
                            graph = nil)
+            # Same-name when_attribute rows share one dispatch slot here
+            # too: nil hands the instance back for the fallback.
+            return nil if PlanSerializer.shared_name_partition?(plan)
+
             my_index = plan_index
             len = emit_attributes(buf, len, instance, plan, my_index,
                                   register)

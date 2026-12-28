@@ -176,10 +176,66 @@ RSpec.shared_examples "a consistent XML builder" do
       expect(result).not_to include("</:root")
       expect(result).not_to include("<xmlns:root")
     end
+
+    it "applies a prefix declared on the parent to a child created with prefix: (#1973)" do
+      builder = Lutaml::Xml::Builder::Base.build(engine: engine) do |xml|
+        xml.create_and_add_element("contentTypeSchema",
+                                   attributes: { "xmlns" => "urn:c" }) do
+          xml.create_and_add_element("schema", prefix: "xs",
+                                               attributes: { "xmlns:xs" => "http://www.w3.org/2001/XMLSchema" }) do
+            xml.create_and_add_element("element", prefix: "xs",
+                                                  attributes: { "name" => "properties" }) do
+              xml.create_and_add_element("complexType", prefix: "xs")
+            end
+          end
+        end
+      end
+
+      result = builder.to_xml
+      expect(result).to include("<xs:schema")
+      expect(result).to include("<xs:element")
+      expect(result).to include("<xs:complexType")
+
+      schema = builder.doc.root.element_children.first
+      expect(schema.namespace.href).to eq("http://www.w3.org/2001/XMLSchema")
+      expect(schema.element_children.first.namespace.href)
+        .to eq("http://www.w3.org/2001/XMLSchema")
+      expect(schema.element_children.first.element_children.first.namespace.href)
+        .to eq("http://www.w3.org/2001/XMLSchema")
+    end
   end
 end
 
 RSpec.describe "XML Builder consistency" do
+  describe "on :leptris (#1973)" do
+    before do
+      Moxml::Adapter.load(:leptris)
+    rescue Moxml::AdapterError
+      skip "leptris not available"
+    end
+
+    it "applies a prefix declared on the parent to a child created with prefix:" do
+      builder = Lutaml::Xml::Builder::Base.build(engine: :leptris) do |xml|
+        xml.contentTypeSchema("xmlns" => "urn:c") do
+          xml.create_and_add_element("schema", prefix: "xs",
+                                               attributes: { "xmlns:xs" => "http://www.w3.org/2001/XMLSchema" }) do
+            xml.create_and_add_element("element", prefix: "xs",
+                                                  attributes: { "name" => "properties" }) do
+              xml.create_and_add_element("complexType", prefix: "xs")
+            end
+          end
+        end
+      end
+
+      result = builder.to_xml
+      expect(result).to include("<xs:schema")
+      expect(result).to include("<xs:element")
+      expect(result).to include("<xs:complexType")
+      expect(result).not_to include("<element name")
+      expect(result).not_to include("<complexType")
+    end
+  end
+
   describe "on :nokogiri" do
     let(:engine) { :nokogiri }
 

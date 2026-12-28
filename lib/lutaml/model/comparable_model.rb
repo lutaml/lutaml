@@ -139,10 +139,19 @@ module Lutaml
           @content = content
           @children = []
           @color = color
+          @use_colors = true
         end
 
         def add_child(child)
           @children << child
+        end
+
+        # The switch belongs to the tree: setting it on the root reaches
+        # every node, so a diff rendered without colors carries no escape
+        # whatever colors its nodes were given (#1966).
+        def use_colors=(enabled)
+          @use_colors = enabled
+          @children.each { |child| child.use_colors = enabled }
         end
 
         def to_s(indent = "", is_last = true)
@@ -164,7 +173,7 @@ module Lutaml
         private
 
         def colorize(text, color)
-          return text unless color
+          return text unless color && @use_colors
 
           color_codes = { red: 31, green: 32, blue: 34 }
           "\e[#{color_codes[color]}m#{text}\e[0m"
@@ -263,6 +272,7 @@ module Lutaml
           traverse_diff do |name, type, value1, value2, is_last|
             format_attribute_diff(name, type, value1, value2, is_last)
           end
+          @root_tree.use_colors = @use_colors
           @root_tree.to_s(indent)
         end
 

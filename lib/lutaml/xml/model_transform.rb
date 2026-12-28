@@ -664,13 +664,23 @@ module Lutaml
         # each of their replays wrote it. An exception above drops the
         # pooled list; the next element takes another.
         if visit
-          instance.public_send(dispatch.nil_seed, visit)
+          seed = dispatch.nil_seed
+          if seed.is_a?(Proc)
+            instance.instance_exec(visit, &seed)
+          else
+            instance.public_send(seed, visit)
+          end
           release_visit(visit)
         end
         # The attributes no rule covers end at the plan lane's absent
         # state (lutaml#1354).
         if dispatch&.unmapped_seed && instance.is_a?(::Lutaml::Model::Serialize)
-          instance.public_send(dispatch.unmapped_seed)
+          seed = dispatch.unmapped_seed
+          if seed.is_a?(Proc)
+            instance.instance_exec(&seed)
+          else
+            instance.public_send(seed)
+          end
         end
         # A named-mapping parse runs no compiled ender (the dispatch is
         # the class's own mapping's), so every attribute its rules did
@@ -1241,6 +1251,14 @@ _effective_register)
         end
         return nil if plain.empty? && seeded.empty?
 
+        seed_source = (plain + seeded).join("\n")
+        return eval(<<~RUBY, binding, __FILE__, __LINE__ + 1) unless Lutaml::Context.main? # rubocop:disable Security/Eval, Style/DocumentDynamicEvalDefinition
+          proc do
+            #{seed_source}
+            nil
+          end
+        RUBY
+
         register_name = register_id.to_s.gsub(/[^a-zA-Z0-9_]/, "_")
         method_name = :"__lutaml_xml_unmapped_absent_#{register_name}_v#{mapping.rule_records_version}"
         return method_name if model_class.method_defined?(method_name, false)
@@ -1251,7 +1269,7 @@ _effective_register)
           model_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
             # frozen_string_literal: true
             def #{method_name}
-              #{(plain + seeded).join("\n")}
+              #{seed_source}
               nil
             end
           RUBY
@@ -1261,14 +1279,12 @@ _effective_register)
 
       # The compiled seed for the unvisited replayable scalar rules: the
       # nil each one's replay wrote, for the rules this element did not
-      # visit. Named per mapping version — a rule set that changes
-      # compiles a new method instead of going stale.
+      # visit. Built as a Proc run with the instance as self, so a worker
+      # never has to define a method on a main-created class (lutaml#1853,
+      # lutaml#1898).
       def compile_unmatched_nil_seed(model_class, register, mapping, rules,
                                       records)
         register_id = register || :default
-        register_name = register_id.to_s.gsub(/[^a-zA-Z0-9_]/, "_")
-        method_name = :"__lutaml_xml_unmatched_nil_#{register_name}_v#{mapping.rule_records_version}"
-        return method_name if model_class.method_defined?(method_name, false)
 
         lines = rules.each_with_index.filter_map do |rule, index|
           record = records[rule]
@@ -1313,13 +1329,25 @@ _effective_register)
             "end\n" \
             "end"
         end
+        seed_source = lines.join("\n")
+        return eval(<<~RUBY, binding, __FILE__, __LINE__ + 1) unless Lutaml::Context.main? # rubocop:disable Security/Eval, Style/DocumentDynamicEvalDefinition
+          proc do |visit|
+            #{seed_source}
+            nil
+          end
+        RUBY
+
+        register_name = register_id.to_s.gsub(/[^a-zA-Z0-9_]/, "_")
+        method_name = :"__lutaml_xml_unmatched_nil_#{register_name}_v#{mapping.rule_records_version}"
+        return method_name if model_class.method_defined?(method_name, false)
+
         Lutaml::Context.compile_global_state!(
           model_class, "unmatched nil seed (#{register_id.inspect})"
         ) do
           model_class.class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
             # frozen_string_literal: true
             def #{method_name}(visit)
-              #{lines.join("\n")}
+              #{seed_source}
               nil
             end
           RUBY
@@ -1911,6 +1939,11 @@ _effective_register)
 
             cast_result = attr.cast(cast_child, :xml, effective_register,
                                     cast_options)
+            # A Serializable attribute type may bind a plain data class
+            # (`model Foo`) instead of returning a Serializable instance:
+            # namespace fidelity state cannot be carried on such a result.
+            cast_result_is_serialize = attr_type_is_serializable &&
+              cast_result.is_a?(::Lutaml::Model::Serialize)
 
             # Track original namespace prefix for doubly-defined namespace support.
             # When parsing <a:item> and <b:item> (same URI, different prefixes),
@@ -1929,7 +1962,7 @@ _effective_register)
             # class with canonical URI (e.g., "http://.../reqif.xsd"), store the original
             # alias URI so it can be serialized back correctly.
             child_uri = cast_child.namespace_uri
-            if child_uri && attr_type_is_serializable
+            if child_uri && cast_result_is_serialize
               child_mapping = cast_result.class.mappings_for(:xml)
               child_ns_class = child_mapping&.namespace_class
               if child_ns_class && child_ns_class.uri != child_uri
@@ -1952,7 +1985,7 @@ _effective_register)
             # - Set: mixed content case -> don't set (child has its own namespace)
             # Performance: Use cached parent_ns_prefix instead of re-fetching
             cast_child_ns_prefix = nested_collection_attribute_prefix(child, cast_child, ns_prefix)
-            if attr_type_is_serializable && cast_child_ns_prefix &&
+            if cast_result_is_serialize && cast_child_ns_prefix &&
                 (parent_ns_prefix.nil? || parent_ns_prefix.to_s.empty?)
               cast_result.xml_namespace_prefix = cast_child_ns_prefix
             end

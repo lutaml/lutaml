@@ -43,7 +43,8 @@ module Lutaml
                     end
     class FallbackError < fallback_base; end
 
-    PlanEntry = ::Struct.new(:handle, :result, :fusible, keyword_init: true)
+    PlanEntry = ::Struct.new(:handle, :result, :fusible, :emit_fusible,
+                             keyword_init: true)
     PlanFailure = ::Struct.new(:kind, :reason, keyword_init: true)
 
     autoload :PlanBuilder, "#{__dir__}/native/plan_builder"
@@ -106,6 +107,7 @@ module Lutaml
 
       # Returns a PlanEntry (handle + Ruby metadata) or a PlanFailure.
       def plan_for(model_class, format, register)
+        ensure_extension_loaded!
         generation = Lutaml::Model::GlobalContext.context_generation
         sync_generation!(generation)
         if @plan_last_entry && @plan_last_generation == generation &&
@@ -143,6 +145,7 @@ module Lutaml
                         handle: handle,
                         result: built,
                         fusible: fusible_plan?(built),
+                        emit_fusible: fusible_plan?(built),
                       )
                     rescue StandardError => e
                       PlanFailure.new(
@@ -165,11 +168,22 @@ module Lutaml
       # Drop every cached Ruby plan entry and clear the extension's plan
       # registry. Called by GlobalContext.clear_caches and whenever the
       # context generation changes.
+      #
+      # Main Ractor state (lutaml/lutaml#1915): the plan lane is gated
+      # off in a worker (`native_lane_ractor_available?`), so a worker
+      # never compiles a plan and holds nothing to drop — and neither
+      # this module's ivars nor the extension's registry may be written
+      # from there. A worker's call is therefore a no-op rather than a
+      # Ractor::IsolationError; the main Ractor keeps ownership of the
+      # invalidation.
       def clear_cached_plans!
+        return unless Lutaml::Context.main?
+
         @plan_entries = {}
         @plan_model_ids = {}
         @plan_last_entry = nil
         @small_emit_gate_cache = nil
+        @warned_fallbacks = nil
         if @extension_loaded && extension_singleton_methods.include?(:clear_plans)
           begin
             clear_plans
@@ -237,6 +251,14 @@ mapping_override: nil)
 
         begin
           hydrated = hydrate_kv(plan.handle, data)
+          # Without a model class the extension returns its typed ModelValue
+          # wrapper; the Ruby-side instantiator consumes the legacy
+          # attribute-keyed Hash (nested models as Hashes), which
+          # ModelValue#to_h yields (lutaml#1983).
+          if const_defined?(:ModelValue, false) &&
+              hydrated.is_a?(ModelValue)
+            hydrated = hydrated.to_h
+          end
           KvInstantiator.instantiate(
             entry, hydrated, format: format.to_sym, document: data
           )
@@ -336,7 +358,7 @@ mapping_override: nil)
           )
         end
 
-        if plan.fusible && fused_kv_lane?
+        if plan.emit_fusible && fused_kv_lane?
           return NOT_HANDLED if small_emit_model?(entry, instance, model_class)
 
           begin
@@ -446,7 +468,7 @@ mapping_override: nil)
             ),
           )
         end
-        return NOT_HANDLED unless plan.fusible && fused_kv_lane?
+        return NOT_HANDLED unless plan.emit_fusible && fused_kv_lane?
         return NOT_HANDLED if small_emit_model?(entry, instance, model_class)
 
         begin
@@ -459,7 +481,15 @@ mapping_override: nil)
       # --- Failure handling ------------------------------------------------
 
       # Structured warning for an engine-level fallback (non-strict mode).
+      # Warns once per (model, format, reason): an expected fallback repeats
+      # on every call and must not flood stderr (lutaml#1983).
       def warn_fallback(model_class, format, reason)
+        warned = (@warned_fallbacks ||= {})
+        key = [model_class, format.to_s, reason]
+        return if warned.key?(key)
+
+        warned.clear if warned.size >= MAX_PLAN_CACHE_ENTRIES
+        warned[key] = true
         Kernel.warn(
           "[Lutaml::Model] native KV fallback for #{model_label(model_class)} " \
           "(#{format}); falling back to the Ruby lane: #{reason}",
@@ -556,6 +586,10 @@ mapping_override: nil)
           extension_singleton_methods.include?(:emit_model_json)
       end
 
+      # Hydration fusibility: the fused host-object walk does not implement
+      # child_map rows, which stay on the Ruby-side KvInstantiator. Emission
+      # follows the same rule: the plan wire carries render_nil, render_empty
+      # and render_default (lutaml#1993).
       def fusible_plan?(built)
         built.nodes.each_value.none? do |node|
           node.rows.any? { |row| row.kind == :child_map }

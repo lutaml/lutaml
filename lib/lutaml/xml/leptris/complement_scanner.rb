@@ -11,17 +11,29 @@ module Lutaml
       # threaded: the scanner captures it into the complement attached
       # to the hydrated root, and a later put that must merge the
       # complement records the capability clause(s) and uses the
-      # interpretive serializer. Residue nested inside a modeled child
-      # the scanner cannot attach to that child's complement — or a
-      # prefix spelling the plan emission would canonicalize — records
-      # the exact clause and the interpretive lane parses the document
-      # instead (PLAN_COMPILE_STATS names the clause).
+      # interpretive serializer.
+      #
+      # Residue of a node with a model instance of its own is threaded
+      # the same way: the scanner walks the node's subtree against its
+      # tree and builds the complement the interpretive lane would have
+      # captured for it — the entries (unmodeled elements, comments,
+      # processing instructions, unmodeled text runs), the namespaces
+      # and the nested-residue flags. The hydrator attaches each to the
+      # instance it builds from that node; an entry no instance claims
+      # hands the document to the interpretive lane.
+      #
+      # Residue the scanner cannot thread (an unknown element or comment
+      # below an element with no model of its own), or a prefix spelling
+      # the plan emission would canonicalize, records the exact clause
+      # and the interpretive lane parses the document instead
+      # (PLAN_COMPILE_STATS names the clause).
       #
       # A clean document gets a metadata complement (namespaces seen,
       # prefix spellings, direct-child order entries) attached to the
       # hydrated root, so `from_xml` always yields model + complement.
       module ComplementScanner
-        Report = ::Struct.new(:clauses, :complement, keyword_init: true) do
+        Report = ::Struct.new(:clauses, :complement, :child_complements,
+                              keyword_init: true) do
           def residue?
             !clauses.empty?
           end
@@ -32,7 +44,8 @@ module Lutaml
             scanner = Scanner.new(plan)
             scanner.scan_document(document)
             Report.new(clauses: scanner.clauses,
-                       complement: scanner.complement)
+                       complement: scanner.complement,
+                       child_complements: scanner.child_complements)
           end
 
           def record_clauses(clauses)
@@ -78,10 +91,11 @@ module Lutaml
         end
 
         # One scan pass: collects fallback clauses (unthreadable nested
-        # residue / prefix mismatch) and builds the complement attached
-        # to the hydrated root.
+        # residue / prefix mismatch), builds the complement attached to
+        # the hydrated root, and the complements of the natively
+        # hydrated children that carry residue.
         class Scanner
-          attr_reader :clauses, :complement
+          attr_reader :clauses, :complement, :child_complements
 
           def initialize(plan)
             @plan = plan
@@ -90,6 +104,7 @@ module Lutaml
             @clauses = []
             @seen_clauses = {}
             @complement = ::Lutaml::Model::Complement.new(format: :xml)
+            @child_complements = {}.compare_by_identity
           end
 
           def scan_document(document)
@@ -151,15 +166,37 @@ module Lutaml
               (!mixed_content ||
                 rows.none? { |row| row[:kind] != :content })
             if content_only
-              add_content_only_entries(node) if root
-              return
+              add_content_only_entries(node, tree) if root
+              return nil
             end
+            own = nil
+            below = nil
+            owner = root ? nil : node
             node.children.each do |child|
-              scan_child(child, rows, content_rows, root: root)
+              outcome = scan_child(child, rows, content_rows, root: root,
+                                                              owner: owner)
+              below = :below if outcome == :below
+              own = :own if outcome == :own
             end
+            return nil unless own || below
+
+            if root
+              @complement.nested_residue! if below
+            else
+              attach_child_complement(node, tree, nested: below)
+            end
+            below || own
           end
 
-          def add_content_only_entries(node)
+          def add_content_only_entries(node, tree)
+            if tree && tree[:mixed_mapping]
+              # A mixed content-only root owns no child element rules:
+              # every element it does not model is residue, captured as
+              # the interpretive lane captures it.
+              node_entries_for(node, tree).each { |entry| add_root_entry(entry) }
+              return
+            end
+
             node.children.each do |child|
               next unless child.is_a?(::Leptris::XML::Text) ||
                 child.is_a?(::Leptris::XML::CDATA)
@@ -173,32 +210,38 @@ module Lutaml
             end
           end
 
-          def scan_child(child, rows, content_rows, root:)
+          def scan_child(child, rows, content_rows, root:, owner: nil)
             case child
             when ::Leptris::XML::Comment
-              scan_comment(child, root: root)
+              scan_comment(child, root: root, owner: owner)
             when ::Leptris::XML::ProcessingInstruction
-              scan_pi(child, root: root)
+              scan_pi(child, root: root, owner: owner)
             when ::Leptris::XML::Text, ::Leptris::XML::CDATA
-              scan_text(child, content_rows, root: root)
+              scan_text(child, content_rows, root: root, owner: owner)
             when ::Leptris::XML::Element
               scan_child_element(child, rows, root: root)
             end
           end
 
-          def scan_comment(child, root:)
+          def scan_comment(child, root:, owner: nil)
             if root
               add_root_entry(
                 ::Lutaml::Model::Complement::Entry.new(
                   kind: :comment, text: child.content.to_s, modeled: false,
                 ),
               )
+              nil
+            elsif owner
+              # Residue of the element whose node complement the hydrator
+              # attaches to its instance.
+              :own
             else
               add_clause(:complement_comments)
+              nil
             end
           end
 
-          def scan_pi(child, root:)
+          def scan_pi(child, root:, owner: nil)
             if root
               add_root_entry(
                 ::Lutaml::Model::Complement::Entry.new(
@@ -208,12 +251,16 @@ module Lutaml
                   modeled: false,
                 ),
               )
+              nil
+            elsif owner
+              :own
             else
               add_clause(:complement_processing_instructions)
+              nil
             end
           end
 
-          def scan_text(child, content_rows, root:)
+          def scan_text(child, content_rows, root:, owner: nil)
             text = node_text(child)
             if content_rows
               if root && !text.empty?
@@ -223,9 +270,9 @@ module Lutaml
                   ),
                 )
               end
-              return
+              return nil
             end
-            return if text.strip.empty?
+            return nil if text.strip.empty?
 
             if root
               add_root_entry(
@@ -234,8 +281,12 @@ module Lutaml
                   name: "text", text: text, modeled: false
                 ),
               )
+              nil
+            elsif owner
+              :own
             else
               add_clause(:complement_text_residue)
+              nil
             end
           end
 
@@ -245,49 +296,270 @@ module Lutaml
             row = matching_row(rows, child)
             if row.nil? || row[:kind] == :wildcard
               scan_unmatched_element(child, root: root)
-              return
+              return nil
             end
 
             add_root_entry(root_entry_for(child)) if root
             if row[:plan]
-              scan_element(child, row[:plan])
+              return :below if scan_element(child, row[:plan])
             elsif row[:deferred] == :ordered
-              scan_ordered_deferred(child, row[:scan_tree])
+              return :below if scan_ordered_deferred(child,
+                                                     ordered_child_tree(row))
             elsif row[:kind] != :raw
               scan_subtree_for_comments(child)
             end
+            nil
           end
 
-          # An ordered child hydrates natively from its node and gets no
-          # complement; its element_order replays comments and text, but
-          # a processing instruction anywhere below it would be dropped
-          # on put (sts-ruby #1977), so it takes the interpretive lane.
-          # So does an element its tree does not model: native hydration
-          # drops it, where the interpretive lane keeps it. +tree+ is nil
-          # below an unmodeled element and at a cycle point (the row has
-          # no tree to check against).
+          # An ordered child hydrates natively from its node. An element
+          # the tree does not model, a processing instruction, or a
+          # comment or text run below a modeled child that replays no
+          # element_order of its own, are the residue of the instance
+          # hydrated from +node+: each is captured on that instance's
+          # complement, exactly as the interpretive lane captures it. An
+          # ordered or mixed child replays its comments and text from
+          # its element_order, so those carry no complement. +tree+ is
+          # nil below an unmodeled element and where the child has no
+          # plan of its own (a deferred island) — nothing is captured or
+          # checked there: the interpretive machinery owns that subtree.
+          #
+          # Returns the complement attached for the node, or nil when the
+          # subtree carries no residue.
           def scan_ordered_deferred(node, tree)
             rows = tree && (tree[:children] || [])
+            return nil unless rows
+
+            residue = false
+            below = false
             node.children.each do |child|
               case child
               when ::Leptris::XML::ProcessingInstruction
-                add_clause(:complement_processing_instructions)
+                # An element_order replays comments and text, never a
+                # processing instruction: it rides the node complement.
+                residue = true
               when ::Leptris::XML::Element
-                scan_ordered_deferred(child,
-                                      ordered_child_tree(rows, child))
+                row = matching_row(rows, child)
+                if row.nil? || row[:kind] == :wildcard
+                  residue = true
+                elsif scan_ordered_deferred(child, ordered_child_tree(row))
+                  below = true
+                end
+              when ::Leptris::XML::Comment
+                residue ||= unreplayed_residue?(tree)
+              when ::Leptris::XML::Text
+                residue ||= unreplayed_text?(child, tree)
+              end
+            end
+            return nil unless residue || below
+
+            # Direct residue is the instance's own; residue below a
+            # modeled child flags it as nested, on the instance and on
+            # every ancestor (the interpretive lane's attach contract).
+            @complement.nested_residue!
+            attach_child_complement(node, tree, nested: below)
+          end
+
+          # Whether a comment or text run under the node is residue the
+          # instance cannot replay: an ordered or mixed mapping replays
+          # its element_order (comments and text included), and a
+          # content-mapped element owns its child nodes outright (the
+          # interpretive capture's early return).
+          def unreplayed_residue?(tree)
+            mapping = tree[:mapping]
+            return false if mapping.nil? || ordered_mapping?(mapping)
+
+            rules = mapping.mappings(tree[:mapping_register])
+            rules.none?(&:content_mapping?) && !mapping.raw_mapping
+          end
+
+          def unreplayed_text?(child, tree)
+            return false unless child.content.to_s.match?(/\S/)
+
+            unreplayed_residue?(tree)
+          end
+
+          def ordered_mapping?(mapping)
+            mapping.ordered? || mapping.mixed_content?
+          end
+
+          def ordered_child_tree(row)
+            row[:plan] || row[:scan_tree] || deferred_tree(row)
+          end
+
+          # The ordered child's own tree when the row carries a compile key
+          # instead of a tree: at a cycle point the child tree is still
+          # being built at compile time, so it is resolved through the
+          # compile cache at scan time (the outermost build has completed
+          # by then), as the hydrator does (child_row_plans). Memoized per
+          # row.
+          def deferred_tree(row)
+            @deferred_trees ||= {}.compare_by_identity
+            return @deferred_trees[row] if @deferred_trees.key?(row)
+
+            @deferred_trees[row] =
+              if row[:child_type]
+                PlanCompiler.compile(row[:child_type],
+                                     row[:child_register])&.dig(:tree)
+              end
+          end
+
+          # The complement of the instance hydrated natively from +node+,
+          # for the hydrator to attach. +nested+ flags residue below a
+          # modeled child of the instance.
+          def attach_child_complement(node, tree, nested:)
+            complement = capture_node_complement(node, tree)
+            complement.nested_residue! if nested
+            @child_complements[node] = complement
+          end
+
+          # The interpretive lane's ComplementSupport.capture_element,
+          # read off the engine node instead of a wrapper tree: the same
+          # entries in document order, the same namespace uses. A
+          # content-mapped element owns its text runs and captures none;
+          # a mixed-content mapping keeps its residue.
+          def capture_node_complement(node, tree)
+            complement = ::Lutaml::Model::Complement.new(format: :xml)
+            collect_node_namespaces(complement, node)
+            node_entries_for(node, tree).each do |entry|
+              complement.add_entry(entry)
+            end
+            complement
+          end
+
+          # The direct-child entries the interpretive lane captures for
+          # +node+, read off the engine node surface.
+          def node_entries_for(node, tree)
+            mapping = tree[:mapping]
+            register = tree[:mapping_register]
+            rules = mapping ? mapping.mappings(register) : []
+            content_rule = rules.find(&:content_mapping?)
+            raw_mapping = mapping&.raw_mapping
+            return [] if (content_rule || raw_mapping) &&
+              !mapping&.mixed_content?
+
+            element_rules = rules.reject do |rule|
+              rule.attribute? || rule.content_mapping? || rule.raw_mapping?
+            end
+            pi_targets = Array(mapping&.processing_instruction_mappings)
+              .map { |pi| pi.target.to_s }
+            node.children.filter_map do |child|
+              node_child_entry(child, element_rules, content_rule,
+                               raw_mapping, pi_targets)
+            end
+          end
+
+          def node_child_entry(child, element_rules, content_rule,
+                               raw_mapping, pi_targets)
+            case child
+            when ::Leptris::XML::Comment
+              ::Lutaml::Model::Complement::Entry.new(
+                kind: :comment, text: child.content.to_s, modeled: false,
+              )
+            when ::Leptris::XML::ProcessingInstruction
+              target = child.name.to_s
+              ::Lutaml::Model::Complement::Entry.new(
+                kind: :processing_instruction,
+                name: target,
+                text: child.content.to_s.sub(/\A\s+/, ""),
+                modeled: pi_targets.include?(target),
+              )
+            when ::Leptris::XML::Text
+              node_text_entry(child, content_rule)
+            when ::Leptris::XML::Element
+              node_element_entry(child, element_rules, raw_mapping)
+            end
+          end
+
+          def node_text_entry(child, content_rule)
+            return nil if content_rule
+
+            text = child.content.to_s
+            return nil if text.strip.empty?
+
+            cdata = child.cdata?
+            ::Lutaml::Model::Complement::Entry.new(
+              kind: cdata ? :cdata : :text,
+              name: cdata ? "#cdata-section" : "text",
+              text: text,
+              raw: cdata ? "<![CDATA[#{text}]]>" : nil,
+              modeled: false,
+            )
+          end
+
+          def node_element_entry(child, element_rules, raw_mapping)
+            name = child.name.to_s
+            modeled = !!raw_mapping || element_rules.any? do |rule|
+              ::Lutaml::Xml::ComplementSupport.rule_local_names(rule)
+                .include?(name)
+            end
+            ns = child.namespace
+            ::Lutaml::Model::Complement::Entry.new(
+              kind: :element,
+              name: name,
+              namespace_uri: ns&.href,
+              namespace_prefix: ns&.prefix,
+              attributes: node_child_attributes(child),
+              raw: modeled ? nil : node_child_xml(child),
+              modeled: modeled,
+            )
+          end
+
+          def node_child_attributes(child)
+            attrs = nil
+            child.attributes.each_value do |attr|
+              name = attr.name.to_s
+              next if name == "xmlns" || name.start_with?("xmlns:")
+
+              (attrs ||= {})[name] = attr.value
+            end
+            attrs
+          end
+
+          def node_child_xml(child)
+            child.to_xml
+          rescue StandardError
+            nil
+          end
+
+          # The interpretive collect_namespaces: the element's own
+          # declarations, its own namespace, and the namespaces of its
+          # direct children and their attributes.
+          def collect_node_namespaces(complement, node)
+            node.namespace_definitions.each do |definition|
+              complement.add_namespace_use(definition.href,
+                                           prefix: definition.prefix,
+                                           declared_at: :root)
+            end
+            add_node_namespace(complement, node)
+            node.children.each do |child|
+              next unless child.is_a?(::Leptris::XML::Element)
+
+              add_node_namespace(complement, child)
+              child.attributes.each_value do |attr|
+                add_node_attribute_namespace(complement, child, attr)
               end
             end
           end
 
-          def ordered_child_tree(rows, child)
-            return nil unless rows
+          def add_node_namespace(complement, node)
+            ns = node.namespace
+            return unless ns
 
-            row = matching_row(rows, child)
-            if row.nil? || row[:kind] == :wildcard
-              add_clause(:complement_unknown_children)
-              return nil
-            end
-            row[:plan] || row[:scan_tree]
+            complement.add_namespace_use(ns.href, prefix: ns.prefix,
+                                                  declared_at: :element)
+          end
+
+          # A prefixed attribute's namespace: the engine resolves it
+          # against the owning element's in-scope declarations.
+          def add_node_attribute_namespace(complement, element, attr)
+            prefix = attr.prefix
+            return if prefix.nil? || prefix.empty?
+
+            uri = attr.namespace_uri
+            uri = element.namespaces["xmlns:#{prefix}"] if uri.nil? ||
+              uri.empty?
+            complement.add_namespace_use(uri, prefix: prefix,
+                                              declared_at: :attribute)
           end
 
           def scan_unmatched_element(child, root:)
@@ -301,6 +573,7 @@ module Lutaml
                   name: child.name.to_s,
                   namespace_uri: ns&.href,
                   namespace_prefix: ns&.prefix,
+                  attributes: node_child_attributes(child),
                   raw: child.to_xml,
                   modeled: false,
                 ),
@@ -343,7 +616,7 @@ module Lutaml
               name: child.name.to_s,
               namespace_uri: ns&.href,
               namespace_prefix: ns&.prefix,
-              attributes: nil,
+              attributes: node_child_attributes(child),
               modeled: true,
             )
           end

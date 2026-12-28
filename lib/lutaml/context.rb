@@ -28,6 +28,13 @@ module Lutaml
   # context has not published yet, it computes the same content into its
   # own context instead of writing it to the class.
   class Context
+    # Whether this Ruby provides Ractor; engines without it (JRuby,
+    # TruffleRuby) always run in the main context. Fixed for the
+    # process, so answered once.
+    RACTOR_AVAILABLE = defined?(::Ractor) && ::Ractor.respond_to?(:current) &&
+      ::Ractor.respond_to?(:main)
+    private_constant :RACTOR_AVAILABLE
+
     # The state that belongs to one Ractor: lazily filled caches and
     # derived data. It is never shared between Ractors; a worker builds
     # its own from the declarations it reads (class definitions,
@@ -113,8 +120,7 @@ module Lutaml
       # Whether this Ruby provides Ractor; engines without it (JRuby,
       # TruffleRuby) always run in the main context.
       def available?
-        defined?(::Ractor) && ::Ractor.respond_to?(:current) &&
-          ::Ractor.respond_to?(:main)
+        RACTOR_AVAILABLE
       end
 
       # Whether this is the main context: the only one allowed to
@@ -223,6 +229,7 @@ module Lutaml
       # state.
       def shareable_copy(value)
         return value unless available?
+        return value if ::Ractor.shareable?(value)
 
         copied = case value
                  when ::Hash

@@ -13,15 +13,16 @@ module Lutaml
       # `to_<format>` calls are then served from the store configured via
       # `Config.conversion_cache`. The store is duck-typed — anything
       # responding to `get(key)` and `set(key, value)` works.
-      # `Lutaml::Store::BasicStore` (lutaml-store gem) is the recommended
-      # backend; TTL, eviction, persistence and clearing are the store's
-      # concern, and store exceptions propagate unchanged. Cache hits do
-      # not emit Instrumentation events — the work did not happen.
+      # `Lutaml::Store::BasicStore` (built into lutaml since 0.12.23) is
+      # the recommended backend; TTL, eviction, persistence and clearing
+      # are the store's concern, and store exceptions propagate
+      # unchanged. Cache hits do not emit Instrumentation events — the
+      # work did not happen.
       #
       # Semantics (deliberate):
       # - Growth is unbounded by default: every distinct input digs its
       #   own entry, and nothing evicts until the store does. Bound the
-      #   store — lutaml-store's memory adapter accepts max_entries —
+      #   store — Lutaml::Store's memory adapter accepts max_entries —
       #   via Config.conversion_cache before enabling this in
       #   long-lived batch processes.
       # - `from_*` hits return the same cached instance for identical

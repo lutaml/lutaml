@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# The gem rename shadow: the retired `lutaml-model` gem still resolves
-# transitively (lutaml-store pulls it), so its 0.8.219 lib rides the
+# The gem rename shadow: the retired `lutaml-model` gem may still resolve
+# transitively in a downstream bundle, so its 0.8.219 lib rides the
 # load path beside this checkout's — and a plain `bundle exec` then
 # tests whichever copy require order picks. Put the checkout first so
 # the specs always exercise this tree.

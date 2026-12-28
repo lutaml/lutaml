@@ -13,10 +13,28 @@ module Lutaml
         # Cache size limit to prevent memory leaks
         CACHE_SIZE_LIMIT = 1000
 
+        # Ractor-local slots for the name-conversion memos: a non-main
+        # Ractor can neither read nor write the module's own ivars
+        # (Ractor::IsolationError), so a worker keeps its own Hash in
+        # Context and the main Ractor keeps the module ivar.
+        CAMEL_CASE_CACHE_SLOT = :__lutaml_utils_camel_case_cache__
+        SNAKE_CASE_CACHE_SLOT = :__lutaml_utils_snake_case_cache__
+
         # Clear all caches (call between schema compilations)
         def clear_caches
           @camel_case_cache = {}
           @snake_case_cache = {}
+        end
+
+        def name_cache(slot)
+          if Lutaml::Context.main?
+            case slot
+            when CAMEL_CASE_CACHE_SLOT then @camel_case_cache ||= {}
+            else @snake_case_cache ||= {}
+            end
+          else
+            Lutaml::Context.local(slot, {})
+          end
         end
 
         # Safely attempts to require a file and check for a constant
@@ -49,15 +67,15 @@ module Lutaml
         def camel_case(str)
           return "" if str.nil? || str.empty?
 
-          @camel_case_cache ||= {}
-          cached = @camel_case_cache[str]
+          cache = name_cache(CAMEL_CASE_CACHE_SLOT)
+          cached = cache[str]
           return cached if cached
 
           result = str.split("/").map { |part| camelize_part(part) }.join("::")
 
           # Evict oldest entry if cache is full
-          @camel_case_cache.shift if @camel_case_cache.size >= CACHE_SIZE_LIMIT
-          @camel_case_cache[str] = result
+          cache.shift if cache.size >= CACHE_SIZE_LIMIT
+          cache[str] = result
         end
 
         # Convert string to class name
@@ -77,8 +95,8 @@ module Lutaml
           str = str.to_s.tr(".", "_")
           return str unless /[A-Z-]|::/.match?(str)
 
-          @snake_case_cache ||= {}
-          cached = @snake_case_cache[str]
+          cache = name_cache(SNAKE_CASE_CACHE_SLOT)
+          cached = cache[str]
           return cached if cached
 
           result = str.gsub("::", "/")
@@ -87,8 +105,8 @@ module Lutaml
             .downcase
 
           # Evict oldest entry if cache is full
-          @snake_case_cache.shift if @snake_case_cache.size >= CACHE_SIZE_LIMIT
-          @snake_case_cache[str] = result
+          cache.shift if cache.size >= CACHE_SIZE_LIMIT
+          cache[str] = result
         end
 
         # Simple English pluralization for method names.

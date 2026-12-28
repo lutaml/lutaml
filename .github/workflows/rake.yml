@@ -16,17 +16,26 @@ concurrency:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    # The mswin-4.1 leg is informational until the MSVC Ruby has a
+    # prebuilt ffi: ffi 1.17.x ships no x64-mswin64 gem and its source
+    # build fails under clang-cl (dump.c: unistd.h not found), so
+    # `bundle install` cannot complete there.
+    continue-on-error: ${{ matrix.ruby == 'mswin-4.1' }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         ruby: ["3.3", "3.4", "4.0", "4.1"]
         exclude:
-          # Ruby 4.1 has no Windows build in ruby/setup-ruby yet
-          # ("Unknown version 4.1 for ruby on windows-2025") — add the
-          # windows 4.1 leg when it ships.
+          # Plain `4.1` on Windows waits for the RubyInstaller ucrt build
+          # (setup-ruby's default Windows engine). Ruby 4.1 IS available
+          # on Windows as the MSVC build — setup-ruby `mswin-4.1`
+          # (v1.351.0) — included below.
           - os: windows-latest
             ruby: "4.1"
+        include:
+          - os: windows-latest
+            ruby: "mswin-4.1"
     steps:
       - uses: actions/checkout@v6
 
@@ -74,6 +83,9 @@ jobs:
       - name: Install dependencies
         run: bundle install
 
+      - name: Compile the native extension
+        run: bundle exec rake compile
+
       - name: Run the extension Ruby specs
         run: bundle exec rspec ext/lutaml_rs_native/spec
 
@@ -96,7 +108,7 @@ jobs:
       - name: Install source gem without native extension
         env:
           LUTAML_PURE_RUBY: "1"
-        run: gem install --local pkg/lutaml-source.gem --no-document
+        run: gem install pkg/lutaml-source.gem --no-document
 
       - name: Smoke test pure-Ruby install
         run: |

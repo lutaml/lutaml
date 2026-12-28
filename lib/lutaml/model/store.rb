@@ -78,9 +78,54 @@ module Lutaml
         WeakBucket = WeakRefBucket
       end
 
+      # A non-main Ractor on Ruby < 3.4 can use neither bucket: WeakRef
+      # keeps a class variable (Ractor::IsolationError) and the WeakMap
+      # carries the pre-3.4 teardown hazard above. That worker's store
+      # lives as long as the Ractor, so a plain identity Hash holds its
+      # objects strongly (lutaml/lutaml#1904).
+      class RactorBucket
+        include Enumerable
+
+        def initialize
+          @objects = {}.compare_by_identity
+        end
+
+        def []=(object, _value)
+          @objects[object] = true
+        end
+
+        def each_key(&block)
+          return enum_for(:each_key) unless block
+
+          @objects.each_key(&block)
+          self
+        end
+
+        def each
+          return enum_for(:each) unless block_given?
+
+          each_key { |object| yield [object, true] }
+          self
+        end
+      end
+
+      def self.bucket_class
+        return WeakBucket if Lutaml::Context.main? || RUBY_VERSION >= "3.4"
+
+        RactorBucket
+      end
+
+      # Ractor-local slot for the reference store: the index is Context
+      # information (live objects, never published), so a non-main Ractor
+      # keeps its own store instead of reading the main Ractor's instance
+      # (lutaml/lutaml#1904).
+      INSTANCE_SLOT = :__lutaml_reference_store__
+
       class << self
         def instance
-          @instance ||= new
+          return @instance ||= new if Lutaml::Context.main?
+
+          Lutaml::Context.local(INSTANCE_SLOT, new)
         end
 
         # lutaml#808: Ruby 3.3's GC has a WeakMap-mark hazard under
@@ -101,7 +146,11 @@ module Lutaml
         end
 
         def reset!
-          @instance = new
+          if Lutaml::Context.main?
+            @instance = new
+          else
+            Lutaml::Context.local_set(INSTANCE_SLOT, new)
+          end
         end
 
         def register(object)
@@ -126,7 +175,8 @@ module Lutaml
       def initialize
         # WeakMap-based buckets: value presence marks liveness, no
         # per-instance allocation (lutaml#695).
-        @store = ::Hash.new { |hash, key| hash[key] = WeakBucket.new }
+        bucket = self.class.bucket_class
+        @store = ::Hash.new { |hash, key| hash[key] = bucket.new }
         # Nested index: { model_key => { reference_key => { value => object } } }
         # Grouped by model_key so register only iterates this class's own indices.
         @index = {}
@@ -209,8 +259,16 @@ module Lutaml
         entries = model_indices[reference_key] = {}
         each_live(model_key) do |obj|
           value = obj.public_send(reference_key)
-          entries[value] = WeakRef.new(obj) if value
+          entries[value] = index_entry(obj) if value
         end
+      end
+
+      # WeakRef keeps its map in a class variable, which a non-main
+      # Ractor cannot touch (lutaml/lutaml#1904): a worker's store is
+      # that Ractor's own, so its index holds the object itself — the
+      # reference lives as long as the Ractor's store does.
+      def index_entry(object)
+        Lutaml::Context.main? ? WeakRef.new(object) : object
       end
 
       # Update indices that already exist for this model class only.
@@ -222,11 +280,13 @@ module Lutaml
 
         model_indices.each_key do |reference_key|
           value = object.public_send(reference_key)
-          model_indices[reference_key][value] = WeakRef.new(object) if value
+          model_indices[reference_key][value] = index_entry(object) if value
         end
       end
 
       def dereference(entry)
+        return entry unless entry.is_a?(WeakRef)
+
         entry.__getobj__ if entry.weakref_alive?
       rescue WeakRef::RefError
         nil
@@ -246,7 +306,7 @@ module Lutaml
 
         model_indices.delete_if do |_reference_key, entries|
           entries.delete_if do |_value, ref|
-            !ref.weakref_alive?
+            ref.is_a?(WeakRef) && !ref.weakref_alive?
           rescue WeakRef::RefError
             true
           end
