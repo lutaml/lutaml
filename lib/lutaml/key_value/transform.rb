@@ -231,9 +231,9 @@ module Lutaml
         # list to the builds it spawns, so the cycle point references
         # the same rows instead of refusing the model (#1297). Both the
         # publication and the session's results are thread-local: a
-        # concurrent build never sees them, and a session commits only
-        # when its outermost build succeeds — an inner plan referencing
-        # rows a failed outer build never finished must not survive.
+        # concurrent build never sees them. Publish rows only when the
+        # outermost build succeeds, since child plans may reference
+        # unfinished outer rows.
         building = Lutaml::Context.current.fetch(:kv_group_plan_building) { {} }
         return building[key] if building.key?(key)
 
@@ -252,14 +252,12 @@ module Lutaml
           if building.empty?
             session = Lutaml::Context.current.read(:kv_group_plan_session)
             Lutaml::Context.current.delete(:kv_group_plan_session)
-            # Only the outermost verdict decides: an inner plan that
-            # completed references the outer rows, so a failed outer
-            # build (false, an exception) commits nothing at all. A
-            # concurrent build that committed first keeps its plan.
-            if built
-              session&.each do |built_key, result|
-                KV_GROUP_PLANS[built_key] = result unless KV_GROUP_PLANS.key?(built_key)
-              end
+            # A false verdict holds no rows and is safe to reuse when
+            # the walk visits the same ineligible descendants.
+            session&.each do |built_key, result|
+              next unless built || (built == false && result == false)
+
+              KV_GROUP_PLANS.put_if_absent(built_key, result)
             end
           end
         end
