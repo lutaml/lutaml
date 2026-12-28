@@ -65,6 +65,47 @@ RSpec.describe Lutaml::KeyValue::Transform do
     end
   end
 
+  it "checks shared recursive table rows once when a cell requires the walk",
+     :aggregate_failures do
+    cell = Class.new(Lutaml::Model::Serializable) do
+      attribute :table, "SharedPlanTable"
+      attribute :lines, :string, collection: 1..2
+      key_value do
+        map "table", to: :table
+        map "lines", to: :lines
+      end
+    end
+    stub_const("SharedPlanCell", cell)
+    row = Class.new(Lutaml::Model::Serializable) do
+      attribute :cells, cell, collection: true
+      key_value { map "cells", to: :cells }
+    end
+    stub_const("SharedPlanRow", row)
+    table = Class.new(Lutaml::Model::Serializable) do
+      attribute :header, row
+      attribute :body, row
+      key_value do
+        map "header", to: :header
+        map "body", to: :body
+      end
+    end
+    stub_const("SharedPlanTable", table)
+
+    builds = Hash.new(0)
+    allow(described_class).to receive(:build_kv_group_plan).and_wrap_original do |method, model, *args|
+      builds[model] += 1
+      method.call(model, *args)
+    end
+
+    result = table.from_hash(
+      "header" => { "cells" => [{ "lines" => ["Heading"] }] },
+      "body" => { "cells" => [{ "lines" => ["Value"] }] },
+    )
+    expect(result.header.cells.first.lines).to eq(["Heading"])
+    expect(result.body.cells.first.lines).to eq(["Value"])
+    expect(builds).to eq({ table => 1, row => 1, cell => 1 })
+  end
+
   it "discards completed children when the outer build raises and retries cleanly",
      :aggregate_failures do
     models = shared_graph(3)
