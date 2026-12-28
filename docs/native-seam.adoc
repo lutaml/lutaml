@@ -126,7 +126,11 @@ Symbols, temporal casts, format spellings, hash scalars, complement merge,
 empty child pruning) with frozen-key sharing; `emit_model_json` returns exact
 JSON text with the same typing, skipping both the intermediate Hash and the
 Ruby JSON adapter. The legacy `KvEmitter` path remains for child-map plans and
-older extensions. Traversal is iterative to 20,000 levels.
+older extensions. Traversal is iterative to 20,000 levels. A nested instance
+whose class is not the one its row planned (a subclass of the declared type,
+which carries attributes the plan has no rows for) is refused on both plan
+lanes: the Ruby transform serializes the runtime class, so the document rides
+the interpretive lane instead of losing the subclass attributes.
 
 | Explicit shapes refused to the Ruby lane
 | named fallback

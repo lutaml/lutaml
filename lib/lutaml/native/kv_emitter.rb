@@ -146,9 +146,9 @@ module Lutaml
       # ---- Attribute building --------------------------------------------
 
       def build_frame(node, instance, depth, active)
-        unless instance.is_a?(node.model_class)
+        unless instance.instance_of?(node.model_class)
           raise Unrepresentable,
-                "instance is a #{instance.class}, expected #{node.model_class}"
+                "instance is a #{instance.class}, the plan serializes #{node.model_class}"
         end
         if depth > Lutaml::Native::MAX_NATIVE_DEPTH
           raise Unrepresentable,
