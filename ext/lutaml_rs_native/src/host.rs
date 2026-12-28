@@ -1684,10 +1684,20 @@ fn resolve_polymorphic_plan(
                     }
                 }
             }
-            if let Some(plan) = graph.plan(declared) {
-                if plan.model == name {
-                    return Ok(declared.to_owned());
-                }
+        }
+    }
+    // A row whose instance is not of the planned class (a subclass
+    // carrying attributes the plan has no rows for) has no plan to
+    // follow: the Ruby lane serializes the runtime class, so the fused
+    // lane refuses instead of emitting the declared class's rows only.
+    if let Some(plan) = graph.plan(declared) {
+        let class_name = class_value_name(ruby, instance.class().as_value())?;
+        if let Some(name) = class_name {
+            if plan.model != name {
+                return Err(argument(
+                    ruby,
+                    format!("instance is {name}, the plan serializes {}", plan.model),
+                ));
             }
         }
     }
