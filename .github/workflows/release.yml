@@ -111,8 +111,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Configure git identity (required for gem bump to create commits)
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git config user.name "lutaml-ci"
+          git config user.email "lutaml@ribose.com"
 
           # Empty bump_type = the auto-release trigger (a version bump
           # landing on main IS the release decision): read the version

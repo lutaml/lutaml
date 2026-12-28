@@ -197,3 +197,5 @@ jobs:
           title: "Update performance baselines"
           branch: update-baselines
           body: "Automated baseline update from CI performance run."
+          author: lutaml-ci <lutaml@ribose.com>
+          committer: lutaml-ci <lutaml@ribose.com>
