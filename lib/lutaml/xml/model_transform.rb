@@ -25,10 +25,21 @@ module Lutaml
       # #1212 lenient parent-form match is never blocked.
       EMPTY_EXACT_CLAIMS = {}.freeze
 
+      # The empty-collection sentinels of a collection attribute: a
+      # childless <items /> or an empty <items></items> child. Shared
+      # constants — the literal [[nil], [""]] pair allocated three
+      # arrays per collection attribute parse.
+      EMPTY_COLLECTION_VALUES = [[nil].freeze, [""].freeze].freeze
+
       # Fiber-local pool of the per-element rule visit lists (see
       # rule_visit_list): one Array per nesting level, none allocated
       # per element.
       RULE_VISIT_POOL = :lutaml_xml_rule_visit_pool
+
+      # Fiber-local pool of the per-element child-name Sets (see
+      # acquire_child_names_set): one Set plus its backing Hash per
+      # parsed element, shared here across elements of a nesting level.
+      CHILD_NAMES_SET_POOL = :lutaml_xml_child_names_set_pool
 
       # Per (model class, register): compiled records for the mapping
       # rules — attribute, derived/valid flags, and #765 group-skip —
@@ -452,17 +463,26 @@ module Lutaml
           child_names_set = if ec.empty?
                               EMPTY_CHILD_NAMES
                             else
-                              Set.new
+                              acquire_child_names_set
                             end
           ec.each do |child|
-            child_names_set.add(child.namespaced_name)
-            child_names_set.add(child.unprefixed_name)
+            namespaced = child.namespaced_name
+            child_names_set.add(namespaced)
+            unprefixed = child.unprefixed_name
+            child_names_set.add(unprefixed)
             # URI-qualified spelling: prefix-independent exact matching
             # against the rule's URI-form namespaced name — derived
             # models bind per schema unit while instances spell
-            # arbitrary prefixes (#1212).
+            # arbitrary prefixes (#1212). When namespaced_name already
+            # is that spelling (a prefix resolved to the URI, or the
+            # default namespace), adding it again would only mint a
+            # duplicate string.
             if (c_uri = child.namespace_uri)
-              child_names_set.add("#{c_uri}:#{child.unprefixed_name}")
+              already = namespaced.getbyte(c_uri.bytesize) == COLON_BYTE &&
+                namespaced.bytesize == c_uri.bytesize + unprefixed.bytesize + 1 &&
+                namespaced.start_with?(c_uri) &&
+                namespaced.end_with?(unprefixed)
+              child_names_set.add("#{c_uri}:#{unprefixed}") unless already
             end
           end
         end
@@ -741,7 +761,21 @@ module Lutaml
 
         run_consolidation(instance, effective_register, instance_is_serialize)
 
+        release_child_names_set(child_names_set)
         instance
+      end
+
+      # A pooled Set for the element's child names, cleared on reuse.
+      def acquire_child_names_set
+        set = Lutaml::Context.current.stack(CHILD_NAMES_SET_POOL).pop
+        set ? set.clear : Set.new
+      end
+
+      def release_child_names_set(set)
+        return unless set && !set.frozen?
+
+        set.clear
+        Lutaml::Context.current.stack(CHILD_NAMES_SET_POOL).push(set)
       end
 
       # #1031: wildcard attribute families. After the explicit attribute
@@ -2001,6 +2035,12 @@ _effective_register)
         base_cast_options[:resolved_type] = attr_type
 
         nested_mapping = nested_collection_attribute_mapping(attr, attr_type, effective_register)
+        # One cast-options hash per distinct child namespace, not one per
+        # child: the dup below ran for every child of a namespaced
+        # collection (every child of a default-namespace document), and
+        # the per-namespace hash also lets the child-options memo it
+        # carries be reused across the children (lutaml#1311).
+        ns_cast_options = nil
 
         children.each do |child|
           if !rule_has_custom_method &&
@@ -2014,12 +2054,15 @@ _effective_register)
 
             # Performance: Build cast_options efficiently (dup + []= cheaper than merge)
             cast_options = if (child_namespace_uri = cast_child.namespace_uri)
-                             ns_type = attr.type_with_namespace(effective_register,
-                                                                child_namespace_uri)
-                             cast_options = base_cast_options.dup
-                             cast_options[:namespace_uri] = child_namespace_uri
-                             cast_options[:resolved_type] = ns_type
-                             cast_options
+                             cache = (ns_cast_options ||= {})
+                             cache[child_namespace_uri] ||= begin
+                               ns_type = attr.type_with_namespace(effective_register,
+                                                                  child_namespace_uri)
+                               options_for_ns = base_cast_options.dup
+                               options_for_ns[:namespace_uri] = child_namespace_uri
+                               options_for_ns[:resolved_type] = ns_type
+                               options_for_ns
+                             end
                            else
                              base_cast_options
                            end
@@ -2133,8 +2176,13 @@ _effective_register)
         #   <store><items xsi:nil="true"/></store>
         #   <store><items></items></store>
         #
-        # these are considered empty collection
-        return [] if attr&.collection? && [[nil], [""]].include?(values)
+        # these are considered empty collection. The is_a?(Array) guard
+        # keeps Array#== off model values: comparing a model to [nil]
+        # asks it respond_to?(:to_ary), which falls through
+        # respond_to_missing? to attribute_exist? — two String
+        # allocations per collection rule on every model value.
+        return [] if attr&.collection? && values.is_a?(Array) &&
+          EMPTY_COLLECTION_VALUES.include?(values)
         return values if attr&.collection?
 
         # Keep the over-count (don't collapse via .first) so it reaches the

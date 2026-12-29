@@ -216,9 +216,14 @@ module Lutaml
         elsif inherited.nil? || inherited.empty?
           own
         else
-          merged = inherited.dup
-          own.each { |prefix, ns| merged[prefix] = ns }
-          merged
+          # The merged map is a pure function of own and inherited until
+          # either changes (add_namespace clears the memo): this dup +
+          # copy ran on every namespaces read of a namespaced element.
+          @merged_namespaces ||= begin
+            merged = inherited.dup
+            own.each { |prefix, ns| merged[prefix] = ns }
+            merged
+          end
         end
       end
 
@@ -260,6 +265,7 @@ module Lutaml
       def add_namespace(namespace)
         @namespaces ||= {}
         @namespaces[namespace.prefix] = namespace
+        @merged_namespaces = nil
       end
 
       def default_namespace
