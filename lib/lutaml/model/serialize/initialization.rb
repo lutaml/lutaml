@@ -211,6 +211,7 @@ module Lutaml
           # The merged attribute view is built from the structures
           # below; a replacement makes any cached merge stale.
           @merged_attributes_cache = nil
+          @delta_arming_read_plans = nil
           @collection_consolidation_attributes = nil
           case structure
           when :mappings
@@ -642,6 +643,7 @@ module Lutaml
 
           # Clear memoized attribute merge (see .attributes)
           @merged_attributes_cache = nil
+          @delta_arming_read_plans = nil
           @instantiate_writers = nil
           @instantiate_attr_pairs = nil
           @absent_passthrough_attributes = nil
@@ -1243,6 +1245,41 @@ module Lutaml
             attributes(register_id).to_h do |name, _|
               [name, :"__lutaml_raw_#{name}"]
             end.freeze
+        end
+
+        # Stored-attribute read plan for delta arming: a map of
+        # non-derived plain-named attribute name to its generated raw
+        # reader, plus the exotic attribute names that read through the
+        # public reader. Precomputed per (class, register): arming reads
+        # every attribute of every node, and resolving the reader name
+        # per attribute per armed instance allocated a fresh string
+        # and symbol.
+        def delta_arming_read_plan(register_id = nil)
+          cache = if Lutaml::Context.main?
+                    @delta_arming_read_plans ||= {}
+                  else
+                    worker = Lutaml::Context.local(
+                      :__lutaml_delta_arming_read_plans__, {}
+                    )
+                    worker[self] ||= {}
+                  end
+          cache[register_id] ||= begin
+            attrs = attributes(register_id)
+            if attrs
+              readers = {}
+              exotic = []
+              attrs.each do |name, attr|
+                next if attr.derived?
+
+                if name.to_s.match?(AttributeDefinition::PLAIN_NAME)
+                  readers[name] = :"__lutaml_raw_#{name}"
+                else
+                  exotic << name
+                end
+              end
+              [readers.freeze, exotic.freeze].freeze
+            end
+          end
         end
 
         # The per-Ractor home of the register accessors a worker could not

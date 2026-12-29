@@ -103,6 +103,13 @@ module Lutaml
           logger
         end
 
+        # Whether a channel handler other than the discarding default is
+        # installed for the current Ractor. Hot emitters check this first
+        # so the telemetry-off default builds no event arguments.
+        def channel_logging_enabled?
+          !channel_handler.equal?(NullHandler.instance)
+        end
+
         # ---- Emit --------------------------------------------------------
 
         # Build a validated Precono::Diagnostic for a code declared by the

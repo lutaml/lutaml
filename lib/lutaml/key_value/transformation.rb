@@ -1276,7 +1276,7 @@ child_mappings, options)
         plan = value_serializer.serialize_value_plan(rule)
 
         if plan[:reference]
-          return plan[:attr].serialize(value, format, register_id, {})
+          return plan[:attr].serialize(value, format, register_id)
         end
 
         # Validate that value is an instance of the expected Serializable type
