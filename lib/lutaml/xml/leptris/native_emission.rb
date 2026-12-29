@@ -44,6 +44,16 @@ module Lutaml
                                     collection_native
                                     ordered_deferred].freeze
 
+        # Cached static row-gate info used when a plan's static gate
+        # refused the ops lane (never built a rows list).
+        FAILED_ROWS_GATE = {
+          ok: false,
+          content: [].freeze,
+          placeholders: [].freeze,
+          deferred: [].freeze,
+          nested: [].freeze,
+        }.freeze
+
         # Fiber-local buffer of reusable op Hash slots. The engine's
         # build_result copies every op into FFI memory before it
         # returns, so the Ruby hashes are dead weight past the call;
@@ -94,20 +104,14 @@ module Lutaml
           # A nil instance runs the static checks only.
           def compatible?(plan, instance = nil, register = nil)
             return false if plan.nil?
-            # A cyclic plan has no emission tree (see cyclic_emission?):
-            # refused here too, whatever the instance holds.
-            return false if register && cyclic_emission?(plan, register)
-            # The wildcard attribute family spells dynamic names the
-            # flat ops layout cannot carry: the DOM lane emits it after
-            # the mapped rows (plan_serializer#write_all_attributes).
-            # The marker rides the tree graph, so a nested wildcard
-            # child of an otherwise plain plan refuses the ops lane as
-            # well.
-            return false if all_attributes_tree?(plan[:tree])
-            # A collection several rows feeds emits once, under its first
-            # row (lutaml#1356): the DOM lane's row loop knows the
-            # shape; the ops layout would write every row's full value.
-            return false if plan[:shared_collections]
+
+            entry = static_gate_entry(plan, register)
+            compat = entry[:compat]
+            if compat.nil?
+              compat = entry[:compat] = compute_compat_static(plan, register) || false
+            end
+            return false unless compat
+
             # Source declarations the ops layout cannot spell (an extra
             # vocabulary the parsed root declared, a second prefix for a
             # declared namespace): the DOM lane re-declares them.
@@ -118,8 +122,6 @@ module Lutaml
             # order.
             return false if instance && !plan[:ordered] &&
               PlanSerializer.ordered_walk?(plan, instance)
-            return false if namespaced_tree?(plan[:tree]) &&
-              !engine_ns_prefix_safe?
             return false unless ordered_ns_emittable?(plan, instance)
             # A prefixed-parsed root pins the root's prefix form (format
             # preservation, priority 1), and the ops spelling inherits
@@ -128,8 +130,7 @@ module Lutaml
             # lane spells those bare; the ops lane cannot, so a prefixed
             # source carrying an unqualified element row stays off it.
             return false if instance.is_a?(::Lutaml::Model::Serialize) &&
-              prefixed_source?(instance) &&
-              unqualified_element_row?(plan[:tree])
+              prefixed_source?(instance) && compat[:unqualified]
             return false if plan[:ordered] && instance.is_a?(::Lutaml::Model::Serialize) &&
               instance.element_order.nil?
             # An UNORDERED instance (no parse-captured element_order)
@@ -143,11 +144,42 @@ module Lutaml
             # unordered trees spell faithfully (the clrScheme shape);
             # the DOM lane serves the rest until the flat emission
             # numbering matches the descriptor walk.
-            return false if multi_exact_ns_tree?(plan[:tree]) &&
+            return false if compat[:multi_exact] &&
               instance.is_a?(::Lutaml::Model::Serialize) &&
               instance.element_order.nil?
 
-            subtree_gate_ok?(plan, instance, register)
+            subtree_gate_ok?(plan, instance, register, entry)
+          end
+
+          # Plan-static half of compatible?: these predicates depend only
+          # on the compiled plan (and register/engine capability), never
+          # on instance values. Memoized per (plan, register) so repeated
+          # emissions and nested subtree gates do not re-walk the tree.
+          def compute_compat_static(plan, register)
+            return nil if register && cyclic_emission?(plan, register)
+            return nil if all_attributes_tree?(plan[:tree])
+            return nil if plan[:shared_collections]
+            return nil if namespaced_tree?(plan[:tree]) &&
+              !engine_ns_prefix_safe?
+
+            {
+              unqualified: unqualified_element_row?(plan[:tree]),
+              multi_exact: multi_exact_ns_tree?(plan[:tree]),
+            }.freeze
+          end
+
+          # Per-(plan, register) memo table for the static emission
+          # gates, stored on the plan so its lifetime follows the
+          # PlanCompiler cache entry (flat_graph_for uses the same
+          # pattern). An external WeakMap dropped its value table on GC
+          # (values are weak), re-running the gate every emission.
+          def static_gate_entry(plan, register)
+            gates = plan[:static_gates]
+            unless gates
+              gates = {}.compare_by_identity
+              plan[:static_gates] = gates
+            end
+            gates[register] ||= {}
           end
 
           # Whether the tree itself or any planned child row's subtree
@@ -329,22 +361,11 @@ module Lutaml
           # instance must carry a pristine parse-built element_order
           # with Element/Text entries only (comments and PIs keep the
           # DOM lane; mutation reroutes through the reconciler).
-          def subtree_gate_ok?(plan, instance, register)
-            return false unless plan[:rows].all? do |row|
-              gate_row_kind?(row, register)
-            end
-            return false if content_cdata?(plan)
-            # when_attribute partition rows (#88) re-emit their
-            # discriminator pairs on the wire element; a scalar op has
-            # no attribute spelling for them, so the DOM lane writes
-            # these plans.
-            return false if plan[:row_tags]
-            # Element rows with cdata: true have no native text-op spelling
-            # (the engine walk emits plain text); the plan serializer mints
-            # the CDATA node for them. The plan cdata flag also rides
-            # content rules (their text includes CDATA runs), which emit
-            # as plain text all the same.
-            return false if scalar_cdata_rule?(plan)
+          def subtree_gate_ok?(plan, instance, register, entry = nil)
+            entry ||= static_gate_entry(plan, register)
+            core = entry[:core]
+            core = entry[:core] = core_gate_ok?(plan, register) if core.nil?
+            return false unless core
 
             if plan[:ordered] && instance.is_a?(::Lutaml::Model::Serialize)
               return false if instance.element_order.nil?
@@ -368,22 +389,107 @@ module Lutaml
               )
             end
 
-            # Attribute values spelling through a type's own to_xml hook
-            # are written by the DOM lane's text path.
-            plan[:attr_rows].each do |(_rule, attr, _name)|
-              return false if PlanSerializer.custom_xml_type?(attr.type(register))
-            end
+            attr_ok = entry[:attr]
+            attr_ok = entry[:attr] = attr_gate_ok?(plan, register) if attr_ok.nil?
+            return false unless attr_ok
 
             return true unless instance.is_a?(::Lutaml::Model::Serialize)
 
+            rows = entry[:rows]
+            rows = entry[:rows] = rows_gate_info(plan, register) if rows.nil?
+            return false unless rows[:ok]
+
+            rows[:content].each do |(attr, delegate)|
+              return false if value_of(instance, attr, delegate).is_a?(::Array)
+            end
+            rows[:placeholders].each do |(rule, attr, delegate)|
+              value = value_of(instance, attr, delegate)
+              return false if PlanSerializer.render_value?(rule, value, instance) &&
+                PlanSerializer.placeholder_for(rule, value)
+            end
+            rows[:deferred].each do |(attr, delegate)|
+              value = value_of(instance, attr, delegate)
+              return false unless ValueItems.item_count(value).zero?
+            end
+            rows[:nested].each do |(attr, delegate, declared_type, child_plan)|
+              value = value_of(instance, attr, delegate)
+              ValueItems.each_item(value) do |item|
+                next unless item
+
+                return false unless item.instance_of?(declared_type) && child_plan
+                return false if blank_opt_out_unspellable?(child_plan, item)
+                return false unless subtree_gate_ok?(child_plan, item, register)
+              end
+            end
+            true
+          end
+
+          # Plan-static gate checks that run before any instance value is
+          # read. Status returns false (1:1 with the previous ordering).
+          def core_gate_ok?(plan, register)
+            return false unless plan[:rows].all? do |row|
+              gate_row_kind?(row, register)
+            end
+            return false if content_cdata?(plan)
+            # when_attribute partition rows (#88) re-emit their
+            # discriminator pairs on the wire element; a scalar op has
+            # no attribute spelling for them, so the DOM lane writes
+            # these plans.
+            return false if plan[:row_tags]
+            # Element rows with cdata: true have no native text-op spelling
+            # (the engine walk emits plain text); the plan serializer mints
+            # the CDATA node for them. The plan cdata flag also rides
+            # content rules (their text includes CDATA runs), which emit
+            # as plain text all the same.
+            return false if scalar_cdata_rule?(plan)
+
+            true
+          end
+
+          # Attribute values spelling through a type's own to_xml hook
+          # are written by the DOM lane's text path.
+          def attr_gate_ok?(plan, register)
+            plan[:attr_rows].all? do |(_rule, attr, _name)|
+              !PlanSerializer.custom_xml_type?(attr.type(register))
+            end
+          end
+
+          # The instance-dependent row gates grouped by what they read,
+          # built once per (plan, register) instead of re-classifying
+          # every row for every nested item:
+          # - content: content runs of an unordered plan interleave with
+          #   element children, so an Array value must go to the
+          #   interpretive apply_mixed_content;
+          # - placeholders: a nil/empty value rendering a policy leaf
+          #   (xsi:nil, blank) has no ops spelling;
+          # - deferred: a VALUED cycle-point row keeps the DOM lane
+          #   (the empty value emits nothing);
+          # - nested: item class / child plan / recursive subtree gate.
+          # Whether a nil/empty/uninitialized value can ever render a
+          # placeholder leaf under the rule's :to value map. A plain
+          # rule carries {nil: :omitted, empty: :omitted,
+          # omitted: :omitted}, so the per-value gate needs no value
+          # read at all (the 500-row profile spent 20% of to_xml in
+          # subtree_gate_ok? re-checking exactly these rows).
+          def placeholder_possible?(rule)
+            to_map = rule.value_map(:to)
+            nil_mode = to_map[:nil]
+            empty_mode = to_map[:empty]
+            omitted_mode = to_map[:omitted]
+            (!nil_mode.nil? && nil_mode != :omitted) ||
+              empty_mode == :nil || empty_mode == :blank ||
+              (!omitted_mode.nil? && omitted_mode != :omitted)
+          end
+
+          def rows_gate_info(plan, register)
+            content = []
+            placeholders = []
+            deferred = []
+            nested = []
             plan[:rows].each do |(rule, attr, kind, _sp, delegate, _type)|
-              # Content runs of an unordered plan interleave with the
-              # element children (the interpretive apply_mixed_content);
-              # the flat ops layout emits mapping order.
               if !plan[:ordered] && attr &&
-                  PlanSerializer::CONTENT_KINDS.include?(kind) &&
-                  value_of(instance, attr, delegate).is_a?(::Array)
-                return false
+                  PlanSerializer::CONTENT_KINDS.include?(kind)
+                content << [attr, delegate].freeze
               end
               next unless rule.name
 
@@ -391,62 +497,28 @@ module Lutaml
               # spelled by the DOM lane's own text path.
               if TEXT_ROW_KINDS.include?(kind) &&
                   PlanSerializer.custom_xml_type?(attr.type(register))
-                return false
+                return FAILED_ROWS_GATE
               end
 
-              # A nil/empty value rendering a policy leaf (xsi:nil,
-              # blank) has no ops spelling: the DOM lane mints it.
-              if PlanSerializer::PLACEHOLDER_KINDS.include?(kind)
-                value = value_of(instance, attr, delegate)
-                return false if PlanSerializer.render_value?(rule, value, instance) &&
-                  PlanSerializer.placeholder_for(rule, value)
+              if PlanSerializer::PLACEHOLDER_KINDS.include?(kind) &&
+                  placeholder_possible?(rule)
+                placeholders << [rule, attr, delegate].freeze
               end
-
               if kind == :child_deferred
-                # A VALUED cycle-point row keeps the DOM lane: the
-                # native ordered replay has no ops spelling for it —
-                # the island's nested rows render as scalar
-                # placeholders and the data drops (lutaml#1130,
-                # the OOXML bibliography's Author→author recursion).
-                # Empty deferred rows ride the native lane untouched.
-                value = value_of(instance, attr, delegate)
-                return false unless ValueItems.item_count(value).zero?
-
-                next
-              end
-              next unless NESTED_ROW_KINDS.include?(kind)
-
-              declared_type = _type || attr.type(register)
-              value = value_of(instance, attr, delegate)
-              # Every item that passes the instance_of? guard below is of
-              # the declared class, so its compiled plan is ONE lookup
-              # for the whole row: resolved on the first item instead of
-              # per item (the walk visits every value of the document,
-              # so a per-item compile cost two Arrays per nested member
-              # on every to_xml — the round-9 emission audit, #1359).
-              child_plan = nil
-              ValueItems.each_item(value) do |item|
-                next unless item
-
-                # A value of another class than the row's declared type
-                # serializes through its own mapping (the interpretive
-                # dispatch on value.class); the emission graph is built
-                # from the declared type's plan — the DOM lane compiles
-                # the item's own.
-                return false unless item.instance_of?(declared_type)
-
-                # leptris#1966: the emit compiles the ITEM CLASS's
-                # plan (nested_plans[[item.class, name]]) — the gate
-                # must gate exactly what emit emits. Unknown classes
-                # refuse here: the doc takes the DOM lane.
-                child_plan ||= PlanCompiler.compile(item.class, register)
-                return false unless child_plan
-                return false if blank_opt_out_unspellable?(child_plan, item)
-                return false unless subtree_gate_ok?(child_plan, item,
-                                                     register)
+                deferred << [attr, delegate].freeze
+              elsif NESTED_ROW_KINDS.include?(kind)
+                declared_type = _type || attr.type(register)
+                child_plan = PlanCompiler.compile(declared_type, register)
+                nested << [attr, delegate, declared_type, child_plan].freeze
               end
             end
-            true
+            {
+              ok: true,
+              content: content.freeze,
+              placeholders: placeholders.freeze,
+              deferred: deferred.freeze,
+              nested: nested.freeze,
+            }.freeze
           end
 
           # Row kinds the emission graph can address: scalar and
@@ -604,12 +676,13 @@ module Lutaml
             # DOM-lane fallback.
             return nil if cyclic_emission?(plan, register)
 
-            buf = Lutaml::Context.current.stack(OP_BUFFER_KEY)
-            base = Lutaml::Context.current.read(OP_BUFFER_BASE_KEY) || 0
+            context = Lutaml::Context.current
+            buf = context.stack(OP_BUFFER_KEY)
+            base = context.read(OP_BUFFER_BASE_KEY) || 0
             len = base
             result = nil
             begin
-              op_slot(buf, len)
+              op_slot(context, buf, len)
               buf[len][:kind] = :element
               buf[len][:row_index] = ROOT_ROW
               graph = if emission_lane?(plan, instance)
@@ -619,11 +692,11 @@ module Lutaml
                       end
               root_index = graph[graph.tree_for(plan, register)]
               len = if plan[:ordered] && !instance.element_order.nil?
-                      emit_ordered(buf, len + 1, instance, plan, register,
-                                   root_index, graph)
+                      emit_ordered(context, buf, len + 1, instance, plan,
+                                   register, root_index, graph)
                     else
-                      emit_element(buf, len + 1, instance, plan, register,
-                                   root_index, graph)
+                      emit_element(context, buf, len + 1, instance, plan,
+                                   register, root_index, graph)
                     end
               # A nil walk is the bail signal: a valued cycle-point or
               # type-only row the ops lane cannot spell (#1130).
@@ -633,7 +706,7 @@ module Lutaml
               if len.nil?
                 len = base
               else
-                op_slot(buf, len)
+                op_slot(context, buf, len)
                 buf[len][:kind] = :end
                 len += 1
                 d = if emission_lane?(plan, instance)
@@ -672,7 +745,7 @@ module Lutaml
               end
             ensure
               buf.slice!(len..) if buf.size > len
-              Lutaml::Context.current.write(OP_BUFFER_BASE_KEY, base)
+              context.write(OP_BUFFER_BASE_KEY, base)
             end
             result
           end
@@ -681,9 +754,15 @@ module Lutaml
           # element_order (ordered roots) or materializes deferred
           # subtrees (unordered roots with :raw rows).
           def emission_lane?(plan, instance)
-            return true if plan[:ordered] && !instance.element_order.nil?
+            if plan[:ordered]
+              return !instance.element_order.nil?
+            end
 
-            !plan[:ordered] && deferred_rows?(plan[:tree])
+            deferred = plan[:deferred_rows]
+            if deferred.nil?
+              deferred = plan[:deferred_rows] = deferred_rows?(plan[:tree])
+            end
+            deferred
           end
 
           # Ordered/deferred plans carry :raw tree rows — the parse
@@ -784,14 +863,14 @@ module Lutaml
           # (unique-name lenient, contested (URI, local) strict with
           # URI-less fallback) and push the same element/scalar ops
           # the declaration-order walk pushes.
-          def emit_ordered(buf, len, instance, plan, register, plan_index,
+          def emit_ordered(context, buf, len, instance, plan, register, plan_index,
                            graph = nil)
             # Same-name when_attribute rows share one dispatch slot here
             # too: nil hands the instance back for the fallback.
             return nil if PlanSerializer.shared_name_partition?(plan)
 
             my_index = plan_index
-            len = emit_attributes(buf, len, instance, plan, my_index,
+            len = emit_attributes(context, buf, len, instance, plan, my_index,
                                   register)
             inherited_ns = nil
             ns_index = ::Lutaml::Xml::Leptris::PlanSerializer.ns_index_for(plan)
@@ -833,7 +912,7 @@ module Lutaml
                 # emits it as a bare text node.
                 return nil unless content_entry
 
-                op_slot(buf, len)
+                op_slot(context, buf, len)
                 buf[len][:kind] = :scalar
                 buf[len][:plan_index] = my_index
                 buf[len][:row_index] = content_row_index
@@ -864,7 +943,7 @@ module Lutaml
                   next unless index < ValueItems.item_count(value)
 
                   element_indices[dispatch_key] = index + 1
-                  len = scalar_op(buf, len, my_index, row_index, attr,
+                  len = scalar_op(context, buf, len, my_index, row_index, attr,
                                   ValueItems.item_at(value, index), register)
                 when :nested, :ordered_deferred
                   item = if attr.collection?
@@ -893,21 +972,21 @@ module Lutaml
                                 end
                   next unless child_index
 
-                  op_slot(buf, len)
+                  op_slot(context, buf, len)
                   buf[len][:kind] = :element
                   buf[len][:plan_index] = my_index
                   buf[len][:row_index] = row_index
                   len += 1
                   len = if PlanSerializer.ordered_walk?(child_plan, item)
-                          emit_ordered(buf, len, item, child_plan, register,
+                          emit_ordered(context, buf, len, item, child_plan, register,
                                        child_index, graph)
                         else
-                          emit_element(buf, len, item, child_plan, register,
+                          emit_element(context, buf, len, item, child_plan, register,
                                        child_index, graph)
                         end
                   return nil if len.nil?
 
-                  op_slot(buf, len)
+                  op_slot(context, buf, len)
                   buf[len][:kind] = :end
                   len += 1
                 when :child_deferred
@@ -925,18 +1004,18 @@ module Lutaml
                       &.root_element
                     return nil if root.nil? || root.to_s != rule.name.to_s
 
-                    fragment = serialize_fragment(item, register)
+                    fragment = serialize_fragment(item, register, len)
                     return nil if fragment.nil?
                     next if fragment.empty?
 
-                    op_slot(buf, len)
+                    op_slot(context, buf, len)
                     buf[len][:kind] = :raw
                     buf[len][:plan_index] = my_index
                     buf[len][:value] = fragment
                     len += 1
                   end
                 when :scalar
-                  len = scalar_op(buf, len, my_index, row_index, attr,
+                  len = scalar_op(context, buf, len, my_index, row_index, attr,
                                   value, register)
                 end
               end
@@ -975,8 +1054,8 @@ module Lutaml
           # registered serializers) between slots, and a re-entrant
           # to_xml from that code must append after every written op,
           # never overlap this emission's slots.
-          def op_slot(buf, len)
-            Lutaml::Context.current.write(OP_BUFFER_BASE_KEY, len + 1)
+          def op_slot(context, buf, len)
+            context.write(OP_BUFFER_BASE_KEY, len + 1)
             (buf[len] ||= {}).clear
           end
 
@@ -985,12 +1064,12 @@ module Lutaml
           # once — collection members share that slot — so child flat
           # indices come from a static per-plan layout (relative to
           # this plan's index), never from a runtime counter.
-          def emit_element(buf, len, instance, plan, register, plan_index,
+          def emit_element(context, buf, len, instance, plan, register, plan_index,
                            graph = nil)
             my_index = plan_index
             layout = flat_layout_for(plan, instance, register)
 
-            len = emit_attributes(buf, len, instance, plan, my_index, register)
+            len = emit_attributes(context, buf, len, instance, plan, my_index, register)
 
             plan[:rows].each_with_index do |(rule, attr, kind, _spelling, delegate), row_index|
               value = value_of(instance, attr, delegate)
@@ -1003,16 +1082,16 @@ module Lutaml
                 # as the DOM lane does.
                 if value.is_a?(::Array)
                   value.each do |item|
-                    len = scalar_op(buf, len, my_index, row_index, attr, item,
+                    len = scalar_op(context, buf, len, my_index, row_index, attr, item,
                                   register)
                   end
                 else
-                  len = scalar_op(buf, len, my_index, row_index, attr, value,
+                  len = scalar_op(context, buf, len, my_index, row_index, attr, value,
                                 register)
                 end
               when :collection_native, :collection_cb
                 ValueItems.each_item(value) do |item|
-                  len = scalar_op(buf, len, my_index, row_index, attr, item,
+                  len = scalar_op(context, buf, len, my_index, row_index, attr, item,
                                 register)
                 end
               when :child_deferred
@@ -1035,11 +1114,11 @@ module Lutaml
                     &.root_element
                   return nil if root.nil? || root.to_s != rule.name.to_s
 
-                  fragment = serialize_fragment(item, register)
+                  fragment = serialize_fragment(item, register, len)
                   return nil if fragment.nil?
                   next if fragment.empty?
 
-                  op_slot(buf, len)
+                  op_slot(context, buf, len)
                   buf[len][:kind] = :raw
                   buf[len][:plan_index] = my_index
                   buf[len][:value] = fragment
@@ -1053,7 +1132,7 @@ module Lutaml
                 # with the element children); the ordered lane's
                 # unordered leaves do.
                 ValueItems.each_item(value) do |run|
-                  op_slot(buf, len)
+                  op_slot(context, buf, len)
                   buf[len][:kind] = :scalar
                   buf[len][:plan_index] = my_index
                   buf[len][:row_index] = row_index
@@ -1074,21 +1153,21 @@ module Lutaml
                                 end
                   next unless child_index
 
-                  op_slot(buf, len)
+                  op_slot(context, buf, len)
                   buf[len][:kind] = :element
                   buf[len][:plan_index] = my_index
                   buf[len][:row_index] = row_index
                   len += 1
                   len = if PlanSerializer.ordered_walk?(child_plan, item)
-                          emit_ordered(buf, len, item, child_plan, register,
+                          emit_ordered(context, buf, len, item, child_plan, register,
                                        child_index, graph)
                         else
-                          emit_element(buf, len, item, child_plan,
+                          emit_element(context, buf, len, item, child_plan,
                                        register, child_index, graph)
                         end
                   return nil if len.nil?
 
-                  op_slot(buf, len)
+                  op_slot(context, buf, len)
                   buf[len][:kind] = :end
                   len += 1
                 end
@@ -1101,7 +1180,14 @@ module Lutaml
           # plan serializer when the child compiles (native or DOM —
           # its own best lane), else the instance's own to_xml (the
           # interpretive writer; plan-less models own that lane).
-          def serialize_fragment(item, register)
+          # +base_len+ is the parent's next free op slot: a nested
+          # native emission appends there and trims back, so publish it
+          # to the shared buffer base once per re-entrant call instead
+          # of on every op (op_slot's Context lookup was 10% of the
+          # emission profile).
+          def serialize_fragment(item, register, base_len = nil)
+            Lutaml::Context.current.write(OP_BUFFER_BASE_KEY, base_len) if base_len
+
             child_plan = PlanCompiler.compile(item.class, register)
             return item.to_xml if child_plan.nil?
 
@@ -1173,7 +1259,7 @@ module Lutaml
           # instances carrying a recorded attribute order (parsed
           # documents whose XML attribute sequence must be replayed)
           # take the per-instance path.
-          def emit_attributes(buf, len, instance, plan, plan_index, register)
+          def emit_attributes(context, buf, len, instance, plan, plan_index, register)
             # Plain `model` instances may not carry the XML face accessors
             # (a runtime capability installed by the serialization hooks),
             # so the capability check mirrors should_use_element_order?
@@ -1181,7 +1267,7 @@ module Lutaml
             recorded = instance.respond_to?(:attribute_order) &&
               instance.attribute_order
             if recorded && !recorded.empty?
-              return emit_attributes_recorded(buf, len, instance, plan,
+              return emit_attributes_recorded(context, buf, len, instance, plan,
                                               plan_index, register,
                                               recorded)
             end
@@ -1199,7 +1285,7 @@ module Lutaml
               row_index = row_indices[name]
               next unless row_index
 
-              op_slot(buf, len)
+              op_slot(context, buf, len)
               buf[len][:kind] = :attr
               buf[len][:plan_index] = plan_index
               buf[len][:row_index] = row_index
@@ -1211,7 +1297,7 @@ module Lutaml
             len
           end
 
-          def emit_attributes_recorded(buf, len, instance, plan, plan_index,
+          def emit_attributes_recorded(context, buf, len, instance, plan, plan_index,
                                        register, recorded)
             by_name = PlanSerializer.attr_rows_by_name_for(plan)
             names = recorded | PlanSerializer.attr_row_names_for(plan)
@@ -1230,7 +1316,7 @@ module Lutaml
               row_index = row_indices[name]
               next unless row_index
 
-              op_slot(buf, len)
+              op_slot(context, buf, len)
               buf[len][:kind] = :attr
               buf[len][:plan_index] = plan_index
               buf[len][:row_index] = row_index
@@ -1255,8 +1341,8 @@ module Lutaml
             plan[:attr_row_indices] = indices
           end
 
-          def scalar_op(buf, len, plan_index, row_index, attr, value, register)
-            op_slot(buf, len)
+          def scalar_op(context, buf, len, plan_index, row_index, attr, value, register)
+            op_slot(context, buf, len)
             buf[len][:kind] = :scalar
             buf[len][:plan_index] = plan_index
             buf[len][:row_index] = row_index
