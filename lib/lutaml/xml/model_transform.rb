@@ -1077,9 +1077,12 @@ _effective_register)
         # ambiguity the document order must not arbitrate.
         if matched.size > 1
           identities = matched.map(&:namespaced_name).join(", ")
-          warn "[Lutaml::Model] ambiguous attribute for rule " \
-               "#{rule_name.inspect}: #{identities} all match by local " \
-               "name on <#{doc.root.unprefixed_name}>; no value bound"
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_AMBIGUOUS_MAPPING",
+            message: "[Lutaml::Model] ambiguous attribute for rule " \
+                     "#{rule_name.inspect}: #{identities} all match by local " \
+                     "name on <#{doc.root.unprefixed_name}>; no value bound",
+          )
           return nil
         end
         matched.first&.value

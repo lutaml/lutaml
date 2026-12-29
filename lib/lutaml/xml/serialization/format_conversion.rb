@@ -416,34 +416,37 @@ module Lutaml
         def warn_class_level_namespace_usage(ns_class)
           return if @namespace_warning_issued
 
-          warn <<~WARNING
-            [Lutaml::Model] DEPRECATION WARNING: Class-level `namespace` directive is deprecated for Serializable classes.
-            Class: #{name}
-            Namespace: #{ns_class.name} (#{ns_class.uri})
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_DEPRECATION",
+            message: <<~WARNING,
+              [Lutaml::Model] DEPRECATION WARNING: Class-level `namespace` directive is deprecated for Serializable classes.
+              Class: #{name}
+              Namespace: #{ns_class.name} (#{ns_class.uri})
 
-            The class-level namespace directive does NOT apply namespace prefixes during serialization.
+              The class-level namespace directive does NOT apply namespace prefixes during serialization.
 
-            INCORRECT (current usage):
-              class #{name} < Lutaml::Model::Serializable
-                namespace #{ns_class.name}  # Does nothing!
-            #{'    '}
-                xml do
-                  element "element"
-                  map_element "field", to: :field
+              INCORRECT (current usage):
+                class #{name} < Lutaml::Model::Serializable
+                  namespace #{ns_class.name}  # Does nothing!
+              #{'    '}
+                  xml do
+                    element "element"
+                    map_element "field", to: :field
+                  end
                 end
-              end
 
-            CORRECT (use namespace inside xml block):
-              class #{name} < Lutaml::Model::Serializable
-                xml do
-                  element "element"
-                  namespace #{ns_class.name}  # Works correctly!
-                  map_element "field", to: :field
+              CORRECT (use namespace inside xml block):
+                class #{name} < Lutaml::Model::Serializable
+                  xml do
+                    element "element"
+                    namespace #{ns_class.name}  # Works correctly!
+                    map_element "field", to: :field
+                  end
                 end
-              end
 
-            This warning will become an error in the next major release.
-          WARNING
+              This warning will become an error in the next major release.
+            WARNING
+          )
 
           @namespace_warning_issued = true
         end

@@ -347,8 +347,11 @@ module Lutaml
               error = missing_schema_location_error(ns_class)
               raise Lutaml::Model::Error, error unless skip_validation
 
-              warn "[Lutaml::Model] WARN: #{error} " \
-                   "(skip_validation: emitting best-effort output)"
+              Lutaml::Model::Diagnostics.warn(
+                code: "LUTAML_SCHEMA_WARNING",
+                message: "[Lutaml::Model] WARN: #{error} " \
+                         "(skip_validation: emitting best-effort output)",
+              )
             end
 
             schema_attrs[:"xmlns:#{ns_class.prefix_default}"] = ns_class.uri

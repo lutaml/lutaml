@@ -1606,8 +1606,11 @@ instance_object = nil)
         remove_instance_variable(:@transform) if defined?(@transform)
         @raw = !!@options[:raw]
         if @raw
-          warn "[DEPRECATED] attribute :#{name}, :string, raw: true is deprecated. " \
-               "Use map_element \"name\", to: :#{name}, raw: :content instead."
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_DEPRECATION",
+            message: "[DEPRECATED] attribute :#{name}, :string, raw: true is deprecated. " \
+                     "Use map_element \"name\", to: :#{name}, raw: :content instead.",
+          )
         end
         @validations = @options[:validations]
         tolerance = @options[:singular_tolerance]
@@ -1928,10 +1931,13 @@ instance_object = nil)
 
         # Deprecation warning for :xsd_type attribute option
         if options.key?(:xsd_type)
-          warn "[DEPRECATION] The :xsd_type attribute option is deprecated and will be removed in v1.0.0. " \
-               "Create a custom Type::Value class with xsd_type at class level instead. " \
-               "See: docs/migration-guides/xsd-type-migration.adoc " \
-               "Called from #{caller(1..1).first}"
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_DEPRECATION",
+            message: "[DEPRECATION] The :xsd_type attribute option is deprecated and will be removed in v1.0.0. " \
+                     "Create a custom Type::Value class with xsd_type at class level instead. " \
+                     "See: docs/migration-guides/xsd-type-migration.adoc " \
+                     "Called from #{caller(1..1).first}",
+          )
         end
 
         # pattern applies to string values: a plain :string attribute, or a

@@ -29,7 +29,10 @@ module Lutaml
           # blank model.
           raise e if results.empty?
 
-          warn "Skipping invalid yaml: #{e.message}"
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_PARSE_WARNING",
+            message: "Skipping invalid yaml: #{e.message}",
+          )
           results
         end
 
@@ -43,7 +46,10 @@ module Lutaml
               doc = YAML.safe_load(yaml, aliases: true)
               results << doc unless doc.nil?
             rescue *Lutaml::Model::Utils.yaml_parse_errors => e
-              warn "Skipping invalid yaml: #{e.message}"
+              Lutaml::Model::Diagnostics.warn(
+                code: "LUTAML_PARSE_WARNING",
+                message: "Skipping invalid yaml: #{e.message}",
+              )
             end
           end
 

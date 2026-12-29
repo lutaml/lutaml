@@ -315,9 +315,12 @@ module Lutaml
       #
       # @deprecated Use absence of element() declaration and type_name() instead
       def no_root
-        warn "[Lutaml::Model] DEPRECATED: no_root is deprecated. " \
-             "Simply omit the element declaration for type-only models. " \
-             "Use type_name() to set the XSD type name."
+        Lutaml::Model::Diagnostics.warn(
+          code: "LUTAML_DEPRECATION",
+          message: "[Lutaml::Model] DEPRECATED: no_root is deprecated. " \
+                   "Simply omit the element declaration for type-only models. " \
+                   "Use type_name() to set the XSD type name.",
+        )
         @no_root = true
       end
 
@@ -371,9 +374,12 @@ module Lutaml
 
         # Warn if prefix parameter is provided
         if _deprecated_prefix
-          warn "[DEPRECATED] The prefix parameter on namespace() is deprecated. " \
-               "Define prefix_default in your XmlNamespace class instead. " \
-               "Prefix '#{_deprecated_prefix}' will be ignored."
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_DEPRECATION",
+            message: "[DEPRECATED] The prefix parameter on namespace() is deprecated. " \
+                     "Define prefix_default in your XmlNamespace class instead. " \
+                     "Prefix '#{_deprecated_prefix}' will be ignored.",
+          )
         end
 
         # Handle :blank symbol - explicit blank namespace
@@ -597,9 +603,12 @@ module Lutaml
 
         # Warn if prefix parameter is provided
         if prefix_provided != false
-          warn "[DEPRECATED] The prefix parameter on map_element is deprecated. " \
-               "Define prefix_default in your XmlNamespace class instead. " \
-               "Prefix '#{prefix}' will be ignored."
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_DEPRECATION",
+            message: "[DEPRECATED] The prefix parameter on map_element is deprecated. " \
+                     "Define prefix_default in your XmlNamespace class instead. " \
+                     "Prefix '#{prefix}' will be ignored.",
+          )
         end
 
         # Raise error if xsd_type parameter is provided
@@ -695,9 +704,12 @@ module Lutaml
 
         # Warn if prefix parameter is provided
         if prefix_provided != false
-          warn "[DEPRECATED] The prefix parameter on map_attribute is deprecated. " \
-               "Define prefix_default in your XmlNamespace class instead. " \
-               "Prefix '#{prefix}' will be ignored."
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_DEPRECATION",
+            message: "[DEPRECATED] The prefix parameter on map_attribute is deprecated. " \
+                     "Define prefix_default in your XmlNamespace class instead. " \
+                     "Prefix '#{prefix}' will be ignored.",
+          )
         end
 
         # Raise error if xsd_type parameter is provided
@@ -826,9 +838,12 @@ module Lutaml
 
         # Warn if prefix parameter is provided
         if prefix_provided != false
-          warn "[DEPRECATED] The prefix parameter on map_all is deprecated. " \
-               "Define prefix_default in your XmlNamespace class instead. " \
-               "Prefix '#{prefix}' will be ignored."
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_DEPRECATION",
+            message: "[DEPRECATED] The prefix parameter on map_all is deprecated. " \
+                     "Define prefix_default in your XmlNamespace class instead. " \
+                     "Prefix '#{prefix}' will be ignored.",
+          )
         end
 
         # Raise error if namespace parameter is provided

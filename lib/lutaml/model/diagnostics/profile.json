@@ -1,0 +1,73 @@
+{
+  "profile": "lutaml",
+  "profile_version": "0.1.0",
+  "schema_version": "0.1.0",
+  "source": "lutaml",
+  "description": "LutaML — declarative data models and multi-format serialization (XML, JSON, YAML, TOML, Hash, and more).",
+  "code_prefixes": ["LUTAML_"],
+  "codes": {
+    "LUTAML_DEPRECATION": {
+      "source": "lutaml",
+      "default_severity": "warning",
+      "summary": "A deprecated LutaML API or option was used.",
+      "doc_url": "https://www.precono.org/docs/"
+    },
+    "LUTAML_WARNING": {
+      "source": "lutaml",
+      "default_severity": "warning",
+      "summary": "A LutaML warning emitted through the library logger or a generic warning site.",
+      "doc_url": "https://www.precono.org/docs/"
+    },
+    "LUTAML_AMBIGUOUS_MAPPING": {
+      "source": "lutaml",
+      "default_severity": "warning",
+      "summary": "An attribute alias, attribute, or mapping rule is ambiguous; no value is bound.",
+      "doc_url": "https://www.precono.org/docs/"
+    },
+    "LUTAML_PARSE_WARNING": {
+      "source": "lutaml",
+      "default_severity": "warning",
+      "summary": "Part of an input stream could not be parsed and was skipped.",
+      "doc_url": "https://www.precono.org/docs/"
+    },
+    "LUTAML_NATIVE_FALLBACK": {
+      "source": "lutaml",
+      "default_severity": "warning",
+      "summary": "The native emission or key-value lane fell back to the Ruby/DOM lane.",
+      "doc_url": "https://www.precono.org/docs/"
+    },
+    "LUTAML_STORE_WARNING": {
+      "source": "lutaml",
+      "default_severity": "warning",
+      "summary": "A store or package transport operation reported a non-fatal error.",
+      "doc_url": "https://www.precono.org/docs/"
+    },
+    "LUTAML_SCHEMA_WARNING": {
+      "source": "lutaml",
+      "default_severity": "warning",
+      "summary": "An XSD schema assembly or validation warning.",
+      "doc_url": "https://www.precono.org/docs/"
+    },
+    "LUTAML_REGISTRATION_WARNING": {
+      "source": "lutaml",
+      "default_severity": "warning",
+      "summary": "A format or type registration was repeated or overwritten.",
+      "doc_url": "https://www.precono.org/docs/"
+    }
+  },
+  "extensions": {
+    "lutaml.path": {
+      "type": "string",
+      "description": "Caller file:line path reported with a logger warning.",
+      "applies_to": ["Diagnostic"]
+    }
+  },
+  "channels": [
+    {
+      "name": "lutaml.transform",
+      "level": "debug",
+      "source": "lutaml",
+      "description": "Model/data transform telemetry (data_to_model / model_to_data)."
+    }
+  ]
+}
