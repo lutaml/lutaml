@@ -19,7 +19,9 @@ canon = ["lutaml-rs/canon"]
 
 [dependencies]
 lutaml-rs = { version = "=0.1.8", default-features = false, features = ["runtime"] }
-magnus = "=0.9.4"
+# magnus 0.9.5 carries the Ruby 4.1 rb_len_t fix for 64-bit Windows
+# (lutaml#1995).
+magnus = "=0.9.5"
 rb-sys = { version = "=0.9.130", default-features = false, features = ["bindgen-rbimpls", "bindgen-deprecated-types", "stable-api", "stable-api-compiled-fallback"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["arbitrary_precision", "preserve_order"] }
@@ -32,9 +34,3 @@ lutaml-rs = { version = "=0.1.8", default-features = false, features = ["generat
 serde_json = "1.0"
 
 [workspace]
-
-# magnus 0.9.4 patched for Ruby 4.1's rb_len_t on 64-bit Windows
-# (lutaml#1995): ext/vendor/magnus/Cargo.toml has the detail. Drop both
-# once magnus ships the fix.
-[patch.crates-io]
-magnus = { path = "../vendor/magnus" }

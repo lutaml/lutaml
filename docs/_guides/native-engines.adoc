@@ -186,7 +186,7 @@ parsanol/unibuf protocol:
 * the platform matrix comes from `oxidize-rb/actions/fetch-ci-data@v1`
   over the Ruby 3.2-4.1 prebuilt window (`x64-mingw32` excluded: Ruby >=
   3.2 never shipped a legacy-MinGW build; the Windows gems carry the
-  Ruby 4.1 binary too — the vendored magnus applies the `rb_len_t` fix,
+  Ruby 4.1 binary too — magnus 0.9.5 carries the `rb_len_t` fix,
   lutaml#1995); each platform gem is built by
   `oxidize-rb/actions/cross-gem@v1.5.0` in rake-compiler-dock
   containers, with `RUSTFLAGS=-C target-feature=-crt-static` for the
