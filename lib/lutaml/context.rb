@@ -124,12 +124,19 @@ module Lutaml
       end
 
       # Whether this is the main context: the only one allowed to
-      # publish global content or to modify a class. The constant is
-      # read directly: this predicate is on the per-instance hot path
-      # (ivar/attribute-table caches, seeds and register resolution), and
-      # the extra `available?` method dispatch was measurable there.
-      def main?
-        !RACTOR_AVAILABLE || ::Ractor.current == ::Ractor.main
+      # publish global content or to modify a class. The predicate is on
+      # the per-instance hot path (ivar/attribute-table caches, seeds and
+      # register resolution); Ruby 3.4+ answers it directly with
+      # `Ractor.main?` — the `Ractor.current == Ractor.main` comparison
+      # it replaces measured ~1.7x slower.
+      if defined?(::Ractor) && ::Ractor.respond_to?(:main?)
+        def main?
+          ::Ractor.main?
+        end
+      else
+        def main?
+          !RACTOR_AVAILABLE || ::Ractor.current == ::Ractor.main
+        end
       end
 
       # ---- Global read-only content -----------------------------------

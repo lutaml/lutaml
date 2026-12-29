@@ -16,6 +16,10 @@ module Lutaml
       # every named rule is unmatched there (see apply_xml_mapping).
       EMPTY_CHILD_NAMES = Set.new.freeze
 
+      # The attribute-local-name list of a childless/attribute-less
+      # element: nothing to match, no allocation needed.
+      EMPTY_ATTRIBUTE_LOCAL_NAMES = [].freeze
+
       # The exact-claim set of a mapping with no XML mapping (a
       # non-Serialize custom model): nothing is claimed exactly, so the
       # #1212 lenient parent-form match is never blocked.
@@ -202,12 +206,37 @@ module Lutaml
       def attach_complement(instance, data, options, register)
         mapping = options[:mappings] ||
           begin
-            mappings_for(:xml, register)
+            memoized_xml_mapping(register)
           rescue StandardError
             nil
           end
         ::Lutaml::Xml::ComplementSupport.attach(instance, data, mapping,
                                                 register, options)
+      end
+
+      # The class's own (class, register) mapping, memoized on the
+      # transform instance. `mappings_for` re-resolves the register and
+      # re-reads the transformation registry on every call — per element
+      # in the parse loop without this. The transform is cached per
+      # (class, register) and dropped by `Transform.invalidate_for` on a
+      # mapping reset, so the mapping pointer is constant for its
+      # lifetime.
+      def memoized_class_xml_mapping(register)
+        if defined?(@memoized_class_xml_mapping_register) &&
+            @memoized_class_xml_mapping_register == register
+          return @memoized_class_xml_mapping
+        end
+
+        mapping = context.mappings_for(:xml, register)
+        @memoized_class_xml_mapping_register = register
+        @memoized_class_xml_mapping = mapping
+      end
+
+      # The mapping this parse reads: an explicit mapping override (#176)
+      # when the transform has one, else the class's own. Memoized on the
+      # transform instance (see memoized_class_xml_mapping).
+      def memoized_xml_mapping(register)
+        @lutaml_mapping_override || memoized_class_xml_mapping(register)
       end
 
       # Build a DeclarationPlan from the parsed element tree's namespace declarations.
@@ -370,7 +399,7 @@ module Lutaml
         # Performance: Resolve xml_mapping once — used for both rules and metadata
         # An explicit mapping (#176 profiles) governs the rules and the
         # metadata alike; its own catch-all rule applies.
-        xml_mapping = options[:mappings] || mappings_for(:xml, effective_register)
+        xml_mapping = options[:mappings] || memoized_xml_mapping(effective_register)
         # A named-mapping parse runs no ender compiled for it (the
         # dispatch belongs to the class's own mapping): its unwritten
         # attributes keep the dense seed's marker (#1358).
@@ -449,11 +478,17 @@ module Lutaml
         if doc.is_a?(::Lutaml::Xml::XmlElement) || doc.is_a?(::Lutaml::Xml::Document)
           el = doc.is_a?(::Lutaml::Xml::XmlElement) ? doc : doc.root
           if el.is_a?(::Lutaml::Xml::XmlElement)
-            attribute_local_names = []
-            el.attributes.each_value do |xml_attr|
-              attribute_local_names << xml_attr.name
-              xml_attr.local_names.each { |n| attribute_local_names << n }
-            end
+            attrs = el.attributes
+            attribute_local_names = if attrs.empty?
+                                      EMPTY_ATTRIBUTE_LOCAL_NAMES
+                                    else
+                                      list = []
+                                      attrs.each_value do |xml_attr|
+                                        list << xml_attr.name
+                                        xml_attr.local_names.each { |n| list << n }
+                                      end
+                                      list
+                                    end
           end
         end
 
@@ -470,10 +505,13 @@ module Lutaml
         )
 
         serializable = instance.class.include?(Lutaml::Model::Serialize)
-        records = if serializable
-                    compiled_rule_records(instance.class, effective_register,
-                                          grouped_plain_rules)
-                  end
+        records, dispatch = if serializable
+                              rule_records_and_dispatch(
+                                instance.class, effective_register,
+                                grouped_plain_rules,
+                                memoized_class_xml_mapping(effective_register)
+                              )
+                            end
         # Loop invariants: the entity-decode flag is a per-(class, register)
         # fact and the attributes hash is memoized per register — both were
         # re-asked per rule application (942k + 751k calls per ISO-13849
@@ -492,7 +530,6 @@ module Lutaml
         # are one compiled seed after the loop; otherwise every position
         # is visited and replays itself. One loop over positions: no
         # list is built per element — the visit list is a pooled Array.
-        dispatch = records && rule_dispatch(instance.class, effective_register)
         visit = dispatch && rule_visit_list(dispatch, base_rules, mappings,
                                            child_names_set,
                                            attribute_local_names)
@@ -1377,10 +1414,11 @@ _effective_register)
         method_name
       end
 
-      def compiled_rule_records(model_class, register, grouped_plain_rules)
+      def compiled_rule_records(model_class, register, grouped_plain_rules,
+                                mapping = nil)
         return {}.compare_by_identity unless model_class.include?(Lutaml::Model::Serialize)
 
-        mapping = model_class.mappings_for(:xml, register)
+        mapping ||= model_class.mappings_for(:xml, register)
         version = mapping&.rule_records_version.to_i
         store = rule_records_cache_store
         per_class = store[model_class.object_id] # rubocop:disable Lint/HashCompareByIdentity
@@ -1521,6 +1559,33 @@ _effective_register)
           model_class.include?(Lutaml::Model::Serialize)
 
         rule_records_cache_store[model_class.object_id]&.[](register)&.dispatch # rubocop:disable Lint/HashCompareByIdentity
+      end
+
+      # Rule records and dispatch for (model class, register), memoized on
+      # the transform instance against the class mapping's
+      # `rule_records_version` — the per-element path re-read the
+      # Concurrent::Map cache twice for every parsed element. A late
+      # mapping change bumps the version and rebuilds here; the transform
+      # itself is dropped by `Transform.invalidate_for` on a mapping
+      # reset. `mapping` is the class's own mapping: a named-mapping
+      # parse compiles nothing for its override mapping (#1358).
+      def rule_records_and_dispatch(model_class, register,
+                                    grouped_plain_rules, mapping)
+        version = mapping&.rule_records_version.to_i
+        if defined?(@rule_records_entry) &&
+            @rule_records_entry_class.equal?(model_class) &&
+            @rule_records_entry_register == register &&
+            @rule_records_entry_version == version
+          return @rule_records_entry
+        end
+
+        records = compiled_rule_records(model_class, register,
+                                        grouped_plain_rules, mapping)
+        dispatch = records && rule_dispatch(model_class, register)
+        @rule_records_entry_class = model_class
+        @rule_records_entry_register = register
+        @rule_records_entry_version = version
+        @rule_records_entry = [records, dispatch].freeze
       end
 
       # The rule positions this element visits, or nil when the element
