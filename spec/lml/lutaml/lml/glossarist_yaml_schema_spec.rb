@@ -123,6 +123,13 @@ RSpec.describe "Glossarist concept-model LML to YAML Schema" do
       referenced_definition(property, type).dig("properties", "value", "enum")
     end
 
+    def v2_properties(name)
+      path = File.join(GlossaristFixtures::ROOT, "yaml_schemas", "#{name}-v2-schema.yaml")
+      reference = YAML.safe_load_file(path)
+      expect(reference.fetch("$schema")).to eq("http://json-schema.org/draft-06/schema")
+      reference.fetch("properties")
+    end
+
     context "with Concept as root" do
       let(:root) { :Concept }
 
@@ -150,6 +157,17 @@ RSpec.describe "Glossarist concept-model LML to YAML Schema" do
     context "with LocalizedConcept as root" do
       let(:root) { :LocalizedConcept }
 
+      it "preserves the V2 collections carried by the embedded concept" do
+        data = v2_properties("localized-concept").fetch("data").fetch("properties")
+        concept = referenced_definition(properties.fetch("concept"), :Concept)
+
+        %w[definition notes examples sources].each do |name|
+          collection = concept.fetch("properties").fetch(name)
+          expect(collection.fetch("type")).to eq(data.fetch(name).fetch("type"))
+          expect(collection.fetch("minItems", 0)).to eq(data.fetch(name).fetch("minItems", 0))
+        end
+      end
+
       it "resolves the single language, script and concept across files" do
         attributes = model[root].attributes
         expect(attributes.fetch(:language).type).to equal(model[:Iso639ThreeCharCode])
@@ -164,6 +182,14 @@ RSpec.describe "Glossarist concept-model LML to YAML Schema" do
 
     context "with ManagedConcept as root" do
       let(:root) { :ManagedConcept }
+
+      it "includes the draft-06 concept status examples in the model vocabulary" do
+        examples = v2_properties("concept").fetch("status").fetch("examples")
+        statuses = enum_values(properties.fetch("status"), :ConceptStatus)
+
+        expect(statuses.map { |value| Lutaml::Model::Utils.snake_case(value) })
+          .to include(*examples)
+      end
 
       it "allows one localization and any number of related terms, dates and sources" do
         expect(definition.fetch("required", [])).to be_empty
