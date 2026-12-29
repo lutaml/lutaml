@@ -312,13 +312,11 @@ jobs:
 
       # The cross ruby set: 4.1.0 on every platform, mingw-ucrt included.
       # Ruby 4.1 makes rb_len_t 64-bit on 64-bit Windows (NEWS Feature
-      # #22400), where long stays 32-bit; the vendored magnus carries the
-      # rb_len_t fix (ext/vendor/magnus, applied through [patch.crates-io]
-      # in ext/lutaml_rs_native/Cargo.toml — lutaml#1995), so the mingw
-      # cross rubies build the 4.1 binary too, rake-compiler derives
-      # `>= 3.2, < 4.2.dev` for the Windows platform gems, and a Ruby 4.1
-      # install there resolves the prebuilt gem instead of building from
-      # source.
+      # #22400), where long stays 32-bit; magnus 0.9.5 carries the
+      # rb_len_t fix (lutaml#1995), so the mingw cross rubies build the
+      # 4.1 binary too, rake-compiler derives `>= 3.2, < 4.2.dev` for the
+      # Windows platform gems, and a Ruby 4.1 install there resolves the
+      # prebuilt gem instead of building from source.
       - name: Name the cross ruby set
         id: rubies
         run: |
@@ -528,7 +526,7 @@ jobs:
   # darwin bundles aborted with dyld "missing symbol called" on first use
   # when the cross-built fallback archive was never compiled). The Windows
   # x64 leg (lutaml#1995) is the only one that loads the mingw 4.1 binary,
-  # cross-built against the 64-bit rb_len_t ABI through the vendored magnus.
+  # cross-built against the 64-bit rb_len_t ABI with magnus 0.9.5.
   # ruby/setup-ruby resolves "4.1" to 4.1.0 final.
   smoke-ruby41:
     name: Smoke test ${{ matrix.platform }} on Ruby 4.1

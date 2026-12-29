@@ -41,11 +41,9 @@ Source of truth:: release workflows in each runtime repository; capability detai
   (`RUBY_CC_VERSION` in the release workflow) on every Linux and macOS
   platform. The 4.1 leg is built on the stable rake-compiler-dock 1.13.0
   base (2026-12-26, rake-compiler/rake-compiler-dock#226), whose cross
-  rubies are the 4.1.0 final release. The Windows platform gems
-  stop at 4.0: Ruby 4.1 makes `rb_len_t` 64-bit there and magnus does not
-  compile against it, so a Ruby 4.1 install on Windows builds the
-  extension from source (or runs the pure-Ruby lane without a Rust
-  toolchain).
+  rubies are the 4.1.0 final release. The Windows platform gems carry
+  the Ruby 4.1 binary too: magnus 0.9.5 fixes the 64-bit Windows
+  `rb_len_t` ABI that Ruby 4.1 introduced (lutaml#1995).
 * The performance and native-lane measurements use Ruby 3.4 as the reference
   runtime.
 
