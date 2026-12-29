@@ -50,7 +50,13 @@ module Lutaml
                                            default_namespace: default_namespace)
                  attributes, attr_order = node_attributes_with_order(node)
                  @root = node
-                 EncodingNormalizer.normalize_to_utf8(node.inner_text)
+                 # Leaf text is read only when the element has no
+                 # children (XmlElement#text); an element with children
+                 # derives its text from them, so the inner_text walk
+                 # here was a full subtree scan per element for nothing.
+                 if children.empty?
+                   EncodingNormalizer.normalize_to_utf8(node.inner_text)
+                 end
                when Moxml::Text
                  EncodingNormalizer.normalize_to_utf8(node.content)
                when Moxml::Cdata
