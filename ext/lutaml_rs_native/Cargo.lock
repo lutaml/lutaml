@@ -505,9 +505,9 @@ dependencies = [
 
 [[package]]
 name = "leptris"
-version = "1.10.25"
+version = "1.10.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2765dc1accb52c167a61aeb471b9e80aa59322a9f2d904eeb4ebc0b7a9777d50"
+checksum = "9fde6de048676100e377cd4b46b8244da86f456e25671c8934b8743ed8dcb8b7"
 dependencies = [
  "cc",
  "js-sys",
