@@ -56,7 +56,7 @@ module Lutaml
         # Per-Ractor resolver state, seeded from the main Ractor's published
         # snapshot on first access.
         def state
-          Lutaml::Context.local(STATE_SLOT, seed_state)
+          Lutaml::Context.local(STATE_SLOT) { seed_state }
         end
 
         # Shareable snapshot published by the main Ractor.

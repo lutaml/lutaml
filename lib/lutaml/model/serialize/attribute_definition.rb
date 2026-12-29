@@ -914,6 +914,7 @@ module Lutaml
           lutaml_cow_fork!(:attributes)
           @attributes[name] = attr
           @merged_attributes_cache = nil
+          @delta_arming_read_plans = nil
           # Attributes can be declared after the model has been
           # instantiated (forward references, post-hoc declarations);
           # the interned writer table from the first instantiation must

@@ -789,6 +789,8 @@ module Lutaml
         # Emit a Precono::LogEvent on the declared lutaml.transform channel.
         # The default channel handler is NullHandler, so telemetry is opt-in.
         def log_transform(direction, format)
+          return unless Diagnostics.channel_logging_enabled?
+
           Diagnostics.log(
             "lutaml.transform",
             level: "debug",

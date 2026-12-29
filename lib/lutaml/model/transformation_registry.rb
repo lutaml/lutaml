@@ -120,6 +120,13 @@ module Lutaml
         Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
         @transformations = {} # Cache for transformation instances (mutex-protected for cycle detection)
         @mappings = Concurrent::Map.new
+        # Lock-free hit table for the base (no named mapping) lookup:
+        # model class -> format -> register id -> transformation.
+        # Populated whenever a base transformation finishes building and
+        # cleared with the cache. Avoids building the string cache key
+        # (a fresh string and symbol per call) and taking the mutex on
+        # every serialization entry.
+        @resolved_transformations = Concurrent::Map.new
         @mutex = Mutex.new
         @building_threads = {} # Track which thread is building each transformation
         @condition = ConditionVariable.new
@@ -140,6 +147,15 @@ module Lutaml
       # @return [Transformation, nil] The transformation, or nil if cycle detected
       def get_or_build_transformation(model_class, format, register,
                                       mapping: nil)
+        base_lookup = mapping.nil?
+        if base_lookup
+          register_id = extract_register_id(register)
+          per_class = @resolved_transformations[model_class]
+          per_format = per_class && per_class[format]
+          cached = per_format && per_format[register_id]
+          return cached if cached
+        end
+
         key = transformation_key(model_class, format, register, mapping)
         current_thread = Thread.current
 
@@ -178,6 +194,11 @@ module Lutaml
         @mutex.synchronize do
           @transformations[key] = transformation
           @building_threads.delete(key)
+          if base_lookup && transformation
+            per_class = (@resolved_transformations[model_class] ||= ::Concurrent::Map.new)
+            per_format = (per_class[format] ||= ::Concurrent::Map.new)
+            per_format[register_id] = transformation
+          end
           @condition.broadcast
         end
 
@@ -232,6 +253,7 @@ module Lutaml
       def clear
         @mutex.synchronize do
           @transformations.clear
+          @resolved_transformations.clear
         end
         @mappings.clear
       end

@@ -536,7 +536,7 @@ model_class: nil)
             attr ||= model_class.attributes&.[](rule.attribute_name)
 
             if attr
-              return attr.serialize(value, format, register_id, {})
+              return attr.serialize(value, format, register_id)
             end
           end
 

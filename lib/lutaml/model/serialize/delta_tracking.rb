@@ -15,7 +15,6 @@ module Lutaml
       # only one nil ivar check per writer call.
       module DeltaTracking
         EMPTY_DELTA_ENTRIES = [].freeze
-        PLAIN_ATTRIBUTE_NAME = /\A[a-zA-Z_][a-zA-Z0-9_]*\z/
 
         # Whether this instance has been armed for dirty tracking.
         def __lutaml_delta_armed?
@@ -146,21 +145,30 @@ module Lutaml
 
         # Yield every attribute that currently holds stored state, using
         # the compiled raw readers so no lazy collection is materialized
-        # while the graph is armed or cleared.
+        # while the graph is armed or cleared. The reader plan is
+        # precomputed per (class, register) — resolving the reader name
+        # per attribute per armed instance allocated a fresh string and
+        # symbol.
         def __lutaml_delta_each_stored_attribute!
-          attrs = self.class.attributes(lutaml_register)
-          return unless attrs
+          plan = self.class.delta_arming_read_plan(lutaml_register)
+          return unless plan
 
-          attrs.each_key do |name|
-            attr = attrs[name]
-            next if attr.derived?
-
-            value = __lutaml_delta_read_stored!(name)
+          uninitialized = Lutaml::Model::UninitializedClass.instance
+          lazy_empty = Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION
+          readers, exotic = plan
+          readers.each do |name, reader|
+            value = public_send(reader)
             next if value.nil?
-            next if value.equal?(Lutaml::Model::UninitializedClass.instance)
-            next if value.equal?(
-              Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION,
-            )
+            next if value.equal?(uninitialized)
+            next if value.equal?(lazy_empty)
+
+            yield name, value
+          end
+          exotic.each do |name|
+            value = public_send(name)
+            next if value.nil?
+            next if value.equal?(uninitialized)
+            next if value.equal?(lazy_empty)
 
             yield name, value
           end
@@ -168,14 +176,22 @@ module Lutaml
 
         # Use the compiled raw reader when one exists (plain identifier
         # names), so arming never materializes a lazy collection; exotic
-        # names fall back to the public reader.
+        # names fall back to the public reader. The reader map is the
+        # class's precomputed delta arming plan.
         def __lutaml_delta_read_stored!(attribute_name)
-          name = attribute_name.to_s
-          if name.match?(PLAIN_ATTRIBUTE_NAME)
-            public_send(:"__lutaml_raw_#{name}")
-          else
-            public_send(attribute_name)
-          end
+          plan = self.class.delta_arming_read_plan(lutaml_register)
+          readers = plan && plan[0]
+          reader = readers && (
+            readers[attribute_name] ||
+            if attribute_name.is_a?(::Symbol)
+              readers[attribute_name.to_s]
+            else
+              readers[attribute_name.to_sym]
+            end
+          )
+          return public_send(reader) if reader
+
+          public_send(attribute_name)
         end
 
         # Instance-level delta put delegating to the class API.

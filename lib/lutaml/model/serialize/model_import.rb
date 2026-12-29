@@ -136,6 +136,7 @@ module Lutaml
             deep_duplicate_choice_attributes(model, register_id),
           )
           @merged_attributes_cache = nil
+          @delta_arming_read_plans = nil
           @collection_consolidation_attributes = nil
           # See import_model_attributes: late-registered attributes
           # must recompile the register's state defaults (#933).

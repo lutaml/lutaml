@@ -60,20 +60,27 @@ module Lutaml
       # @param context_obj [Object] The context object (model_instance or delegate_obj)
       # @return [Boolean] true if should skip
       def check_skip_logic?(value, rule, context_obj)
-        # Rule-constant parts (attribute name, :to value map) are frozen
-        # per rule; recomputing them per value showed in the to_yaml
-        # wall profile. The host transformation freezes itself after
-        # compile, so the cache lives in an isolated holder (TypeProbeCache
-        # precedent): host object -> identity-keyed rule plans.
+        # Rule-constant parts (attribute name, :to value map, render_default,
+        # collection status) are frozen per rule; recomputing them per
+        # value showed in the to_yaml wall profile. The cache lives in an
+        # isolated holder (TypeProbeCache precedent): host transformations
+        # freeze after compile, and a rule's parts depend on the rule
+        # alone, so one identity-keyed rule -> plan table serves every
+        # host.
         plans = if Lutaml::Context.main?
                   SKIP_PLANS
                 else
-                  Lutaml::Context.local(:__lutaml_render_skip_plans__,
-                    {}.compare_by_identity)
+                  Lutaml::Context.local(:__lutaml_render_skip_plans__) do
+                    {}.compare_by_identity
+                  end
                 end
-        per_host = (plans[self] ||= {}.compare_by_identity)
-        skip_plan = (per_host[rule] ||= [extract_attribute_name(rule), to_value_map(rule)])
-        attr_name, to_map = skip_plan
+        skip_plan = plans[rule] ||= [
+          extract_attribute_name(rule),
+          to_value_map(rule),
+          !!extract_option(rule, :render_default),
+          !!collection?(rule),
+        ].freeze
+        attr_name, to_map, render_default, collection = skip_plan
 
         # Plain conditionals, not `when ->(v)` literals: each lambda
         # literal in a case/when allocates on every call — two per
@@ -96,7 +103,8 @@ module Lutaml
 
         # Skip if context object is using default and render_default is false
         # But for collections, check if they were mutated (non-empty)
-        should_skip_default?(value, rule, context_obj, attr_name)
+        should_skip_default?(value, rule, context_obj, attr_name,
+                             render_default, collection)
       end
 
       # Extract the :to value_map from a rule
@@ -114,22 +122,25 @@ module Lutaml
       # @param rule [CompiledRule, MappingRule] The rule
       # @param context_obj [Object] The context object
       # @param attr_name [Symbol] The attribute name
+      # @param render_default [Boolean] the rule's cached :render_default flag
+      # @param collection [Boolean] the rule's cached collection status
       # @return [Boolean] true if should skip
-      def should_skip_default?(value, rule, context_obj, attr_name)
+      def should_skip_default?(_value, rule, context_obj, attr_name,
+                                render_default = nil, collection = nil)
+        if render_default.nil?
+          render_default = !!extract_option(rule, :render_default)
+        end
+        collection = !!collection?(rule) if collection.nil?
+
         # Skip if context object is using default and render_default is false
         # But for collections, check if they were mutated (non-empty)
         if context_obj.is_a?(Lutaml::Model::Serialize) &&
             context_obj.using_default?(attr_name) &&
-            !extract_option(rule, :render_default)
+            !render_default
           return false if derived_attribute?(context_obj, attr_name)
+          return false if collection
 
-          # For collections: if mutated to non-empty, serialize them
-          # For scalars: skip if using default
-          if collection?(rule)
-            return false unless Lutaml::Model::Utils.empty?(value)
-          else
-            return true
-          end
+          return true
         end
 
         false

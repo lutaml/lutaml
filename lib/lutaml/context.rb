@@ -103,7 +103,7 @@ module Lutaml
       # single Ractor-local slot. Engines without Ractor keep one per
       # thread.
       def runtime
-        if defined?(::Ractor) && ::Ractor.respond_to?(:current)
+        if RACTOR_AVAILABLE
           ::Ractor.current[RUNTIME_KEY] ||= Runtime.new
         else
           Thread.current[RUNTIME_KEY] ||= Runtime.new
@@ -196,9 +196,11 @@ module Lutaml
 
       # Per-Ractor context for `slot`, seeded with `initial` when the
       # current Ractor has none. Context is Ractor-local: it is never
-      # shared and never published onto a class.
-      def local(slot, initial)
-        runtime.fetch(slot) { initial }
+      # shared and never published onto a class. With a block, the
+      # default is built only on a miss: `Context.local(slot) { {} }`
+      # keeps a hot lookup from allocating the default it will discard.
+      def local(slot, initial = nil)
+        runtime.fetch(slot) { block_given? ? yield : initial }
       end
 
       # The current Ractor's context for `slot`, without seeding.
