@@ -242,10 +242,16 @@ transformation_factory:)
         # @param options [Hash] Transformation options (may contain :only, :except)
         # @return [Boolean] true if the rule should be applied
         def valid_mapping?(rule, options)
-          return false if rule.option(:serialize) == false
+          if rule.is_a?(::Lutaml::Model::CompiledRule)
+            return false unless rule.serialize_enabled?
+          elsif rule.option(:serialize) == false
+            return false
+          end
 
           only = options[:only]
           except = options[:except]
+          return true if only.nil? && except.nil?
+
           name = rule.attribute_name
 
           (except.nil? || !except.include?(name)) &&

@@ -116,7 +116,7 @@ options = {})
 
           items = Array(collection)
 
-          root_mappings = rule.option(:root_mappings)
+          root_mappings = rule.root_mappings_option
           if root_mappings
             handle_root_mappings(parent, items, rule, root_mappings, options)
             return
@@ -136,7 +136,7 @@ options = {})
         # Handle nil collection based on value_map.
         def handle_nil_collection(parent, rule, converted_from_empty_to_nil,
                                   converted_from_nil_to_empty)
-          to_map = (rule.option(:value_map) || {})[:to] || {}
+          to_map = rule.value_map_to_option
           nil_mapping = to_map[:nil]
 
           if nil_mapping == :empty || converted_from_nil_to_empty
