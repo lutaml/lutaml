@@ -256,8 +256,8 @@ module Lutaml
       # the interpolated "#{accessor}=" setter name were ~56k objects on
       # a single 1.2 MB document parse.
       PARENT_ROOT_ACCESSORS = [
-        %i[lutaml_parent lutaml_parent=],
-        %i[lutaml_root lutaml_root=],
+        %i[lutaml_parent lutaml_parent=].freeze,
+        %i[lutaml_root lutaml_root=].freeze,
       ].freeze
       ACCESSOR_SETTERS = {
         lutaml_register: :lutaml_register=,
