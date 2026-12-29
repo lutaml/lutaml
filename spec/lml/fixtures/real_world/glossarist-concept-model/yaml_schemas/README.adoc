@@ -1,0 +1,3 @@
+These hand-written V2 schemas are the draft-06 baseline for lutaml/lutaml#1478.
+They were copied unchanged from `glossarist/concept-model` at
+`de71fb1eeb0cc18a3569f0e0348fa3f2c772e56b` under `yaml_schemas/`.
