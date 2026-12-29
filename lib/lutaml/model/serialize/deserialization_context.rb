@@ -62,7 +62,10 @@ module Lutaml
           cached = options[CHILD_OPTIONS_KEY]
           return cached if cached && cached[:register] == register
 
-          propagated = propagate(options).merge(register: register)
+          # slice returns a fresh Hash; set the register into it in place
+          # (a merge allocated a second Hash and copied the slice again).
+          propagated = propagate(options)
+          propagated[:register] = register
           options[CHILD_OPTIONS_KEY] = propagated unless options.frozen?
           propagated
         end

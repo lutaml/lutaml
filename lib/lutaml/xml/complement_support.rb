@@ -94,12 +94,12 @@ module Lutaml
       def carry_nested_residue!(complement, instance)
         return if complement.nested_residue?
 
-        provisional = complement_for(instance, {})
+        provisional = own_complement(instance)
         complement.nested_residue! if provisional&.nested_residue?
       end
 
       def ensure_complement(instance)
-        existing = complement_for(instance, {})
+        existing = own_complement(instance)
         return existing if existing
 
         comp = ::Lutaml::Model::Complement.new(format: :xml)
@@ -124,16 +124,21 @@ module Lutaml
       # merged with an explicit `complement:` option when supplied
       # (put is a merge, never a replacement).
       def complement_for(instance, options = {})
-        own = if instance.is_a?(::Lutaml::Model::Complementable)
-                instance.complement
-              elsif instance&.singleton_class&.method_defined?(:complement)
-                instance.complement
-              end
+        own = own_complement(instance)
         explicit = options && options[:complement]
         if own && explicit
           own.equal?(explicit) ? own : own.merge(explicit)
         else
           explicit || own
+        end
+      end
+
+      # The instance's own complement (no explicit merge options).
+      def own_complement(instance)
+        if instance.is_a?(::Lutaml::Model::Complementable)
+          instance.complement
+        elsif instance&.singleton_class&.method_defined?(:complement)
+          instance.complement
         end
       end
 

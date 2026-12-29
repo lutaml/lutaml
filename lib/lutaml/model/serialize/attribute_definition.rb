@@ -42,12 +42,13 @@ module Lutaml
         # per declared attribute (a 233-attribute node held 2 KB of
         # ivar table for the six values it carried).
         def sparse_state_defaults_name!(register_id)
-          cache = state_defaults_names_cache
-          method_name = :"__init_sparse_state_defaults_#{register_id}"
-          return method_name if cache.key?(method_name)
+          cache = (@sparse_state_defaults_names ||= {})
+          name = cache[register_id]
+          return name if name
 
+          method_name = :"__init_sparse_state_defaults_#{register_id}"
           compile_sparse_state_defaults!(method_name, register_id)
-          cache[method_name] = method_name
+          cache[register_id] = method_name
           method_name
         end
 
@@ -342,6 +343,9 @@ module Lutaml
           (@state_defaults_names_cache ||= {}).each_key do |compiled|
             remove_method(compiled) if method_defined?(compiled, false)
           end
+          (@sparse_state_defaults_names ||= {}).each_value do |compiled|
+            remove_method(compiled) if method_defined?(compiled, false)
+          end
           (@walk_state_defaults_names ||= {}).each_value do |compiled|
             remove_method(compiled) if method_defined?(compiled, false)
           end
@@ -349,6 +353,7 @@ module Lutaml
           # memoized lookup answers stale names for removed methods
           # otherwise.
           @state_defaults_names_cache&.clear
+          @sparse_state_defaults_names&.clear
           @walk_state_defaults_names&.clear
           @lutaml_state_plans&.clear
           invalidate_content_scanner!

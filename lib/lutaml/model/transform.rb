@@ -251,10 +251,25 @@ module Lutaml
         instance.lutaml_parent = options[:lutaml_parent]
       end
 
+      # [reader, setter] symbol pairs checked per parsed instance. Kept
+      # as constants so the check allocates nothing: the %i[] literal and
+      # the interpolated "#{accessor}=" setter name were ~56k objects on
+      # a single 1.2 MB document parse.
+      PARENT_ROOT_ACCESSORS = [
+        %i[lutaml_parent lutaml_parent=],
+        %i[lutaml_root lutaml_root=],
+      ].freeze
+      ACCESSOR_SETTERS = {
+        lutaml_register: :lutaml_register=,
+        lutaml_parent: :lutaml_parent=,
+        lutaml_root: :lutaml_root=,
+      }.freeze
+
       def root_and_parent_accessor_methods_for(instance)
         klass = instance.class
-        %i[lutaml_parent lutaml_root].each do |accessor|
-          next if accessor_defined?(klass, accessor)
+        PARENT_ROOT_ACCESSORS.each do |accessor, setter|
+          next if klass.method_defined?(accessor) &&
+            klass.method_defined?(setter)
 
           refuse_accessor_definition_from_worker(klass, accessor)
           Utils.add_accessor_if_not_defined(klass, accessor)
@@ -262,7 +277,8 @@ module Lutaml
       end
 
       def accessor_defined?(klass, accessor)
-        klass.method_defined?(accessor) && klass.method_defined?("#{accessor}=")
+        setter = ACCESSOR_SETTERS[accessor] || :"#{accessor}="
+        klass.method_defined?(accessor) && klass.method_defined?(setter)
       end
 
       # A worker never defines a method on a class the main Ractor created

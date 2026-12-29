@@ -481,10 +481,11 @@ module Lutaml
         return type(register) unless Lutaml::Context.main?
 
         # Performance: Memoize type resolution per (register, namespace_uri) pair
-        # This avoids repeated resolve_in_namespace calls for the same attribute
-        @type_with_namespace_cache ||= {}
-        cache_key = [register, namespace_uri]
-        return @type_with_namespace_cache[cache_key] if @type_with_namespace_cache.key?(cache_key)
+        # This avoids repeated resolve_in_namespace calls for the same attribute.
+        # Two-level cache: the [register, namespace_uri] key Array the flat
+        # cache allocated per call was ~28k objects on a 1.2 MB document parse.
+        per_register = ((@type_with_namespace_cache ||= {})[register] ||= {})
+        return per_register[namespace_uri] if per_register.key?(namespace_uri)
 
         # Resolve register from symbol if needed
         actual_register = if register.is_a?(Symbol)
@@ -500,7 +501,7 @@ module Lutaml
                  end
         result ||= type(register)
 
-        @type_with_namespace_cache[cache_key] = result
+        per_register[namespace_uri] = result
         result
       end
 
@@ -1842,7 +1843,8 @@ instance_object = nil)
                            register
                          end
 
-        as_options = Serialize::DeserializationContext.propagate(options).merge(register: value_register)
+        as_options = Serialize::DeserializationContext.propagate(options)
+        as_options[:register] = value_register
 
         # Respect mapping layer policy: render_empty from MappingRule
         # Allow empty Serializable models when render_empty: true

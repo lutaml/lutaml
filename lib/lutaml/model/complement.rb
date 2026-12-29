@@ -137,20 +137,49 @@ module Lutaml
         end
       end
 
-      attr_reader :format, :entries, :namespaces, :prefix_spellings,
-                  :unknown_children, :document_residue, :namespace_additions,
-                  :unknown_fields
+      # Shared frozen empties for the lazy containers below.
+      NO_ENTRIES = [].freeze
+      NO_NAMESPACES = [].freeze
+      NO_HASH = {}.freeze
+
+      attr_reader :format
+
+      # The container readers answer a shared frozen empty value until
+      # a first entry of that kind is recorded: most complements carry
+      # nothing of most kinds, and allocating seven empty containers
+      # per parsed element was the parse's largest single allocation
+      # site (every element builds one complement).
+      def entries
+        @entries || NO_ENTRIES
+      end
+
+      def namespaces
+        @namespaces || NO_NAMESPACES
+      end
+
+      def prefix_spellings
+        @prefix_spellings || NO_HASH
+      end
+
+      def unknown_children
+        @unknown_children || NO_HASH
+      end
+
+      def document_residue
+        @document_residue || NO_ENTRIES
+      end
+
+      def namespace_additions
+        @namespace_additions || NO_ENTRIES
+      end
+
+      def unknown_fields
+        @unknown_fields || NO_HASH
+      end
 
       # @param format [Symbol] the document syntax the complement belongs to
       def initialize(format: :xml)
         @format = format.to_sym
-        @entries = []
-        @namespaces = []
-        @prefix_spellings = {}
-        @unknown_children = {}
-        @document_residue = []
-        @namespace_additions = []
-        @unknown_fields = {}
         @nested_residue = false
       end
 
@@ -168,12 +197,14 @@ module Lutaml
 
       # The namespace bindings as [uri, prefix] pairs.
       def namespace_pairs
-        @namespaces.map { |use| [use.uri, use.prefix] }
+        namespaces.map { |use| [use.uri, use.prefix] }
       end
 
       # The residue entries only — the direct-child entries no mapping
       # owns.
       def residue_entries
+        return NO_ENTRIES if @entries.nil? || @entries.empty?
+
         @entries.select(&:residue?)
       end
 
@@ -209,9 +240,9 @@ module Lutaml
       # Record an entry: it appears in the ordered view and, when it is
       # residue, in the matching bucket.
       def add_entry(entry)
-        @entries << entry
+        (@entries ||= []) << entry
         if !entry.modeled && entry.element?
-          bucket = @unknown_children[entry.qualified_name] ||= []
+          bucket = ((@unknown_children ||= {})[entry.qualified_name] ||= [])
           bucket << entry
         end
         entry
@@ -221,19 +252,20 @@ module Lutaml
       # element this complement was captured for), re-emitted on put so
       # the source declaration placement survives.
       def root_declarations
-        @namespaces.select { |use| use.declared_at == :root }
+        namespaces.select { |use| use.declared_at == :root }
       end
 
       def add_namespace_use(uri, prefix: nil, declared_at: nil)
         return if uri.nil? || uri.to_s.empty?
 
         uri = uri.to_s
-        existing = @namespaces.find do |use|
+        uses = (@namespaces ||= [])
+        existing = uses.find do |use|
           use.uri == uri && use.prefix == prefix
         end
         unless existing
-          @namespaces << NamespaceUse.new(uri: uri, prefix: prefix,
-                                          declared_at: declared_at)
+          uses << NamespaceUse.new(uri: uri, prefix: prefix,
+                                   declared_at: declared_at)
         end
         record_prefix_spelling(uri, prefix)
         self
@@ -247,10 +279,12 @@ module Lutaml
 
         uri = uri.to_s
         use = NamespaceUse.new(uri: uri, prefix: prefix)
-        @namespaces << use unless @namespaces.any? do |existing|
+        uses = (@namespaces ||= [])
+        uses << use unless uses.any? do |existing|
           existing.uri == uri && existing.prefix == prefix
         end
-        @namespace_additions << use unless @namespace_additions.any? do |added|
+        additions = (@namespace_additions ||= [])
+        additions << use unless additions.any? do |added|
           added.uri == uri && added.prefix == prefix
         end
         record_prefix_spelling(uri, prefix)
@@ -258,12 +292,12 @@ module Lutaml
       end
 
       def add_document_residue(entry)
-        @document_residue << entry
+        (@document_residue ||= []) << entry
         entry
       end
 
       def add_unknown_field(key, value)
-        @unknown_fields[key] = value
+        (@unknown_fields ||= {})[key] = value
         self
       end
 
@@ -271,7 +305,7 @@ module Lutaml
         return if uri.nil?
 
         uri = uri.to_s
-        list = (@prefix_spellings[uri] ||= [])
+        list = ((@prefix_spellings ||= {})[uri] ||= [])
         list << prefix unless list.include?(prefix)
         list
       end
@@ -280,8 +314,10 @@ module Lutaml
       # document's complement answers true even though it records the
       # order/namespace metadata.
       def empty?
-        residue_entries.empty? && @document_residue.empty? &&
-          @namespace_additions.empty? && @unknown_fields.empty? &&
+        (@entries.nil? || @entries.none?(&:residue?)) &&
+          (@document_residue.nil? || @document_residue.empty?) &&
+          (@namespace_additions.nil? || @namespace_additions.empty?) &&
+          (@unknown_fields.nil? || @unknown_fields.empty?) &&
           !@nested_residue
       end
 
@@ -305,22 +341,22 @@ module Lutaml
       def to_h
         {
           format: @format,
-          entries: @entries.map(&:to_h),
-          namespaces: @namespaces.map(&:to_h),
-          prefix_spellings: @prefix_spellings,
-          unknown_children: @unknown_children.transform_values do |entries|
+          entries: entries.map(&:to_h),
+          namespaces: namespaces.map(&:to_h),
+          prefix_spellings: prefix_spellings,
+          unknown_children: unknown_children.transform_values do |entries|
             entries.map(&:to_h)
           end,
-          document_residue: @document_residue.map(&:to_h),
-          namespace_additions: @namespace_additions.map(&:to_h),
-          unknown_fields: @unknown_fields,
+          document_residue: document_residue.map(&:to_h),
+          namespace_additions: namespace_additions.map(&:to_h),
+          unknown_fields: unknown_fields,
         }
       end
 
       def inspect
         "#<#{self.class.name} format=#{@format.inspect} " \
-          "entries=#{@entries.size} residue=#{residue_entries.size} " \
-          "namespaces=#{@namespaces.size}>"
+          "entries=#{entries.size} residue=#{residue_entries.size} " \
+          "namespaces=#{namespaces.size}>"
       end
 
       private
