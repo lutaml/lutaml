@@ -343,5 +343,51 @@ RSpec.describe Lutaml::KeyValue::Transformation do
       model = PubidRegress::ReturnOnly.new(code: "X")
       expect(model.to_hash).to eq({})
     end
+
+    it "reuses the scratch hook document without leaking state across hooked keys" do
+      klass = Class.new(Lutaml::Model::Serializable) do
+        attribute :first, :string
+        attribute :second, :string
+
+        key_value do
+          map "first", to: :first, with: { to: :first_to }
+          map "second", to: :second, with: { to: :second_to }
+        end
+
+        def first_to(model, doc)
+          doc["child"] = { "value" => model.first }
+        end
+
+        def second_to(model, doc)
+          doc.value["renamed_second"] = model.second
+        end
+      end
+
+      model = klass.new(first: "A", second: "B")
+      expected = {
+        "child" => { "value" => "A" },
+        "renamed_second" => "B",
+      }
+      expect(model.to_hash).to eq(expected)
+      expect(model.to_hash).to eq(expected)
+    end
+
+    it "merges a hash assigned directly to doc.value" do
+      klass = Class.new(Lutaml::Model::Serializable) do
+        attribute :code, :string
+
+        key_value do
+          map "code", to: :code, with: { to: :to_code }
+        end
+
+        def to_code(model, doc)
+          doc.value = { "assigned" => model.code }
+        end
+      end
+
+      model = klass.new(code: "X")
+      expect(model.to_hash).to eq("assigned" => "X")
+      expect(model.to_hash).to eq("assigned" => "X")
+    end
   end
 end
