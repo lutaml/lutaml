@@ -166,7 +166,7 @@ module Lutaml
         private
 
         def registered_formats
-          Lutaml::Context.local(STATE_SLOT, @shared_formats.dup)
+          Lutaml::Context.local(STATE_SLOT) { @shared_formats.dup }
         end
 
         def publish_formats!

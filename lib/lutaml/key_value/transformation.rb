@@ -72,6 +72,11 @@ module Lutaml
         ::Lutaml::Model::Type::Symbol => ::Symbol,
       }.freeze
 
+      # Debug tracing gate for keyed collections. Read once at load: the
+      # ENV lookup ran on every apply_rule call, a measurable slice of
+      # the to_hash CPU profile.
+      DEBUG_KEYED_COLLECTION = ENV["DEBUG_KEYED_COLLECTION"] ? true : false
+
       include Lutaml::Model::RenderPolicy
 
       autoload :RuleCompiler, "#{__dir__}/transformation/rule_compiler"
@@ -339,7 +344,7 @@ register = self.register)
       # @param options [Hash] Transformation options
       def apply_rule(parent, rule, model_instance, options)
         # DEBUG for keyed collections
-        if ENV["DEBUG_KEYED_COLLECTION"]
+        if DEBUG_KEYED_COLLECTION
           puts "apply_rule: #{rule.serialized_name}, collection?: #{rule.collection?}"
           if rule.collection?
             puts "  collection_info: #{rule.collection_info.inspect}"
@@ -727,7 +732,7 @@ child_mappings, options)
           value_attribute = attr_name if mapping_type == :value
         end
 
-        if ENV["DEBUG_KEYED_COLLECTION"]
+        if DEBUG_KEYED_COLLECTION
           puts "create_keyed_collection_element: items.count=#{items.count}, key_attribute=#{key_attribute}, value_attribute=#{value_attribute.inspect}"
         end
 
@@ -737,7 +742,7 @@ child_mappings, options)
                         item.public_send(key_attribute)
                       end
 
-          if ENV["DEBUG_KEYED_COLLECTION"]
+          if DEBUG_KEYED_COLLECTION
             puts "  item: #{item.inspect}, key_value=#{key_value.inspect}"
           end
 
@@ -790,7 +795,7 @@ child_mappings, options)
               # - [:path, :to, :nested] (nested path)
               # - :simple (single key, same as attr_name)
 
-              if ENV["DEBUG_KEYED_COLLECTION"]
+              if DEBUG_KEYED_COLLECTION
                 puts "  Using child_mappings: #{child_mappings.inspect}"
               end
 
@@ -805,7 +810,7 @@ child_mappings, options)
                                item.public_send(attr_name)
                              end
 
-                if ENV["DEBUG_KEYED_COLLECTION"]
+                if DEBUG_KEYED_COLLECTION
                   puts "    #{attr_name}: path_spec=#{path_spec.inspect}, attr_value=#{attr_value.inspect}"
                 end
 
@@ -853,7 +858,7 @@ child_mappings, options)
             # This handles the case where child_mappings only has :key mapping
             item_class = item.class
             if item_class.is_a?(Class) && item_class.include?(Lutaml::Model::Serialize)
-              if ENV["DEBUG_KEYED_COLLECTION"]
+              if DEBUG_KEYED_COLLECTION
                 puts "  item_class.attributes(#{register_id}): #{item_class.attributes(register_id).inspect}"
               end
               item_class.attributes(register_id).each do |attr_name, attr_def|
@@ -864,7 +869,7 @@ child_mappings, options)
 
                 attr_value = item.public_send(attr_name)
 
-                if ENV["DEBUG_KEYED_COLLECTION"]
+                if DEBUG_KEYED_COLLECTION
                   puts "    #{attr_name}: attr_value=#{attr_value.inspect}"
                 end
 
@@ -873,7 +878,7 @@ child_mappings, options)
                 # Serialize the attribute value
                 serialized_value = serialize_collection_item_value(attr_value,
                                                                    attr_def, options)
-                if ENV["DEBUG_KEYED_COLLECTION"]
+                if DEBUG_KEYED_COLLECTION
                   puts "      serialized_value=#{serialized_value.inspect}"
                 end
                 unless serialized_value.nil?
@@ -883,7 +888,7 @@ child_mappings, options)
               end
             end
 
-            if ENV["DEBUG_KEYED_COLLECTION"]
+            if DEBUG_KEYED_COLLECTION
               puts "  item_hash: #{item_hash.inspect}"
             end
 
@@ -892,7 +897,7 @@ child_mappings, options)
           end
         end
 
-        if ENV["DEBUG_KEYED_COLLECTION"]
+        if DEBUG_KEYED_COLLECTION
           puts "  keyed_hash: #{keyed_hash.inspect}"
         end
 

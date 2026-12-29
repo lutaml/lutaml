@@ -601,7 +601,7 @@ module Lutaml
           # (lutaml/lutaml#1927). Keyed per model class because the
           # bound is per class and register.
           register_id = extract_register_id(register)
-          depths = (Lutaml::Context.local(ENSURE_IMPORTS_DEPTH_SLOT, {})[self] ||= {})
+          depths = (Lutaml::Context.local(ENSURE_IMPORTS_DEPTH_SLOT) { {} }[self] ||= {})
           depths[register_id] ||= 0
           return if depths[register_id] >= 2
 
