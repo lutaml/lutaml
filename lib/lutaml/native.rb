@@ -490,9 +490,11 @@ mapping_override: nil)
 
         warned.clear if warned.size >= MAX_PLAN_CACHE_ENTRIES
         warned[key] = true
-        Kernel.warn(
-          "[Lutaml::Model] native KV fallback for #{model_label(model_class)} " \
-          "(#{format}); falling back to the Ruby lane: #{reason}",
+        Lutaml::Model::Diagnostics.warn(
+          code: "LUTAML_NATIVE_FALLBACK",
+          message:
+            "[Lutaml::Model] native KV fallback for #{model_label(model_class)} " \
+            "(#{format}); falling back to the Ruby lane: #{reason}",
         )
       end
 

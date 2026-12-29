@@ -107,7 +107,10 @@ module Lutaml
                 package_store.register_loaded_model(model)
               end
             rescue StandardError => e
-              warn "PackageStore: failed to load #{file_path}: #{e.message}"
+              Lutaml::Model::Diagnostics.warn(
+                code: "LUTAML_STORE_WARNING",
+                message: "PackageStore: failed to load #{file_path}: #{e.message}",
+              )
             end
           end
         end

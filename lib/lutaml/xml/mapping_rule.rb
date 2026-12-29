@@ -671,8 +671,11 @@ form_default = :unqualified)
 
         valid_raw = %i[element content]
         if raw == true
-          warn "[DEPRECATED] raw: true on map_element is deprecated, " \
-               "use raw: :element instead."
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_DEPRECATION",
+            message: "[DEPRECATED] raw: true on map_element is deprecated, " \
+                     "use raw: :element instead.",
+          )
           return :element
         end
 

@@ -254,8 +254,11 @@ module Lutaml
           end
 
           if registered?(format)
-            warn "[Lutaml::Model] WARNING: Re-registering format :#{format}. " \
-                 "This may cause unexpected behavior."
+            Lutaml::Model::Diagnostics.warn(
+              code: "LUTAML_REGISTRATION_WARNING",
+              message: "[Lutaml::Model] WARNING: Re-registering format :#{format}. " \
+                       "This may cause unexpected behavior.",
+            )
           end
         end
       end

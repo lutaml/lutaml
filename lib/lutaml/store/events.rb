@@ -72,7 +72,10 @@ module Lutaml
         listeners.each do |listener|
           listener.call(event_data)
         rescue StandardError => e
-          warn "Event listener error: #{e.message}"
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_STORE_WARNING",
+            message: "Event listener error: #{e.message}",
+          )
         end
       end
 

@@ -108,7 +108,10 @@ module Lutaml
                 package_store.register_loaded_model(model)
               end
             rescue StandardError => e
-              warn "PackageStore: failed to load #{zip_entry.name}: #{e.message}"
+              Lutaml::Model::Diagnostics.warn(
+                code: "LUTAML_STORE_WARNING",
+                message: "PackageStore: failed to load #{zip_entry.name}: #{e.message}",
+              )
             end
           end
         end

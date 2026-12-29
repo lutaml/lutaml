@@ -117,6 +117,7 @@ module Lutaml
 
     # Services classes (defined in services/ but under Lutaml::Model namespace)
     autoload :Logger, "#{__dir__}/model/services/logger"
+    autoload :Diagnostics, "#{__dir__}/model/diagnostics"
     autoload :RuleValueExtractor,
              "#{__dir__}/model/services/rule_value_extractor"
     autoload :Transformer, "#{__dir__}/model/services/transformer"
@@ -295,6 +296,16 @@ module Lutaml
     # namespace).
     def self.windows?
       RuntimeCompatibility.windows?
+    end
+
+    # Precono provider API: the frozen lutaml profile fragment and its
+    # declared channels. A host aggregates them into a Precono::Registry.
+    def self.precono_profile
+      Diagnostics.profile
+    end
+
+    def self.precono_channels
+      Diagnostics.channels
     end
   end
 

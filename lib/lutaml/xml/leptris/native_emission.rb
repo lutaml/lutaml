@@ -655,9 +655,12 @@ module Lutaml
                   # correctness first, the ops/descriptor numbering for
                   # these shapes is engine-side work with the repro
                   # attached.
-                  warn "[Lutaml::Model] leptris native emission aborted " \
-                       "on #{instance.class.name}; falling back to the " \
-                       "DOM lane (#{e.message})"
+                  Lutaml::Model::Diagnostics.warn(
+                    code: "LUTAML_NATIVE_FALLBACK",
+                    message: "[Lutaml::Model] leptris native emission aborted " \
+                             "on #{instance.class.name}; falling back to the " \
+                             "DOM lane (#{e.message})",
+                  )
                   raise if ENV["LUTAML_NATIVE_EMISSION_STRICT"]
 
                   len = base

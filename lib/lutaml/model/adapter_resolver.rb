@@ -331,7 +331,10 @@ module Lutaml
           return if message.nil? || warned_deprecated.key?([format, type_name])
 
           warned_deprecated[[format, type_name]] = true
-          warn "[Lutaml::Model] DEPRECATED: #{message}."
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_DEPRECATION",
+            message: "[Lutaml::Model] DEPRECATED: #{message}.",
+          )
         end
 
         def warned_deprecated

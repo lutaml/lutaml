@@ -18,7 +18,10 @@ module Lutaml
               begin
                 results << YAML.safe_load(yaml, aliases: true)
               rescue *Lutaml::Model::Utils.yaml_parse_errors => e
-                warn "Skipping invalid yaml: #{e.message}"
+                Lutaml::Model::Diagnostics.warn(
+                  code: "LUTAML_PARSE_WARNING",
+                  message: "Skipping invalid yaml: #{e.message}",
+                )
               end
             end
 

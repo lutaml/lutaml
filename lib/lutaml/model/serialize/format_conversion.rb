@@ -130,7 +130,7 @@ module Lutaml
           # method-level `return` skips the store write after the yield —
           # on the production leptris lane the conversion cache was never
           # consulted in either direction.
-          with_conversion_cache(:from, format, data, options) do
+          result = with_conversion_cache(:from, format, data, options) do
             Instrumentation.instrument(:from, model: name, format: format) do
               if format == :xml && Lutaml::Model::Config.instance.xml_plan_fast_path
                 fast = xml_plan_fast_path(data, options)
@@ -165,6 +165,8 @@ module Lutaml
           rescue *format_error_types => e
             raise Lutaml::Model::InvalidFormatError.new(format, e.message)
           end
+          log_transform(:from, format)
+          result
         end
 
         # Hook for format-specific pre-deserialization logic.
@@ -536,6 +538,7 @@ module Lutaml
           if instance.is_a?(Lutaml::Model::Serialize)
             Lutaml::Model::Delta.finish_full_render(instance)
           end
+          log_transform(:to, format)
           result
         end
 
@@ -781,6 +784,18 @@ module Lutaml
           else
             AdapterResolver.adapter_for(format)
           end
+        end
+
+        # Emit a Precono::LogEvent on the declared lutaml.transform channel.
+        # The default channel handler is NullHandler, so telemetry is opt-in.
+        def log_transform(direction, format)
+          Diagnostics.log(
+            "lutaml.transform",
+            level: "debug",
+            message: "Transformed #{direction}",
+            attributes: { "direction" => direction.to_s,
+                          "format" => format.to_s },
+          )
         end
       end
     end

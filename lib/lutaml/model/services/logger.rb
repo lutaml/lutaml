@@ -13,8 +13,11 @@ module Lutaml
       #   release. Please use the `replacement`` instead.
       def self.warn_future_deprecation(old:, replacement:)
         trace = caller_locations(8..8).first # first locations after the gem's internal files
-        warn(
-          "Usage of `#{old}` is deprecated and will be removed in the next major release. Please use `#{replacement}` instead.", "#{trace.path}:#{trace.lineno}:"
+        new.call(
+          "Usage of `#{old}` is deprecated and will be removed in the next major release. Please use `#{replacement}` instead.",
+          :warn,
+          "#{trace.path}:#{trace.lineno}:",
+          code: "LUTAML_DEPRECATION",
         )
       end
 
@@ -26,31 +29,24 @@ module Lutaml
       #   `<name>` is handled by default. No need to explicitly
       #   define at `<caller_file>:<caller_line>`.
       def self.warn_auto_handling(name:, caller_file:, caller_line:)
-        warn("`#{name}` is handled by default. No need to explicitly define at `#{caller_file}:#{caller_line}`")
+        new.call(
+          "`#{name}` is handled by default. No need to explicitly define at `#{caller_file}:#{caller_line}`",
+          :warn,
+        )
       end
 
-      def call(message, type, path = nil)
-        Warning.warn format_message(message, type, path)
-      end
-
-      private
-
-      def colorize(message, type)
-        type_color = {
-          error: 31, # Red: 31
-          success: 32, # Green: 32
-          warn: 33, # Yellow: 33
-        }
-
-        io = type == :warn ? $stderr : $stdout
-        return message unless io.tty?
-
-        color = type_color[type]
-        "\e[#{color}m#{message}\e[0m"
-      end
-
-      def format_message(message, type, path = nil)
-        colorize("\n[Lutaml::Model] #{type.upcase}:#{path} #{message}\n", type)
+      # Emit a Precono::Diagnostic through the Diagnostics API. The default
+      # handler renders the historical "[Lutaml::Model] WARN:<path> <message>"
+      # line to $stderr; a host replaces it through Diagnostics.with_handler.
+      # The lutaml.path metadata key is always present ("" when no path was
+      # supplied) so the default sink knows to use the logger line format.
+      def call(message, type, path = nil, code: "LUTAML_WARNING")
+        Diagnostics.emit(
+          code: code,
+          message: message,
+          severity: type == :error ? "error" : "warning",
+          metadata: { "lutaml.path" => path.to_s },
+        )
       end
     end
   end

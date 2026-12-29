@@ -421,9 +421,12 @@ module Lutaml
             next if val.nil?
 
             if found
-              warn "[Lutaml::Model] ambiguous attribute aliases " \
-                   "#{found[0].inspect} and #{name.inspect} both present " \
-                   "on <#{unprefixed_name}>; no value bound"
+              Lutaml::Model::Diagnostics.warn(
+                code: "LUTAML_AMBIGUOUS_MAPPING",
+                message: "[Lutaml::Model] ambiguous attribute aliases " \
+                         "#{found[0].inspect} and #{name.inspect} both present " \
+                         "on <#{unprefixed_name}>; no value bound",
+              )
               return nil
             end
             found = [name, val]

@@ -32,7 +32,10 @@ module Lutaml
             ::Yeptris::YAML.each_document(yamls, schema: :compat_11) do |doc, error|
               if error
                 invalid_seen = true
-                warn "Skipping invalid yaml: #{error.message}"
+                Lutaml::Model::Diagnostics.warn(
+                  code: "LUTAML_PARSE_WARNING",
+                  message: "Skipping invalid yaml: #{error.message}",
+                )
               end
               results << doc unless error || doc.nil?
             end
@@ -53,7 +56,10 @@ module Lutaml
           results = parse_with_split(yamls)
           raise e if results.empty?
 
-          warn "Skipping invalid yaml: #{e.message}"
+          Lutaml::Model::Diagnostics.warn(
+            code: "LUTAML_PARSE_WARNING",
+            message: "Skipping invalid yaml: #{e.message}",
+          )
           results
         end
 

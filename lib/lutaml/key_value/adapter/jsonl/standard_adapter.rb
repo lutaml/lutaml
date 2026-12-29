@@ -17,7 +17,10 @@ module Lutaml
               begin
                 results << JSON.parse(line)
               rescue JSON::ParserError => e
-                warn "Skipping invalid line: #{e.message}"
+                Lutaml::Model::Diagnostics.warn(
+                  code: "LUTAML_PARSE_WARNING",
+                  message: "Skipping invalid line: #{e.message}",
+                )
               end
             end
 
