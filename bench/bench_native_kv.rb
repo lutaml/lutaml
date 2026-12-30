@@ -117,7 +117,6 @@ module NativeKvBench
   FIXTURE_ENV = "EXPRESSIR_KV_FIXTURE"
   ITERATIONS = (ENV["ITERS"] || 7).to_i
   PAIRS = (ENV["PAIRS"] || 3).to_i
-  MICRO_ROUNDS = (ENV["MICRO_ROUNDS"] || 10).to_i
 
   module_function
 
@@ -162,27 +161,62 @@ module NativeKvBench
     Digest::SHA256.hexdigest(text)
   end
 
-  def run_pair(label, iterations, gates, &block)
-    ruby_cpu = []
-    native_cpu = []
-    ruby_alloc = []
-    native_alloc = []
-    digests = []
-    PAIRS.times do
-      r_cpu, r_alloc, r_out = measure_with_output(:ruby, iterations, &block)
-      n_cpu, n_alloc, n_out = measure_with_output(:native, iterations, &block)
-      ruby_cpu << r_cpu
-      native_cpu << n_cpu
-      ruby_alloc << r_alloc
-      native_alloc << n_alloc
-      digests << [digest(r_out), digest(n_out)]
+  def median(values)
+    sorted = values.sort
+    mid = sorted.size / 2
+    sorted.size.odd? ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2.0
+  end
+
+  # Measure lanes one adjacent call at a time, alternating which lane goes
+  # first, so frequency/load drift affects both lanes within the same pair.
+  # Returns lane => { cpu: [...], alloc: [...], digests: [...] }.
+  def paired_samples(lanes, iterations, strict: true, digest_output: false, &block)
+    lanes.each do |lane|
+      Lutaml::Model::Config.native_kv_lane = lane
+      Lutaml::Model::Config.native_strict = strict
+      5.times(&block)
     end
-    r_cpu = ruby_cpu.sort[PAIRS / 2]
-    n_cpu = native_cpu.sort[PAIRS / 2]
-    r_alloc = ruby_alloc.sort[PAIRS / 2]
-    n_alloc = native_alloc.sort[PAIRS / 2]
-    same = digests.all? { |a, b| a == b }
-    speedup = r_cpu / n_cpu
+    GC.start
+    samples = lanes.to_h do |lane|
+      [lane, { cpu: [], alloc: [], digests: [] }]
+    end
+    iterations.times do |index|
+      order = index.even? ? lanes : lanes.reverse
+      order.each do |lane|
+        Lutaml::Model::Config.native_kv_lane = lane
+        Lutaml::Model::Config.native_strict = strict
+        GC.start
+        before = GC.stat(:total_allocated_objects)
+        started = cpu_time
+        output = yield
+        elapsed = cpu_time - started
+        allocated = GC.stat(:total_allocated_objects) - before
+        samples[lane][:cpu] << elapsed
+        samples[lane][:alloc] << allocated
+        samples[lane][:digests] << digest(output) if digest_output
+      end
+    end
+    samples
+  end
+
+  def paired_ratio(samples, numerator, denominator)
+    numerator_times = samples[numerator][:cpu]
+    denominator_times = samples[denominator][:cpu]
+    median(numerator_times.zip(denominator_times).map { |n, d| n / d })
+  end
+
+  def run_pair(label, iterations, gates, &block)
+    iterations *= PAIRS
+    samples = paired_samples(%i[ruby native], iterations, digest_output: true, &block)
+    ruby_cpu = samples[:ruby][:cpu]
+    native_cpu = samples[:native][:cpu]
+    r_cpu = median(ruby_cpu)
+    n_cpu = median(native_cpu)
+    r_alloc = median(samples[:ruby][:alloc])
+    n_alloc = median(samples[:native][:alloc])
+    ruby_digests = samples[:ruby][:digests]
+    same = ruby_digests.uniq.size == 1 && ruby_digests == samples[:native][:digests]
+    speedup = median(ruby_cpu.zip(native_cpu).map { |r, n| r / n })
     alloc_ratio = n_alloc.to_f / r_alloc
     printf(
       "%<label>-10s ruby %<ruby>7.2fms %<ruby_alloc>7d allocs | " \
@@ -197,59 +231,6 @@ module NativeKvBench
     failures << "#{label}: speedup #{speedup.round(2)}x < #{gates[:speedup]}x" if gates[:speedup] && speedup < gates[:speedup]
     failures << "#{label}: alloc ratio #{alloc_ratio.round(2)} > 1.0" if gates[:alloc] && alloc_ratio > 1.0
     failures
-  end
-
-  def measure_with_output(lane, iterations, strict: true, &block)
-    Lutaml::Model::Config.native_kv_lane = lane
-    Lutaml::Model::Config.native_strict = strict
-    5.times(&block)
-    GC.start
-    cpu = []
-    allocs = []
-    output = nil
-    iterations.times do
-      GC.start
-      before = GC.stat(:total_allocated_objects)
-      start = cpu_time
-      output = yield
-      cpu << (cpu_time - start)
-      allocs << (GC.stat(:total_allocated_objects) - before)
-    end
-    [cpu.sort[iterations / 2], allocs.sort[iterations / 2], output]
-  end
-
-  # The Ruby and auto lanes' median CPU times for one call, measured in
-  # interleaved rounds. The micro gates time a sub-millisecond call
-  # against a 5% margin: a lane measured after the other inherits a
-  # different CPU state on a shared runner (single pairs read 1.00x to
-  # 1.11x for the same code), so the lanes alternate every
-  # MICRO_ROUNDS-th of the iterations and each median is taken over that
-  # lane's own iterations.
-  #
-  # Returns [ruby_median, auto_median].
-  def interleaved_medians(iterations, strict: true, &block)
-    lanes = %i[ruby auto]
-    per_round = [(iterations.to_f / MICRO_ROUNDS).ceil, 1].max
-    times = lanes.to_h { |lane| [lane, []] }
-    lanes.each do |lane|
-      Lutaml::Model::Config.native_kv_lane = lane
-      Lutaml::Model::Config.native_strict = strict
-      5.times(&block)
-    end
-    GC.start
-    MICRO_ROUNDS.times do
-      lanes.each do |lane|
-        Lutaml::Model::Config.native_kv_lane = lane
-        Lutaml::Model::Config.native_strict = strict
-        per_round.times do
-          GC.start
-          start = cpu_time
-          yield
-          times[lane] << (cpu_time - start)
-        end
-      end
-    end
-    lanes.map { |lane| times[lane].sort[times[lane].size / 2] }
   end
 
   def main
@@ -297,14 +278,16 @@ module NativeKvBench
 
     # Tiny document gate: auto mode must not be slower than the Ruby lane.
     # The call takes ~0.4 ms against a 5% margin, so the lanes are
-    # measured interleaved (interleaved_medians).
+    # measured in adjacent alternating pairs.
     tiny_object = MODEL.from_json(tiny)
     Lutaml::Model::Config.native_kv_min_nodes = 16
     Lutaml::Model::Config.native_kv_min_bytes = 512
-    tiny_ruby, tiny_auto = interleaved_medians(500, strict: false) do
+    tiny_samples = paired_samples(%i[ruby auto], 500, strict: false) do
       MODEL.to_json(tiny_object)
     end
-    ratio = tiny_auto / tiny_ruby
+    tiny_ruby = median(tiny_samples[:ruby][:cpu])
+    tiny_auto = median(tiny_samples[:auto][:cpu])
+    ratio = paired_ratio(tiny_samples, :auto, :ruby)
     printf(
       "%<label>-10s ruby %<ruby>7.3fms | auto %<auto>7.3fms | ratio %<ratio>5.2fx\n",
       label: "tiny-json", ruby: tiny_ruby * 1000,
@@ -313,8 +296,10 @@ module NativeKvBench
     failures << "tiny-json: auto #{ratio.round(2)}x slower than ruby" if ratio > 1.05
 
     # One-schema case: from_json must not fall below parity.
-    one_ruby, one_cpu = interleaved_medians(50) { MODEL.from_json(one_schema) }
-    ratio = one_cpu / one_ruby
+    one_samples = paired_samples(%i[ruby auto], 50) { MODEL.from_json(one_schema) }
+    one_ruby = median(one_samples[:ruby][:cpu])
+    one_cpu = median(one_samples[:auto][:cpu])
+    ratio = paired_ratio(one_samples, :auto, :ruby)
     printf(
       "%<label>-10s ruby %<ruby>7.3fms | auto %<auto>7.3fms | ratio %<ratio>5.2fx\n",
       label: "one-schema", ruby: one_ruby * 1000,
