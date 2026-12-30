@@ -426,28 +426,8 @@ jobs:
           gem install tomlib toml-rb --no-document
           ruby .github/scripts/test_installed_gem.rb
 
-  # Smoke test macOS Apple Silicon gem
-  smoke-macos-arm:
-    name: Smoke test macOS ARM64
-    needs: build
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "3.4"
-
-      - uses: actions/download-artifact@v4
-        with:
-          name: cross-gem-arm64-darwin
-          path: pkg/
-
-      - name: Install and test gem
-        run: |
-          gem install pkg/lutaml-*.gem --verbose
-          gem install tomlib toml-rb --no-document
-          ruby .github/scripts/test_installed_gem.rb
+  # The macOS ARM64 smoke job (macos-15) is disabled: the macos-15
+  # arm64 runner pool is unavailable (2026-12-30).
 
   # Smoke test macOS Intel gem
   smoke-macos-intel:
@@ -540,8 +520,7 @@ jobs:
             runner: ubuntu-22.04
           - platform: aarch64-linux-gnu
             runner: ubuntu-22.04-arm
-          - platform: arm64-darwin
-            runner: macos-15
+          # arm64-darwin smoke disabled: macos-15 arm64 pool unavailable (2026-12-30).
           - platform: x86_64-darwin
             runner: macos-15-intel
           - platform: x64-mingw-ucrt
@@ -641,7 +620,7 @@ jobs:
   release:
     name: Release
     environment: release
-    needs: [prepare-version, build, stub-x64-mingw32, test, smoke-artifacts, smoke-linux, smoke-linux-arm, smoke-macos-arm, smoke-macos-intel, smoke-windows, smoke-windows-arm, smoke-ruby41]
+    needs: [prepare-version, build, stub-x64-mingw32, test, smoke-artifacts, smoke-linux, smoke-linux-arm, smoke-macos-intel, smoke-windows, smoke-windows-arm, smoke-ruby41]
     if: needs.prepare-version.outputs.release == 'true'
     runs-on: ubuntu-22.04
     steps:
