@@ -95,6 +95,11 @@ module Lutaml
         # the hydrated root, and the complements of the natively
         # hydrated children that carry residue.
         class Scanner
+          # ASCII whitespace and NUL — the same characters String#strip
+          # removes; match? avoids allocating a stripped copy per text
+          # run (object profile: String#strip 4.5% of from_xml allocs).
+          BLANK_TEXT = /\A[ \t\r\n\f\v\0]*\z/
+
           attr_reader :clauses, :complement, :child_complements
 
           def initialize(plan)
@@ -112,6 +117,7 @@ module Lutaml
             document.children.each do |child|
               if !seen_root && child.is_a?(::Leptris::XML::Element)
                 seen_root = true
+                seed_namespaces(child)
                 scan_element(child, @tree, root: true)
               else
                 scan_document_node(child,
@@ -121,6 +127,29 @@ module Lutaml
           end
 
           private
+
+          # Seed the root complement's namespace metadata from the
+          # engine's subtree declaration snapshot in one crossing
+          # instead of resolving namespace/declarations per element
+          # (object profile: 30,003 allocations across 5 parses of the
+          # 500-row document, 15.7%). The snapshot yields every
+          # (element, declaration) row in document order with its path
+          # relative to the root ([] = root); a namespace declaration
+          # row carries every (uri, prefix) pair element resolution
+          # could produce, and add_namespace_use keeps the first
+          # declared_at per (uri, prefix), matching the pre-order walk.
+          def seed_namespaces(root)
+            root.namespace_declarations_snapshot.each do |row|
+              href = row[:href]
+              next if href.nil? || href.empty?
+
+              @complement.add_namespace_use(
+                href,
+                prefix: row[:prefix],
+                declared_at: row[:path].empty? ? :root : :element,
+              )
+            end
+          end
 
           def scan_document_node(node, location)
             case node
@@ -142,7 +171,7 @@ module Lutaml
               )
             when ::Leptris::XML::Text, ::Leptris::XML::CDATA
               text = node_text(node)
-              return if text.strip.empty?
+              return if blank_text?(text)
 
               @complement.add_document_residue(
                 ::Lutaml::Model::Complement::Entry.new(
@@ -153,18 +182,8 @@ module Lutaml
           end
 
           def scan_element(node, tree, root: false)
-            add_namespace_metadata(node, root: root)
             check_prefix(node)
-            rows = tree ? (tree[:children] || []) : []
-            content_rows = rows.any? { |row| row[:kind] == :content }
-            # The mapping's mixed_content?, not the engine flag (set for
-            # every content row): a content-mapped, non-mixed element
-            # owns its child nodes and captures no residue, as on the
-            # interpretive lane (ComplementSupport.capture_element).
-            mixed_content = tree && tree[:mixed_mapping]
-            content_only = content_rows &&
-              (!mixed_content ||
-                rows.none? { |row| row[:kind] != :content })
+            rows, content_rows, content_only = tree_info(tree)
             if content_only
               add_content_only_entries(node, tree) if root
               return nil
@@ -186,6 +205,28 @@ module Lutaml
               attach_child_complement(node, tree, nested: below)
             end
             below || own
+          end
+
+          # Per-tree shape cache: rows, whether any row is a content row
+          # and whether the tree is content-only are static for the
+          # compiled tree, yet scan_element asked them again for every
+          # source element carrying that tree (object profile: the rows
+          # scan ran once per row in a repeated-row document).
+          # The mapping's mixed_content?, not the engine flag (set for
+          # every content row): a content-mapped, non-mixed element
+          # owns its child nodes and captures no residue, as on the
+          # interpretive lane (ComplementSupport.capture_element).
+          def tree_info(tree)
+            @tree_info ||= {}.compare_by_identity
+            @tree_info[tree] ||= begin
+              rows = tree ? (tree[:children] || []) : []
+              content_rows = rows.any? { |row| row[:kind] == :content }
+              mixed_content = tree && tree[:mixed_mapping]
+              content_only = content_rows &&
+                (!mixed_content ||
+                  rows.none? { |row| row[:kind] != :content })
+              [rows, content_rows, content_only].freeze
+            end
           end
 
           def add_content_only_entries(node, tree)
@@ -272,7 +313,7 @@ module Lutaml
               end
               return nil
             end
-            return nil if text.strip.empty?
+            return nil if blank_text?(text)
 
             if root
               add_root_entry(
@@ -291,7 +332,6 @@ module Lutaml
           end
 
           def scan_child_element(child, rows, root:)
-            add_namespace_metadata(child)
             check_prefix(child)
             row = matching_row(rows, child)
             if row.nil? || row[:kind] == :wildcard
@@ -474,7 +514,7 @@ module Lutaml
             return nil if content_rule
 
             text = child.content.to_s
-            return nil if text.strip.empty?
+            return nil if blank_text?(text)
 
             cdata = child.cdata?
             ::Lutaml::Model::Complement::Entry.new(
@@ -506,13 +546,16 @@ module Lutaml
 
           def node_child_attributes(child)
             attrs = nil
-            child.attributes.each_value do |attr|
-              name = attr.name.to_s
+            child.attributes_snapshot.each do |name, value|
               next if name == "xmlns" || name.start_with?("xmlns:")
 
-              (attrs ||= {})[name] = attr.value
+              (attrs ||= {})[name] = value
             end
             attrs
+          end
+
+          def blank_text?(text)
+            BLANK_TEXT.match?(text)
           end
 
           def node_child_xml(child)
@@ -592,7 +635,6 @@ module Lutaml
               when ::Leptris::XML::ProcessingInstruction
                 add_clause(:complement_processing_instructions)
               when ::Leptris::XML::Element
-                add_namespace_metadata(child)
                 check_prefix(child)
                 scan_subtree_for_comments(child)
               end
@@ -651,29 +693,10 @@ module Lutaml
             end
           end
 
-          def add_namespace_metadata(node, root: false)
-            declared_at = root ? :root : :element
-            ns = node.namespace
-            if ns&.href && !ns.href.empty?
-              @complement.add_namespace_use(
-                ns.href, prefix: ns.prefix, declared_at: declared_at
-              )
-            end
-
-            node.namespace_definitions.each do |definition|
-              href = definition.href
-              next if href.nil? || href.to_s.empty?
-
-              @complement.add_namespace_use(
-                href, prefix: definition.prefix, declared_at: declared_at
-              )
-            end
-          end
-
           def check_prefix(node)
-            prefix = node.prefix
-            return if prefix.nil? || prefix.to_s.empty?
-            return if @expected_prefixes[prefix.to_s]
+            prefix = node.prefix.to_s
+            return if prefix.empty?
+            return if @expected_prefixes[prefix]
 
             add_clause(:complement_prefix_spelling)
           end
