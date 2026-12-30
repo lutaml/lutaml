@@ -114,8 +114,12 @@ struct HostCache {
 
 impl HostCache {
     fn new(ruby: &Ruby) -> Self {
+        Self::with_anchors(ruby.ary_new())
+    }
+
+    fn with_anchors(anchors: RArray) -> Self {
         Self {
-            anchors: ruby.ary_new(),
+            anchors,
             ids: HashMap::new(),
             custom_new: HashMap::new(),
             walk_fast: HashMap::new(),
@@ -345,7 +349,7 @@ fn attribute_type(
     let Some(hash) = RHash::from_value(attributes) else {
         return Ok(None);
     };
-    let key = ruby.to_symbol(attribute);
+    let key = ruby.intern(attribute);
     let Some(attribute_value) = hash.get(key) else {
         return Ok(None);
     };
@@ -1246,8 +1250,8 @@ fn collection_is_empty(ruby: &Ruby, value: Value) -> Result<Option<bool>, Error>
     Ok(None)
 }
 
-fn using_default(ruby: &Ruby, instance: Value, attribute: &str) -> Result<bool, Error> {
-    match instance.check_funcall::<_, _, bool>("using_default?", (ruby.to_symbol(attribute),)) {
+fn using_default(instance: Value, attribute_id: Id, method_id: Id) -> Result<bool, Error> {
+    match instance.check_funcall::<_, _, bool>(method_id, (attribute_id,)) {
         Some(result) => result,
         None => Ok(false),
     }
@@ -1256,11 +1260,12 @@ fn using_default(ruby: &Ruby, instance: Value, attribute: &str) -> Result<bool, 
 fn should_render_attribute(
     ruby: &Ruby,
     instance: Value,
-    attribute: &str,
+    attribute_id: Id,
+    using_default_id: Id,
     value: Option<Value>,
     collection: bool,
 ) -> Result<bool, Error> {
-    if !using_default(ruby, instance, attribute)? {
+    if !using_default(instance, attribute_id, using_default_id)? {
         return Ok(true);
     }
     if collection {
@@ -1273,10 +1278,12 @@ fn should_render_attribute(
     Ok(false)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn should_render_row_attribute(
     ruby: &Ruby,
     instance: Value,
-    attribute: &str,
+    attribute_id: Id,
+    using_default_id: Id,
     value: Option<Value>,
     collection: bool,
     row: &KvRow,
@@ -1286,7 +1293,14 @@ fn should_render_row_attribute(
             return Ok(true);
         }
     }
-    if should_render_attribute(ruby, instance, attribute, value, collection)? {
+    if should_render_attribute(
+        ruby,
+        instance,
+        attribute_id,
+        using_default_id,
+        value,
+        collection,
+    )? {
         return Ok(true);
     }
     // `render_default: true` keeps a default-valued attribute on the wire
@@ -1334,6 +1348,55 @@ struct ModelBuilder<'r> {
     string_fast: Option<usize>,
     class_cache: Vec<(usize, u64)>,
     complements: HashMap<usize, Vec<(String, Neutral)>>,
+    collect_originals: bool,
+    originals: HashMap<String, usize>,
+}
+
+/// Original Ruby String objects read during emission, keyed by their text.
+/// The anchors array owns the references; the Ruby lane returns the
+/// attribute strings themselves, so reusing them keeps the native lane's
+/// Ruby allocation count at parity instead of minting a copy per scalar.
+struct OriginalScalars {
+    anchors: RArray,
+    by_text: HashMap<String, usize>,
+}
+
+impl OriginalScalars {
+    fn get(&self, text: &str) -> Result<Option<Value>, Error> {
+        match self.by_text.get(text) {
+            Some(&index) => Ok(Some(self.anchors.entry(index as isize)?)),
+            None => Ok(None),
+        }
+    }
+}
+
+fn scalar_string_anchor(
+    ruby: &Ruby,
+    cache: &HostCache,
+    string_fast: Option<usize>,
+    type_value: Option<Value>,
+    value: Value,
+    anchors: RArray,
+) -> Result<Option<usize>, Error> {
+    let Some(index) = string_fast else {
+        return Ok(None);
+    };
+    let Some(type_class) = type_value else {
+        return Ok(None);
+    };
+    if RClass::try_convert(type_class).is_err()
+        || RString::from_value(value).is_none()
+        || !value.class().as_value().equal(ruby.class_string())?
+    {
+        return Ok(None);
+    }
+    let type_string = cache.value(index)?;
+    if !type_class.equal(type_string)? {
+        return Ok(None);
+    }
+    let anchor = anchors.len();
+    anchors.push(value)?;
+    Ok(Some(anchor))
 }
 
 impl<'r> ModelBuilder<'r> {
@@ -1388,6 +1451,7 @@ impl<'r> ModelBuilder<'r> {
         let string_fast = self.string_fast.map(|index| (index, self.cache.anchors));
         let mut fields: Vec<(String, FieldValue)> = Vec::new();
         let mut present: BTreeSet<String> = BTreeSet::new();
+        let using_default_id = self.cache.id(ruby, "using_default?");
 
         for row in rows {
             match row {
@@ -1402,7 +1466,8 @@ impl<'r> ModelBuilder<'r> {
                     let render = should_render_row_attribute(
                         ruby,
                         instance,
-                        attribute,
+                        getter_id,
+                        using_default_id,
                         value.as_ref().copied(),
                         *collection,
                         row,
@@ -1423,6 +1488,7 @@ impl<'r> ModelBuilder<'r> {
                                     attribute,
                                     &mut self.cache,
                                 )?;
+                                let string_index = self.string_fast;
                                 if *collection {
                                     let item_anchors = match anchor_items(ruby, anchors, value)? {
                                         Some(ids) => ids,
@@ -1431,23 +1497,69 @@ impl<'r> ModelBuilder<'r> {
                                     let mut hydrated = Vec::with_capacity(item_anchors.len());
                                     for anchor in item_anchors {
                                         let item: Value = anchors.entry(anchor as isize)?;
-                                        hydrated.push(serialize_scalar_item(
+                                        let original = if self.collect_originals {
+                                            scalar_string_anchor(
+                                                ruby,
+                                                &self.cache,
+                                                string_index,
+                                                type_value,
+                                                item,
+                                                anchors,
+                                            )?
+                                        } else {
+                                            None
+                                        };
+                                        let hydrated_item = serialize_scalar_item(
                                             ruby,
                                             type_value,
                                             item,
                                             json,
                                             string_fast,
-                                        )?);
+                                        )?;
+                                        if let (
+                                            Some(original),
+                                            HydratedValue::Scalar(ScalarValue::Text {
+                                                builtin: BuiltinType::String,
+                                                value: text,
+                                            }),
+                                        ) = (original, &hydrated_item)
+                                        {
+                                            self.originals.entry(text.clone()).or_insert(original);
+                                        }
+                                        hydrated.push(hydrated_item);
                                     }
                                     FieldValue::Value(HydratedValue::Array(hydrated))
                                 } else {
-                                    FieldValue::Value(serialize_scalar_item(
+                                    let original = if self.collect_originals {
+                                        scalar_string_anchor(
+                                            ruby,
+                                            &self.cache,
+                                            string_index,
+                                            type_value,
+                                            value,
+                                            anchors,
+                                        )?
+                                    } else {
+                                        None
+                                    };
+                                    let hydrated = serialize_scalar_item(
                                         ruby,
                                         type_value,
                                         value,
                                         json,
                                         string_fast,
-                                    )?)
+                                    )?;
+                                    if let (
+                                        Some(original),
+                                        HydratedValue::Scalar(ScalarValue::Text {
+                                            builtin: BuiltinType::String,
+                                            value: text,
+                                        }),
+                                    ) = (original, &hydrated)
+                                    {
+                                        self.originals.entry(text.clone()).or_insert(original);
+                                    }
+                                    FieldValue::Value(hydrated)
                                 }
                             }
                         }
@@ -1469,7 +1581,8 @@ impl<'r> ModelBuilder<'r> {
                     let render = should_render_row_attribute(
                         ruby,
                         instance,
-                        attribute,
+                        getter_id,
+                        using_default_id,
                         value.as_ref().copied(),
                         *collection,
                         row,
@@ -1546,7 +1659,8 @@ impl<'r> ModelBuilder<'r> {
                     let render = should_render_row_attribute(
                         ruby,
                         instance,
-                        attribute,
+                        getter_id,
+                        using_default_id,
                         value.as_ref().copied(),
                         *collection,
                         row,
@@ -1758,17 +1872,13 @@ fn compute_string_fast(ruby: &Ruby, cache: &mut HostCache) -> Result<Option<usiz
         return Ok(None);
     };
     let mode = mode_result?;
-    if !mode.equal(ruby.to_symbol("preserve"))? {
+    let preserve = Symbol::from(ruby.intern("preserve"));
+    if !mode.equal(preserve)? {
         return Ok(None);
     }
-    let serialize: Value = type_string.funcall("method", (ruby.to_symbol("serialize"),))?;
-    let owner: Value = serialize.funcall("owner", ())?;
-    let Some(type_value) = nested_constant(ruby, &["Lutaml", "Model", "Type", "Value"]) else {
-        return Ok(None);
-    };
-    if !owner.equal(type_value)? {
-        return Ok(None);
-    }
+    // `Type::String#serialize` is inherited from `Type::Value` and returns
+    // the string unchanged under `:preserve`; the caller's exact-class check
+    // keeps subclasses that override `serialize` on the Ruby path.
     Ok(Some(cache.anchor(type_string)?))
 }
 
@@ -1779,11 +1889,13 @@ fn build_model_document(
     entry: &PlanEntry,
     instance: Value,
     format: PlanFormat,
-) -> Result<(HydratedDocument, ModelComplements), Error> {
+    collect_originals: bool,
+    anchors: Option<RArray>,
+) -> Result<(HydratedDocument, ModelComplements, Option<OriginalScalars>), Error> {
     let json = matches!(format, PlanFormat::Json);
-    let anchors = ruby.ary_new();
-    anchors.push(instance)?;
-    let mut cache = HostCache::new(ruby);
+    let mut cache = HostCache::with_anchors(anchors.unwrap_or_else(|| ruby.ary_new()));
+    cache.anchors.push(instance)?;
+    let anchors = cache.anchors;
     let string_fast = compute_string_fast(ruby, &mut cache)?;
     let mut builder = ModelBuilder {
         ruby,
@@ -1795,6 +1907,8 @@ fn build_model_document(
         string_fast,
         class_cache: Vec::new(),
         complements: HashMap::new(),
+        collect_originals,
+        originals: HashMap::new(),
     };
     let object_id_id = builder.cache.id(ruby, "object_id");
     let root_id = builder.alloc_node();
@@ -1848,8 +1962,13 @@ fn build_model_document(
             }
         }
     }
-    let nodes = builder
-        .nodes
+    let ModelBuilder {
+        nodes: node_slots,
+        complements,
+        originals,
+        ..
+    } = builder;
+    let nodes = node_slots
         .into_iter()
         .enumerate()
         .map(|(index, node)| {
@@ -1861,7 +1980,15 @@ fn build_model_document(
         nodes,
         namespace_prefixes: Default::default(),
     };
-    Ok((document, builder.complements))
+    let originals = if collect_originals {
+        Some(OriginalScalars {
+            anchors,
+            by_text: originals,
+        })
+    } else {
+        None
+    };
+    Ok((document, complements, originals))
 }
 
 fn merge_complements_into_wire(
@@ -2011,6 +2138,41 @@ fn insert_complement_at(
     }
 }
 
+struct EmittedWire {
+    wire: Neutral,
+    originals: Option<OriginalScalars>,
+}
+
+/// Clears a reusable plan scratch array when an emit returns or unwinds,
+/// so the plan cache never retains emitted model references.
+struct ScratchArray {
+    array: RArray,
+}
+
+impl Drop for ScratchArray {
+    fn drop(&mut self) {
+        let _ = self.array.clear();
+    }
+}
+
+fn emit_model_wire_with_originals(
+    ruby: &Ruby,
+    entry: &PlanEntry,
+    instance: Value,
+    format: PlanFormat,
+    explicit: &[(String, Neutral)],
+    collect_originals: bool,
+    anchors: Option<RArray>,
+) -> Result<EmittedWire, Error> {
+    let (document, complements, originals) =
+        build_model_document(ruby, entry, instance, format, collect_originals, anchors)?;
+    let executor = Executor::new();
+    let mut wire = crate::run_pure(|| executor.emit(&entry.graph, &entry.root_plan_id, &document))
+        .map_err(|error| crate::plan_api::execution_error(ruby, &error))?;
+    merge_complements_into_wire(entry, &document, &complements, explicit, &mut wire);
+    Ok(EmittedWire { wire, originals })
+}
+
 fn emit_model_wire_neutral(
     ruby: &Ruby,
     entry: &PlanEntry,
@@ -2018,12 +2180,7 @@ fn emit_model_wire_neutral(
     format: PlanFormat,
     explicit: &[(String, Neutral)],
 ) -> Result<Neutral, Error> {
-    let (document, complements) = build_model_document(ruby, entry, instance, format)?;
-    let executor = Executor::new();
-    let mut wire = crate::run_pure(|| executor.emit(&entry.graph, &entry.root_plan_id, &document))
-        .map_err(|error| crate::plan_api::execution_error(ruby, &error))?;
-    merge_complements_into_wire(entry, &document, &complements, explicit, &mut wire);
-    Ok(wire)
+    Ok(emit_model_wire_with_originals(ruby, entry, instance, format, explicit, false, None)?.wire)
 }
 
 fn row_scalar_builtin(row: &KvRow) -> Option<BuiltinType> {
@@ -2331,14 +2488,23 @@ fn convert_ruby_scalar_item(
     row: &KvRow,
     value: &Neutral,
     format: PlanFormat,
+    originals: Option<&OriginalScalars>,
 ) -> Result<Value, Error> {
     match value {
         Neutral::Null => Ok(ruby.qnil().as_value()),
         Neutral::String(text) => {
+            let builtin = row_scalar_builtin(row);
+            let reuse = matches!(&builtin, None | Some(BuiltinType::String));
+            if reuse {
+                if let Some(pool) = originals {
+                    if let Some(original) = pool.get(text)? {
+                        return Ok(original);
+                    }
+                }
+            }
             if text.is_empty() {
                 return Ok(ruby.str_new("").as_value());
             }
-            let builtin = row_scalar_builtin(row);
             match builtin {
                 Some(BuiltinType::Integer)
                 | Some(BuiltinType::PositiveInteger)
@@ -2407,6 +2573,8 @@ fn convert_wire_for_ruby<'a>(
     root_plan_id: &'a str,
     wire: &'a Neutral,
     format: PlanFormat,
+    originals: Option<&OriginalScalars>,
+    wire_keys: Option<RArray>,
 ) -> Result<Value, Error> {
     let mut row_maps: HashMap<&str, HashMap<&str, &'a KvRow>> = HashMap::new();
     for (plan_id, plan) in &graph.plans {
@@ -2455,8 +2623,30 @@ fn convert_wire_for_ruby<'a>(
     let Neutral::Object(root_object) = wire else {
         return neutral_to_ruby(ruby, wire);
     };
-    let results = ruby.ary_new();
-    let key_anchors = ruby.ary_new();
+    let (results, result_base) = match originals {
+        Some(pool) => (pool.anchors, pool.anchors.len()),
+        None => (ruby.ary_new(), 0),
+    };
+    let mut pool_index: HashMap<String, usize> = HashMap::new();
+    let pool_anchors = match wire_keys {
+        Some(keys) => {
+            for index in 0..keys.len() {
+                let entry: Value = keys.entry(index as isize)?;
+                if let Some(text) = RString::from_value(entry) {
+                    if let Ok(text) = text.to_string() {
+                        pool_index.entry(text).or_insert(index);
+                    }
+                }
+            }
+            Some(keys)
+        }
+        None => None,
+    };
+    let key_anchors = if pool_anchors.is_some() {
+        None
+    } else {
+        Some(ruby.ary_new())
+    };
     let mut key_ids: HashMap<String, usize> = HashMap::new();
     let mut actions: Vec<Task<'a>> = vec![Task::Node {
         plan_id: root_plan_id,
@@ -2529,7 +2719,7 @@ fn convert_wire_for_ruby<'a>(
                 }
             }
             Task::ScalarItem { row, value } => {
-                let converted = convert_ruby_scalar_item(ruby, row, value, format)?;
+                let converted = convert_ruby_scalar_item(ruby, row, value, format, originals)?;
                 results.push(converted)?;
             }
             Task::ModelRow {
@@ -2585,6 +2775,7 @@ fn convert_wire_for_ruby<'a>(
                 let start = results
                     .len()
                     .checked_sub(len)
+                    .filter(|&start| start >= result_base)
                     .ok_or_else(|| argument(ruby, "wire conversion result underflow"))?;
                 let array = ruby.ary_new_capa(len);
                 for index in start..results.len() {
@@ -2609,6 +2800,7 @@ fn convert_wire_for_ruby<'a>(
                 let start = results
                     .len()
                     .checked_sub(len)
+                    .filter(|&start| start >= result_base)
                     .ok_or_else(|| argument(ruby, "wire conversion result underflow"))?;
                 let hash = ruby.hash_new();
                 for (offset, (key, drop)) in keys.into_iter().zip(drop_empty).enumerate() {
@@ -2620,15 +2812,20 @@ fn convert_wire_for_ruby<'a>(
                             }
                         }
                     }
-                    let key_value: Value = if let Some(&index) = key_ids.get(&key) {
-                        key_anchors.entry(index as isize)?
+                    let key_value: Value = if let Some(&index) = pool_index.get(&key) {
+                        pool_anchors.unwrap().entry(index as isize)?
+                    } else if let Some(&index) = key_ids.get(&key) {
+                        key_anchors.unwrap().entry(index as isize)?
                     } else {
                         let string = ruby.str_new(&key);
                         string.freeze();
-                        let index = key_anchors.len();
-                        key_anchors.push(string.as_value())?;
-                        key_ids.insert(key.clone(), index);
-                        string.as_value()
+                        let value = string.as_value();
+                        if let Some(anchors) = key_anchors {
+                            let index = anchors.len();
+                            anchors.push(value)?;
+                            key_ids.insert(key.clone(), index);
+                        }
+                        value
                     };
                     hash.aset(key_value, value)?;
                 }
@@ -2637,7 +2834,7 @@ fn convert_wire_for_ruby<'a>(
             }
         }
     }
-    results.entry(0)
+    results.entry(result_base as isize)
 }
 
 pub(crate) fn emit_model_json_text(
@@ -2659,7 +2856,28 @@ pub(crate) fn emit_model_wire_ruby(
     instance: Value,
     format: PlanFormat,
     explicit: &[(String, Neutral)],
+    wire_keys: Option<RArray>,
+    scratch: Option<RArray>,
 ) -> Result<Value, Error> {
-    let wire = emit_model_wire_neutral(ruby, entry, instance, format, explicit)?;
-    convert_wire_for_ruby(ruby, &entry.graph, &entry.root_plan_id, &wire, format)
+    let reusable = scratch.filter(|array| array.is_empty());
+    let _scratch_guard = reusable.map(|array| ScratchArray { array });
+    let anchors = reusable.unwrap_or_else(|| ruby.ary_new());
+    let EmittedWire { wire, originals } = emit_model_wire_with_originals(
+        ruby,
+        entry,
+        instance,
+        format,
+        explicit,
+        true,
+        Some(anchors),
+    )?;
+    convert_wire_for_ruby(
+        ruby,
+        &entry.graph,
+        &entry.root_plan_id,
+        &wire,
+        format,
+        originals.as_ref(),
+        wire_keys,
+    )
 }

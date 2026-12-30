@@ -44,7 +44,7 @@ module Lutaml
     class FallbackError < fallback_base; end
 
     PlanEntry = ::Struct.new(:handle, :result, :fusible, :emit_fusible,
-                             keyword_init: true)
+                             :wire_keys, :scratch, keyword_init: true)
     PlanFailure = ::Struct.new(:kind, :reason, keyword_init: true)
 
     autoload :PlanBuilder, "#{__dir__}/native/plan_builder"
@@ -146,6 +146,8 @@ module Lutaml
                         result: built,
                         fusible: fusible_plan?(built),
                         emit_fusible: fusible_plan?(built),
+                        wire_keys: built.wire_keys,
+                        scratch: [],
                       )
                     rescue StandardError => e
                       PlanFailure.new(
@@ -367,11 +369,13 @@ mapping_override: nil)
                        end
             converted = if explicit
                           emit_model_wire(
-                            plan.handle, instance, format.to_sym, explicit
+                            plan.handle, instance, format.to_sym, explicit,
+                            plan.wire_keys, plan.scratch
                           )
                         else
                           emit_model_wire(
-                            plan.handle, instance, format.to_sym
+                            plan.handle, instance, format.to_sym, nil,
+                            plan.wire_keys, plan.scratch
                           )
                         end
           rescue StandardError => e

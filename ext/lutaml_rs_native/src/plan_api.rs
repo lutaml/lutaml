@@ -1395,14 +1395,21 @@ pub(crate) fn emit_models(ruby: &Ruby, args: &[Value]) -> Result<Value, Error> {
     emit_kv(ruby, args)
 }
 
-type EmitModelArguments = (Obj<PlanHandle>, Value, PlanFormat, Vec<(String, Neutral)>);
+type EmitModelArguments = (
+    Obj<PlanHandle>,
+    Value,
+    PlanFormat,
+    Vec<(String, Neutral)>,
+    Option<RArray>,
+    Option<RArray>,
+);
 
 fn model_emit_arguments(
     ruby: &Ruby,
     args: &[Value],
     name: &str,
 ) -> Result<EmitModelArguments, Error> {
-    check_arity(ruby, args, 2, 4, name)?;
+    check_arity(ruby, args, 2, 6, name)?;
     let handle = Obj::<PlanHandle>::try_convert(args[0])?;
     let instance = args[1];
     let format = match args.get(2).copied() {
@@ -1422,28 +1429,40 @@ fn model_emit_arguments(
         }
         _ => Vec::new(),
     };
-    Ok((handle, instance, format, explicit))
+    let wire_keys = args.get(4).copied().and_then(RArray::from_value);
+    let scratch = args.get(5).copied().and_then(RArray::from_value);
+    Ok((handle, instance, format, explicit, wire_keys, scratch))
 }
 
 /// Emit a real Ruby model instance through the plan and return the
 /// Ruby-format wire Hash (typed integers/floats/booleans/symbols, nested
 /// model pruning, and complement merge).
 pub(crate) fn emit_model_wire(ruby: &Ruby, args: &[Value]) -> Result<Value, Error> {
-    let (handle, instance, format, explicit) = model_emit_arguments(ruby, args, "emit_model_wire")?;
+    let (handle, instance, format, explicit, wire_keys, scratch) =
+        model_emit_arguments(ruby, args, "emit_model_wire")?;
     if !crate::host::is_model_instance(ruby, instance) {
         return Err(argument(
             ruby,
             "emit_model_wire expects a Lutaml::Model::Serialize instance",
         ));
     }
-    crate::host::emit_model_wire_ruby(ruby, &handle.entry, instance, format, &explicit)
+    crate::host::emit_model_wire_ruby(
+        ruby,
+        &handle.entry,
+        instance,
+        format,
+        &explicit,
+        wire_keys,
+        scratch,
+    )
 }
 
 /// Emit a real Ruby model instance through the plan and return exact JSON
 /// text with Ruby-compatible scalar typing (numbers unquoted, symbol
 /// spelling, complement merge).
 pub(crate) fn emit_model_json(ruby: &Ruby, args: &[Value]) -> Result<String, Error> {
-    let (handle, instance, format, explicit) = model_emit_arguments(ruby, args, "emit_model_json")?;
+    let (handle, instance, format, explicit, _wire_keys, _scratch) =
+        model_emit_arguments(ruby, args, "emit_model_json")?;
     if !crate::host::is_model_instance(ruby, instance) {
         return Err(argument(
             ruby,
