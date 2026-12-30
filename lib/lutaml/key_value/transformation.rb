@@ -76,6 +76,10 @@ module Lutaml
       # ENV lookup ran on every apply_rule call, a measurable slice of
       # the to_hash CPU profile.
       DEBUG_KEYED_COLLECTION = ENV["DEBUG_KEYED_COLLECTION"] ? true : false
+      # Per-fiber pool of scratch hook documents (see apply_rule's custom
+      # to: path); the document is transient by contract, so one Element
+      # and its value hash are reused instead of allocated per rule.
+      HOOK_DOCUMENT_POOL = :lutaml_kv_hook_document_pool
 
       include Lutaml::Model::RenderPolicy
 
@@ -392,29 +396,36 @@ register = self.register)
           # (public contract, TODO.perf 19 keeps it): only the doc's
           # payload — the merged children or the direct value hash —
           # is merged into the output.
-          doc = Lutaml::KeyValue::DataModel::Element.new(rule.serialized_name)
-          # Custom methods may write children, or doc.value[key]=, or
-          # nothing at all (pubid 2.0 regression: an empty scratch
-          # flattened to {key => nil} and crashed the merge). Seed the
-          # value hash and merge only hash-shaped results.
-          doc.value = {}
-          # lutaml#550: custom methods may declare a third context
-          # parameter to receive the options passed to `to_*`.
-          if Lutaml::Model::MappingRule.custom_method_arity(model_instance.class, to_method).to_i >= 3
-            model_instance.public_send(to_method, model_instance,
-                                       doc, options[:context])
-          else
-            model_instance.public_send(to_method, model_instance, doc)
+          pool = Lutaml::Context.current.stack(HOOK_DOCUMENT_POOL)
+          doc = pool.pop ||
+            Lutaml::KeyValue::DataModel::Element.new("")
+          doc.reset_for_hook!(rule.serialized_name)
+          begin
+            # Custom methods may write children, or doc.value[key]=, or
+            # nothing at all (pubid 2.0 regression: an empty scratch
+            # flattened to {key => nil} and crashed the merge). Seed the
+            # value hash and merge only hash-shaped results.
+            # lutaml#550: custom methods may declare a third context
+            # parameter to receive the options passed to `to_*`.
+            if Lutaml::Model::MappingRule.custom_method_arity(model_instance.class, to_method).to_i >= 3
+              model_instance.public_send(to_method, model_instance,
+                                         doc, options[:context])
+            else
+              model_instance.public_send(to_method, model_instance, doc)
+            end
+            # The 0.8.68 contract: only the method's doc mutations count —
+            # its return value is ignored. (A mutation-style handler whose
+            # last statement is an assignment returns the assigned inner
+            # value; honoring it merged child content at the wrong level —
+            # lutaml#892.) A doc whose payload is not a hash — nil
+            # (untouched), a scalar, or an array of primitives — serializes
+            # as nothing, matching the pre-0.8.74 behavior.
+            merged = doc.payload
+            parent.update(merged) if merged.is_a?(::Hash)
+          ensure
+            doc.clear_hook_state!
+            pool << doc
           end
-          # The 0.8.68 contract: only the method's doc mutations count —
-          # its return value is ignored. (A mutation-style handler whose
-          # last statement is an assignment returns the assigned inner
-          # value; honoring it merged child content at the wrong level —
-          # lutaml#892.) A doc whose payload is not a hash — nil
-          # (untouched), a scalar, or an array of primitives — serializes
-          # as nothing, matching the pre-0.8.74 behavior.
-          merged = doc.payload
-          parent.update(merged) if merged.is_a?(::Hash)
           return
         end
 

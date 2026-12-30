@@ -51,6 +51,31 @@ module Lutaml
           @key = key.to_s
           @value = value
           @children = []
+          @owned_value = nil
+        end
+
+        # Reuse this Element as a custom `to:` hook document (the hook
+        # contract treats the document as transient): the owned value
+        # hash is cleared and re-seeded, so hooks that write
+        # doc.value[...] get a fresh hash without allocating an Element
+        # and a value hash per rule.
+        def reset_for_hook!(key)
+          @key = key.to_s
+          @children.clear
+          @owned_value ||= {}
+          @owned_value.clear
+          @value = @owned_value
+          self
+        end
+
+        # Release the hook's scratch state before returning the Element
+        # to the pool. The handler's own assigned value (if it replaced
+        # doc.value) is only dereferenced, never cleared.
+        def clear_hook_state!
+          @owned_value&.clear
+          @children.clear
+          @value = nil
+          self
         end
 
         # Add a child element or value
