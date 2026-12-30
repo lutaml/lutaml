@@ -72,7 +72,7 @@ module Lutaml
       Result = Struct.new(
         :graph, :root_plan_id, :root_node, :nodes, :model_id, :format,
         :register, :root_instance_register, :emission_compatible,
-        :emission_reason, :depth_guard, keyword_init: true
+        :emission_reason, :depth_guard, :wire_keys, keyword_init: true
       )
 
       BuildFailure = ::Struct.new(:reason)
@@ -120,6 +120,9 @@ module Lutaml
           plans: @nodes.transform_values { |node| node_wire(node) },
         }
         emission_compatible, emission_reason = emission_verdict
+        wire_keys = @nodes.each_value.flat_map do |node|
+          node.wire_rows.filter_map { |row| row[:wire] }
+        end.map { |key| -key.to_s }.uniq.freeze
         Result.new(
           graph: graph,
           root_plan_id: root_plan_id,
@@ -132,6 +135,7 @@ module Lutaml
           emission_compatible: emission_compatible,
           emission_reason: emission_reason,
           depth_guard: depth_guard_needed?,
+          wire_keys: wire_keys,
         )
       end
 
