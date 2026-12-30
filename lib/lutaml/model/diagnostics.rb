@@ -23,7 +23,12 @@ module Lutaml
 
       PROFILE = Precono::DeepFreeze.call(
         JSON.parse(
-          File.read(File.expand_path("diagnostics/profile.json", __dir__)),
+          # The profile is always UTF-8; never decode through
+          # Encoding.default_external, which may be a non-UTF-8 locale.
+          File.read(
+            File.expand_path("diagnostics/profile.json", __dir__),
+            encoding: "UTF-8",
+          ),
         ),
       )
 
