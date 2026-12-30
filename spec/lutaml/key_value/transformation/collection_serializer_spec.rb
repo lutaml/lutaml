@@ -6,20 +6,18 @@ RSpec.describe Lutaml::KeyValue::Transformation::CollectionSerializer do
   let(:format) { :json }
   let(:register_id) { :default }
 
-  let(:value_serializer) do
-    instance_double(Lutaml::KeyValue::Transformation::ValueSerializer).tap do |vs|
-      allow(vs).to receive(:serialize_item) do |value, _rule, _options|
-        value
-      end
+  let(:transformation_factory) do
+    lambda do |_type_class|
+      raise "unexpected nested model transformation in collection_serializer_spec"
     end
   end
 
-  let(:transformation_factory) do
-    ->(_type_class) do
-      double("Transformation",
-             transform: double("Element",
-                               to_hash: { "__root__" => { "name" => "test" } }))
-    end
+  let(:value_serializer) do
+    Lutaml::KeyValue::Transformation::ValueSerializer.new(
+      format: format,
+      register_id: register_id,
+      transformation_factory: transformation_factory,
+    )
   end
 
   let(:serializer) do
@@ -71,22 +69,20 @@ RSpec.describe Lutaml::KeyValue::Transformation::CollectionSerializer do
 
     context "with nil collection" do
       it "skips nil collection by default" do
-        # Stub render_nil? to return false (default behavior is to skip nil)
-        allow(rule).to receive(:option).with(:render_nil).and_return(nil)
-        allow(rule).to receive(:option).with(:value_map).and_return({ to: { nil: :omit } })
+        rule = build_rule(is_collection: true, value_map: { to: { nil: :omit } })
         serializer.serialize(parent, nil, rule)
         expect(parent.children).to be_empty
       end
 
       it "renders nil when value_map says nil → :nil" do
-        allow(rule).to receive(:option).with(:value_map).and_return({ to: { nil: :nil } })
+        rule = build_rule(is_collection: true, value_map: { to: { nil: :nil } })
         serializer.serialize(parent, nil, rule)
         expect(parent.children).not_to be_empty
         expect(parent.children.first.value).to be_nil
       end
 
       it "renders empty array when value_map says nil → :empty" do
-        allow(rule).to receive(:option).with(:value_map).and_return({ to: { nil: :empty } })
+        rule = build_rule(is_collection: true, value_map: { to: { nil: :empty } })
         serializer.serialize(parent, nil, rule)
         expect(parent.children).not_to be_empty
         expect(parent.children.first.value).to eq([])
@@ -103,10 +99,9 @@ RSpec.describe Lutaml::KeyValue::Transformation::CollectionSerializer do
 
     context "with array collection" do
       it "creates element with children for each item" do
-        allow(value_serializer).to receive(:serialize_item).and_return("item1",
-                                                                       "item2")
         serializer.serialize(parent, ["item1", "item2"], rule)
         expect(parent.children).not_to be_empty
+        expect(parent.children.first.value).to eq(["item1", "item2"])
       end
     end
 
@@ -145,10 +140,9 @@ RSpec.describe Lutaml::KeyValue::Transformation::CollectionSerializer do
     end
 
     it "creates element with children for each item" do
-      allow(value_serializer).to receive(:serialize_item).and_return("item1",
-                                                                     "item2")
       serializer.serialize_array(parent, ["item1", "item2"], rule, {})
       expect(parent.children).not_to be_empty
+      expect(parent.children.first.value).to eq(["item1", "item2"])
     end
   end
 
@@ -166,18 +160,12 @@ RSpec.describe Lutaml::KeyValue::Transformation::CollectionSerializer do
           @id = id
           @name = name
         end
-
-        # Return false for include? check so we don't try to serialize attributes
-        def self.include?(_mod)
-          false
-        end
       end
 
       items = [item_class.new("key1", "value1")]
       serializer.serialize_keyed(parent, items, rule, key_attribute,
                                  child_mappings, {})
       expect(parent.children).not_to be_empty
-      # The value should be a hash (may be empty if no attributes to serialize)
       expect(parent.children.first.value).to be_a(Hash)
     end
   end
@@ -188,26 +176,22 @@ RSpec.describe Lutaml::KeyValue::Transformation::CollectionSerializer do
     end
 
     it "includes should_skip_value? method" do
-      expect(serializer).to respond_to(:should_skip_value?)
+      expect(serializer.methods).to include(:should_skip_value?)
     end
   end
 
-  # Helper method to build a mock rule
+  # Helper method to build a real CompiledRule
   def build_rule(attribute_type: nil, attribute_name: :test, serialized_name: "test",
-                 is_collection: false, collection_info: nil, child_transformation: nil)
-    rule = double("CompiledRule",
-                  attribute_type: attribute_type,
-                  attribute_name: attribute_name,
-                  serialized_name: serialized_name,
-                  collection?: is_collection,
-                  collection_info: collection_info,
-                  child_transformation: child_transformation)
-    # Stub all option calls with sensible defaults
-    allow(rule).to receive(:option).and_return(nil)
-    allow(rule).to receive(:option).with(:render_nil).and_return(false)
-    allow(rule).to receive(:option).with(:root_mappings).and_return(nil)
-    allow(rule).to receive(:option).with(:value_map).and_return(nil)
-    allow(rule).to receive(:option).with(:render_default).and_return(false)
-    rule
+                 is_collection: false, collection_info: nil, child_transformation: nil,
+                 **options)
+    collection_info ||= {} if is_collection
+    Lutaml::Model::CompiledRule.new(
+      attribute_name: attribute_name,
+      serialized_name: serialized_name,
+      attribute_type: attribute_type,
+      collection_info: collection_info,
+      child_transformation: child_transformation,
+      **options,
+    )
   end
 end
