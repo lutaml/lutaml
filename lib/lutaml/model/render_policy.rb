@@ -20,13 +20,15 @@ module Lutaml
         end
       end.cache
 
+      # The uninitialized marker: a frozen singleton, compared by identity.
+      UNINITIALIZED = Lutaml::Model::UninitializedClass::INSTANCE
+
       def self.derived_attribute_for?(context_obj, attr_name)
-        return false unless context_obj.is_a?(Lutaml::Model::Serialize) &&
-          context_obj.class.is_a?(Class) &&
-          context_obj.class.include?(Lutaml::Model::Serialize)
+        return false unless context_obj.is_a?(Lutaml::Model::Serialize)
 
         register = context_obj.lutaml_register
-        context_obj.class.attributes(register)&.[](attr_name)&.derived?
+        attr = context_obj.class.attributes(register)&.[](attr_name)
+        attr ? attr.derived? : false
       end
 
       # Check if value should be skipped based on render options
@@ -89,6 +91,22 @@ module Lutaml
           attr_name, to_map, render_default, collection = skip_plan
         end
 
+        if to_map.empty?
+          # No value_map: nil and empty values never skip, the
+          # uninitialized marker always does, and booleans fall through
+          # to the default check.
+          return true if value.equal?(UNINITIALIZED)
+          return false if value.nil?
+
+          if (value.is_a?(::String) || value.is_a?(::Array) ||
+              value.is_a?(::Hash)) && value.empty?
+            return false
+          end
+
+          return skip_default_value?(context_obj, attr_name, render_default,
+                                     collection)
+        end
+
         # Plain conditionals, not `when ->(v)` literals: each lambda
         # literal in a case/when allocates on every call — two per
         # value here, 16% of to_yaml's allocations in the object-mode
@@ -96,23 +114,23 @@ module Lutaml
         if value.nil?
           return to_map[:nil] == :omitted
         end
-        if Lutaml::Model::Utils.empty?(value)
+        if (value.is_a?(::String) || value.is_a?(::Array) ||
+            value.is_a?(::Hash)) && value.empty?
           return to_map[:empty] == :omitted
         end
-        if Lutaml::Model::Utils.uninitialized?(value)
+        if value.equal?(UNINITIALIZED)
           return to_map[:omitted] == :omitted || to_map[:omitted].nil?
         end
 
         # Handle boolean value_map for true/false values
-        if value.is_a?(TrueClass) || value.is_a?(FalseClass)
+        if value.equal?(true) || value.equal?(false)
           mode = to_map[value]
           return true if mode == :omitted
         end
 
         # Skip if context object is using default and render_default is false
         # But for collections, check if they were mutated (non-empty)
-        should_skip_default?(value, rule, context_obj, attr_name,
-                             render_default, collection)
+        skip_default_value?(context_obj, attr_name, render_default, collection)
       end
 
       # Extract the :to value_map from a rule
@@ -139,7 +157,12 @@ module Lutaml
           render_default = !!extract_option(rule, :render_default)
         end
         collection = !!collection?(rule) if collection.nil?
+        skip_default_value?(context_obj, attr_name, render_default, collection)
+      end
 
+      # The default-skip decision with the rule's render_default and
+      # collection flags already resolved.
+      def skip_default_value?(context_obj, attr_name, render_default, collection)
         # Skip if context object is using default and render_default is false
         # But for collections, check if they were mutated (non-empty)
         return false if render_default

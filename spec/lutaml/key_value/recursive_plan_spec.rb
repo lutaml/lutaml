@@ -296,6 +296,46 @@ RSpec.describe "recursive model graphs on the compiled KV plan" do
       expect(hash).to eq("name" => "leaf")
     end
 
+    it "reuses pooled frames without leaking state between renders" do
+      empty_child = RecursivePlanNode.new(name: "parent",
+                                          child: RecursivePlanNode.new)
+      filled = RecursivePlanNode.new(
+        name: "parent", child: RecursivePlanNode.new(name: "kid"),
+      )
+      expect(empty_child.to_hash).to eq("name" => "parent")
+      expect(filled.to_hash).to eq(
+        "name" => "parent", "child" => { "name" => "kid" },
+      )
+      expect(empty_child.to_hash).to eq("name" => "parent")
+      expect(filled.to_hash).to eq(
+        "name" => "parent", "child" => { "name" => "kid" },
+      )
+    end
+
+    it "returns its frames after refusing a cyclic graph" do
+      direct = RecursivePlanNode.new(name: "a")
+      direct.child = direct
+      expect { direct.to_hash }
+        .to raise_error(Lutaml::Model::CyclicModelError, /reachable from itself/)
+
+      clean = RecursivePlanNode.new(
+        name: "b", child: RecursivePlanNode.new(name: "c"),
+      )
+      expect(clean.to_hash).to eq(
+        "name" => "b", "child" => { "name" => "c" },
+      )
+    end
+
+    it "drops empty items from a nested collection on every render" do
+      node = RecursivePlanNode.new(
+        name: "r",
+        children: [RecursivePlanNode.new, RecursivePlanNode.new(name: "s")],
+      )
+      expected = { "name" => "r", "children" => [{ "name" => "s" }] }
+      expect(node.to_hash).to eq(expected)
+      expect(node.to_hash).to eq(expected)
+    end
+
     # A singular row and a two-item collection row on every level: each
     # level's items complete while the level's frame is still open.
     def wide_chain(depth)

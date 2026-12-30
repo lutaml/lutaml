@@ -80,6 +80,10 @@ module Lutaml
       # to: path); the document is transient by contract, so one Element
       # and its value hash are reused instead of allocated per rule.
       HOOK_DOCUMENT_POOL = :lutaml_kv_hook_document_pool
+      # Sentinel for a value the caller already read (the emission step
+      # prefetches nested-rule values to avoid a second reader call when
+      # the row falls back to apply_rule).
+      UNSET_VALUE = ::Object.new.freeze
 
       include Lutaml::Model::RenderPolicy
 
@@ -380,7 +384,7 @@ register = self.register)
       # @param rule [CompiledRule] The rule to apply
       # @param model_instance [Object] The model instance
       # @param options [Hash] Transformation options
-      def apply_rule(parent, rule, model_instance, options)
+      def apply_rule(parent, rule, model_instance, options, value = UNSET_VALUE)
         # DEBUG for keyed collections
         if DEBUG_KEYED_COLLECTION
           puts "apply_rule: #{rule.serialized_name}, collection?: #{rule.collection?}"
@@ -447,7 +451,7 @@ register = self.register)
 
           # Extract value from delegated object
           value = delegated_object&.public_send(rule.attribute_name)
-        else
+        elsif value.equal?(UNSET_VALUE)
           # Get attribute value directly
           value = model_instance.public_send(rule.attribute_name)
         end
@@ -459,8 +463,12 @@ register = self.register)
         end
 
         # Check if value should be skipped
-        skip_result = should_skip_value?(value, rule, model_instance,
-                                         delegate)
+        skip_result = if delegate
+                        delegated_object.nil? ||
+                          check_skip_logic?(value, rule, delegated_object)
+                      else
+                        check_skip_logic?(value, rule, model_instance)
+                      end
 
         return if skip_result
 
@@ -1173,7 +1181,7 @@ child_mappings, options)
         # A singular attribute whose polymorphic list admits an Array of
         # members serializes item by item: the scalar members ride the
         # scalar lane below, the model instances the nested one (#1292).
-        if polymorphic_member_array?(rule, value)
+        if value.is_a?(::Array) && polymorphic_member_array?(rule, value)
           return value.map { |item| create_value_for_item(rule, item, options) }
         end
 

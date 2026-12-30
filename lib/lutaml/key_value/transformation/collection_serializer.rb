@@ -481,9 +481,10 @@ options)
 
         # Create an array collection element (default).
         def create_array_collection_element(parent, rule, items, options)
-          built = items.each_with_object([]) do |item, memo|
+          built = []
+          items.each do |item|
             child_value = create_value_for_item(rule, item, options)
-            memo << child_value unless child_value.nil?
+            built << child_value unless child_value.nil?
           end
           parent[rule.serialized_name] = built
         end
