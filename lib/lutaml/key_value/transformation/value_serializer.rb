@@ -317,11 +317,40 @@ model_class: nil)
           @serialize_value_plans[rule] ||= begin
             attr = model_class.attributes(register_id)&.[](rule.attribute_name)
             attr ||= model_class.attributes&.[](rule.attribute_name)
+            type = rule.attribute_type
+            value_class = if type.is_a?(Class) &&
+                type < Lutaml::Model::Type::Value
+                            type
+                          end
+            to_serializer = if value_class
+                              Lutaml::Model::Type::Value
+                                .format_type_serializer_for(@format, value_class)
+                                &.fetch(:to, nil)
+                            end
+            native_class = value_class && NATIVE_VALUE_CLASS[value_class]
+            custom_from = value_class &&
+              Lutaml::Model::Attribute.custom_from_probe?(value_class)
+            hash_override = value_class &&
+              value_class <= Lutaml::Model::Type::Hash &&
+              value_class.method(:serialize).owner !=
+                Lutaml::Model::Type::Hash
+            reader = case @format
+                     when :yaml then :to_yaml
+                     when :json then :to_json
+                     when :toml then :to_toml
+                     else :"to_#{@format}"
+                     end
             {
               attr: attr,
               reference: attr && attr.unresolved_type == Lutaml::Model::Type::Reference,
-              nested: rule.attribute_type.is_a?(Class) &&
-                rule.attribute_type < Lutaml::Model::Serialize,
+              nested: type.is_a?(Class) &&
+                type < Lutaml::Model::Serialize,
+              value_class: value_class,
+              to_serializer: to_serializer,
+              native_class: native_class,
+              custom_from: custom_from,
+              hash_override: hash_override,
+              reader: reader,
             }
           end
         end

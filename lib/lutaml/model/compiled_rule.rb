@@ -79,7 +79,53 @@ module Lutaml
         @custom_method_only = (rule_name.start_with?("__") &&
                               rule_name.end_with?("__")) ||
           (!@custom_methods.empty? && attribute_type.nil?)
+        # Hot option reads on the serialization path, resolved once at
+        # construction instead of a Hash#fetch per emission (the pubid
+        # to_hash profile spent 5.3% in CompiledRule#option).
+        @serialize_enabled = @options[:serialize] != false
+        @delegate_option = @options[:delegate]
+        @mapping_type_option = @options[:mapping_type]
+        @root_mappings_option = @options[:root_mappings]
+        @render_default_option = !!@options[:render_default]
+        @collection_flag = !@collection_info.nil?
+        @custom_to_method = @custom_methods[:to]
+        raw_value_map = @options[:value_map]
+        @value_map_to_option =
+          if raw_value_map.is_a?(::Hash)
+            raw_value_map[:to] || raw_value_map
+          else
+            {}
+          end
         freeze
+      end
+
+      # @return [Boolean] false only when serialization is explicitly disabled
+      attr_reader :serialize_enabled
+
+      # @return [Symbol, nil] the delegate attribute option
+      attr_reader :delegate_option
+
+      # @return [Symbol, nil] the :mapping_type option (:raw, ...)
+      attr_reader :mapping_type_option
+
+      # @return [Object, nil] the :root_mappings option
+      attr_reader :root_mappings_option
+
+      # @return [Boolean] the :render_default option as a boolean
+      attr_reader :render_default_option
+
+      # @return [Symbol, String, nil] the custom `to:` hook method
+      attr_reader :custom_to_method
+
+      # @return [Hash] the rule's :to value-map (empty when none)
+      attr_reader :value_map_to_option
+
+      # @return [Boolean] whether the rule is a collection
+      attr_reader :collection_flag
+
+      # @return [Boolean] whether the rule is serializable
+      def serialize_enabled?
+        @serialize_enabled
       end
 
       # Check if this rule represents a collection

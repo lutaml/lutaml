@@ -67,20 +67,27 @@ module Lutaml
         # freeze after compile, and a rule's parts depend on the rule
         # alone, so one identity-keyed rule -> plan table serves every
         # host.
-        plans = if Lutaml::Context.main?
-                  SKIP_PLANS
-                else
-                  Lutaml::Context.local(:__lutaml_render_skip_plans__) do
-                    {}.compare_by_identity
+        if rule.is_a?(CompiledRule)
+          attr_name = rule.attribute_name
+          to_map = rule.value_map_to_option
+          render_default = rule.render_default_option
+          collection = rule.collection_flag
+        else
+          plans = if Lutaml::Context.main?
+                    SKIP_PLANS
+                  else
+                    Lutaml::Context.local(:__lutaml_render_skip_plans__) do
+                      {}.compare_by_identity
+                    end
                   end
-                end
-        skip_plan = plans[rule] ||= [
-          extract_attribute_name(rule),
-          to_value_map(rule),
-          !!extract_option(rule, :render_default),
-          !!collection?(rule),
-        ].freeze
-        attr_name, to_map, render_default, collection = skip_plan
+          skip_plan = plans[rule] ||= [
+            extract_attribute_name(rule),
+            to_value_map(rule),
+            !!extract_option(rule, :render_default),
+            !!collection?(rule),
+          ].freeze
+          attr_name, to_map, render_default, collection = skip_plan
+        end
 
         # Plain conditionals, not `when ->(v)` literals: each lambda
         # literal in a case/when allocates on every call — two per
@@ -97,8 +104,9 @@ module Lutaml
         end
 
         # Handle boolean value_map for true/false values
-        if (value.is_a?(TrueClass) || value.is_a?(FalseClass)) && to_map[value] && (to_map[value] == :omitted)
-          return true
+        if value.is_a?(TrueClass) || value.is_a?(FalseClass)
+          mode = to_map[value]
+          return true if mode == :omitted
         end
 
         # Skip if context object is using default and render_default is false
@@ -134,9 +142,10 @@ module Lutaml
 
         # Skip if context object is using default and render_default is false
         # But for collections, check if they were mutated (non-empty)
+        return false if render_default
+
         if context_obj.is_a?(Lutaml::Model::Serialize) &&
-            context_obj.using_default?(attr_name) &&
-            !render_default
+            context_obj.using_default?(attr_name)
           return false if derived_attribute?(context_obj, attr_name)
           return false if collection
 

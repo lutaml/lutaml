@@ -98,31 +98,43 @@ module Lutaml
         def emission_step(frame)
           return :child if frame.items && emission_next_item?(frame)
 
-          rules = compiled_rules
+          metas = emission_rule_metas
+          options = frame.options
+          only = options[:only]
+          except = options[:except]
           i = frame.index
-          while i < rules.length
-            rule = rules[i]
+          while i < metas.length
+            meta = metas[i]
             i += 1
-            next unless valid_mapping?(rule, frame.options)
+            rule = meta[0]
+            if only || except
+              name = meta[1]
+              next if except&.include?(name)
+              next if only && !only.include?(name)
+            end
 
-            if @partitioned_rules && (group = @partitioned_rules[rule])
+            if (group = meta[3])
               next if frame.handled_groups&.include?(group)
 
               (frame.handled_groups ||= []) << group
               apply_partition_group(frame.target, group, frame.instance,
-                                    frame.options)
+                                    options)
               next
             end
 
-            case emission_request_nested(frame, rule)
-            when :child
-              frame.index = i
-              return :child
-            when :items
-              frame.index = i
-              return :child if emission_next_item?(frame)
+            if meta[2]
+              case emission_request_nested(frame, rule)
+              when :child
+                frame.index = i
+                return :child
+              when :items
+                frame.index = i
+                return :child if emission_next_item?(frame)
+              else
+                apply_rule(frame.target, rule, frame.instance, options)
+              end
             else
-              apply_rule(frame.target, rule, frame.instance, frame.options)
+              apply_rule(frame.target, rule, frame.instance, options)
             end
           end
           frame.index = i
@@ -237,9 +249,9 @@ module Lutaml
             type = rule.attribute_type
             @lutaml_emission_rules[rule] =
               !rule.has_custom_methods? &&
-              rule.option(:delegate).nil? &&
-              rule.option(:mapping_type) != :raw &&
-              rule.option(:root_mappings).nil? &&
+              rule.delegate_option.nil? &&
+              rule.mapping_type_option != :raw &&
+              rule.root_mappings_option.nil? &&
               rule.value_transformer.nil? &&
               !Lutaml::Model::Type::Union.rule?(rule) &&
               type.is_a?(Class) && type < Lutaml::Model::Serializable &&

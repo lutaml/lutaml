@@ -122,6 +122,7 @@ module Lutaml
         # Same freeze discipline: the emission stack's per-rule memo and
         # its own-mapping flag are set before compile freezes this.
         @lutaml_emission_rules = {}.compare_by_identity
+        @lutaml_polymorphic_attributes = {}.compare_by_identity
         @lutaml_own_mapping = mapping_dsl.equal?(
           model_class.mappings_for(format, extract_register_id(register)),
         )
@@ -188,6 +189,30 @@ register = self.register)
       # Rules with custom `to` methods or delegates keep their own path;
       # a key mixing them with discriminator rules is not a partition.
       def after_compile
+        @emission_rules = compiled_rules.select(&:serialize_enabled?).freeze
+        build_partition_groups
+        build_emission_metas
+      end
+
+      # The emission rule list: serialization-disabled rules are
+      # filtered once at compile, so emission_step never asks
+      # valid_mapping? per rule.
+      def emission_rules
+        @emission_rules || compiled_rules
+      end
+
+      # Per-rule emission metadata, aligned with emission_rules:
+      # [rule, attribute_name, nested_shape, partition_group]. The
+      # nested-shape and partition-group predicates are static per rule;
+      # resolving them at compile keeps the emission loop to array
+      # reads instead of option fetches and identity-hash lookups.
+      def emission_rule_metas
+        @emission_rule_metas || compiled_rules.map do |rule|
+          [rule, rule.attribute_name, emission_nested_rule?(rule), nil].freeze
+        end
+      end
+
+      def build_partition_groups
         partitioned_names = nil
         compiled_rules.each do |rule|
           pairs = rule.option(:when_attribute)
@@ -202,7 +227,7 @@ register = self.register)
         compiled_rules.each do |rule|
           name = rule.serialized_name
           next unless partitioned_names[name]
-          next if (rule.custom_methods || {}).key?(:to) || rule.option(:delegate)
+          next if rule.custom_to_method || rule.delegate_option
 
           entry = (groups[name] ||= [])
           entry << rule
@@ -212,6 +237,15 @@ register = self.register)
 
         @partition_groups = groups.freeze
         @partitioned_rules = by_rule
+      end
+
+      def build_emission_metas
+        by_rule = @partitioned_rules
+        metas = @emission_rules.map do |rule|
+          [rule, rule.attribute_name, emission_nested_rule?(rule),
+           by_rule && by_rule[rule]].freeze
+        end
+        @emission_rule_metas = metas.freeze
       end
 
       private
@@ -274,7 +308,7 @@ register = self.register)
       # The rule's value on the instance, initializing an absent
       # delegate target like apply_rule does.
       def extract_rule_value(rule, model_instance)
-        delegate = rule.option(:delegate)
+        delegate = rule.delegate_option
         unless delegate
           return model_instance.public_send(rule.attribute_name)
         end
@@ -353,8 +387,7 @@ register = self.register)
         end
 
         # Handle custom serialization methods (e.g., with: { to: ... })
-        if rule.has_custom_methods? && rule.custom_methods[:to]
-          to_method = rule.custom_methods[:to]
+        if (to_method = rule.custom_to_method)
           # Custom methods receive an Element "doc" and populate it
           # (public contract, TODO.perf 19 keeps it): only the doc's
           # payload — the merged children or the direct value hash —
@@ -386,7 +419,7 @@ register = self.register)
         end
 
         # Handle delegation - extract value from delegated object
-        delegate = rule.option(:delegate)
+        delegate = rule.delegate_option
         if delegate
           # Get the delegated object
           delegated_object = model_instance.public_send(delegate)
@@ -410,7 +443,7 @@ register = self.register)
 
         # Handle raw mapping (map_all directive)
         # Raw mappings parse the stored content and merge it directly into the parent
-        if rule.option(:mapping_type) == :raw
+        if rule.mapping_type_option == :raw
           return handle_raw_mapping(parent, value, options)
         end
 
@@ -431,8 +464,7 @@ register = self.register)
           # so the collection serializer knows the original intent
           converted_from_empty_to_nil = false
           converted_from_nil_to_empty = false
-          value_map = rule.option(:value_map) || {}
-          to_map = value_map[:to] || {}
+          to_map = rule.value_map_to_option
 
           if value.nil?
             to_nil = to_map[:nil]
@@ -488,7 +520,7 @@ register = self.register)
 converted_from_empty_to_nil: false, converted_from_nil_to_empty: false)
         # Handle nil collection - skip if nil unless should render
         if collection.nil?
-          to_map = (rule.option(:value_map) || {})[:to] || {}
+          to_map = rule.value_map_to_option
           nil_mapping = to_map[:nil]
           if nil_mapping == :empty || converted_from_nil_to_empty
             parent[rule.serialized_name] = []
@@ -504,7 +536,7 @@ converted_from_empty_to_nil: false, converted_from_nil_to_empty: false)
         items = Array(collection)
 
         # Check if this has root_mappings - merge directly into parent
-        root_mappings = rule.option(:root_mappings)
+        root_mappings = rule.root_mappings_option
         if root_mappings
           # For root_mappings, the collection items are keyed and merged directly into parent
           # Find the attribute to use as key
@@ -994,7 +1026,7 @@ child_mappings, options)
       # @param value [Object] The value
       # @param options [Hash] Options
       def create_value_element(parent, rule, value, options)
-        to_map = (rule.option(:value_map) || {})[:to] || {}
+        to_map = rule.value_map_to_option
 
         # Handle value_map conversions for nil/uninitialized/empty values.
         # Skip logic (should_skip_value?) already filters omitted cases,
@@ -1079,16 +1111,26 @@ child_mappings, options)
       # singular attribute: each item then takes its own lane — scalars the
       # scalar lane, model instances the nested one (#1292).
       def polymorphic_member_array?(rule, value)
-        !union_rule?(rule) && polymorphic_attribute_for(rule)
-          &.polymorphic_member_array?(value, register_id)
+        return false unless value.is_a?(::Array)
+        return false if union_rule?(rule)
+
+        attr = polymorphic_attribute_for(rule)
+        return false unless attr
+
+        attr.polymorphic_member_array?(value, register_id)
       end
 
       def polymorphic_attribute_for(rule)
-        klass = model_class
-        return unless klass.is_a?(Class) &&
-          klass.include?(Lutaml::Model::Serialize)
+        cache = @lutaml_polymorphic_attributes
+        return cache[rule] || nil if cache.key?(rule)
 
-        klass.attributes[rule.attribute_name.to_sym]
+        klass = model_class
+        attr = if klass.is_a?(Class) &&
+            klass.include?(Lutaml::Model::Serialize)
+                 klass.attributes[rule.attribute_name.to_sym]
+               end
+        cache[rule] = attr || false
+        attr
       end
 
       def union_rule?(rule)
@@ -1299,70 +1341,54 @@ child_mappings, options)
 
         # Wrap value in type and call to_#{format} instance method (like legacy Attribute#serialize_value)
         # This allows custom type subclasses to override to_json, to_yaml, etc.
-        if rule.attribute_type.is_a?(Class) && rule.attribute_type < Lutaml::Model::Type::Value
-          type = rule.attribute_type
-          # A stored Value wrapper (a custom Hash type whose parse left an
-          # instance of the type itself) unrolls to its payload first —
-          # double-wrapping it re-casts the wrapper (FreeFormHash's
-          # cast-side unwrap, mirrored on the emit side).
-          value = value.value if value.instance_of?(type)
-          # Structured data stored on a builtin-scalar-declared
-          # attribute (the #1114 tolerance) emits verbatim — wrapping
-          # it stringifies (to_s of the hash) and destroys it on the
-          # round trip. Custom subclasses with a registered serializer
-          # keep their shaping contract, and a Hash-type override's own
-          # class-level serialize does too (a subclass's copy-on-emit);
-          # the builtin Hash's is identity on a ::Hash. Non-Hash custom
-          # types keep their to_<format> contract (the #1394 structured
-          # fragments).
-          if value.is_a?(::Hash) &&
-              !::Lutaml::Model::Type::Value
-                  .format_type_serializer_for(format, type)&.fetch(:to, nil)
-            if type <= ::Lutaml::Model::Type::Hash &&
-                type.method(:serialize).owner != ::Lutaml::Model::Type::Hash
-              return type.serialize(value)
-            end
+        type = plan[:value_class]
+        return value unless type
 
-            return value
-          end
+        # A stored Value wrapper (a custom Hash type whose parse left an
+        # instance of the type itself) unrolls to its payload first —
+        # double-wrapping it re-casts the wrapper (FreeFormHash's
+        # cast-side unwrap, mirrored on the emit side).
+        value = value.value if value.instance_of?(type)
+        # Structured data stored on a builtin-scalar-declared
+        # attribute (the #1114 tolerance) emits verbatim — wrapping
+        # it stringifies (to_s of the hash) and destroys it on the
+        # round trip. Custom subclasses with a registered serializer
+        # keep their shaping contract, and a Hash-type override's own
+        # class-level serialize does too (a subclass's copy-on-emit);
+        # the builtin Hash's is identity on a ::Hash. Non-Hash custom
+        # types keep their to_<format> contract (the #1394 structured
+        # fragments).
+        if value.is_a?(::Hash) && !plan[:to_serializer]
+          return type.serialize(value) if plan[:hash_override]
 
-          # Identity fast path (TODO.perf/07): a builtin type with no custom
-          # to_<format>/from_<format> behavior emits an already-native value
-          # unchanged — the wrap only re-casts and re-emits it. A String
-          # subclass is native String content and is emitted as a plain
-          # String (#1646, #1647).
-          native = NATIVE_VALUE_CLASS[type]
-          if native &&
-              (value.instance_of?(native) ||
-                (native == ::String && value.is_a?(::String))) &&
-              !::Lutaml::Model::Type::Value
-                  .format_type_serializer_for(format, type)&.fetch(:to, nil) &&
-              !::Lutaml::Model::Attribute.custom_from_probe?(type)
-            return value if native != ::String || value.instance_of?(::String)
-
-            return value.to_s
-          end
-
-          # Known KV formats resolve without allocating (the instance
-          # freezes after compile, so no per-call ivar memo is possible;
-          # the interpolated fallback covers exotic formats).
-          reader = case format
-                   when :yaml then :to_yaml
-                   when :json then :to_json
-                   when :toml then :to_toml
-                   else :"to_#{format}"
-                   end
-          emitted = type.new(value).public_send(reader)
-          # The standard json-gem contract (lutaml#1394): a custom
-          # type's to_json returns JSON TEXT, and the emission carries
-          # that text's VALUE — the singular path resolves it exactly
-          # like the collection path does (ValueSerializer#serialize_item).
-          return emitted unless format == :json
-
-          value_serializer.resolve_json_data(emitted)
-        else
-          value
+          return value
         end
+
+        # Identity fast path (TODO.perf/07): a builtin type with no custom
+        # to_<format>/from_<format> behavior emits an already-native value
+        # unchanged — the wrap only re-casts and re-emits it. A String
+        # subclass is native String content and is emitted as a plain
+        # String (#1646, #1647).
+        native = plan[:native_class]
+        if native && !plan[:to_serializer] && !plan[:custom_from] &&
+            (value.instance_of?(native) ||
+              (native == ::String && value.is_a?(::String)))
+          return value if native != ::String || value.instance_of?(::String)
+
+          return value.to_s
+        end
+
+        # Known KV formats resolve without allocating (the instance
+        # freezes after compile, so no per-call ivar memo is possible;
+        # the interpolated fallback covers exotic formats).
+        emitted = type.new(value).public_send(plan[:reader])
+        # The standard json-gem contract (lutaml#1394): a custom
+        # type's to_json returns JSON TEXT, and the emission carries
+        # that text's VALUE — the singular path resolves it exactly
+        # like the collection path does (ValueSerializer#serialize_item).
+        return emitted unless format == :json
+
+        value_serializer.resolve_json_data(emitted)
       end
     end
   end
