@@ -21,16 +21,86 @@ module Lutaml
     module Diagnostics
       SOURCE = "lutaml"
 
-      PROFILE = Precono::DeepFreeze.call(
-        JSON.parse(
-          # The profile is always UTF-8; never decode through
-          # Encoding.default_external, which may be a non-UTF-8 locale.
-          File.read(
-            File.expand_path("diagnostics/profile.json", __dir__),
-            encoding: "UTF-8",
-          ),
-        ),
-      )
+      # Embedded so requiring the library performs no file I/O through the
+      # caller's `File` constant (a consumer may stub `File.read`) and does
+      # not depend on the process external encoding.
+      PROFILE_JSON = <<~JSON
+        {
+          "profile": "lutaml",
+          "profile_version": "0.1.0",
+          "schema_version": "0.1.0",
+          "source": "lutaml",
+          "description": "LutaML — declarative data models and multi-format serialization (XML, JSON, YAML, TOML, Hash, and more).",
+          "code_prefixes": ["LUTAML_"],
+          "codes": {
+            "LUTAML_DEPRECATION": {
+              "source": "lutaml",
+              "default_severity": "warning",
+              "summary": "A deprecated LutaML API or option was used.",
+              "doc_url": "https://www.precono.org/docs/"
+            },
+            "LUTAML_WARNING": {
+              "source": "lutaml",
+              "default_severity": "warning",
+              "summary": "A LutaML warning emitted through the library logger or a generic warning site.",
+              "doc_url": "https://www.precono.org/docs/"
+            },
+            "LUTAML_AMBIGUOUS_MAPPING": {
+              "source": "lutaml",
+              "default_severity": "warning",
+              "summary": "An attribute alias, attribute, or mapping rule is ambiguous; no value is bound.",
+              "doc_url": "https://www.precono.org/docs/"
+            },
+            "LUTAML_PARSE_WARNING": {
+              "source": "lutaml",
+              "default_severity": "warning",
+              "summary": "Part of an input stream could not be parsed and was skipped.",
+              "doc_url": "https://www.precono.org/docs/"
+            },
+            "LUTAML_NATIVE_FALLBACK": {
+              "source": "lutaml",
+              "default_severity": "warning",
+              "summary": "The native emission or key-value lane fell back to the Ruby/DOM lane.",
+              "doc_url": "https://www.precono.org/docs/"
+            },
+            "LUTAML_STORE_WARNING": {
+              "source": "lutaml",
+              "default_severity": "warning",
+              "summary": "A store or package transport operation reported a non-fatal error.",
+              "doc_url": "https://www.precono.org/docs/"
+            },
+            "LUTAML_SCHEMA_WARNING": {
+              "source": "lutaml",
+              "default_severity": "warning",
+              "summary": "An XSD schema assembly or validation warning.",
+              "doc_url": "https://www.precono.org/docs/"
+            },
+            "LUTAML_REGISTRATION_WARNING": {
+              "source": "lutaml",
+              "default_severity": "warning",
+              "summary": "A format or type registration was repeated or overwritten.",
+              "doc_url": "https://www.precono.org/docs/"
+            }
+          },
+          "extensions": {
+            "lutaml.path": {
+              "type": "string",
+              "description": "Caller file:line path reported with a logger warning.",
+              "applies_to": ["Diagnostic"]
+            }
+          },
+          "channels": [
+            {
+              "name": "lutaml.transform",
+              "level": "debug",
+              "source": "lutaml",
+              "description": "Model/data transform telemetry (data_to_model / model_to_data)."
+            }
+          ]
+        }
+      JSON
+
+      PROFILE = Precono::DeepFreeze.call(JSON.parse(PROFILE_JSON))
 
       HANDLER_SLOT = :__lutaml_diagnostics_handler__
       CHANNEL_HANDLER_SLOT = :__lutaml_diagnostics_channel_handler__
