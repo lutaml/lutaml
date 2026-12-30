@@ -228,9 +228,10 @@ module Lutaml
 
         @using_default = {}
         @lutaml_register = extract_register_id(attrs, options)
-        return unless self.class.attributes(@lutaml_register)
+        attributes = self.class.attributes(@lutaml_register)
+        return unless attributes
 
-        initialize_attributes(attrs, options)
+        initialize_attributes(attrs, options, attributes)
         define_singleton_attribute_methods
 
         register_in_reference_store
@@ -789,14 +790,16 @@ module Lutaml
           self.class.attributes[name]
       end
 
-      def initialize_attributes(attrs, options = {})
+      def initialize_attributes(attrs, options = {}, attributes = nil)
         # Performance: Get value_map once for all attributes
         vmap = value_map(options)
+        attributes ||= self.class.attributes(lutaml_register)
+        writers = self.class.instantiate_writers(lutaml_register)
 
-        self.class.attributes(lutaml_register).each do |name, attr|
+        attributes.each do |name, attr|
           next if attr.derived?
 
-          initialize_single_attribute(attrs, name, attr, vmap)
+          initialize_single_attribute(attrs, name, attr, vmap, writers[name])
         end
       end
 
@@ -804,12 +807,18 @@ module Lutaml
       # a time — the compiled walk seed (#1003) routes every attribute
       # it does not inline through this exact code, so its state is
       # identical by construction.
-      def initialize_single_attribute(attrs, name, attr, vmap)
+      def initialize_single_attribute(attrs, name, attr, vmap, writer = nil)
         value = determine_value(attrs, name, attr)
         default = using_default?(name)
         value = self.class.apply_value_map(value, vmap, attr)
-        # Performance: Only call ensure_utf8 for string values
-        value = self.class.ensure_utf8(value) if transcode_to_utf8?(value, attr)
+        # Performance: Only call ensure_utf8 for string values; UTF-8
+        # content is already the target encoding (ensure_utf8 returns it
+        # unchanged), so only other encodings need the probe.
+        if value.is_a?(::String) && value.encoding != Encoding::UTF_8 &&
+            transcode_to_utf8?(value, attr)
+          value = self.class.ensure_utf8(value)
+        end
+        writer ||= self.class.instantiate_writers(lutaml_register)[name]
         if default
           # A constructor-defaulted mutable object is mutated through
           # its own object (#1272) - the owner's mark never sees it.
@@ -825,7 +834,7 @@ module Lutaml
                       Serialize::TrackingDefaultHash.for(value, self, name)
                     end
           if wrapped && !wrapped.equal?(value)
-            public_send(self.class.instantiate_writers(lutaml_register)[name], value)
+            public_send(writer, value)
             using_default_for(name) if default
             instance_variable_set(:"@#{name}", wrapped)
             return value
@@ -834,7 +843,7 @@ module Lutaml
         # Interpolating the writer symbol allocated a String per
         # attribute per instance; the per-register writer table is
         # interned once per class.
-        public_send(self.class.instantiate_writers(lutaml_register)[name], value)
+        public_send(writer, value)
         using_default_for(name) if default
         if default && value.is_a?(Serialize)
           value.__lutaml_default_owner__ = self
@@ -903,8 +912,8 @@ module Lutaml
       #
       # @param attribute_name [Symbol] the collection attribute
       # @return [Object] the stored collection
-      def materialize_lazy_collection(attribute_name)
-        ivar = lutaml_attribute_ivar(attribute_name)
+      def materialize_lazy_collection(attribute_name, ivar = nil)
+        ivar ||= lutaml_attribute_ivar(attribute_name)
         current = instance_variable_get(ivar)
         return current unless current.equal?(LAZY_EMPTY_COLLECTION) ||
           (lutaml_sparse_state? &&

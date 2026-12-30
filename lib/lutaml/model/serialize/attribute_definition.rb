@@ -593,7 +593,7 @@ module Lutaml
             class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
               def #{name}(arg = Lutaml::Model::Serialize::NO_ARG)
                 if arg.equal?(Lutaml::Model::Serialize::NO_ARG)
-                  materialize_lazy_collection(:#{name})
+                  materialize_lazy_collection(:#{name}, #{:"@#{name}".inspect})
                 else
                   current = @#{name} || []
                   new_value = current.is_a?(Array) ? current + [arg] : arg

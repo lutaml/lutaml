@@ -8,6 +8,23 @@ module Lutaml
       # Extracted from serialize.rb to improve code organization.
       # Provides methods for serializing/deserializing between formats.
       module FormatConversion
+        # Static format entry points: interpolating :"as_#{format}" /
+        # :"to_#{format}" allocated a String on every conversion.
+        AS_METHODS = {
+          hash: :as_hash,
+          json: :as_json,
+          toml: :as_toml,
+          xml: :as_xml,
+          yaml: :as_yaml,
+        }.freeze
+        DOCUMENT_METHODS = {
+          hash: :to_hash,
+          json: :to_json,
+          toml: :to_toml,
+          xml: :to_xml,
+          yaml: :to_yaml,
+        }.freeze
+
         # Process mapping DSL for a format
         #
         # @param format [Symbol] The format (:xml, :json, etc.)
@@ -503,35 +520,12 @@ module Lutaml
             options = Serialize.wrap_generator_state(options)
             generator_state = options.delete(Serialize::GENERATOR_STATE_KEY)
 
-            Instrumentation.instrument(:to, model: name, format: format) do
-              adapter_override = options.delete(:adapter)
-              options[:_adapter_override] = true if adapter_override
-              if format == :json && generator_state.nil? &&
-                  adapter_override.nil? &&
-                  instance.is_a?(Lutaml::Model::Serialize)
-                native_register = instance.lutaml_register ||
-                  Lutaml::Model::Config.default_register
-                fast = Lutaml::Native.emit_json_source(
-                  self, native_register, instance, options
-                )
-                next fast unless fast.equal?(Lutaml::Native::NOT_HANDLED)
+            if Lutaml::Context.main? && Instrumentation.enabled?
+              Instrumentation.instrument(:to, model: name, format: format) do
+                serialize_to_value(format, instance, options, generator_state)
               end
-              if format == :xml && Lutaml::Model::Config.instance.xml_plan_fast_path
-                fast = xml_plan_fast_serialize(instance, options)
-                next fast if fast
-              end
-              value = public_send(:"as_#{format}", instance, options)
-              adapter = resolve_adapter(format, adapter_override)
-
-              # Hook for format-specific options preparation (e.g., XML prefix/namespace/declaration)
-              options = prepare_to_options(format, instance, options)
-
-              document = adapter.new(value, register: options[:register])
-
-              document.public_send(
-                :"to_#{format}",
-                forward_options(document, generator_state, options),
-              )
+            else
+              serialize_to_value(format, instance, options, generator_state)
             end
           end
 
@@ -758,6 +752,47 @@ module Lutaml
         end
 
         private
+
+        # The serialization body shared by the instrumented and the
+        # instrumentation-off paths of #to.
+        def serialize_to_value(format, instance, options, generator_state)
+          adapter_override = options.delete(:adapter)
+          options[:_adapter_override] = true if adapter_override
+          if format == :json && generator_state.nil? &&
+              adapter_override.nil? &&
+              instance.is_a?(Lutaml::Model::Serialize)
+            native_register = instance.lutaml_register ||
+              Lutaml::Model::Config.default_register
+            fast = Lutaml::Native.emit_json_source(
+              self, native_register, instance, options
+            )
+            return fast unless fast.equal?(Lutaml::Native::NOT_HANDLED)
+          end
+          if format == :xml && Lutaml::Model::Config.instance.xml_plan_fast_path
+            fast = xml_plan_fast_serialize(instance, options)
+            return fast if fast
+          end
+          value = public_send(AS_METHODS[format] || :"as_#{format}",
+                              instance, options)
+          adapter = resolve_adapter(format, adapter_override)
+
+          # Hook for format-specific options preparation (e.g., XML prefix/namespace/declaration)
+          options = prepare_to_options(format, instance, options)
+
+          # The standard Hash adapter's to_hash is the identity on the
+          # hash as_hash returned; skip the document wrapper.
+          if format == :hash &&
+              adapter.equal?(::Lutaml::KeyValue::Adapter::Hash::StandardAdapter)
+            return value
+          end
+
+          document = adapter.new(value, register: options[:register])
+
+          document.public_send(
+            DOCUMENT_METHODS[format] || :"to_#{format}",
+            forward_options(document, generator_state, options),
+          )
+        end
 
         def format_of_mapping_object(mapping_object)
           format = ::Lutaml::Model::FormatRegistry.formats.find do |f|

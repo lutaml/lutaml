@@ -25,7 +25,9 @@ module Lutaml
           :transformation, :instance, :target, :options,
           :index, :handled_groups, :extras_done,
           :items, :item_rule, :item_cursor, :item_target,
-          :request, :resolve
+          :child_transformation, :child_instance, :child_target,
+          :child_options, :resolve_kind, :resolve_target,
+          :resolve_key, :resolve_container
         ) do
           def start(transformation, instance, target, options)
             self.transformation = transformation
@@ -39,11 +41,47 @@ module Lutaml
             self.item_rule = nil
             self.item_cursor = 0
             self.item_target = nil
-            self.request = nil
-            self.resolve = nil
+            self.child_transformation = nil
+            self.child_instance = nil
+            self.child_target = nil
+            self.child_options = nil
+            self.resolve_kind = nil
+            self.resolve_target = nil
+            self.resolve_key = nil
+            self.resolve_container = nil
+            self
+          end
+
+          def clear_references
+            self.transformation = nil
+            self.instance = nil
+            self.target = nil
+            self.options = nil
+            self.handled_groups = nil
+            self.items = nil
+            self.item_rule = nil
+            self.item_target = nil
+            self.child_transformation = nil
+            self.child_instance = nil
+            self.child_target = nil
+            self.child_options = nil
+            self.resolve_target = nil
+            self.resolve_key = nil
+            self.resolve_container = nil
             self
           end
         end
+
+        # Per-fiber pools for the emission frame stack: one frame per
+        # nesting level reused across sibling models and across calls,
+        # so a render allocates only its output hashes.
+        FRAME_POOL = :lutaml_kv_emission_frame_pool
+        FRAMES_POOL = :lutaml_kv_emission_frames_pool
+        # Up to this depth the active path is scanned for a repeated
+        # instance (no allocation); deeper trees switch to an
+        # identity-keyed path table, so a 20,000-level chain stays
+        # linear.
+        CYCLE_SCAN_DEPTH = 16
 
         # Drives the stack for the outermost call. A frame's step returns
         # :child with a request set for the frame it needs next; anything
@@ -57,31 +95,61 @@ module Lutaml
             Lutaml::Model::Delta.prepare_full_render(model_instance)
           end
 
-          frames = []
+          context = Lutaml::Context.current
+          frames_pool = context.stack(FRAMES_POOL)
+          frame_pool = context.stack(FRAME_POOL)
+          frames = frames_pool.pop || []
           path = nil
-          frame = EmissionFrame.new.start(self, model_instance, {}, options)
+          frame = (frame_pool.pop || EmissionFrame.new)
+            .start(self, model_instance, {}, options)
           frames << frame
-          loop do
-            if frame.transformation.emission_step(frame) == :child
-              request = frame.request
-              frame.request = nil
-              (path ||= {}.compare_by_identity)[frame.instance] = true
-              if path.key?(request[1])
-                raise Lutaml::Model::CyclicModelError.new(request[1].class)
+          begin
+            loop do
+              if frame.transformation.emission_step(frame) == :child
+                child_instance = frame.child_instance
+                if path
+                  if path.key?(child_instance)
+                    raise Lutaml::Model::CyclicModelError.new(child_instance.class)
+                  end
+
+                  path[child_instance] = true
+                elsif frames.any? { |f| f.instance.equal?(child_instance) }
+                  raise Lutaml::Model::CyclicModelError.new(child_instance.class)
+                elsif frames.size >= CYCLE_SCAN_DEPTH
+                  path = {}.compare_by_identity
+                  frames.each { |f| path[f.instance] = true }
+                  path[child_instance] = true
+                end
+
+                child = (frame_pool.pop || EmissionFrame.new).start(
+                  frame.child_transformation,
+                  child_instance,
+                  frame.child_target,
+                  frame.child_options,
+                )
+                frame.child_transformation = nil
+                frame.child_instance = nil
+                frame.child_target = nil
+                frame.child_options = nil
+                frames << child
+                frame = child
+                next
               end
 
-              child = (frames[frames.size] ||= EmissionFrame.new)
-              frame = child.start(*request)
-              next
+              finished = frame.target
+              frames.pop
+              path&.delete(frame.instance)
+              frame.clear_references
+              frame_pool << frame
+              return finished if frames.empty?
+
+              frame = frames.last
+              frame.transformation.emission_resolve(frame, finished)
             end
-
-            finished = frame.target
-            frames.pop
-            path&.delete(frame.instance)
-            return finished if frames.empty?
-
-            frame = frames.last
-            frame.transformation.emission_resolve(frame, finished)
+          ensure
+            frames.each { |f| frame_pool << f.clear_references }
+            frames.clear
+            frames_pool << frames
           end
         end
 
@@ -123,7 +191,8 @@ module Lutaml
             end
 
             if meta[2]
-              case emission_request_nested(frame, rule)
+              value = frame.instance.public_send(rule.attribute_name)
+              case emission_request_nested(frame, rule, value)
               when :child
                 frame.index = i
                 return :child
@@ -131,7 +200,7 @@ module Lutaml
                 frame.index = i
                 return :child if emission_next_item?(frame)
               else
-                apply_rule(frame.target, rule, frame.instance, options)
+                apply_rule(frame.target, rule, frame.instance, options, value)
               end
             else
               apply_rule(frame.target, rule, frame.instance, options)
@@ -143,11 +212,8 @@ module Lutaml
         end
 
         # The stack's request for a nested-model row, nil for a shape the
-        # recursive path owns.
-        def emission_request_nested(frame, rule)
-          return nil unless emission_nested_rule?(rule)
-
-          value = frame.instance.public_send(rule.attribute_name)
+        # recursive path owns. The value is already read by emission_step.
+        def emission_request_nested(frame, rule, value)
           if rule.collection?
             emission_request_collection(frame, rule, value)
           else
@@ -159,15 +225,21 @@ module Lutaml
         # and a child frame fills it.
         def emission_request_singular(frame, rule, value)
           return nil unless value.is_a?(Lutaml::Model::Serializable)
-          return nil if should_skip_value?(value, rule, frame.instance, nil)
+          return nil if check_skip_logic?(value, rule, frame.instance)
 
           child = emission_child_transformation(rule, value)
           return nil unless child
 
           container = {}
           frame.target[rule.serialized_name] = container
-          frame.request = [child, value, container, frame.options]
-          frame.resolve = [frame.target, rule.serialized_name, container]
+          frame.child_transformation = child
+          frame.child_instance = value
+          frame.child_target = container
+          frame.child_options = frame.options
+          frame.resolve_kind = :key
+          frame.resolve_target = frame.target
+          frame.resolve_key = rule.serialized_name
+          frame.resolve_container = container
           :child
         end
 
@@ -205,8 +277,14 @@ module Lutaml
           container = {}
           frame.item_target << container
           child = emission_child_transformation(frame.item_rule, item)
-          frame.request = [child, item, container, frame.options]
-          frame.resolve = [:item, frame.item_target, container]
+          frame.child_transformation = child
+          frame.child_instance = item
+          frame.child_target = container
+          frame.child_options = frame.options
+          frame.resolve_kind = :item
+          frame.resolve_target = frame.item_target
+          frame.resolve_key = nil
+          frame.resolve_container = container
           true
         end
 
@@ -214,14 +292,21 @@ module Lutaml
         # omitted, as the recursive path's `empty? ? nil : hash` did — the
         # key goes, or the array item does.
         def emission_resolve(frame, _finished)
-          resolve = frame.resolve
-          frame.resolve = nil
-          return unless resolve
+          kind = frame.resolve_kind
+          return unless kind
 
-          if resolve[0] == :item
-            resolve[1].pop if resolve[2].empty?
-          elsif resolve[2].empty?
-            resolve[0].delete(resolve[1])
+          target = frame.resolve_target
+          key = frame.resolve_key
+          container = frame.resolve_container
+          frame.resolve_kind = nil
+          frame.resolve_target = nil
+          frame.resolve_key = nil
+          frame.resolve_container = nil
+
+          if kind == :item
+            target.pop if container.empty?
+          elsif container.empty?
+            target.delete(key)
           end
         end
 
