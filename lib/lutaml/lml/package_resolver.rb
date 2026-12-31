@@ -59,11 +59,7 @@ module Lutaml
       private
 
       def build_document(source, path)
-        if source.is_a?(Document)
-          document = source
-        else
-          document = Pipeline.call(source, resolve_includes: false)
-        end
+        document = source.is_a?(Document) ? source : Pipeline.call(source, resolve_includes: false)
         document.source_path = File.expand_path(path) if path && !document.source_path
         IncludeResolver.resolve(document) unless document.include_paths.empty?
         document
@@ -107,8 +103,10 @@ module Lutaml
         included = File.open(path, "r:UTF-8") { |file| Pipeline.call(file) }
         resolve_requires(included, File.dirname(path), state, packages, chain + [path])
         DeclarationSplicer.splice!(
-          document, included, label: path,
-          collision_template: LOCAL_COLLISION_TEMPLATE, error_class: Error,
+          document, included,
+          label: path,
+          collision_template: LOCAL_COLLISION_TEMPLATE,
+          error_class: Error
         )
       end
 
@@ -133,8 +131,10 @@ module Lutaml
         entry = File.open(package.source_path, "r:UTF-8") { |file| Pipeline.call(file) }
         resolve_requires(entry, File.dirname(package.source_path), state, packages, chain + [key])
         DeclarationSplicer.splice!(
-          document, entry, label: key,
-          collision_template: PACKAGE_COLLISION_TEMPLATE, error_class: Error,
+          document, entry,
+          label: key,
+          collision_template: PACKAGE_COLLISION_TEMPLATE,
+          error_class: Error
         )
         state[:packages][key] = package
         packages << package

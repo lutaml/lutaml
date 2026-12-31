@@ -42,7 +42,7 @@ module Lutaml
           next if duplicate.empty?
 
           message = template || "duplicate declaration %<name>s (from %<label>s); " \
-            "declarations resolve into a flat namespace"
+                                "declarations resolve into a flat namespace"
           raise error_class,
                 format(message, name: duplicate.first.inspect, label: label)
         end

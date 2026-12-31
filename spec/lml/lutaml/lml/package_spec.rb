@@ -16,7 +16,7 @@ RSpec.describe "LML model packages and registries" do
     FileUtils.mkdir_p(dir)
     File.write(File.join(dir, "#{name}.lml"), source)
     Lutaml::Lml::ModelPackage.pack(
-      dir, name: name, version: version, namespace: namespace, force: true,
+      dir, name: name, version: version, namespace: namespace, force: true
     )
   end
 
@@ -26,7 +26,7 @@ RSpec.describe "LML model packages and registries" do
       relative = Pathname.new(package.root).relative_path_from(Pathname.new(root)).to_s
       Lutaml::Lml::PackageRegistry::PackageEntry.new(
         name: package.name, version: package.version,
-        path: relative, digest: package.digest,
+        path: relative, digest: package.digest
       )
     end
     index = Lutaml::Lml::PackageRegistry::Index.new(
@@ -65,7 +65,7 @@ RSpec.describe "LML model packages and registries" do
         File.write(File.join(dir, "ceramics.lml"), ceramics_source)
 
         package = Lutaml::Lml::ModelPackage.pack(
-          dir, name: "ceramics", version: "1.0.0", namespace: "ceramics",
+          dir, name: "ceramics", version: "1.0.0", namespace: "ceramics"
         )
         manifest = JSON.parse(File.read(File.join(dir, "lml-package.json")))
 
@@ -75,11 +75,11 @@ RSpec.describe "LML model packages and registries" do
         expect(manifest["namespace"]).to eq("ceramics")
         expect(manifest["entry"]).to eq("ceramics.lml")
         expect(manifest["files"]).to eq([
-          {
-            "path" => "ceramics.lml",
-            "sha256" => "sha256:#{Digest::SHA256.file(File.join(dir, 'ceramics.lml')).hexdigest}",
-          },
-        ])
+                                          {
+                                            "path" => "ceramics.lml",
+                                            "sha256" => "sha256:#{Digest::SHA256.file(File.join(dir, 'ceramics.lml')).hexdigest}",
+                                          },
+                                        ])
         expect(manifest["digest"]).to eq(Lutaml::Lml::ModelPackage.digest_for(package.files))
         expect(package.source).to eq(ceramics_source)
         expect(Lutaml::Lml::ModelPackage.load(dir).digest).to eq(package.digest)
@@ -90,12 +90,12 @@ RSpec.describe "LML model packages and registries" do
       Dir.mktmpdir do |dir|
         File.write(File.join(dir, "ceramics.lml"), ceramics_source)
         Lutaml::Lml::ModelPackage.pack(
-          dir, name: "ceramics", version: "1.0.0", namespace: "ceramics",
+          dir, name: "ceramics", version: "1.0.0", namespace: "ceramics"
         )
 
         expect do
           Lutaml::Lml::ModelPackage.pack(
-            dir, name: "ceramics", version: "1.0.0", namespace: "ceramics",
+            dir, name: "ceramics", version: "1.0.0", namespace: "ceramics"
           )
         end.to raise_error(Lutaml::Lml::ModelPackage::Error) { |error|
           expect(error.code).to eq(:already_exists)
@@ -110,7 +110,7 @@ RSpec.describe "LML model packages and registries" do
 
         expect do
           Lutaml::Lml::ModelPackage.pack(
-            dir, name: "ab", version: "1.0.0", namespace: "ab",
+            dir, name: "ab", version: "1.0.0", namespace: "ab"
           )
         end.to raise_error(Lutaml::Lml::ModelPackage::Error) { |error|
           expect(error.code).to eq(:invalid_manifest)
@@ -118,7 +118,7 @@ RSpec.describe "LML model packages and registries" do
         }
 
         package = Lutaml::Lml::ModelPackage.pack(
-          dir, name: "ab", version: "1.0.0", namespace: "ab", entry: "b.lml", force: true,
+          dir, name: "ab", version: "1.0.0", namespace: "ab", entry: "b.lml", force: true
         )
         expect(package.entry).to eq("b.lml")
         expect(package.file_paths).to eq(%w[a.lml b.lml])
@@ -129,7 +129,7 @@ RSpec.describe "LML model packages and registries" do
       Dir.mktmpdir do |dir|
         File.write(File.join(dir, "ceramics.lml"), ceramics_source)
         package = Lutaml::Lml::ModelPackage.pack(
-          dir, name: "ceramics", version: "1.0.0", namespace: "ceramics",
+          dir, name: "ceramics", version: "1.0.0", namespace: "ceramics"
         )
         path = File.join(dir, "ceramics.lml")
 
@@ -165,7 +165,7 @@ RSpec.describe "LML model packages and registries" do
       Dir.mktmpdir do |dir|
         File.write(File.join(dir, "ceramics.lml"), ceramics_source)
         package = Lutaml::Lml::ModelPackage.pack(
-          dir, name: "ceramics", version: "1.0.0", namespace: "ceramics",
+          dir, name: "ceramics", version: "1.0.0", namespace: "ceramics"
         )
         manifest_path = File.join(dir, "lml-package.json")
         original = JSON.parse(File.read(manifest_path))
@@ -217,15 +217,15 @@ RSpec.describe "LML model packages and registries" do
       Dir.mktmpdir do |root|
         one_zero = add_package(
           root, "ceramics-1.0.0", name: "ceramics", version: "1.0.0",
-          namespace: "ceramics", source: ceramics_source,
+                                  namespace: "ceramics", source: ceramics_source
         )
         one_one = add_package(
           root, "ceramics-1.1.0", name: "ceramics", version: "1.1.0",
-          namespace: "ceramics", source: ceramics_source,
+                                  namespace: "ceramics", source: ceramics_source
         )
         one_ten = add_package(
           root, "ceramics-1.10.0", name: "ceramics", version: "1.10.0",
-          namespace: "ceramics", source: ceramics_source,
+                                   namespace: "ceramics", source: ceramics_source
         )
         write_registry(root, [one_zero, one_one, one_ten])
 
@@ -244,7 +244,7 @@ RSpec.describe "LML model packages and registries" do
       Dir.mktmpdir do |root|
         package = add_package(
           root, "ceramics-1.0.0", name: "ceramics", version: "1.0.0",
-          namespace: "ceramics", source: ceramics_source,
+                                  namespace: "ceramics", source: ceramics_source
         )
         write_registry(root, [package])
         registry = Lutaml::Lml::PackageRegistry.load(root)
@@ -270,7 +270,7 @@ RSpec.describe "LML model packages and registries" do
       Dir.mktmpdir do |root|
         package = add_package(
           root, "ceramics-1.0.0", name: "ceramics", version: "1.0.0",
-          namespace: "ceramics", source: ceramics_source,
+                                  namespace: "ceramics", source: ceramics_source
         )
 
         wrong_digest = Lutaml::Lml::PackageRegistry::Index.new(
@@ -278,7 +278,7 @@ RSpec.describe "LML model packages and registries" do
           packages: [
             Lutaml::Lml::PackageRegistry::PackageEntry.new(
               name: "ceramics", version: "1.0.0", path: "ceramics-1.0.0",
-              digest: "sha256:#{'a' * 64}",
+              digest: "sha256:#{'a' * 64}"
             ),
           ],
         )
@@ -294,7 +294,7 @@ RSpec.describe "LML model packages and registries" do
           packages: [
             Lutaml::Lml::PackageRegistry::PackageEntry.new(
               name: "ceramics", version: "2.0.0", path: "ceramics-1.0.0",
-              digest: package.digest,
+              digest: package.digest
             ),
           ],
         )
@@ -311,11 +311,11 @@ RSpec.describe "LML model packages and registries" do
           packages: [
             Lutaml::Lml::PackageRegistry::PackageEntry.new(
               name: "ceramics", version: "1.0.0", path: "ceramics-1.0.0",
-              digest: package.digest,
+              digest: package.digest
             ),
             Lutaml::Lml::PackageRegistry::PackageEntry.new(
               name: "ceramics", version: "1.0.0", path: "ceramics-1.0.0",
-              digest: package.digest,
+              digest: package.digest
             ),
           ],
         )
@@ -335,7 +335,7 @@ RSpec.describe "LML model packages and registries" do
           packages: [
             Lutaml::Lml::PackageRegistry::PackageEntry.new(
               name: "ceramics", version: "1.0.0", path: "../escape",
-              digest: "sha256:#{'a' * 64}",
+              digest: "sha256:#{'a' * 64}"
             ),
           ],
         )
@@ -361,7 +361,7 @@ RSpec.describe "LML model packages and registries" do
       Dir.mktmpdir do |root|
         package = add_package(
           root, "ceramics-1.0.0", name: "ceramics", version: "1.0.0",
-          namespace: "ceramics", source: ceramics_source,
+                                  namespace: "ceramics", source: ceramics_source
         )
         write_registry(root, [package])
         source = <<~LML
@@ -386,17 +386,17 @@ RSpec.describe "LML model packages and registries" do
       Dir.mktmpdir do |root|
         one = add_package(
           root, "ceramics-1.0.0", name: "ceramics", version: "1.0.0",
-          namespace: "ceramics", source: ceramics_source,
+                                  namespace: "ceramics", source: ceramics_source
         )
         two = add_package(
           root, "ceramics-1.1.0", name: "ceramics", version: "1.1.0",
-          namespace: "ceramics", source: ceramics_source,
+                                  namespace: "ceramics", source: ceramics_source
         )
         write_registry(root, [one, two])
         registry = Lutaml::Lml::PackageRegistry.load(root)
 
         resolution = Lutaml::Lml.resolve_packages(
-          'require "ceramics@1.0.0"' "\nclass Studio { }\n", registry: registry,
+          "require \"ceramics@1.0.0\"\nclass Studio { }\n", registry: registry
         )
 
         expect(resolution.packages.map(&:version)).to eq(["1.0.0"])
@@ -410,7 +410,7 @@ RSpec.describe "LML model packages and registries" do
         source = "require \"local.lml\"\nclass Consumer { }\n"
 
         resolution = Lutaml::Lml.resolve_packages(
-          source, registry: empty_registry(File.join(dir, "registry")), path: main,
+          source, registry: empty_registry(File.join(dir, "registry")), path: main
         )
 
         expect(resolution.packages).to eq([])
@@ -423,17 +423,17 @@ RSpec.describe "LML model packages and registries" do
       Dir.mktmpdir do |root|
         first = add_package(
           root, "ceramics-1.0.0", name: "ceramics", version: "1.0.0",
-          namespace: "shared", source: "class Ceramic { }\n",
+                                  namespace: "shared", source: "class Ceramic { }\n"
         )
         second = add_package(
           root, "pottery-1.0.0", name: "pottery", version: "1.0.0",
-          namespace: "shared", source: "class Pottery { }\n",
+                                 namespace: "shared", source: "class Pottery { }\n"
         )
         write_registry(root, [first, second])
 
         expect do
           Lutaml::Lml.resolve_packages(
-            "require \"ceramics\"\nrequire \"pottery\"\n", registry: root,
+            "require \"ceramics\"\nrequire \"pottery\"\n", registry: root
           )
         end.to raise_error(Lutaml::Lml::PackageResolver::Error) { |error|
           expect(error.code).to eq(:namespace_conflict)
@@ -446,7 +446,7 @@ RSpec.describe "LML model packages and registries" do
       Dir.mktmpdir do |root|
         package = add_package(
           root, "ceramics-1.0.0", name: "ceramics", version: "1.0.0",
-          namespace: "ceramics", source: "class Ceramic { }\n",
+                                  namespace: "ceramics", source: "class Ceramic { }\n"
         )
         write_registry(root, [package])
         source = "require \"ceramics\"\nclass Ceramic { }\n"
@@ -463,11 +463,11 @@ RSpec.describe "LML model packages and registries" do
       Dir.mktmpdir do |root|
         first = add_package(
           root, "alpha-1.0.0", name: "alpha", version: "1.0.0",
-          namespace: "alpha", source: "require \"beta\"\nclass Alpha { }\n",
+                               namespace: "alpha", source: "require \"beta\"\nclass Alpha { }\n"
         )
         second = add_package(
           root, "beta-1.0.0", name: "beta", version: "1.0.0",
-          namespace: "beta", source: "require \"alpha\"\nclass Beta { }\n",
+                              namespace: "beta", source: "require \"alpha\"\nclass Beta { }\n"
         )
         write_registry(root, [first, second])
 
@@ -485,7 +485,7 @@ RSpec.describe "LML model packages and registries" do
         expect do
           Lutaml::Lml.resolve_packages(
             "require \"a.lml\"\n", registry: empty_registry(File.join(dir, "registry")),
-            path: main,
+                                   path: main
           )
         end.to raise_error(Lutaml::Lml::PackageResolver::Error) { |error|
           expect(error.code).to eq(:circular_require)

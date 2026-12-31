@@ -371,8 +371,8 @@ RSpec.describe "LSP server" do
 
     it "finds namespace references precisely" do
       messages = session_with(request_at(2, "textDocument/references", 0, 11, {
-        "context" => { "includeDeclaration" => true },
-      }))
+                                           "context" => { "includeDeclaration" => true },
+                                         }))
       locations = response(messages, 2)["result"]
       lines = locations.map { |location| location["range"]["start"]["line"] }
 
@@ -381,8 +381,8 @@ RSpec.describe "LSP server" do
 
     it "finds only reference sites for an enum type" do
       messages = session_with(request_at(2, "textDocument/references", 12, 6, {
-        "context" => { "includeDeclaration" => false },
-      }))
+                                           "context" => { "includeDeclaration" => false },
+                                         }))
       locations = response(messages, 2)["result"]
       starts = locations.map { |location| location["range"]["start"] }
 
@@ -420,8 +420,8 @@ RSpec.describe "LSP server" do
 
     it "renames an enum and its type references precisely" do
       messages = session_with(request_at(2, "textDocument/rename", 12, 6, {
-        "newName" => "Finish",
-      }))
+                                           "newName" => "Finish",
+                                         }))
       changes = response(messages, 2)["result"]["changes"][uri]
 
       expect(changes.map { |change| change["newText"] }.uniq).to eq(["Finish"])
@@ -433,8 +433,8 @@ RSpec.describe "LSP server" do
 
     it "renames an attribute, its mapping field, and its instance assignment" do
       messages = session_with(request_at(2, "textDocument/rename", 9, 13, {
-        "newName" => "finish",
-      }))
+                                           "newName" => "finish",
+                                         }))
       changes = response(messages, 2)["result"]["changes"][uri]
 
       expect(changes.map { |change| change["range"]["start"] }).to contain_exactly(
@@ -446,8 +446,8 @@ RSpec.describe "LSP server" do
 
     it "renames a namespace at its declaration and mapping reference" do
       messages = session_with(request_at(2, "textDocument/rename", 0, 11, {
-        "newName" => "xmlns",
-      }))
+                                           "newName" => "xmlns",
+                                         }))
       changes = response(messages, 2)["result"]["changes"][uri]
 
       expect(changes.map { |change| change["range"]["start"] }).to contain_exactly(
@@ -458,8 +458,8 @@ RSpec.describe "LSP server" do
 
     it "refuses a rename to an invalid identifier" do
       messages = session_with(request_at(2, "textDocument/rename", 12, 6, {
-        "newName" => "bad-name",
-      }))
+                                           "newName" => "bad-name",
+                                         }))
 
       expect(response(messages, 2)["result"]).to be_nil
     end
@@ -475,10 +475,10 @@ RSpec.describe "LSP server" do
         }
       LML
       messages, = run_session([
-        initialize_message,
-        open_message(uri, qualified),
-        request_at(2, "textDocument/rename", 5, 34, { "newName" => "Pottery" }),
-      ])
+                                initialize_message,
+                                open_message(uri, qualified),
+                                request_at(2, "textDocument/rename", 5, 34, { "newName" => "Pottery" }),
+                              ])
       changes = response(messages, 2)["result"]["changes"][uri]
 
       expect(changes.map { |change| change["range"]["start"] }).to contain_exactly(

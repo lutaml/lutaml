@@ -21,7 +21,7 @@ module Lutaml
       KINDS = {
         package: 4, class: 5, method: 6, field: 8, enum: 10,
         namespace: 3, mapping: 13, instance: 19, enum_member: 22,
-        data_type: 23,
+        data_type: 23
       }.freeze
 
       NON_ENTITY_KINDS = %i[field method enum_member mapping].freeze
@@ -208,7 +208,7 @@ module Lutaml
         add(
           label.empty? ? "mapping" : label, :mapping,
           container, mapping.source_position,
-          mapping_note(mapping), mapping,
+          mapping_note(mapping), mapping
         )
         add_reference(mapping.target, mapping.source_position,
                       mapping, :target, target)
@@ -283,7 +283,7 @@ module Lutaml
 
         @references << Reference.new(
           name: name.to_s, position: position, record: record,
-          field: field, container: container,
+          field: field, container: container
         )
       end
 
@@ -292,7 +292,7 @@ module Lutaml
 
         @entries << Entry.new(
           name: name.to_s, kind: kind, container: container,
-          position: position, detail: detail, record: record,
+          position: position, detail: detail, record: record
         )
       end
 

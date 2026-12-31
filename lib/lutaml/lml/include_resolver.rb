@@ -51,8 +51,10 @@ module Lutaml
 
         included = parse_included(path)
         DeclarationSplicer.splice!(
-          @document, included, label: path,
-          collision_template: COLLISION_TEMPLATE, error_class: Error,
+          @document, included,
+          label: path,
+          collision_template: COLLISION_TEMPLATE,
+          error_class: Error
         )
       end
 

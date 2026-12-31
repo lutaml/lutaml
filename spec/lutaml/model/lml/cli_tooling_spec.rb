@@ -29,7 +29,7 @@ RSpec.describe "LML CLI authoring and package commands" do
     LML
     code, _out, err = run_cli(
       "package", "pack", dir, "--name", name, "--version", version,
-      "--namespace", namespace,
+      "--namespace", namespace
     )
     expect(code).to eq(0), err
     Lutaml::Lml::ModelPackage.load(dir)
@@ -41,7 +41,7 @@ RSpec.describe "LML CLI authoring and package commands" do
       relative = Pathname.new(package.root).relative_path_from(Pathname.new(root)).to_s
       Lutaml::Lml::PackageRegistry::PackageEntry.new(
         name: package.name, version: package.version,
-        path: relative, digest: package.digest,
+        path: relative, digest: package.digest
       )
     end
     index = Lutaml::Lml::PackageRegistry::Index.new(
@@ -73,14 +73,14 @@ RSpec.describe "LML CLI authoring and package commands" do
 
       code, _out, err = run_cli(
         "package", "pack", dir, "--name", "ceramics", "--version", "1.0.0",
-        "--namespace", "ceramics",
+        "--namespace", "ceramics"
       )
       expect(code).to eq(1)
       expect(err).to include("already exists")
 
       code, _out, err = run_cli(
         "package", "pack", dir, "--name", "ceramics", "--version", "1.0.0",
-        "--namespace", "ceramics", "--force",
+        "--namespace", "ceramics", "--force"
       )
       expect(code).to eq(0), err
     end
@@ -122,7 +122,7 @@ RSpec.describe "LML CLI authoring and package commands" do
 
       output = File.join(root, "resolved.lml")
       code, out, err = run_cli(
-        "resolve", consumer, "--registry", root, "-o", output,
+        "resolve", consumer, "--registry", root, "-o", output
       )
       expect(code).to eq(0), err
       expect(out).to eq("")
@@ -135,7 +135,7 @@ RSpec.describe "LML CLI authoring and package commands" do
       package = pack(File.join(root, "ceramics-1.0.0"))
       write_registry(root, [package])
       consumer = File.join(root, "consumer.lml")
-      File.write(consumer, 'require "ceramics >= 9.0.0"' "\nclass Studio { }\n")
+      File.write(consumer, "require \"ceramics >= 9.0.0\"\nclass Studio { }\n")
 
       code, out, err = run_cli("resolve", consumer, "--registry", root)
 

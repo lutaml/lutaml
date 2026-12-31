@@ -305,7 +305,7 @@ RSpec.describe "LML authoring tools" do
           "-I", stub,
           "-I", File.join(repo_root, "lib"),
           File.join(repo_root, "exe", "lutaml"), "lml", "fmt", "--check", path,
-          chdir: dir,
+          chdir: dir
         )
 
         expect(status.exitstatus).to eq(1)

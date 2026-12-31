@@ -85,8 +85,10 @@ module Lutaml
       # Gem::Requirement) to the highest satisfying package.
       def resolve(requirement)
         text = requirement.to_s.strip
-        raise ModelPackage::Error.new("empty package requirement",
-                                 code: :invalid_requirement) if text.empty?
+        if text.empty?
+          raise ModelPackage::Error.new("empty package requirement",
+                                        code: :invalid_requirement)
+        end
 
         name, constraint = parse_requirement(text)
         candidates = @by_name[name]
@@ -129,9 +131,11 @@ module Lutaml
 
       def build_requirement(constraint)
         Gem::Requirement.new(*constraint.split(",").map(&:strip))
-      rescue Gem::Requirement::BadRequirementError, ArgumentError => e
-        raise ModelPackage::Error.new("invalid version constraint #{constraint.inspect}: #{e.message}",
-                                      code: :invalid_requirement)
+      rescue ArgumentError => e
+        raise ModelPackage::Error.new(
+          "invalid version constraint #{constraint.inspect}: #{e.message}",
+          code: :invalid_requirement,
+        )
       end
 
       def version(package)
@@ -200,7 +204,7 @@ module Lutaml
         bad = location.empty? || location.include?("\\") ||
           location.include?("\0") || location.start_with?("/") ||
           location.match?(/\A[A-Za-z]:/) ||
-          location.split("/", -1).any? { |part| ["", ".", ".."].include?(part) }
+          location.split("/", -1).any? { |part| ModelPackage::INVALID_PATH_PARTS.include?(part) }
         if bad
           raise ModelPackage::Error.new("unsafe registry path #{relative.inspect}",
                                    code: :unsafe_path, path: index_path)

@@ -168,8 +168,12 @@ module Lutaml
           raise OptionParser::MissingArgument, "--namespace" unless namespace
 
           ::Lutaml::Lml::ModelPackage.pack(
-            args.first, name: name, version: version, namespace: namespace,
-            entry: entry, force: force,
+            args.first,
+            name: name,
+            version: version,
+            namespace: namespace,
+            entry: entry,
+            force: force,
           )
         end
 
@@ -204,7 +208,7 @@ module Lutaml
 
           files = args.flat_map do |path|
             if File.directory?(path)
-              Dir.glob(File.join(path, "**", "*.{lml,lutaml}")).sort
+              Dir.glob(File.join(path, "**", "*.{lml,lutaml}"))
             elsif File.file?(path)
               [path]
             else

@@ -394,6 +394,7 @@ module Lutaml
           index = SymbolIndex.new(entry.model)
           resolved = symbol_token(index, token)
           return nil if symbol_sites(index, resolved, position).empty?
+
           start_char += token.length - resolved.length
 
           {
@@ -481,13 +482,13 @@ module Lutaml
 
             start_char = source.column.to_i - 1
             finish_char = start_char + [source.length.to_i, 1].max
-            character >= start_char && character <= finish_char
+            character.between?(start_char, finish_char)
           end
         end
 
         def token_span(entry, position)
           line = entry.text.lines[position["line"].to_i].to_s
-          index = [[position["character"].to_i, 0].max, line.length].min
+          index = position["character"].to_i.clamp(0, line.length)
           start = index
           start -= 1 while start.positive? && line[start - 1].match?(WORD)
           finish = index

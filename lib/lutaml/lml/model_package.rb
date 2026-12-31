@@ -26,6 +26,7 @@ module Lutaml
         /\A[A-Za-z_][A-Za-z0-9_]*(?:(?:::|\.)[A-Za-z_][A-Za-z0-9_]*)*\z/
       VERSION_PATTERN = /\A\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?\z/
       DIGEST_PATTERN = /\Asha256:[0-9a-f]{64}\z/
+      INVALID_PATH_PARTS = ["", ".", ".."].freeze
 
       # A package or registry validation failure. +code+ is a stable
       # symbol naming the failed check.
@@ -128,9 +129,13 @@ module Lutaml
           FileEntry.new(path: relative, sha256: file_digest(File.join(root, relative)))
         end
         manifest = Manifest.new(
-          lml_package: SCHEMA_VERSION, name: name, version: version,
-          namespace: namespace, entry: entry,
-          digest: digest_for(entries), files: entries,
+          lml_package: SCHEMA_VERSION,
+          name: name,
+          version: version,
+          namespace: namespace,
+          entry: entry,
+          digest: digest_for(entries),
+          files: entries,
         )
         validate_manifest!(manifest, root, nil)
         File.write(manifest_path, "#{JSON.pretty_generate(manifest.to_hash)}\n")
@@ -281,7 +286,7 @@ module Lutaml
         bad = location.empty? || location.include?("\\") ||
           location.include?("\0") || location.start_with?("/") ||
           location.match?(/\A[A-Za-z]:/) ||
-          location.split("/", -1).any? { |part| ["", ".", ".."].include?(part) }
+          location.split("/", -1).any? { |part| INVALID_PATH_PARTS.include?(part) }
         if bad
           raise Error.new("unsafe package path #{relative.inspect}",
                           code: :unsafe_path, path: File.join(root, location))
