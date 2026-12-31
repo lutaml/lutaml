@@ -99,6 +99,10 @@ module Lutaml
           severity: "warning",
           remedy: "Use a supported language version or upgrade lutaml-lml.",
         },
+        "format/LML-F01" => {
+          severity: "error",
+          remedy: "Run 'lutaml lml fmt' on the file to restore the canonical form.",
+        },
       }.freeze
 
       attribute :code, :string

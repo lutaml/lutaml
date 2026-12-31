@@ -100,8 +100,33 @@ module Lutaml
       ViewResolution.call(document, source.base_dir)
     end
 
-    def self.parse_document(input)
-      Pipeline.call(input)
+    def self.parse_document(input, resolve_includes: true)
+      Pipeline.call(input, resolve_includes: resolve_includes)
+    end
+
+    # Render an LML document or source in the canonical form (the stable,
+    # deterministic style emitted by Lutaml::Formatter::Canonical).
+    # Include directives are preserved verbatim rather than expanded, so
+    # formatting is a source-to-source operation.
+    def self.format(input)
+      document = input.is_a?(Document) ? input : Pipeline.call(input, resolve_includes: false)
+      ::Lutaml::Formatter::Canonical.new(document).render
+    end
+
+    # Parse, validate, and (by default) check canonical formatting of a
+    # source. Returns an Array of Diagnostic records; never raises on a
+    # broken document.
+    def self.lint(input, path: nil, check_format: true)
+      Linter.diagnostics(input, path: path, check_format: check_format)
+    end
+
+    # Resolve a document's `require` directives against a package
+    # registry (a PackageRegistry or the path of a registry directory).
+    # Returns a PackageResolver::Resolution with the spliced document
+    # and the resolved packages.
+    def self.resolve_packages(input, registry:, path: nil)
+      resolved_registry = registry.is_a?(PackageRegistry) ? registry : PackageRegistry.load(registry)
+      PackageResolver.new(registry: resolved_registry).resolve(input, path: path)
     end
 
     # Top-level autoloads
@@ -131,6 +156,11 @@ module Lutaml
     autoload :HasAttributes, "lutaml/lml/has_attributes"
     autoload :Quoting, "lutaml/lml/quoting"
     autoload :Diagnostic, "lutaml/lml/diagnostic"
+    autoload :Linter, "lutaml/lml/linter"
+    autoload :ModelPackage, "lutaml/lml/package"
+    autoload :PackageRegistry, "lutaml/lml/package_registry"
+    autoload :PackageResolver, "lutaml/lml/package_resolver"
+    autoload :DeclarationSplicer, "lutaml/lml/declaration_splicer"
     autoload :SourcePosition, "lutaml/lml/source_position"
     autoload :Positioned, "lutaml/lml/positioned"
 

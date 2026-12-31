@@ -51,6 +51,14 @@ module Lutaml
       # post-pass walk, not a rule.
       BLOCK_KEYS = %i[definition comments].freeze
 
+      # Captures that name a referenced declaration rather than the node
+      # itself. Their positions are retained beside the node so tooling
+      # can resolve references and rewrite them precisely.
+      REFERENCE_KEYS = %i[
+        type isa parent_class parent instance_type return_type parameter_type
+        target namespace_ref wire field to association
+      ].freeze
+
       def apply(tree, context = nil)
         processed = super
         attach_positions(tree, processed)
@@ -66,8 +74,10 @@ module Lutaml
           return unless processed.is_a?(Hash)
 
           slice = capture_slice(raw[:name]) || capture_slice(raw[:key]) ||
-            capture_slice(raw[:value_name]) || capture_slice(raw[:lml_version])
+            capture_slice(raw[:value_name]) || capture_slice(raw[:lml_version]) ||
+            capture_slice(raw[:target])
           processed[:position] = position_hash(slice) if slice
+          attach_reference_positions(raw, processed)
 
           raw.each_key do |key|
             attach_positions(raw[key], processed[key]) if processed.key?(key)
@@ -81,6 +91,17 @@ module Lutaml
         end
       end
 
+      def attach_reference_positions(raw, processed)
+        positions = {}
+        REFERENCE_KEYS.each do |key|
+          next unless raw.key?(key)
+
+          slice = first_slice(raw[key])
+          positions[key] = position_hash(slice) if slice
+        end
+        processed[:reference_positions] = positions unless positions.empty?
+      end
+
       # A name capture is either a bare token (a Slice) or a quoted
       # string (a hash holding the inner Slice).
       def capture_slice(node)
@@ -88,6 +109,26 @@ module Lutaml
         return node[:string] if node.is_a?(Hash) && node[:string].is_a?(Parsanol::Slice)
 
         nil
+      end
+
+      def first_slice(node)
+        case node
+        when Parsanol::Slice then node
+        when Hash
+          return node[:string] if node[:string].is_a?(Parsanol::Slice)
+
+          node.each_value do |value|
+            found = first_slice(value)
+            return found if found
+          end
+          nil
+        when Array
+          node.each do |item|
+            found = first_slice(item)
+            return found if found
+          end
+          nil
+        end
       end
 
       def position_hash(slice)

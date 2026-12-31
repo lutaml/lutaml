@@ -12,13 +12,14 @@ module Lutaml
     # (ViewResolution) — file I/O for imports does not belong inside
     # parsing.
     class Pipeline
-      def self.call(input, chain: [])
-        new(input, chain: chain).call
+      def self.call(input, chain: [], resolve_includes: true)
+        new(input, chain: chain, resolve_includes: resolve_includes).call
       end
 
-      def initialize(input, chain: [])
+      def initialize(input, chain: [], resolve_includes: true)
         @input = Source.wrap(input)
         @chain = chain
+        @resolve_includes = resolve_includes
       end
 
       def call
@@ -26,6 +27,8 @@ module Lutaml
         hash = parse_raw(data)
         hash = DataProcessor.process(hash)
         document = build_document(hash)
+        return document unless @resolve_includes
+
         IncludeResolver.resolve(document, chain: @chain)
       end
 

@@ -17,6 +17,7 @@ module Lutaml
           hoverProvider: true,
           completionProvider: { triggerCharacters: [" ", ":"] },
           documentFormattingProvider: true,
+          renameProvider: { prepareProvider: true },
           diagnosticProvider: {
             interFileDependencies: false,
             workspaceDiagnostics: false,
@@ -66,6 +67,8 @@ module Lutaml
           when "textDocument/hover" then respond(id, hover(params))
           when "textDocument/completion" then respond(id, completion(params))
           when "textDocument/formatting" then respond(id, formatting(params))
+          when "textDocument/prepareRename" then respond(id, prepare_rename(params))
+          when "textDocument/rename" then respond(id, rename(params))
           else
             respond_error(id, -32_601, "Method not found: #{method}") unless id.nil?
           end
@@ -153,11 +156,13 @@ module Lutaml
           entry = entry_for(params)
           return nil unless entry&.model
 
-          token = token_at(entry, params["position"])
+          position = params["position"]
+          token, = token_span(entry, position)
           return nil if token.empty?
 
           index = SymbolIndex.new(entry.model)
-          locations = resolve(index, token).map { |symbol| location(entry.uri, symbol.position) }
+          locations = resolve(index, token, position)
+            .map { |symbol| location(entry.uri, symbol.position) }
           locations.empty? ? nil : locations
         end
 
@@ -165,14 +170,17 @@ module Lutaml
           entry = entry_for(params)
           return [] unless entry&.model
 
-          token = token_at(entry, params["position"])
+          token, = token_span(entry, params["position"])
           return [] if token.empty?
 
           index = SymbolIndex.new(entry.model)
-          symbols = index.uses(token)
-          symbols += index.definitions(token) if params.dig("context", "includeDeclaration")
+          resolved = symbol_token(index, token)
+          positions = index.references_for(resolved).map(&:position)
+          if params.dig("context", "includeDeclaration")
+            positions += index.definitions(resolved).map(&:position)
+          end
 
-          symbols.map { |symbol| location(entry.uri, symbol.position) }.uniq
+          positions.compact.map { |position| location(entry.uri, position) }.uniq
         end
 
         def hover(params)
@@ -180,16 +188,29 @@ module Lutaml
           return nil unless entry&.model
 
           position = params["position"]
-          token = token_at(entry, position)
+          token, start_char, finish_char = token_span(entry, position)
           return nil if token.empty?
 
-          symbol = resolve(SymbolIndex.new(entry.model), token).first
-          return nil unless symbol
+          index = SymbolIndex.new(entry.model)
+          symbol = resolve(index, token, position).first
+          value = hover_value(index, symbol, token)
+          return nil unless value
 
           {
-            contents: { kind: "markdown", value: hover_markdown(symbol) },
-            range: token_range(entry, position, token),
+            contents: { kind: "markdown", value: value },
+            range: span_range(position, start_char, finish_char),
           }
+        end
+
+        def hover_value(index, symbol, token)
+          return hover_markdown(symbol) if symbol
+
+          mapping = index.mapping_entries.find do |entry|
+            entry.record.format.to_s == token
+          end
+          return mapping_markdown(mapping.record) if mapping
+
+          nil
         end
 
         def hover_markdown(symbol)
@@ -197,6 +218,10 @@ module Lutaml
           when :class then class_markdown(symbol.record)
           when :enum then enum_markdown(symbol.record)
           when :field then field_markdown(symbol.record)
+          when :namespace then namespace_markdown(symbol.record)
+          when :mapping then mapping_markdown(symbol.record)
+          when :package then package_markdown(symbol.record)
+          when :data_type then data_type_markdown(symbol.record)
           when :instance then instance_markdown(symbol.record)
           when :enum_member then enum_member_markdown(symbol.record)
           else "**#{symbol.name}**"
@@ -208,6 +233,21 @@ module Lutaml
           text << " < #{klass.parent_class}" unless klass.parent_class.to_s.empty?
           text << "\n```"
           append_definition(text, klass.definition)
+        end
+
+        def data_type_markdown(data_type)
+          text = "```lml\ndata_type #{data_type.name}"
+          text << " < #{data_type.type}" unless data_type.type.to_s.empty?
+          text << "\n```"
+          append_definition(text, data_type.definition)
+        end
+
+        def package_markdown(package)
+          count = Array(package.classes).size + Array(package.enums).size +
+            Array(package.data_types).size
+          text = "**package #{package.name}**"
+          text << "\n\n#{count} declaration(s)"
+          append_definition(text, package.definition)
         end
 
         def enum_markdown(enum)
@@ -247,6 +287,29 @@ module Lutaml
           text = "**value #{member.name}**"
           description = Array(member.attributes).find { |attribute| attribute.name == "description" }
           text << "\n\n#{description.type}" if description
+          text
+        end
+
+        def namespace_markdown(namespace)
+          text = "```lml\nnamespace #{namespace.name}"
+          text << " \"#{namespace.uri}\"" unless namespace.uri.to_s.empty?
+          text << " prefix \"#{namespace.prefix}\"" unless namespace.prefix.to_s.empty?
+          text << "\n```"
+          text
+        end
+
+        def mapping_markdown(mapping)
+          text = "```lml\nmapping #{mapping.format} #{mapping.target}".rstrip
+          text << "\n```"
+          text << "\n\nnamespace: `#{mapping.namespace_ref}`" if mapping.namespace_ref.to_s != ""
+          rules = Array(mapping.rules)
+          unless rules.empty?
+            lines = rules.map do |rule|
+              [rule.kind, rule.wire, rule.field].compact.reject(&:empty?).join(" ")
+            end
+            text << "\n\nRules:"
+            lines.each { |line| text << "\n- `#{line}`" }
+          end
           text
         end
 
@@ -303,10 +366,12 @@ module Lutaml
           entry = entry_for(params)
           return nil unless entry&.model
 
-          canonical = Lutaml::Formatter::Canonical.new(entry.model).render
+          canonical = Lutaml::Lml.format(entry.text)
           return [] if canonical == entry.text
 
           [{ range: full_range(entry.text), newText: canonical }]
+        rescue ::Lutaml::Lml::Error
+          nil
         end
 
         def full_range(text)
@@ -314,6 +379,69 @@ module Lutaml
             start: { line: 0, character: 0 },
             end: { line: text.lines.length, character: 0 },
           }
+        end
+
+        # ---- rename ----
+
+        def prepare_rename(params)
+          entry = entry_for(params)
+          return nil unless entry&.model
+
+          position = params["position"]
+          token, start_char, finish_char = token_span(entry, position)
+          return nil if token.empty?
+
+          index = SymbolIndex.new(entry.model)
+          resolved = symbol_token(index, token)
+          return nil if symbol_sites(index, resolved, position).empty?
+          start_char += token.length - resolved.length
+
+          {
+            range: span_range(position, start_char, finish_char),
+            placeholder: resolved,
+          }
+        end
+
+        def rename(params)
+          entry = entry_for(params)
+          return nil unless entry&.model
+
+          position = params["position"]
+          token, = token_span(entry, position)
+          new_name = params["newName"].to_s
+          return nil if token.empty? || !new_name.match?(/\A[A-Za-z_][A-Za-z0-9_]*\z/)
+
+          index = SymbolIndex.new(entry.model)
+          resolved = symbol_token(index, token)
+          positions = symbol_sites(index, resolved, position)
+          return nil if positions.empty?
+
+          changes = positions.map do |source_position|
+            { range: Conversions.range(source_position), newText: new_name }
+          end
+          { changes: { entry.uri => changes } }
+        end
+
+        # A qualified reference (`A::B`) names B at the tail; rename edits
+        # the trailing segment rather than replacing the whole qualifier.
+        def symbol_token(index, token)
+          exact = index.entries.any? do |entry|
+            entry.name.to_s == token && entry.kind != :mapping
+          end
+          return token if exact
+
+          segments = token.split(/::|\./).reject(&:empty?)
+          segments.length > 1 ? segments.last : token
+        end
+
+        def symbol_sites(index, token, position)
+          positions = resolve(index, token, position).map(&:position) +
+            index.references_for(token).map(&:position)
+          unique_positions(positions.compact)
+        end
+
+        def unique_positions(positions)
+          positions.uniq { |position| [position.line, position.column, position.length] }
         end
 
         # ---- helpers ----
@@ -327,30 +455,46 @@ module Lutaml
           { uri: uri, range: Conversions.range(position) }
         end
 
-        def resolve(index, token)
+        def resolve(index, token, position = nil)
           symbols = index.definitions(token)
-          return symbols unless symbols.empty?
-
-          token.split(".").flat_map { |segment| index.definitions(segment) }.uniq
+          reference = position && reference_covering(index, position)
+          if reference&.field == :field
+            scoped = symbols.select do |symbol|
+              symbol.kind == :field && symbol.container == reference.container
+            end
+            return scoped unless scoped.empty?
+          end
+          symbols
         end
 
-        def token_at(entry, position)
+        def reference_covering(index, position)
+          line = position["line"].to_i
+          character = position["character"].to_i
+          index.references.find do |reference|
+            source = reference.position
+            next false unless source
+            next false unless source.line.to_i - 1 == line
+
+            start_char = source.column.to_i - 1
+            finish_char = start_char + [source.length.to_i, 1].max
+            character >= start_char && character <= finish_char
+          end
+        end
+
+        def token_span(entry, position)
           line = entry.text.lines[position["line"].to_i].to_s
-          index = [position["character"].to_i, line.length].min
+          index = [[position["character"].to_i, 0].max, line.length].min
           start = index
           start -= 1 while start.positive? && line[start - 1].match?(WORD)
           finish = index
           finish += 1 while finish < line.length && line[finish].match?(WORD)
-          line[start...finish].to_s
+          [line[start...finish].to_s, start, finish]
         end
 
-        def token_range(entry, position, token)
-          line = entry.text.lines[position["line"].to_i].to_s
-          finish = [position["character"].to_i, line.length].min
-          start = [finish - token.length, 0].max
+        def span_range(position, start_char, finish_char)
           {
-            start: { line: position["line"].to_i, character: start },
-            end: { line: position["line"].to_i, character: start + token.length },
+            start: { line: position["line"].to_i, character: start_char },
+            end: { line: position["line"].to_i, character: finish_char },
           }
         end
 

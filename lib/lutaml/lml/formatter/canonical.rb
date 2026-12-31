@@ -52,6 +52,8 @@ module Lutaml
         end
         Array(doc.requires).each { |path| line("require #{quote_always(path)}") }
         blank_line if Array(doc.requires).any?
+        Array(doc.include_paths).each { |path| line("include #{include_path(path)}") }
+        blank_line if Array(doc.include_paths).any?
 
         Array(doc.comments).each { |comment| top { render_comment(comment) } }
 
@@ -641,6 +643,15 @@ module Lutaml
       end
 
       # ---- definitions and comments ----
+
+      # An include path is emitted bare when the grammar's path_run
+      # accepts it (no whitespace); otherwise quoted.
+      def include_path(path)
+        scalar = path.to_s
+        return scalar if scalar.match?(/\A[^\s"'{}]+\z/)
+
+        quote_always(scalar)
+      end
 
       def definition_present?(definition)
         text = definition_text(definition)

@@ -39,6 +39,7 @@ module Lutaml
             member_field: ::Lutaml::Lml::MemberField,
             namespace: ::Lutaml::Lml::Namespace,
             serialization_mapping: ::Lutaml::Lml::SerializationMapping,
+            mapping_rule: ::Lutaml::Lml::MappingRule,
           }.freeze
         end
       end
@@ -53,7 +54,7 @@ module Lutaml
         document package class enum data_type diagram view_import view_filter
         attribute association operation constraint value cardinality mapping
         string_format derived_field namespace serialization_mapping
-        instance instance_collection grammar
+        mapping_rule instance instance_collection grammar
       ].freeze
 
       MEMBER_KEY_MAP = {
@@ -72,6 +73,7 @@ module Lutaml
         member_fields: :member_field,
         namespaces: :namespace,
         serialization_mappings: :serialization_mapping,
+        rules: :mapping_rule,
         grammars: :grammar,
         instances: :instance,
       }.freeze
@@ -110,6 +112,10 @@ module Lutaml
             attach_position(model, value)
             next
           end
+          if key == :reference_positions
+            attach_reference_positions(model, value)
+            next
+          end
 
           apply_attribute(model, key, value)
         end
@@ -119,6 +125,16 @@ module Lutaml
         return unless model.is_a?(Positioned) && value.is_a?(Hash)
 
         model.source_position = SourcePosition.new(**value)
+      end
+
+      def attach_reference_positions(model, value)
+        return unless model.is_a?(Positioned) && value.is_a?(Hash)
+
+        value.each do |field, position|
+          next unless position.is_a?(Hash)
+
+          model.reference_positions[field.to_sym] = SourcePosition.new(**position)
+        end
       end
 
       def build_members(model, hash)
@@ -147,6 +163,8 @@ module Lutaml
 
         if model.class.attributes[key.to_sym].options[:collection]
           append_collection(model, key, value)
+        elsif key == :instance && model.is_a?(Document) && value.is_a?(Hash)
+          model.instance = build(:instance, value)
         else
           model.public_send("#{key}=", value)
         end
@@ -260,7 +278,12 @@ module Lutaml
         rules = rules.filter_map do |entry|
           next nil unless entry.is_a?(Hash)
 
-          next { kind: "map", wire: unquote(entry[:wire]), field: unquote(entry[:to]) } if entry[:wire] && entry[:to]
+          if entry[:wire] && entry[:to]
+            next carry_positions(
+              { kind: "map", wire: unquote(entry[:wire]), field: unquote(entry[:to]) },
+              entry,
+            )
+          end
 
           first_key = entry.keys.first
           kind = first_key.to_s
@@ -285,6 +308,7 @@ module Lutaml
           end
           if kind == "map_namespace"
             mapping[:namespace_ref] = unquote(body[:namespace_ref])
+            merge_reference_positions(mapping, body)
             next nil
           end
           normalized = { kind: normalize_mapping_kind(kind) }
@@ -295,9 +319,31 @@ module Lutaml
           normalized[:field] = unquote(field) if field
           normalized[:mode] = body[:mode] if body[:mode]
           normalized[:namespace_ref] = unquote(body[:namespace_ref]) if body[:namespace_ref]
+          carry_positions(normalized, body)
+          carry_alias_position(normalized, :field, :to)
           normalized
         end
         mapping[:rules] = rules
+      end
+
+      def carry_positions(target, source)
+        target[:position] = source[:position] if source[:position]
+        merge_reference_positions(target, source)
+        target
+      end
+
+      def merge_reference_positions(target, source)
+        positions = source[:reference_positions]
+        return unless positions.is_a?(Hash) && !positions.empty?
+
+        target[:reference_positions] = (target[:reference_positions] || {}).merge(positions)
+      end
+
+      def carry_alias_position(target, field, alias_field)
+        positions = target[:reference_positions]
+        return unless positions && positions[alias_field] && !positions[field]
+
+        positions[field] = positions[alias_field]
       end
 
       def normalize_mapping_kind(kind)

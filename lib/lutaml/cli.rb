@@ -87,7 +87,7 @@ module Lutaml
       puts "lutaml #{Lutaml::Model::VERSION}"
     end
 
-    desc "lml COMMAND ...", "LML bundle commands: export, verify, import"
+    desc "lml COMMAND ...", "LML commands: export, verify, import, fmt, lint, resolve, package"
     def lml(*args)
       require "lutaml/model/lml/cli"
       code = Lutaml::Model::Lml::Cli.new.run(args)

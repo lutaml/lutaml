@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "lutaml/lml/positioned"
+
 module Lutaml
   module Lml
     # One line of a serialization mapping: what kind of mapping (element,
@@ -7,6 +9,8 @@ module Lutaml
     # name, the model attribute it binds, and the qualifier mode for
     # key/value collections (to_instance, as_attribute).
     class MappingRule < Lutaml::Model::Serializable
+      include Lutaml::Lml::Positioned
+
       attribute :kind, :string
       attribute :wire, :string
       attribute :field, :string
