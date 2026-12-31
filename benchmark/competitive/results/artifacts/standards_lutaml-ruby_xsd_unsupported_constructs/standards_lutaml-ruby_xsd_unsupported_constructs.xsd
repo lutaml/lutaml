@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:ext="https://example.org/lutaml/bench/extensions" targetNamespace="https://example.org/lutaml/bench/extensions" elementFormDefault="unqualified" attributeFormDefault="unqualified">
+  <xs:element name="record">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="name" type="xs:string"/>
+        <xs:element name="count" type="xs:integer"/>
+        <xs:element name="tag" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="item" type="xs:string"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="id" type="xs:string"/>
+      <xs:attribute name="note" type="xs:string"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -1,0 +1,2203 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalog xmlns="https://example.org/lutaml/bench/publication" version="1.0">
+  <publication id="pub-0001">
+    <title>Benchmark Publication 0001</title>
+    <status>draft</status>
+    <issued>2026-01-01</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 1a</name><orcid>0000-0002-0001-0001</orcid></author>
+    <author><name>Author 1b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0001</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0002">
+    <title>Benchmark Publication 0002</title>
+    <status>review</status>
+    <issued>2026-02-02</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 2a</name><orcid>0000-0002-0002-0001</orcid></author>
+    <author><name>Author 2b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0002</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0003">
+    <title>Benchmark Publication 0003</title>
+    <status>final</status>
+    <issued>2026-03-03</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 3a</name><orcid>0000-0002-0003-0001</orcid></author>
+    <author><name>Author 3b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0003</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0004">
+    <title>Benchmark Publication 0004</title>
+    <status>draft</status>
+    <issued>2026-04-04</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 4a</name><orcid>0000-0002-0004-0001</orcid></author>
+    <author><name>Author 4b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0004</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0005">
+    <title>Benchmark Publication 0005</title>
+    <status>review</status>
+    <issued>2026-05-05</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 5a</name><orcid>0000-0002-0005-0001</orcid></author>
+    <author><name>Author 5b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0005</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0006">
+    <title>Benchmark Publication 0006</title>
+    <status>final</status>
+    <issued>2026-06-06</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 6a</name><orcid>0000-0002-0006-0001</orcid></author>
+    <author><name>Author 6b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0006</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0007">
+    <title>Benchmark Publication 0007</title>
+    <status>draft</status>
+    <issued>2026-07-07</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 7a</name><orcid>0000-0002-0007-0001</orcid></author>
+    <author><name>Author 7b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0007</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0008">
+    <title>Benchmark Publication 0008</title>
+    <status>review</status>
+    <issued>2026-08-08</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 8a</name><orcid>0000-0002-0008-0001</orcid></author>
+    <author><name>Author 8b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0008</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0009">
+    <title>Benchmark Publication 0009</title>
+    <status>final</status>
+    <issued>2026-09-09</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 9a</name><orcid>0000-0002-0009-0001</orcid></author>
+    <author><name>Author 9b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0009</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0010">
+    <title>Benchmark Publication 0010</title>
+    <status>draft</status>
+    <issued>2026-10-10</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 10a</name><orcid>0000-0002-0010-0001</orcid></author>
+    <author><name>Author 10b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0010</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0011">
+    <title>Benchmark Publication 0011</title>
+    <status>review</status>
+    <issued>2026-11-11</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 11a</name><orcid>0000-0002-0011-0001</orcid></author>
+    <author><name>Author 11b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0011</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0012">
+    <title>Benchmark Publication 0012</title>
+    <status>final</status>
+    <issued>2026-12-12</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 12a</name><orcid>0000-0002-0012-0001</orcid></author>
+    <author><name>Author 12b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0012</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0013">
+    <title>Benchmark Publication 0013</title>
+    <status>draft</status>
+    <issued>2026-01-13</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 13a</name><orcid>0000-0002-0013-0001</orcid></author>
+    <author><name>Author 13b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0013</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0014">
+    <title>Benchmark Publication 0014</title>
+    <status>review</status>
+    <issued>2026-02-14</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 14a</name><orcid>0000-0002-0014-0001</orcid></author>
+    <author><name>Author 14b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0014</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0015">
+    <title>Benchmark Publication 0015</title>
+    <status>final</status>
+    <issued>2026-03-15</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 15a</name><orcid>0000-0002-0015-0001</orcid></author>
+    <author><name>Author 15b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0015</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0016">
+    <title>Benchmark Publication 0016</title>
+    <status>draft</status>
+    <issued>2026-04-16</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 16a</name><orcid>0000-0002-0016-0001</orcid></author>
+    <author><name>Author 16b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0016</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0017">
+    <title>Benchmark Publication 0017</title>
+    <status>review</status>
+    <issued>2026-05-17</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 17a</name><orcid>0000-0002-0017-0001</orcid></author>
+    <author><name>Author 17b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0017</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0018">
+    <title>Benchmark Publication 0018</title>
+    <status>final</status>
+    <issued>2026-06-18</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 18a</name><orcid>0000-0002-0018-0001</orcid></author>
+    <author><name>Author 18b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0018</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0019">
+    <title>Benchmark Publication 0019</title>
+    <status>draft</status>
+    <issued>2026-07-19</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 19a</name><orcid>0000-0002-0019-0001</orcid></author>
+    <author><name>Author 19b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0019</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0020">
+    <title>Benchmark Publication 0020</title>
+    <status>review</status>
+    <issued>2026-08-20</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 20a</name><orcid>0000-0002-0020-0001</orcid></author>
+    <author><name>Author 20b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0020</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0021">
+    <title>Benchmark Publication 0021</title>
+    <status>final</status>
+    <issued>2026-09-21</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 21a</name><orcid>0000-0002-0021-0001</orcid></author>
+    <author><name>Author 21b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0021</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0022">
+    <title>Benchmark Publication 0022</title>
+    <status>draft</status>
+    <issued>2026-10-22</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 22a</name><orcid>0000-0002-0022-0001</orcid></author>
+    <author><name>Author 22b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0022</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0023">
+    <title>Benchmark Publication 0023</title>
+    <status>review</status>
+    <issued>2026-11-23</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 23a</name><orcid>0000-0002-0023-0001</orcid></author>
+    <author><name>Author 23b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0023</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0024">
+    <title>Benchmark Publication 0024</title>
+    <status>final</status>
+    <issued>2026-12-24</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 24a</name><orcid>0000-0002-0024-0001</orcid></author>
+    <author><name>Author 24b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0024</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0025">
+    <title>Benchmark Publication 0025</title>
+    <status>draft</status>
+    <issued>2026-01-25</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 25a</name><orcid>0000-0002-0025-0001</orcid></author>
+    <author><name>Author 25b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0025</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0026">
+    <title>Benchmark Publication 0026</title>
+    <status>review</status>
+    <issued>2026-02-26</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 26a</name><orcid>0000-0002-0026-0001</orcid></author>
+    <author><name>Author 26b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0026</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0027">
+    <title>Benchmark Publication 0027</title>
+    <status>final</status>
+    <issued>2026-03-27</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 27a</name><orcid>0000-0002-0027-0001</orcid></author>
+    <author><name>Author 27b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0027</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0028">
+    <title>Benchmark Publication 0028</title>
+    <status>draft</status>
+    <issued>2026-04-28</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 28a</name><orcid>0000-0002-0028-0001</orcid></author>
+    <author><name>Author 28b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0028</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0029">
+    <title>Benchmark Publication 0029</title>
+    <status>review</status>
+    <issued>2026-05-01</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 29a</name><orcid>0000-0002-0029-0001</orcid></author>
+    <author><name>Author 29b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0029</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0030">
+    <title>Benchmark Publication 0030</title>
+    <status>final</status>
+    <issued>2026-06-02</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 30a</name><orcid>0000-0002-0030-0001</orcid></author>
+    <author><name>Author 30b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0030</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0031">
+    <title>Benchmark Publication 0031</title>
+    <status>draft</status>
+    <issued>2026-07-03</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 31a</name><orcid>0000-0002-0031-0001</orcid></author>
+    <author><name>Author 31b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0031</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0032">
+    <title>Benchmark Publication 0032</title>
+    <status>review</status>
+    <issued>2026-08-04</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 32a</name><orcid>0000-0002-0032-0001</orcid></author>
+    <author><name>Author 32b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0032</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0033">
+    <title>Benchmark Publication 0033</title>
+    <status>final</status>
+    <issued>2026-09-05</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 33a</name><orcid>0000-0002-0033-0001</orcid></author>
+    <author><name>Author 33b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0033</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0034">
+    <title>Benchmark Publication 0034</title>
+    <status>draft</status>
+    <issued>2026-10-06</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 34a</name><orcid>0000-0002-0034-0001</orcid></author>
+    <author><name>Author 34b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0034</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0035">
+    <title>Benchmark Publication 0035</title>
+    <status>review</status>
+    <issued>2026-11-07</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 35a</name><orcid>0000-0002-0035-0001</orcid></author>
+    <author><name>Author 35b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0035</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0036">
+    <title>Benchmark Publication 0036</title>
+    <status>final</status>
+    <issued>2026-12-08</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 36a</name><orcid>0000-0002-0036-0001</orcid></author>
+    <author><name>Author 36b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0036</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0037">
+    <title>Benchmark Publication 0037</title>
+    <status>draft</status>
+    <issued>2026-01-09</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 37a</name><orcid>0000-0002-0037-0001</orcid></author>
+    <author><name>Author 37b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0037</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0038">
+    <title>Benchmark Publication 0038</title>
+    <status>review</status>
+    <issued>2026-02-10</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 38a</name><orcid>0000-0002-0038-0001</orcid></author>
+    <author><name>Author 38b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0038</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0039">
+    <title>Benchmark Publication 0039</title>
+    <status>final</status>
+    <issued>2026-03-11</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 39a</name><orcid>0000-0002-0039-0001</orcid></author>
+    <author><name>Author 39b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0039</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0040">
+    <title>Benchmark Publication 0040</title>
+    <status>draft</status>
+    <issued>2026-04-12</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 40a</name><orcid>0000-0002-0040-0001</orcid></author>
+    <author><name>Author 40b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0040</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0041">
+    <title>Benchmark Publication 0041</title>
+    <status>review</status>
+    <issued>2026-05-13</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 41a</name><orcid>0000-0002-0041-0001</orcid></author>
+    <author><name>Author 41b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0041</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0042">
+    <title>Benchmark Publication 0042</title>
+    <status>final</status>
+    <issued>2026-06-14</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 42a</name><orcid>0000-0002-0042-0001</orcid></author>
+    <author><name>Author 42b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0042</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0043">
+    <title>Benchmark Publication 0043</title>
+    <status>draft</status>
+    <issued>2026-07-15</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 43a</name><orcid>0000-0002-0043-0001</orcid></author>
+    <author><name>Author 43b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0043</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0044">
+    <title>Benchmark Publication 0044</title>
+    <status>review</status>
+    <issued>2026-08-16</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 44a</name><orcid>0000-0002-0044-0001</orcid></author>
+    <author><name>Author 44b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0044</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0045">
+    <title>Benchmark Publication 0045</title>
+    <status>final</status>
+    <issued>2026-09-17</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 45a</name><orcid>0000-0002-0045-0001</orcid></author>
+    <author><name>Author 45b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0045</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0046">
+    <title>Benchmark Publication 0046</title>
+    <status>draft</status>
+    <issued>2026-10-18</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 46a</name><orcid>0000-0002-0046-0001</orcid></author>
+    <author><name>Author 46b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0046</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0047">
+    <title>Benchmark Publication 0047</title>
+    <status>review</status>
+    <issued>2026-11-19</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 47a</name><orcid>0000-0002-0047-0001</orcid></author>
+    <author><name>Author 47b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0047</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0048">
+    <title>Benchmark Publication 0048</title>
+    <status>final</status>
+    <issued>2026-12-20</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 48a</name><orcid>0000-0002-0048-0001</orcid></author>
+    <author><name>Author 48b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0048</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0049">
+    <title>Benchmark Publication 0049</title>
+    <status>draft</status>
+    <issued>2026-01-21</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 49a</name><orcid>0000-0002-0049-0001</orcid></author>
+    <author><name>Author 49b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0049</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0050">
+    <title>Benchmark Publication 0050</title>
+    <status>review</status>
+    <issued>2026-02-22</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 50a</name><orcid>0000-0002-0050-0001</orcid></author>
+    <author><name>Author 50b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0050</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0051">
+    <title>Benchmark Publication 0051</title>
+    <status>final</status>
+    <issued>2026-03-23</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 51a</name><orcid>0000-0002-0051-0001</orcid></author>
+    <author><name>Author 51b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0051</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0052">
+    <title>Benchmark Publication 0052</title>
+    <status>draft</status>
+    <issued>2026-04-24</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 52a</name><orcid>0000-0002-0052-0001</orcid></author>
+    <author><name>Author 52b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0052</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0053">
+    <title>Benchmark Publication 0053</title>
+    <status>review</status>
+    <issued>2026-05-25</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 53a</name><orcid>0000-0002-0053-0001</orcid></author>
+    <author><name>Author 53b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0053</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0054">
+    <title>Benchmark Publication 0054</title>
+    <status>final</status>
+    <issued>2026-06-26</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 54a</name><orcid>0000-0002-0054-0001</orcid></author>
+    <author><name>Author 54b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0054</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0055">
+    <title>Benchmark Publication 0055</title>
+    <status>draft</status>
+    <issued>2026-07-27</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 55a</name><orcid>0000-0002-0055-0001</orcid></author>
+    <author><name>Author 55b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0055</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0056">
+    <title>Benchmark Publication 0056</title>
+    <status>review</status>
+    <issued>2026-08-28</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 56a</name><orcid>0000-0002-0056-0001</orcid></author>
+    <author><name>Author 56b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0056</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0057">
+    <title>Benchmark Publication 0057</title>
+    <status>final</status>
+    <issued>2026-09-01</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 57a</name><orcid>0000-0002-0057-0001</orcid></author>
+    <author><name>Author 57b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0057</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0058">
+    <title>Benchmark Publication 0058</title>
+    <status>draft</status>
+    <issued>2026-10-02</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 58a</name><orcid>0000-0002-0058-0001</orcid></author>
+    <author><name>Author 58b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0058</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0059">
+    <title>Benchmark Publication 0059</title>
+    <status>review</status>
+    <issued>2026-11-03</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 59a</name><orcid>0000-0002-0059-0001</orcid></author>
+    <author><name>Author 59b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0059</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0060">
+    <title>Benchmark Publication 0060</title>
+    <status>final</status>
+    <issued>2026-12-04</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 60a</name><orcid>0000-0002-0060-0001</orcid></author>
+    <author><name>Author 60b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0060</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0061">
+    <title>Benchmark Publication 0061</title>
+    <status>draft</status>
+    <issued>2026-01-05</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 61a</name><orcid>0000-0002-0061-0001</orcid></author>
+    <author><name>Author 61b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0061</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0062">
+    <title>Benchmark Publication 0062</title>
+    <status>review</status>
+    <issued>2026-02-06</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 62a</name><orcid>0000-0002-0062-0001</orcid></author>
+    <author><name>Author 62b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0062</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0063">
+    <title>Benchmark Publication 0063</title>
+    <status>final</status>
+    <issued>2026-03-07</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 63a</name><orcid>0000-0002-0063-0001</orcid></author>
+    <author><name>Author 63b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0063</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0064">
+    <title>Benchmark Publication 0064</title>
+    <status>draft</status>
+    <issued>2026-04-08</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 64a</name><orcid>0000-0002-0064-0001</orcid></author>
+    <author><name>Author 64b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0064</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0065">
+    <title>Benchmark Publication 0065</title>
+    <status>review</status>
+    <issued>2026-05-09</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 65a</name><orcid>0000-0002-0065-0001</orcid></author>
+    <author><name>Author 65b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0065</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0066">
+    <title>Benchmark Publication 0066</title>
+    <status>final</status>
+    <issued>2026-06-10</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 66a</name><orcid>0000-0002-0066-0001</orcid></author>
+    <author><name>Author 66b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0066</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0067">
+    <title>Benchmark Publication 0067</title>
+    <status>draft</status>
+    <issued>2026-07-11</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 67a</name><orcid>0000-0002-0067-0001</orcid></author>
+    <author><name>Author 67b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0067</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0068">
+    <title>Benchmark Publication 0068</title>
+    <status>review</status>
+    <issued>2026-08-12</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 68a</name><orcid>0000-0002-0068-0001</orcid></author>
+    <author><name>Author 68b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0068</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0069">
+    <title>Benchmark Publication 0069</title>
+    <status>final</status>
+    <issued>2026-09-13</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 69a</name><orcid>0000-0002-0069-0001</orcid></author>
+    <author><name>Author 69b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0069</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0070">
+    <title>Benchmark Publication 0070</title>
+    <status>draft</status>
+    <issued>2026-10-14</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 70a</name><orcid>0000-0002-0070-0001</orcid></author>
+    <author><name>Author 70b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0070</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0071">
+    <title>Benchmark Publication 0071</title>
+    <status>review</status>
+    <issued>2026-11-15</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 71a</name><orcid>0000-0002-0071-0001</orcid></author>
+    <author><name>Author 71b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0071</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0072">
+    <title>Benchmark Publication 0072</title>
+    <status>final</status>
+    <issued>2026-12-16</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 72a</name><orcid>0000-0002-0072-0001</orcid></author>
+    <author><name>Author 72b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0072</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0073">
+    <title>Benchmark Publication 0073</title>
+    <status>draft</status>
+    <issued>2026-01-17</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 73a</name><orcid>0000-0002-0073-0001</orcid></author>
+    <author><name>Author 73b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0073</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0074">
+    <title>Benchmark Publication 0074</title>
+    <status>review</status>
+    <issued>2026-02-18</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 74a</name><orcid>0000-0002-0074-0001</orcid></author>
+    <author><name>Author 74b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0074</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0075">
+    <title>Benchmark Publication 0075</title>
+    <status>final</status>
+    <issued>2026-03-19</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 75a</name><orcid>0000-0002-0075-0001</orcid></author>
+    <author><name>Author 75b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0075</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0076">
+    <title>Benchmark Publication 0076</title>
+    <status>draft</status>
+    <issued>2026-04-20</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 76a</name><orcid>0000-0002-0076-0001</orcid></author>
+    <author><name>Author 76b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0076</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0077">
+    <title>Benchmark Publication 0077</title>
+    <status>review</status>
+    <issued>2026-05-21</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 77a</name><orcid>0000-0002-0077-0001</orcid></author>
+    <author><name>Author 77b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0077</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0078">
+    <title>Benchmark Publication 0078</title>
+    <status>final</status>
+    <issued>2026-06-22</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 78a</name><orcid>0000-0002-0078-0001</orcid></author>
+    <author><name>Author 78b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0078</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0079">
+    <title>Benchmark Publication 0079</title>
+    <status>draft</status>
+    <issued>2026-07-23</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 79a</name><orcid>0000-0002-0079-0001</orcid></author>
+    <author><name>Author 79b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0079</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0080">
+    <title>Benchmark Publication 0080</title>
+    <status>review</status>
+    <issued>2026-08-24</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 80a</name><orcid>0000-0002-0080-0001</orcid></author>
+    <author><name>Author 80b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0080</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0081">
+    <title>Benchmark Publication 0081</title>
+    <status>final</status>
+    <issued>2026-09-25</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 81a</name><orcid>0000-0002-0081-0001</orcid></author>
+    <author><name>Author 81b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0081</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0082">
+    <title>Benchmark Publication 0082</title>
+    <status>draft</status>
+    <issued>2026-10-26</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 82a</name><orcid>0000-0002-0082-0001</orcid></author>
+    <author><name>Author 82b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0082</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0083">
+    <title>Benchmark Publication 0083</title>
+    <status>review</status>
+    <issued>2026-11-27</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 83a</name><orcid>0000-0002-0083-0001</orcid></author>
+    <author><name>Author 83b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0083</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0084">
+    <title>Benchmark Publication 0084</title>
+    <status>final</status>
+    <issued>2026-12-28</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 84a</name><orcid>0000-0002-0084-0001</orcid></author>
+    <author><name>Author 84b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0084</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0085">
+    <title>Benchmark Publication 0085</title>
+    <status>draft</status>
+    <issued>2026-01-01</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 85a</name><orcid>0000-0002-0085-0001</orcid></author>
+    <author><name>Author 85b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0085</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0086">
+    <title>Benchmark Publication 0086</title>
+    <status>review</status>
+    <issued>2026-02-02</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 86a</name><orcid>0000-0002-0086-0001</orcid></author>
+    <author><name>Author 86b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0086</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0087">
+    <title>Benchmark Publication 0087</title>
+    <status>final</status>
+    <issued>2026-03-03</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 87a</name><orcid>0000-0002-0087-0001</orcid></author>
+    <author><name>Author 87b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0087</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0088">
+    <title>Benchmark Publication 0088</title>
+    <status>draft</status>
+    <issued>2026-04-04</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 88a</name><orcid>0000-0002-0088-0001</orcid></author>
+    <author><name>Author 88b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0088</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0089">
+    <title>Benchmark Publication 0089</title>
+    <status>review</status>
+    <issued>2026-05-05</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 89a</name><orcid>0000-0002-0089-0001</orcid></author>
+    <author><name>Author 89b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0089</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0090">
+    <title>Benchmark Publication 0090</title>
+    <status>final</status>
+    <issued>2026-06-06</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 90a</name><orcid>0000-0002-0090-0001</orcid></author>
+    <author><name>Author 90b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0090</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0091">
+    <title>Benchmark Publication 0091</title>
+    <status>draft</status>
+    <issued>2026-07-07</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 91a</name><orcid>0000-0002-0091-0001</orcid></author>
+    <author><name>Author 91b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0091</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0092">
+    <title>Benchmark Publication 0092</title>
+    <status>review</status>
+    <issued>2026-08-08</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 92a</name><orcid>0000-0002-0092-0001</orcid></author>
+    <author><name>Author 92b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0092</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0093">
+    <title>Benchmark Publication 0093</title>
+    <status>final</status>
+    <issued>2026-09-09</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 93a</name><orcid>0000-0002-0093-0001</orcid></author>
+    <author><name>Author 93b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0093</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0094">
+    <title>Benchmark Publication 0094</title>
+    <status>draft</status>
+    <issued>2026-10-10</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 94a</name><orcid>0000-0002-0094-0001</orcid></author>
+    <author><name>Author 94b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0094</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0095">
+    <title>Benchmark Publication 0095</title>
+    <status>review</status>
+    <issued>2026-11-11</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 95a</name><orcid>0000-0002-0095-0001</orcid></author>
+    <author><name>Author 95b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0095</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0096">
+    <title>Benchmark Publication 0096</title>
+    <status>final</status>
+    <issued>2026-12-12</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 96a</name><orcid>0000-0002-0096-0001</orcid></author>
+    <author><name>Author 96b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0096</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0097">
+    <title>Benchmark Publication 0097</title>
+    <status>draft</status>
+    <issued>2026-01-13</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 97a</name><orcid>0000-0002-0097-0001</orcid></author>
+    <author><name>Author 97b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0097</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0098">
+    <title>Benchmark Publication 0098</title>
+    <status>review</status>
+    <issued>2026-02-14</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 98a</name><orcid>0000-0002-0098-0001</orcid></author>
+    <author><name>Author 98b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0098</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0099">
+    <title>Benchmark Publication 0099</title>
+    <status>final</status>
+    <issued>2026-03-15</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 99a</name><orcid>0000-0002-0099-0001</orcid></author>
+    <author><name>Author 99b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0099</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0100">
+    <title>Benchmark Publication 0100</title>
+    <status>draft</status>
+    <issued>2026-04-16</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 100a</name><orcid>0000-0002-0100-0001</orcid></author>
+    <author><name>Author 100b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0100</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0101">
+    <title>Benchmark Publication 0101</title>
+    <status>review</status>
+    <issued>2026-05-17</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 101a</name><orcid>0000-0002-0101-0001</orcid></author>
+    <author><name>Author 101b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0101</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0102">
+    <title>Benchmark Publication 0102</title>
+    <status>final</status>
+    <issued>2026-06-18</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 102a</name><orcid>0000-0002-0102-0001</orcid></author>
+    <author><name>Author 102b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0102</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0103">
+    <title>Benchmark Publication 0103</title>
+    <status>draft</status>
+    <issued>2026-07-19</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 103a</name><orcid>0000-0002-0103-0001</orcid></author>
+    <author><name>Author 103b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0103</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0104">
+    <title>Benchmark Publication 0104</title>
+    <status>review</status>
+    <issued>2026-08-20</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 104a</name><orcid>0000-0002-0104-0001</orcid></author>
+    <author><name>Author 104b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0104</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0105">
+    <title>Benchmark Publication 0105</title>
+    <status>final</status>
+    <issued>2026-09-21</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 105a</name><orcid>0000-0002-0105-0001</orcid></author>
+    <author><name>Author 105b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0105</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0106">
+    <title>Benchmark Publication 0106</title>
+    <status>draft</status>
+    <issued>2026-10-22</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 106a</name><orcid>0000-0002-0106-0001</orcid></author>
+    <author><name>Author 106b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0106</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0107">
+    <title>Benchmark Publication 0107</title>
+    <status>review</status>
+    <issued>2026-11-23</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 107a</name><orcid>0000-0002-0107-0001</orcid></author>
+    <author><name>Author 107b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0107</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0108">
+    <title>Benchmark Publication 0108</title>
+    <status>final</status>
+    <issued>2026-12-24</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 108a</name><orcid>0000-0002-0108-0001</orcid></author>
+    <author><name>Author 108b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0108</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0109">
+    <title>Benchmark Publication 0109</title>
+    <status>draft</status>
+    <issued>2026-01-25</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 109a</name><orcid>0000-0002-0109-0001</orcid></author>
+    <author><name>Author 109b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0109</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0110">
+    <title>Benchmark Publication 0110</title>
+    <status>review</status>
+    <issued>2026-02-26</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 110a</name><orcid>0000-0002-0110-0001</orcid></author>
+    <author><name>Author 110b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0110</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0111">
+    <title>Benchmark Publication 0111</title>
+    <status>final</status>
+    <issued>2026-03-27</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 111a</name><orcid>0000-0002-0111-0001</orcid></author>
+    <author><name>Author 111b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0111</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0112">
+    <title>Benchmark Publication 0112</title>
+    <status>draft</status>
+    <issued>2026-04-28</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 112a</name><orcid>0000-0002-0112-0001</orcid></author>
+    <author><name>Author 112b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0112</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0113">
+    <title>Benchmark Publication 0113</title>
+    <status>review</status>
+    <issued>2026-05-01</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 113a</name><orcid>0000-0002-0113-0001</orcid></author>
+    <author><name>Author 113b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0113</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0114">
+    <title>Benchmark Publication 0114</title>
+    <status>final</status>
+    <issued>2026-06-02</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 114a</name><orcid>0000-0002-0114-0001</orcid></author>
+    <author><name>Author 114b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0114</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0115">
+    <title>Benchmark Publication 0115</title>
+    <status>draft</status>
+    <issued>2026-07-03</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 115a</name><orcid>0000-0002-0115-0001</orcid></author>
+    <author><name>Author 115b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0115</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0116">
+    <title>Benchmark Publication 0116</title>
+    <status>review</status>
+    <issued>2026-08-04</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 116a</name><orcid>0000-0002-0116-0001</orcid></author>
+    <author><name>Author 116b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0116</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0117">
+    <title>Benchmark Publication 0117</title>
+    <status>final</status>
+    <issued>2026-09-05</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 117a</name><orcid>0000-0002-0117-0001</orcid></author>
+    <author><name>Author 117b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0117</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0118">
+    <title>Benchmark Publication 0118</title>
+    <status>draft</status>
+    <issued>2026-10-06</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 118a</name><orcid>0000-0002-0118-0001</orcid></author>
+    <author><name>Author 118b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0118</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0119">
+    <title>Benchmark Publication 0119</title>
+    <status>review</status>
+    <issued>2026-11-07</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 119a</name><orcid>0000-0002-0119-0001</orcid></author>
+    <author><name>Author 119b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0119</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0120">
+    <title>Benchmark Publication 0120</title>
+    <status>final</status>
+    <issued>2026-12-08</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 120a</name><orcid>0000-0002-0120-0001</orcid></author>
+    <author><name>Author 120b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0120</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0121">
+    <title>Benchmark Publication 0121</title>
+    <status>draft</status>
+    <issued>2026-01-09</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 121a</name><orcid>0000-0002-0121-0001</orcid></author>
+    <author><name>Author 121b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0121</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0122">
+    <title>Benchmark Publication 0122</title>
+    <status>review</status>
+    <issued>2026-02-10</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 122a</name><orcid>0000-0002-0122-0001</orcid></author>
+    <author><name>Author 122b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0122</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0123">
+    <title>Benchmark Publication 0123</title>
+    <status>final</status>
+    <issued>2026-03-11</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 123a</name><orcid>0000-0002-0123-0001</orcid></author>
+    <author><name>Author 123b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0123</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0124">
+    <title>Benchmark Publication 0124</title>
+    <status>draft</status>
+    <issued>2026-04-12</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 124a</name><orcid>0000-0002-0124-0001</orcid></author>
+    <author><name>Author 124b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0124</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0125">
+    <title>Benchmark Publication 0125</title>
+    <status>review</status>
+    <issued>2026-05-13</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 125a</name><orcid>0000-0002-0125-0001</orcid></author>
+    <author><name>Author 125b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0125</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0126">
+    <title>Benchmark Publication 0126</title>
+    <status>final</status>
+    <issued>2026-06-14</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 126a</name><orcid>0000-0002-0126-0001</orcid></author>
+    <author><name>Author 126b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0126</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0127">
+    <title>Benchmark Publication 0127</title>
+    <status>draft</status>
+    <issued>2026-07-15</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 127a</name><orcid>0000-0002-0127-0001</orcid></author>
+    <author><name>Author 127b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0127</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0128">
+    <title>Benchmark Publication 0128</title>
+    <status>review</status>
+    <issued>2026-08-16</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 128a</name><orcid>0000-0002-0128-0001</orcid></author>
+    <author><name>Author 128b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0128</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0129">
+    <title>Benchmark Publication 0129</title>
+    <status>final</status>
+    <issued>2026-09-17</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 129a</name><orcid>0000-0002-0129-0001</orcid></author>
+    <author><name>Author 129b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0129</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0130">
+    <title>Benchmark Publication 0130</title>
+    <status>draft</status>
+    <issued>2026-10-18</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 130a</name><orcid>0000-0002-0130-0001</orcid></author>
+    <author><name>Author 130b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0130</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0131">
+    <title>Benchmark Publication 0131</title>
+    <status>review</status>
+    <issued>2026-11-19</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 131a</name><orcid>0000-0002-0131-0001</orcid></author>
+    <author><name>Author 131b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0131</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0132">
+    <title>Benchmark Publication 0132</title>
+    <status>final</status>
+    <issued>2026-12-20</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 132a</name><orcid>0000-0002-0132-0001</orcid></author>
+    <author><name>Author 132b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0132</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0133">
+    <title>Benchmark Publication 0133</title>
+    <status>draft</status>
+    <issued>2026-01-21</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 133a</name><orcid>0000-0002-0133-0001</orcid></author>
+    <author><name>Author 133b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0133</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0134">
+    <title>Benchmark Publication 0134</title>
+    <status>review</status>
+    <issued>2026-02-22</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 134a</name><orcid>0000-0002-0134-0001</orcid></author>
+    <author><name>Author 134b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0134</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0135">
+    <title>Benchmark Publication 0135</title>
+    <status>final</status>
+    <issued>2026-03-23</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 135a</name><orcid>0000-0002-0135-0001</orcid></author>
+    <author><name>Author 135b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0135</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0136">
+    <title>Benchmark Publication 0136</title>
+    <status>draft</status>
+    <issued>2026-04-24</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 136a</name><orcid>0000-0002-0136-0001</orcid></author>
+    <author><name>Author 136b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0136</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0137">
+    <title>Benchmark Publication 0137</title>
+    <status>review</status>
+    <issued>2026-05-25</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 137a</name><orcid>0000-0002-0137-0001</orcid></author>
+    <author><name>Author 137b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0137</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0138">
+    <title>Benchmark Publication 0138</title>
+    <status>final</status>
+    <issued>2026-06-26</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 138a</name><orcid>0000-0002-0138-0001</orcid></author>
+    <author><name>Author 138b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0138</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0139">
+    <title>Benchmark Publication 0139</title>
+    <status>draft</status>
+    <issued>2026-07-27</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 139a</name><orcid>0000-0002-0139-0001</orcid></author>
+    <author><name>Author 139b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0139</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0140">
+    <title>Benchmark Publication 0140</title>
+    <status>review</status>
+    <issued>2026-08-28</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 140a</name><orcid>0000-0002-0140-0001</orcid></author>
+    <author><name>Author 140b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0140</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0141">
+    <title>Benchmark Publication 0141</title>
+    <status>final</status>
+    <issued>2026-09-01</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 141a</name><orcid>0000-0002-0141-0001</orcid></author>
+    <author><name>Author 141b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0141</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0142">
+    <title>Benchmark Publication 0142</title>
+    <status>draft</status>
+    <issued>2026-10-02</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 142a</name><orcid>0000-0002-0142-0001</orcid></author>
+    <author><name>Author 142b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0142</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0143">
+    <title>Benchmark Publication 0143</title>
+    <status>review</status>
+    <issued>2026-11-03</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 143a</name><orcid>0000-0002-0143-0001</orcid></author>
+    <author><name>Author 143b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0143</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0144">
+    <title>Benchmark Publication 0144</title>
+    <status>final</status>
+    <issued>2026-12-04</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 144a</name><orcid>0000-0002-0144-0001</orcid></author>
+    <author><name>Author 144b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0144</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0145">
+    <title>Benchmark Publication 0145</title>
+    <status>draft</status>
+    <issued>2026-01-05</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 145a</name><orcid>0000-0002-0145-0001</orcid></author>
+    <author><name>Author 145b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0145</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0146">
+    <title>Benchmark Publication 0146</title>
+    <status>review</status>
+    <issued>2026-02-06</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 146a</name><orcid>0000-0002-0146-0001</orcid></author>
+    <author><name>Author 146b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0146</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0147">
+    <title>Benchmark Publication 0147</title>
+    <status>final</status>
+    <issued>2026-03-07</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 147a</name><orcid>0000-0002-0147-0001</orcid></author>
+    <author><name>Author 147b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0147</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0148">
+    <title>Benchmark Publication 0148</title>
+    <status>draft</status>
+    <issued>2026-04-08</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 148a</name><orcid>0000-0002-0148-0001</orcid></author>
+    <author><name>Author 148b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0148</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0149">
+    <title>Benchmark Publication 0149</title>
+    <status>review</status>
+    <issued>2026-05-09</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 149a</name><orcid>0000-0002-0149-0001</orcid></author>
+    <author><name>Author 149b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0149</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0150">
+    <title>Benchmark Publication 0150</title>
+    <status>final</status>
+    <issued>2026-06-10</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 150a</name><orcid>0000-0002-0150-0001</orcid></author>
+    <author><name>Author 150b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0150</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0151">
+    <title>Benchmark Publication 0151</title>
+    <status>draft</status>
+    <issued>2026-07-11</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 151a</name><orcid>0000-0002-0151-0001</orcid></author>
+    <author><name>Author 151b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0151</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0152">
+    <title>Benchmark Publication 0152</title>
+    <status>review</status>
+    <issued>2026-08-12</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 152a</name><orcid>0000-0002-0152-0001</orcid></author>
+    <author><name>Author 152b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0152</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0153">
+    <title>Benchmark Publication 0153</title>
+    <status>final</status>
+    <issued>2026-09-13</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 153a</name><orcid>0000-0002-0153-0001</orcid></author>
+    <author><name>Author 153b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0153</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0154">
+    <title>Benchmark Publication 0154</title>
+    <status>draft</status>
+    <issued>2026-10-14</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 154a</name><orcid>0000-0002-0154-0001</orcid></author>
+    <author><name>Author 154b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0154</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0155">
+    <title>Benchmark Publication 0155</title>
+    <status>review</status>
+    <issued>2026-11-15</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 155a</name><orcid>0000-0002-0155-0001</orcid></author>
+    <author><name>Author 155b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0155</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0156">
+    <title>Benchmark Publication 0156</title>
+    <status>final</status>
+    <issued>2026-12-16</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 156a</name><orcid>0000-0002-0156-0001</orcid></author>
+    <author><name>Author 156b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0156</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0157">
+    <title>Benchmark Publication 0157</title>
+    <status>draft</status>
+    <issued>2026-01-17</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 157a</name><orcid>0000-0002-0157-0001</orcid></author>
+    <author><name>Author 157b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0157</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0158">
+    <title>Benchmark Publication 0158</title>
+    <status>review</status>
+    <issued>2026-02-18</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 158a</name><orcid>0000-0002-0158-0001</orcid></author>
+    <author><name>Author 158b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0158</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0159">
+    <title>Benchmark Publication 0159</title>
+    <status>final</status>
+    <issued>2026-03-19</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 159a</name><orcid>0000-0002-0159-0001</orcid></author>
+    <author><name>Author 159b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0159</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0160">
+    <title>Benchmark Publication 0160</title>
+    <status>draft</status>
+    <issued>2026-04-20</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 160a</name><orcid>0000-0002-0160-0001</orcid></author>
+    <author><name>Author 160b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0160</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0161">
+    <title>Benchmark Publication 0161</title>
+    <status>review</status>
+    <issued>2026-05-21</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 161a</name><orcid>0000-0002-0161-0001</orcid></author>
+    <author><name>Author 161b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0161</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0162">
+    <title>Benchmark Publication 0162</title>
+    <status>final</status>
+    <issued>2026-06-22</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 162a</name><orcid>0000-0002-0162-0001</orcid></author>
+    <author><name>Author 162b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0162</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0163">
+    <title>Benchmark Publication 0163</title>
+    <status>draft</status>
+    <issued>2026-07-23</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 163a</name><orcid>0000-0002-0163-0001</orcid></author>
+    <author><name>Author 163b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0163</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0164">
+    <title>Benchmark Publication 0164</title>
+    <status>review</status>
+    <issued>2026-08-24</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 164a</name><orcid>0000-0002-0164-0001</orcid></author>
+    <author><name>Author 164b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0164</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0165">
+    <title>Benchmark Publication 0165</title>
+    <status>final</status>
+    <issued>2026-09-25</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 165a</name><orcid>0000-0002-0165-0001</orcid></author>
+    <author><name>Author 165b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0165</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0166">
+    <title>Benchmark Publication 0166</title>
+    <status>draft</status>
+    <issued>2026-10-26</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 166a</name><orcid>0000-0002-0166-0001</orcid></author>
+    <author><name>Author 166b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0166</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0167">
+    <title>Benchmark Publication 0167</title>
+    <status>review</status>
+    <issued>2026-11-27</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 167a</name><orcid>0000-0002-0167-0001</orcid></author>
+    <author><name>Author 167b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0167</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0168">
+    <title>Benchmark Publication 0168</title>
+    <status>final</status>
+    <issued>2026-12-28</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 168a</name><orcid>0000-0002-0168-0001</orcid></author>
+    <author><name>Author 168b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0168</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0169">
+    <title>Benchmark Publication 0169</title>
+    <status>draft</status>
+    <issued>2026-01-01</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 169a</name><orcid>0000-0002-0169-0001</orcid></author>
+    <author><name>Author 169b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0169</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0170">
+    <title>Benchmark Publication 0170</title>
+    <status>review</status>
+    <issued>2026-02-02</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 170a</name><orcid>0000-0002-0170-0001</orcid></author>
+    <author><name>Author 170b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0170</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0171">
+    <title>Benchmark Publication 0171</title>
+    <status>final</status>
+    <issued>2026-03-03</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 171a</name><orcid>0000-0002-0171-0001</orcid></author>
+    <author><name>Author 171b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0171</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0172">
+    <title>Benchmark Publication 0172</title>
+    <status>draft</status>
+    <issued>2026-04-04</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 172a</name><orcid>0000-0002-0172-0001</orcid></author>
+    <author><name>Author 172b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0172</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0173">
+    <title>Benchmark Publication 0173</title>
+    <status>review</status>
+    <issued>2026-05-05</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 173a</name><orcid>0000-0002-0173-0001</orcid></author>
+    <author><name>Author 173b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0173</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0174">
+    <title>Benchmark Publication 0174</title>
+    <status>final</status>
+    <issued>2026-06-06</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 174a</name><orcid>0000-0002-0174-0001</orcid></author>
+    <author><name>Author 174b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0174</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0175">
+    <title>Benchmark Publication 0175</title>
+    <status>draft</status>
+    <issued>2026-07-07</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 175a</name><orcid>0000-0002-0175-0001</orcid></author>
+    <author><name>Author 175b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0175</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0176">
+    <title>Benchmark Publication 0176</title>
+    <status>review</status>
+    <issued>2026-08-08</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 176a</name><orcid>0000-0002-0176-0001</orcid></author>
+    <author><name>Author 176b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0176</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0177">
+    <title>Benchmark Publication 0177</title>
+    <status>final</status>
+    <issued>2026-09-09</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 177a</name><orcid>0000-0002-0177-0001</orcid></author>
+    <author><name>Author 177b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0177</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0178">
+    <title>Benchmark Publication 0178</title>
+    <status>draft</status>
+    <issued>2026-10-10</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 178a</name><orcid>0000-0002-0178-0001</orcid></author>
+    <author><name>Author 178b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0178</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0179">
+    <title>Benchmark Publication 0179</title>
+    <status>review</status>
+    <issued>2026-11-11</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 179a</name><orcid>0000-0002-0179-0001</orcid></author>
+    <author><name>Author 179b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0179</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0180">
+    <title>Benchmark Publication 0180</title>
+    <status>final</status>
+    <issued>2026-12-12</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 180a</name><orcid>0000-0002-0180-0001</orcid></author>
+    <author><name>Author 180b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0180</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0181">
+    <title>Benchmark Publication 0181</title>
+    <status>draft</status>
+    <issued>2026-01-13</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 181a</name><orcid>0000-0002-0181-0001</orcid></author>
+    <author><name>Author 181b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0181</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0182">
+    <title>Benchmark Publication 0182</title>
+    <status>review</status>
+    <issued>2026-02-14</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 182a</name><orcid>0000-0002-0182-0001</orcid></author>
+    <author><name>Author 182b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0182</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0183">
+    <title>Benchmark Publication 0183</title>
+    <status>final</status>
+    <issued>2026-03-15</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 183a</name><orcid>0000-0002-0183-0001</orcid></author>
+    <author><name>Author 183b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0183</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0184">
+    <title>Benchmark Publication 0184</title>
+    <status>draft</status>
+    <issued>2026-04-16</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 184a</name><orcid>0000-0002-0184-0001</orcid></author>
+    <author><name>Author 184b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0184</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0185">
+    <title>Benchmark Publication 0185</title>
+    <status>review</status>
+    <issued>2026-05-17</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 185a</name><orcid>0000-0002-0185-0001</orcid></author>
+    <author><name>Author 185b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0185</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0186">
+    <title>Benchmark Publication 0186</title>
+    <status>final</status>
+    <issued>2026-06-18</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 186a</name><orcid>0000-0002-0186-0001</orcid></author>
+    <author><name>Author 186b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0186</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0187">
+    <title>Benchmark Publication 0187</title>
+    <status>draft</status>
+    <issued>2026-07-19</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 187a</name><orcid>0000-0002-0187-0001</orcid></author>
+    <author><name>Author 187b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0187</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0188">
+    <title>Benchmark Publication 0188</title>
+    <status>review</status>
+    <issued>2026-08-20</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 188a</name><orcid>0000-0002-0188-0001</orcid></author>
+    <author><name>Author 188b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0188</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0189">
+    <title>Benchmark Publication 0189</title>
+    <status>final</status>
+    <issued>2026-09-21</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 189a</name><orcid>0000-0002-0189-0001</orcid></author>
+    <author><name>Author 189b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0189</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0190">
+    <title>Benchmark Publication 0190</title>
+    <status>draft</status>
+    <issued>2026-10-22</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 190a</name><orcid>0000-0002-0190-0001</orcid></author>
+    <author><name>Author 190b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0190</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+  <publication id="pub-0191">
+    <title>Benchmark Publication 0191</title>
+    <status>review</status>
+    <issued>2026-11-23</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 191a</name><orcid>0000-0002-0191-0001</orcid></author>
+    <author><name>Author 191b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0191</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-1</value></identifier>
+  </publication>
+  <publication id="pub-0192">
+    <title>Benchmark Publication 0192</title>
+    <status>final</status>
+    <issued>2026-12-24</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 192a</name><orcid>0000-0002-0192-0001</orcid></author>
+    <author><name>Author 192b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0192</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-2</value></identifier>
+  </publication>
+  <publication id="pub-0193">
+    <title>Benchmark Publication 0193</title>
+    <status>draft</status>
+    <issued>2026-01-25</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 193a</name><orcid>0000-0002-0193-0001</orcid></author>
+    <author><name>Author 193b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0193</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-3</value></identifier>
+  </publication>
+  <publication id="pub-0194">
+    <title>Benchmark Publication 0194</title>
+    <status>review</status>
+    <issued>2026-02-26</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 194a</name><orcid>0000-0002-0194-0001</orcid></author>
+    <author><name>Author 194b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0194</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-4</value></identifier>
+  </publication>
+  <publication id="pub-0195">
+    <title>Benchmark Publication 0195</title>
+    <status>final</status>
+    <issued>2026-03-27</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 195a</name><orcid>0000-0002-0195-0001</orcid></author>
+    <author><name>Author 195b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0195</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-5</value></identifier>
+  </publication>
+  <publication id="pub-0196">
+    <title>Benchmark Publication 0196</title>
+    <status>draft</status>
+    <issued>2026-04-28</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 196a</name><orcid>0000-0002-0196-0001</orcid></author>
+    <author><name>Author 196b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0196</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-6</value></identifier>
+  </publication>
+  <publication id="pub-0197">
+    <title>Benchmark Publication 0197</title>
+    <status>review</status>
+    <issued>2026-05-01</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 197a</name><orcid>0000-0002-0197-0001</orcid></author>
+    <author><name>Author 197b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0197</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-7</value></identifier>
+  </publication>
+  <publication id="pub-0198">
+    <title>Benchmark Publication 0198</title>
+    <status>final</status>
+    <issued>2026-06-02</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 198a</name><orcid>0000-0002-0198-0001</orcid></author>
+    <author><name>Author 198b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0198</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-8</value></identifier>
+  </publication>
+  <publication id="pub-0199">
+    <title>Benchmark Publication 0199</title>
+    <status>draft</status>
+    <issued>2026-07-03</issued>
+    <price>19.99</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Author 199a</name><orcid>0000-0002-0199-0001</orcid></author>
+    <author><name>Author 199b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0199</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-9</value></identifier>
+  </publication>
+  <publication id="pub-0200">
+    <title>Benchmark Publication 0200</title>
+    <status>review</status>
+    <issued>2026-08-04</issued>
+    <price>19.99</price>
+    <peer-reviewed>false</peer-reviewed>
+    <author><name>Author 200a</name><orcid>0000-0002-0200-0001</orcid></author>
+    <author><name>Author 200b</name></author>
+    <identifier scheme="doi"><value>10.1000/bench.pub.0200</value></identifier>
+    <identifier scheme="isbn"><value>978-3-16-148410-0</value></identifier>
+  </publication>
+</catalog>

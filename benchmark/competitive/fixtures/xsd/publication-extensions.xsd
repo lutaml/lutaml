@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:ext="https://example.org/lutaml/bench/extensions"
+           targetNamespace="https://example.org/lutaml/bench/extensions"
+           elementFormDefault="qualified">
+
+  <!-- Supported by the LML importer: top-level element, inline complexType,
+       sequence, cardinality, simple builtin types and direct attributes. -->
+  <xs:element name="record">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="name" type="xs:string"/>
+        <xs:element name="count" type="xs:integer" minOccurs="0"/>
+        <xs:element name="tag" type="xs:string" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="id" type="xs:string" use="required"/>
+      <xs:attribute name="note" type="xs:string"/>
+    </xs:complexType>
+  </xs:element>
+
+  <!-- Unsupported constructs: simpleContent, complexContent extension,
+       wildcard, group reference, key constraint, and facet restrictions. -->
+  <xs:complexType name="MoneyType">
+    <xs:simpleContent>
+      <xs:extension base="xs:decimal">
+        <xs:attribute name="currency" type="xs:string" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+
+  <xs:complexType name="BaseRecordType">
+    <xs:sequence>
+      <xs:element name="label" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ExtendedRecordType">
+    <xs:complexContent>
+      <xs:extension base="ext:BaseRecordType">
+        <xs:sequence>
+          <xs:element name="extra" type="xs:string"/>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:group name="ExtraGroup">
+    <xs:sequence>
+      <xs:element name="grouped" type="xs:string"/>
+    </xs:sequence>
+  </xs:group>
+
+  <xs:complexType name="WildcardType">
+    <xs:sequence>
+      <xs:element name="known" type="xs:string"/>
+      <xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+      <xs:group ref="ext:ExtraGroup" minOccurs="0"/>
+    </xs:sequence>
+    <xs:anyAttribute namespace="##other" processContents="lax"/>
+  </xs:complexType>
+
+  <xs:element name="root" type="ext:WildcardType">
+    <xs:key name="recordKey">
+      <xs:selector xpath="ext:record"/>
+      <xs:field xpath="@id"/>
+    </xs:key>
+  </xs:element>
+
+  <xs:simpleType name="CodeType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[A-Z]{2}-[0-9]{4}"/>
+      <xs:enumeration value="AB-1234"/>
+      <xs:enumeration value="CD-5678"/>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

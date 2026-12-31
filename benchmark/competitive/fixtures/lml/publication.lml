@@ -1,0 +1,75 @@
+lml "1.0"
+
+models PublicationCatalog version "1.0.0" {
+  namespace PubNs {
+    uri "https://example.org/lutaml/bench/publication"
+    prefix "pub"
+  }
+
+  class Publication {
+    attribute id, String { cardinality 1 }
+    attribute title, String { cardinality 1 }
+    attribute status, String { pattern /^(draft|review|final)$/ }
+    attribute issued, Date
+    attribute price, Float
+    attribute peer_reviewed, Boolean
+    attribute authors, Author { cardinality 1..n }
+    attribute identifiers, Identifier { cardinality 0..n }
+  }
+
+  class Author {
+    attribute name, String { cardinality 1 }
+    attribute orcid, String
+  }
+
+  class Identifier {
+    attribute scheme, String { pattern /^(doi|isbn|urn)$/ }
+    attribute value, String { cardinality 1 }
+  }
+}
+
+mapping xml Publication {
+  element "publication"
+  namespace PubNs
+  map_attribute "id" id
+  map_element "title" title
+  map_element "status" status
+  map_element "issued" issued
+  map_element "price" price
+  map_element "peer_reviewed" peer_reviewed
+  map_element "author" authors
+  map_element "identifier" identifiers
+}
+
+mapping xml Author {
+  element "author"
+  map_element "name" name
+  map_element "orcid" orcid
+}
+
+mapping xml Identifier {
+  element "identifier"
+  map_attribute "scheme" scheme
+  map_content value
+}
+
+mapping key_value Publication {
+  map "id" id
+  map "title" title
+  map "status" status
+  map "issued" issued
+  map "price" price
+  map "peer_reviewed" peer_reviewed
+  map "authors" authors
+  map "identifiers" identifiers
+}
+
+mapping key_value Author {
+  map "name" name
+  map "orcid" orcid
+}
+
+mapping key_value Identifier {
+  map "scheme" scheme
+  map "value" value
+}

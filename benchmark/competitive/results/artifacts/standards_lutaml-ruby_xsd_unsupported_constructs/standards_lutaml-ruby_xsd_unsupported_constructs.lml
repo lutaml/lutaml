@@ -1,0 +1,51 @@
+lml "1.0"
+models RecordModels {
+  namespace RecordNamespace {
+    uri "https://example.org/lutaml/bench/extensions"
+    prefix "ext"
+  }
+  class Record {
+    attribute name, String { cardinality 1 }
+    attribute count, Integer { cardinality 0..1 }
+    attribute tag, String { cardinality 0..n }
+    attribute id, String { cardinality 1 }
+    attribute note, String { cardinality 0..1 }
+  }
+  class WildcardType {
+    attribute known, String { cardinality 1 }
+  }
+  class MoneyType {
+  }
+  class BaseRecordType {
+    attribute label, String { cardinality 1 }
+  }
+  class ExtendedRecordType {
+  }
+}
+mapping xml Record {
+  element "record"
+  namespace RecordNamespace
+  map_element "name" name
+  map_element "count" count
+  map_element "tag" tag
+  map_attribute "id" id
+  map_attribute "note" note
+}
+mapping xml WildcardType {
+  element "root"
+  namespace RecordNamespace
+  map_element "known" known
+}
+mapping xml MoneyType {
+  element "MoneyType"
+  namespace RecordNamespace
+}
+mapping xml BaseRecordType {
+  element "BaseRecordType"
+  namespace RecordNamespace
+  map_element "label" label
+}
+mapping xml ExtendedRecordType {
+  element "ExtendedRecordType"
+  namespace RecordNamespace
+}

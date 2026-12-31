@@ -1,0 +1,15 @@
+[package]
+name = "lutaml-bench-worker"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Benchmark worker for the LutaML Rust lane"
+
+[[bin]]
+name = "lutaml-bench-worker"
+path = "src/main.rs"
+
+[dependencies]
+lutaml-rs = "=0.1.8"
+serde_json = { version = "1.0", features = ["preserve_order"] }
+libc = "0.2"

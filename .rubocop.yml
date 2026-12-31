@@ -23,6 +23,10 @@ AllCops:
     - 'sts-ruby/**/*'
     - 'docs/store/**/*'
     - 'ext/lutaml_rs_native/**/*'
+    # Competitive benchmark harness scripts and workers are standalone
+    # measurement code with long case tables; lint them separately from
+    # library sources.
+    - 'benchmark/competitive/**/*'
 
 Style/OneClassPerFile:
   inherit_mode:

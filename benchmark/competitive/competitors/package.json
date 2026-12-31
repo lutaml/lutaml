@@ -1,0 +1,10 @@
+{
+  "name": "lutaml-competitive-competitors",
+  "private": true,
+  "description": "Pinned Node packages installed into the harness-local .competitors directory.",
+  "dependencies": {
+    "lutaml": "0.1.2",
+    "polyxml": "0.23.0",
+    "@polyxml/node": "0.44.0"
+  }
+}
