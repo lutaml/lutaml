@@ -108,8 +108,10 @@ struct HostCache {
     custom_new: HashMap<u64, bool>,
     walk_fast: HashMap<u64, Vec<(Option<String>, bool)>>,
     register: HashMap<u64, Vec<(Option<String>, usize)>>,
-    attribute_type: HashMap<(u64, Option<String>, String), Option<usize>>,
+    attribute_type: HashMap<u64, HashMap<String, Option<usize>>>,
+    attribute_type_registered: HashMap<(u64, String), HashMap<String, Option<usize>>>,
     constants: HashMap<String, Option<usize>>,
+    class_names: HashMap<u64, Option<String>>,
 }
 
 impl HostCache {
@@ -125,7 +127,9 @@ impl HostCache {
             walk_fast: HashMap::new(),
             register: HashMap::new(),
             attribute_type: HashMap::new(),
+            attribute_type_registered: HashMap::new(),
             constants: HashMap::new(),
+            class_names: HashMap::new(),
         }
     }
 
@@ -256,23 +260,103 @@ fn cached_attribute_type(
     attribute: &str,
     cache: &mut HostCache,
 ) -> Result<Option<Value>, Error> {
-    let key = (
-        class_id,
-        register_key.map(str::to_owned),
-        attribute.to_owned(),
-    );
-    if let Some(cached) = cache.attribute_type.get(&key) {
-        return match cached {
-            Some(index) => Ok(Some(cache.value(*index)?)),
-            None => Ok(None),
-        };
+    if let Some(register_key) = register_key {
+        let key = (class_id, register_key.to_owned());
+        if let Some(map) = cache.attribute_type_registered.get(&key) {
+            if let Some(cached) = map.get(attribute) {
+                return match cached {
+                    Some(index) => Ok(Some(cache.value(*index)?)),
+                    None => Ok(None),
+                };
+            }
+        }
+    } else if let Some(map) = cache.attribute_type.get(&class_id) {
+        if let Some(cached) = map.get(attribute) {
+            return match cached {
+                Some(index) => Ok(Some(cache.value(*index)?)),
+                None => Ok(None),
+            };
+        }
     }
     let result = attribute_type(ruby, class_value, register, attribute)?;
     let stored = match result {
         Some(value) => Some(cache.anchor(value)?),
         None => None,
     };
-    cache.attribute_type.insert(key, stored);
+    if let Some(register_key) = register_key {
+        cache
+            .attribute_type_registered
+            .entry((class_id, register_key.to_owned()))
+            .or_default()
+            .insert(attribute.to_owned(), stored);
+    } else {
+        cache
+            .attribute_type
+            .entry(class_id)
+            .or_default()
+            .insert(attribute.to_owned(), stored);
+    }
+    Ok(result)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn cached_attribute_type_lazy(
+    ruby: &Ruby,
+    instance: Value,
+    class_value: Value,
+    class_id: u64,
+    register_key: Option<&str>,
+    attribute: &str,
+    lutaml_register_id: Id,
+    cache: &mut HostCache,
+) -> Result<Option<Value>, Error> {
+    if register_key.is_none() {
+        if let Some(map) = cache.attribute_type.get(&class_id) {
+            if let Some(cached) = map.get(attribute) {
+                return match cached {
+                    Some(index) => Ok(Some(cache.value(*index)?)),
+                    None => Ok(None),
+                };
+            }
+        }
+    } else if let Some(register_key) = register_key {
+        let key = (class_id, register_key.to_owned());
+        if let Some(map) = cache.attribute_type_registered.get(&key) {
+            if let Some(cached) = map.get(attribute) {
+                return match cached {
+                    Some(index) => Ok(Some(cache.value(*index)?)),
+                    None => Ok(None),
+                };
+            }
+        }
+    }
+    let own = match instance.check_funcall::<_, _, Value>(lutaml_register_id, ()) {
+        Some(result) => result?,
+        None => ruby.qnil().as_value(),
+    };
+    let register = if own.is_nil() {
+        cached_resolve_register(ruby, class_value, class_id, register_key, cache)?
+    } else {
+        own
+    };
+    let result = attribute_type(ruby, class_value, register, attribute)?;
+    let stored = match result {
+        Some(value) => Some(cache.anchor(value)?),
+        None => None,
+    };
+    if let Some(register_key) = register_key {
+        cache
+            .attribute_type_registered
+            .entry((class_id, register_key.to_owned()))
+            .or_default()
+            .insert(attribute.to_owned(), stored);
+    } else {
+        cache
+            .attribute_type
+            .entry(class_id)
+            .or_default()
+            .insert(attribute.to_owned(), stored);
+    }
     Ok(result)
 }
 
@@ -1125,6 +1209,19 @@ fn serialize_scalar_item(
     json: bool,
     string_fast: Option<(usize, RArray)>,
 ) -> Result<HydratedValue, Error> {
+    if let (Some((index, anchors)), Some(type_class)) = (string_fast, type_value) {
+        let type_string: Value = anchors.entry(index as isize)?;
+        if RString::from_value(value).is_some()
+            && value.class().as_value().equal(ruby.class_string())?
+            && type_class.equal(type_string)?
+        {
+            let text = ruby_string_lossy_for_wire(ruby, value, json)?;
+            return Ok(HydratedValue::Scalar(ScalarValue::Text {
+                builtin: BuiltinType::String,
+                value: text,
+            }));
+        }
+    }
     let value = unroll_type_wrapper(ruby, value, type_value)?;
     if value.is_nil() {
         return Ok(HydratedValue::Null);
@@ -1309,24 +1406,6 @@ fn should_render_row_attribute(
     Ok(row.render_default())
 }
 
-fn instance_register(
-    ruby: &Ruby,
-    instance: Value,
-    class_value: Value,
-    plan_register: Option<&str>,
-    lutaml_register_id: Id,
-) -> Result<Value, Error> {
-    let own = match instance.check_funcall::<_, _, Value>(lutaml_register_id, ()) {
-        Some(result) => result?,
-        None => ruby.qnil().as_value(),
-    };
-    if !own.is_nil() {
-        return Ok(own);
-    }
-    let raw = register_value(ruby, plan_register);
-    resolve_register(ruby, class_value, raw)
-}
-
 enum BuildTask {
     Enter {
         plan_id: String,
@@ -1440,17 +1519,9 @@ impl<'r> ModelBuilder<'r> {
         let object_id_id = self.cache.id(ruby, "object_id");
         let class_id = self.class_id(ruby, class_value, object_id_id)?;
         let lutaml_register_id = self.cache.id(ruby, "lutaml_register");
-        let register = instance_register(
-            ruby,
-            instance,
-            class_value,
-            plan.register.as_deref(),
-            lutaml_register_id,
-        )?;
         let json = self.json;
         let string_fast = self.string_fast.map(|index| (index, self.cache.anchors));
         let mut fields: Vec<(String, FieldValue)> = Vec::new();
-        let mut present: BTreeSet<String> = BTreeSet::new();
         let using_default_id = self.cache.id(ruby, "using_default?");
 
         for row in rows {
@@ -1479,13 +1550,14 @@ impl<'r> ModelBuilder<'r> {
                             None => FieldValue::Null,
                             Some(value) if value.is_nil() => FieldValue::Null,
                             Some(value) => {
-                                let type_value = cached_attribute_type(
+                                let type_value = cached_attribute_type_lazy(
                                     ruby,
+                                    instance,
                                     class_value,
                                     class_id,
                                     plan.register.as_deref(),
-                                    register,
                                     attribute,
+                                    lutaml_register_id,
                                     &mut self.cache,
                                 )?;
                                 let string_index = self.string_fast;
@@ -1564,9 +1636,6 @@ impl<'r> ModelBuilder<'r> {
                             }
                         }
                     };
-                    if render {
-                        present.insert(attribute.clone());
-                    }
                     fields.push((attribute.clone(), field));
                 }
                 KvRow::Model {
@@ -1606,13 +1675,19 @@ impl<'r> ModelBuilder<'r> {
                                             hydrated.push(HydratedValue::Null);
                                             continue;
                                         }
+                                        let child_class = item.class().as_value();
+                                        let child_class_id =
+                                            self.class_id(ruby, child_class, object_id_id)?;
                                         let resolved = resolve_polymorphic_plan(
                                             self.graph,
                                             child_plan,
                                             polymorphic_map.as_ref(),
                                             ruby,
                                             item,
-                                        )?;
+                                            child_class_id,
+                                            &mut self.cache,
+                                        )?
+                                        .to_owned();
                                         let child_id = self.alloc_node();
                                         scheduled.push(BuildTask::Enter {
                                             plan_id: resolved,
@@ -1623,13 +1698,19 @@ impl<'r> ModelBuilder<'r> {
                                     }
                                     FieldValue::Value(HydratedValue::Array(hydrated))
                                 } else {
+                                    let child_class = value.class().as_value();
+                                    let child_class_id =
+                                        self.class_id(ruby, child_class, object_id_id)?;
                                     let resolved = resolve_polymorphic_plan(
                                         self.graph,
                                         child_plan,
                                         polymorphic_map.as_ref(),
                                         ruby,
                                         value,
-                                    )?;
+                                        child_class_id,
+                                        &mut self.cache,
+                                    )?
+                                    .to_owned();
                                     let anchor = anchor_value(anchors, value)?;
                                     let child_id = self.alloc_node();
                                     scheduled.push(BuildTask::Enter {
@@ -1642,9 +1723,6 @@ impl<'r> ModelBuilder<'r> {
                             }
                         }
                     };
-                    if render {
-                        present.insert(attribute.clone());
-                    }
                     fields.push((attribute.clone(), field));
                 }
                 KvRow::ChildMap {
@@ -1709,9 +1787,6 @@ impl<'r> ModelBuilder<'r> {
                             }
                         }
                     };
-                    if render {
-                        present.insert(attribute.clone());
-                    }
                     fields.push((attribute.clone(), field));
                 }
             }
@@ -1759,7 +1834,7 @@ impl<'r> ModelBuilder<'r> {
             plan_id: plan_id.to_owned(),
             model: plan.model.clone(),
             fields,
-            present_attributes: present,
+            present_attributes: BTreeSet::new(),
             content_order: Vec::new(),
         });
         Ok(())
@@ -1774,27 +1849,36 @@ fn read_attribute_id(ruby: &Ruby, instance: Value, id: Id) -> Option<Value> {
     }
 }
 
-fn resolve_polymorphic_plan(
-    graph: &PlanGraph,
-    declared: &str,
-    polymorphic: Option<&lutaml_rs::plan::PolymorphicMap>,
+fn resolve_polymorphic_plan<'a>(
+    graph: &'a PlanGraph,
+    declared: &'a str,
+    polymorphic: Option<&'a lutaml_rs::plan::PolymorphicMap>,
     ruby: &Ruby,
     instance: Value,
-) -> Result<String, Error> {
+    class_id: u64,
+    cache: &mut HostCache,
+) -> Result<&'a str, Error> {
+    if let std::collections::hash_map::Entry::Vacant(entry) = cache.class_names.entry(class_id) {
+        let name = class_value_name(ruby, instance.class().as_value())?;
+        entry.insert(name);
+    }
+    let class_name = cache
+        .class_names
+        .get(&class_id)
+        .and_then(|name| name.as_deref());
     if let Some(poly) = polymorphic {
-        let class_name = class_value_name(ruby, instance.class().as_value())?;
         if let Some(name) = class_name {
             for candidate in poly.cases.values() {
                 if let Some(plan) = graph.plan(candidate) {
                     if plan.model == name {
-                        return Ok(candidate.clone());
+                        return Ok(candidate.as_str());
                     }
                 }
             }
             if let Some(fallthrough) = &poly.fallthrough {
                 if let Some(plan) = graph.plan(fallthrough) {
                     if plan.model == name {
-                        return Ok(fallthrough.clone());
+                        return Ok(fallthrough.as_str());
                     }
                 }
             }
@@ -1805,7 +1889,6 @@ fn resolve_polymorphic_plan(
     // follow: the Ruby lane serializes the runtime class, so the fused
     // lane refuses instead of emitting the declared class's rows only.
     if let Some(plan) = graph.plan(declared) {
-        let class_name = class_value_name(ruby, instance.class().as_value())?;
         if let Some(name) = class_name {
             if plan.model != name {
                 return Err(argument(
@@ -1815,7 +1898,7 @@ fn resolve_polymorphic_plan(
             }
         }
     }
-    Ok(declared.to_owned())
+    Ok(declared)
 }
 
 fn class_value_name(ruby: &Ruby, class_value: Value) -> Result<Option<String>, Error> {
@@ -1912,6 +1995,7 @@ fn build_model_document(
     };
     let object_id_id = builder.cache.id(ruby, "object_id");
     let root_id = builder.alloc_node();
+    let mut scheduled = Vec::new();
     let mut tasks = vec![BuildTask::Enter {
         plan_id: entry.root_plan_id.clone(),
         anchor: 0,
@@ -1925,10 +2009,6 @@ fn build_model_document(
                 node_id,
             } => {
                 let instance: Value = anchors.entry(anchor as isize)?;
-                let identity = object_identity_with(ruby, instance, object_id_id)?;
-                if builder.path.contains(&identity) {
-                    return Err(cyclic_error(ruby, &class_name_of(ruby, instance)));
-                }
                 let Some(plan) = builder.graph.plan(&plan_id) else {
                     return Err(argument(
                         ruby,
@@ -1938,9 +2018,21 @@ fn build_model_document(
                 let Some(rows) = plan.kv_rows() else {
                     return Err(argument(ruby, "plan has no key-value rows"));
                 };
-                builder.path.insert(identity);
-                let mut scheduled = Vec::new();
-                if let Err(error) = builder.build_fields(
+                let tracks_children = rows
+                    .iter()
+                    .any(|row| matches!(row, KvRow::Model { .. } | KvRow::ChildMap { .. }));
+                let identity = if tracks_children {
+                    let identity = object_identity_with(ruby, instance, object_id_id)?;
+                    if builder.path.contains(&identity) {
+                        return Err(cyclic_error(ruby, &class_name_of(ruby, instance)));
+                    }
+                    builder.path.insert(identity);
+                    Some(identity)
+                } else {
+                    None
+                };
+                scheduled.clear();
+                let built = builder.build_fields(
                     anchors,
                     &plan_id,
                     plan,
@@ -1948,12 +2040,17 @@ fn build_model_document(
                     instance,
                     node_id,
                     &mut scheduled,
-                ) {
-                    builder.path.remove(&identity);
+                );
+                if let Err(error) = built {
+                    if let Some(identity) = identity {
+                        builder.path.remove(&identity);
+                    }
                     return Err(error);
                 }
-                tasks.push(BuildTask::Exit { identity });
-                for child in scheduled.into_iter().rev() {
+                if let Some(identity) = identity {
+                    tasks.push(BuildTask::Exit { identity });
+                }
+                for child in scheduled.drain(..).rev() {
                     tasks.push(child);
                 }
             }
