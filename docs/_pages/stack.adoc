@@ -81,22 +81,22 @@ link:../runtime-matrix[Runtime and package compatibility].
 
 | Ruby
 | `lutaml` (RubyGems)
-| 0.12.x
+| `0.12.x`
 | Reference implementation: declarative `Lutaml::Model` DSL, XML/JSON/YAML/TOML/Hash/YAMLS serialization, LML v1/v2 bundles and plan IR, complement preservation, path/LML, schema generation/import, validation and the `lutaml` CLI, with a bundled Rust native lane.
 
 | Rust
 | `lutaml-rs` crate (`lutaml` facade)
-| 0.1.x
+| `0.1.x`
 | Rust plan executor, portable LML contracts and declarations, model/JSON codec generation, and the engine behind the Python and WASM bindings. See https://github.com/lutaml/lutaml-rs/blob/main/docs/parity/README.adoc[the parity inventory].
 
 | Python
 | `lutaml` (PyPI)
-| 0.1.x
+| `0.1.x`
 | PyO3/maturin bindings over `lutaml-rs`: portable bundle/record validation, LML compile/load, model generation and the optional canon surface. Repository: https://github.com/lutaml/lutaml-py[lutaml/lutaml-py].
 
 | TypeScript / Node
 | `lutaml` (npm)
-| 0.1.x
+| `0.1.x`
 | LML bundle/document validation, deterministic model and JSON/YAML/XML codec generation, artifact generation/verification and the `lutaml` CLI. Repository: https://github.com/lutaml/lutaml-ts[lutaml/lutaml-ts].
 
 | WASM
