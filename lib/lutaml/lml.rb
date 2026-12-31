@@ -81,6 +81,33 @@ module Lutaml
       XsdImporter.import(source, model_name: model_name)
     end
 
+    # Translate a LinkML YAML schema into LML model source text.
+    # Unsupported constructs are reported in the result's fidelity
+    # report (see Lutaml::Lml::LinkMl.import for the Result API).
+    def self.from_linkml(source, model_name: nil, strict: false)
+      LinkMl.import(source, model_name: model_name, strict: strict).output
+    end
+
+    # Translate LML model declarations into a LinkML YAML schema.
+    def self.to_linkml(source, name: nil, strict: false)
+      LinkMl.export(source, name: name, strict: strict).output
+    end
+
+    # Translate Pydantic v2 Python model source or JSON Schema into LML
+    # model source text.
+    def self.from_pydantic(source, model_name: nil, strict: false)
+      Pydantic.import(source, model_name: model_name, strict: strict).output
+    end
+
+    # Translate LML model declarations into Pydantic v2 Python source
+    # (`format: :python`) or Pydantic-style JSON Schema
+    # (`format: :json_schema`).
+    def self.to_pydantic(source, name: nil, format: :python, root: nil,
+                         strict: false)
+      Pydantic.export(source, name: name, format: format, root: root,
+                              strict: strict).output
+    end
+
     # Entry-point contract:
     #
     #   parse           — Pipeline (preprocess, parse, transform, build)
@@ -143,6 +170,9 @@ module Lutaml
     autoload :CompiledModel, "lutaml/lml/compiled_model"
     autoload :RubySourceGenerator, "lutaml/lml/ruby_source_generator"
     autoload :XsdImporter, "lutaml/lml/xsd_importer"
+    autoload :Interop, "lutaml/lml/interop"
+    autoload :LinkMl, "lutaml/lml/link_ml"
+    autoload :Pydantic, "lutaml/lml/pydantic"
     autoload :ImportResolver, "lutaml/lml/import_resolver"
     autoload :ViewResolver, "lutaml/lml/view_resolver"
     autoload :Validator, "lutaml/lml/validator"

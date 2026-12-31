@@ -92,6 +92,17 @@ restrictions) are skipped rather than mis-emitted. JSON Schema and RELAX NG to
 LML importers are not available yet; the existing Ruby-source importers below
 remain the way to import those formats.
 
+==== LinkML and Pydantic v2 to LML
+
+`Lutaml::Lml.from_linkml(schema)` translates a LinkML YAML schema into LML
+source text, `Lutaml::Lml.from_pydantic(source)` translates Pydantic v2 Python
+model source or `model_json_schema()` JSON Schema output into LML source text,
+and `Lutaml::Lml.to_linkml` / `Lutaml::Lml.to_pydantic` export LML back to
+those artifacts. Each conversion returns a machine-readable fidelity report
+listing every unsupported construct; see
+link:../linkml-pydantic-interop[LinkML and Pydantic interop] for the mapping
+matrix, refusal boundaries, CLI commands, and the migration guide.
+
 === Adding behavior to generated classes
 
 When loading a `Lutaml::Model::Schema::CompiledOutput`, pass `behaviors:` to

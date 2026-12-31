@@ -23,6 +23,10 @@ module Lutaml
             package pack DIR --name NAME --version V --namespace NS [--entry FILE]
             package verify PATH
             package list REGISTRY_DIR
+            import-linkml <schema.yaml> -o model.lml [--model-name NAME] [--report FILE] [--strict]
+            export-linkml <model.lml> -o schema.yaml [--name NAME] [--report FILE] [--strict]
+            import-pydantic <model.py|schema.json> -o model.lml [--model-name NAME] [--report FILE] [--strict]
+            export-pydantic <model.lml> -o model.py [--format python|json-schema] [--root CLASS] [--name NAME] [--report FILE] [--strict]
         TEXT
 
         def initialize(out: $stdout, err: $stderr)
@@ -42,6 +46,10 @@ module Lutaml
           when "lint" then return lint(args)
           when "resolve" then return resolve(args)
           when "package" then return package(args)
+          when "import-linkml" then import_linkml(args)
+          when "export-linkml" then export_linkml(args)
+          when "import-pydantic" then import_pydantic(args)
+          when "export-pydantic" then export_pydantic(args)
           when "-h", "--help" then @out.puts(USAGE)
           else
             raise OptionParser::InvalidArgument,
@@ -49,7 +57,13 @@ module Lutaml
           end
           0
         rescue RejectedError, OptionParser::ParseError, LoadError, NameError,
-               SystemCallError => e
+               SystemCallError, ArgumentError => e
+          @err.puts(e.message.gsub(/\s+/, " ").strip)
+          1
+        rescue StandardError => e
+          raise unless defined?(::Lutaml::Lml) &&
+            e.is_a?(::Lutaml::Lml::Error)
+
           @err.puts(e.message.gsub(/\s+/, " ").strip)
           1
         end
@@ -281,6 +295,97 @@ module Lutaml
 
           source = read_bundle(args)
           Lml.import_bundle(source, namespace: resolve_namespace(namespace))
+        end
+
+        def import_linkml(args)
+          options = parse_interop_options(args, single: "LinkML schema path")
+          require "lutaml/lml"
+          result = ::Lutaml::Lml::LinkMl.import(
+            File.read(options[:input]),
+            model_name: options[:model_name], strict: options[:strict],
+          )
+          write_interop_outputs(options, result)
+        end
+
+        def export_linkml(args)
+          options = parse_interop_options(
+            args, single: "LML source path", name: true
+          )
+          require "lutaml/lml"
+          result = File.open(options[:input]) do |file|
+            ::Lutaml::Lml::LinkMl.export(
+              file, name: options[:name], strict: options[:strict]
+            )
+          end
+          write_interop_outputs(options, result)
+        end
+
+        def import_pydantic(args)
+          options = parse_interop_options(
+            args, single: "Pydantic Python or JSON Schema path"
+          )
+          require "lutaml/lml"
+          result = File.open(options[:input]) do |file|
+            ::Lutaml::Lml::Pydantic.import(
+              file, model_name: options[:model_name], strict: options[:strict]
+            )
+          end
+          write_interop_outputs(options, result)
+        end
+
+        def export_pydantic(args)
+          options = parse_interop_options(
+            args, single: "LML source path", name: true, root: true,
+                  format: true
+          )
+          require "lutaml/lml"
+          result = File.open(options[:input]) do |file|
+            ::Lutaml::Lml::Pydantic.export(
+              file, name: options[:name], format: options[:format],
+                    root: options[:root], strict: options[:strict]
+            )
+          end
+          write_interop_outputs(options, result)
+        end
+
+        def parse_interop_options(args, single:, name: false, root: false,
+                                  format: false)
+          options = {
+            model_name: nil, output: nil, report: nil, strict: false,
+            name: nil, root: nil, format: :python
+          }
+          parser = OptionParser.new do |opts|
+            opts.on("--model-name NAME") { |value| options[:model_name] = value }
+            opts.on("-o", "--output FILE") { |value| options[:output] = value }
+            opts.on("--report FILE") { |value| options[:report] = value }
+            opts.on("--strict") { options[:strict] = true }
+            opts.on("--name NAME") { |value| options[:name] = value } if name
+            opts.on("--root CLASS") { |value| options[:root] = value } if root
+            if format
+              opts.on("--format FORMAT") do |value|
+                normalized = value.to_s.tr("-", "_").to_sym
+                unless %i[python json_schema].include?(normalized)
+                  raise OptionParser::InvalidArgument,
+                        "expected --format python or json-schema"
+                end
+
+                options[:format] = normalized
+              end
+            end
+          end
+          parser.parse!(args)
+          unless args.length == 1
+            raise OptionParser::InvalidArgument, "expected one #{single}"
+          end
+          raise OptionParser::MissingArgument, "-o" unless options[:output]
+
+          options[:input] = args.first
+          options
+        end
+
+        def write_interop_outputs(options, result)
+          File.write(options[:output], result.output)
+          File.write(options[:report], result.report.to_json) if options[:report]
         end
 
         def read_bundle(args)

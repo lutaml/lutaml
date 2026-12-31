@@ -1,0 +1,140 @@
+---
+title: Migrating LinkML and Pydantic models to LML
+nav_order: 3
+---
+
+= Migrating LinkML and Pydantic models to LML
+
+:toc:
+
+This guide takes a LinkML schema or a Pydantic v2 model module through the
+interop bridges into LML, and back to LinkML or Pydantic when the target
+consumers still need those artifacts. The conversion is explicit and
+lossless-aware: every unsupported construct appears in a fidelity report, and
+`strict: true` turns any refused or lossy finding into an error.
+
+== 1. Import into LML
+
+LinkML:
+
+[source,console]
+----
+lutaml-lml import-linkml schema.yaml -o models.lml --report linkml-report.json
+----
+
+Pydantic v2 Python source or `model_json_schema()` JSON:
+
+[source,console]
+----
+lutaml-lml import-pydantic models.py -o models.lml --report pydantic-report.json
+lutaml-lml import-pydantic person_schema.json -o models.lml --report schema-report.json
+----
+
+The Ruby API returns the same artifacts plus the report object:
+
+[source,ruby]
+----
+require "lutaml/lml"
+
+result = Lutaml::Lml::LinkMl.import(File.read("schema.yaml"))
+result.output            # LML source text
+result.report.summary    # => {"ignored" => 1}
+result.report.refused    # findings omitted from LML, with locations
+----
+
+== 2. Review the fidelity report
+
+Inspect every `refused` and `lossy` finding before relying on the generated
+model. Typical actions:
+
+* Imperative Pydantic validators (`@field_validator`, `@model_validator`) are
+  refused. Rewrite the portable rules as `Field(pattern=…)`, `Field(ge=…)`,
+  `Field(le=…)`, `Field(min_length=…)`, or `Field(max_length=…)` in the
+  Python source (or the equivalent LinkML `pattern`/`minimum_value`/
+  `maximum_value` facets) and re-import.
+* `dict`/`Mapping` fields, multi-branch unions, fixed tuples, Pydantic
+  `RootModel`, and generic models are refused. Declare a named class with
+  explicit attributes for object shapes; split unions into distinct optional
+  attributes or keep them in a handwritten layer.
+* LinkML `mixins`, `rules`, `unique_keys`, `any_of`, `tree_root`, `class_uri`,
+  external `imports`, and unused top-level slots are refused. Inline imported
+  declarations first, or resolve them into LML packages before importing.
+* Enum member names that differ from their values, non-string literals, and
+  LinkML wire-alias-free exports are reported as `lossy` or `normalized` with
+  the exact location.
+
+Gate CI on a lossless conversion by passing `strict: true`:
+
+[source,ruby]
+----
+Lutaml::Lml::LinkMl.import(File.read("schema.yaml"), strict: true)
+# raises Lutaml::Lml::Interop::UnsupportedConstructError when any finding
+# is refused or lossy; the error carries the full report
+----
+
+== 3. Compile and validate the LML model
+
+[source,ruby]
+----
+document = Lutaml::Lml.parse_document(File.read("models.lml"))
+Lutaml::Lml::Validator.violations(document)       # => []
+
+classes = Lutaml::Lml.compile(File.read("models.lml"), namespace: Module.new)
+Lutaml::Lml.generate_ruby("models.lml", namespace: "MyApp::Models", out_dir: "lib")
+----
+
+The generated LML uses only constructs the LutaML runtime compiles: classes,
+attributes with explicit cardinality, enums, named `data_type` scalars,
+namespaces, and JSON wire mappings. Attribute descriptions, patterns,
+constraints, and identifiers ride LML's declared attribute surface so the
+report and round-trip exports stay deterministic.
+
+== 4. Keep LinkML or Pydantic consumers working
+
+Export from the checked-in LML whenever a consumer still reads LinkML or
+Pydantic:
+
+[source,console]
+----
+lutaml-lml export-linkml models.lml -o schema.yaml --report export-report.json
+lutaml-lml export-pydantic models.lml -o models.py --report python-report.json
+lutaml-lml export-pydantic models.lml -o person_schema.json --format json-schema --root Person
+----
+
+The LinkML exporter emits inline class attributes (top-level LinkML slots are
+normalized to attributes on import), enums with `permissible_values`, named
+types with `typeof` and value facets, prefixes/default_prefix and the schema
+`id` from the LML `SchemaId` namespace, and `imports: [linkml:types]`.
+
+The Pydantic exporter emits `BaseModel` classes, `str` `Enum` classes,
+`Field(...)` constraints and aliases, `ConfigDict(populate_by_name=True)` when
+aliases exist, and `Annotated` type aliases for named scalar types. The
+generated Python source is executable under Pydantic v2.
+
+Compare the regenerated artifact with the previous release to detect contract
+changes; a changed fidelity report summarizes the semantic delta.
+
+== 5. Supported subset at a glance
+
+* LinkML: schema metadata (`id`, `name`, `title`, `description`, `version`),
+  `prefixes`/`default_prefix`, `types`, `enums`, top-level `slots`, class
+  `attributes`/`slot_usage`, `is_a`, `abstract`, `range`, `required`,
+  `multivalued`, `identifier`/`key`/`unique`, `pattern`,
+  `minimum_value`/`maximum_value`/`equals_string`/`equals_number`, portable
+  `ifabsent`, and `imports: [linkml:types]`.
+* Pydantic v2: `BaseModel` classes, common scalar and date/time types,
+  `Optional`/union-with-`None`, `list`/`set`/`frozenset`/`tuple[T, ...]`,
+  `Literal`, `Field(alias/default/description/pattern/ge/le/gt/lt/min_length/
+  max_length)` and `default_factory` for collection constructors,
+  `Annotated[...]` constraints and type aliases, `StringConstraints`,
+  `constr`/`conint`/`confloat`/`conlist`, positive/non-negative constrained
+  types, string `Enum` classes, `model_config = ConfigDict(populate_by_name=True)`,
+  and Pydantic JSON Schema `$defs`/`$ref`/`anyOf`-null/`uniqueItems`/`format`
+  output.
+* JSON wire aliases: LML `mapping json { map "wire" field }` maps to and from
+  Pydantic `Field(alias="wire")`.
+
+See link:../../guides/linkml-pydantic-interop[the LinkML and Pydantic interop
+guide] for the complete matrix, refusal boundaries, fidelity report JSON
+shape, and fixture list, and link:../../guides/schema-import[Schema Import]
+for the XSD/RELAX NG/JSON Schema importers.

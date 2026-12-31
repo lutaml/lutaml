@@ -12,6 +12,10 @@ for the exact wire format and capability status, and
 link:../../runtime-matrix[Runtime and package compatibility] for the versions
 and known boundaries of each runtime.
 
+LinkML schemas and Pydantic v2 models can also be imported to and exported
+from LML source text; see link:../linkml-pydantic-interop[LinkML and Pydantic
+interop] for the bridges, fidelity reports, and migration guide.
+
 == Start with the current Ruby projection
 
 The Ruby v1 API exports a supported `Serializable` model and verifies it against

@@ -1,0 +1,146 @@
+{
+  "$defs": {
+    "Address": {
+      "description": "Postal address.",
+      "properties": {
+        "city": {
+          "default": "Unknown",
+          "description": "City name",
+          "title": "City",
+          "type": "string"
+        },
+        "postal_code": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9]{5}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Postal Code"
+        },
+        "street": {
+          "title": "Street",
+          "type": "string"
+        }
+      },
+      "required": [
+        "street"
+      ],
+      "title": "Address",
+      "type": "object"
+    },
+    "Person": {
+      "description": "A person record.",
+      "properties": {
+        "address": {
+          "$ref": "#/$defs/Address"
+        },
+        "age": {
+          "description": "Age in years",
+          "maximum": 150,
+          "minimum": 0,
+          "title": "Age",
+          "type": "integer"
+        },
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array",
+          "uniqueItems": true
+        },
+        "best_friend": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Person"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "full_name": {
+          "description": "Display name",
+          "title": "Full Name",
+          "type": "string"
+        },
+        "id": {
+          "description": "Primary identifier",
+          "title": "Id",
+          "type": "string"
+        },
+        "joined": {
+          "format": "date",
+          "title": "Joined",
+          "type": "string"
+        },
+        "kind": {
+          "default": "person",
+          "enum": [
+            "person",
+            "organization"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "score": {
+          "default": 0.0,
+          "maximum": 100.0,
+          "minimum": 0.0,
+          "title": "Score",
+          "type": "number"
+        },
+        "status": {
+          "$ref": "#/$defs/Status"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "updated_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Updated At"
+        }
+      },
+      "required": [
+        "id",
+        "full_name",
+        "age",
+        "status",
+        "address",
+        "joined"
+      ],
+      "title": "Person",
+      "type": "object"
+    },
+    "Status": {
+      "description": "Lifecycle status.",
+      "enum": [
+        "active",
+        "in-progress",
+        "retired"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "$ref": "#/$defs/Person"
+}
