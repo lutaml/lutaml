@@ -1,0 +1,424 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?bench-niso version="1"?>
+<!-- document comment: synthetic NISO STS-like benchmark fixture -->
+<article xmlns="urn:lutaml:bench:niso-sts"
+         xmlns:fin="urn:example:fin"
+         article-type="research-article">
+  <front>
+    <article-meta>
+      <article-id>10.1000/bench.niso.2026</article-id>
+      <title-group><article-title>Reproducible Benchmarking of Standards-Style XML Documents</article-title></title-group>
+      <contrib id="contrib-1">
+        <surname>Author 1</surname>
+        <given-names>Benchmark</given-names>
+      </contrib>
+      <contrib id="contrib-2">
+        <surname>Author 2</surname>
+        <given-names>Benchmark</given-names>
+      </contrib>
+      <contrib id="contrib-3">
+        <surname>Author 3</surname>
+        <given-names>Benchmark</given-names>
+      </contrib>
+      <contrib id="contrib-4">
+        <surname>Author 4</surname>
+        <given-names>Benchmark</given-names>
+      </contrib>
+      <contrib id="contrib-5">
+        <surname>Author 5</surname>
+        <given-names>Benchmark</given-names>
+      </contrib>
+      <contrib id="contrib-6">
+        <surname>Author 6</surname>
+        <given-names>Benchmark</given-names>
+      </contrib>
+      <abstract>
+        <p>Abstract first paragraph: benchmark workload for a standards-style journal article.</p>
+        <p>Abstract second paragraph: mixed residue and exact-value checks accompany throughput.</p>
+      </abstract>
+      <!-- metadata comment -->
+    </article-meta>
+  </front>
+  <body>
+    <sec id="sec-1">
+      <title>Section 1: Benchmark Clause</title>
+      <p>Section 1 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 1, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 1 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 2, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 1 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 3, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 1 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 4, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 1 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 5, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 1 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 6, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 1 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 7, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 1 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 8, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 1 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 9, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 1 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 10, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 1 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 11, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 1 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 12, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 1 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 13, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 1 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 14, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 1 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 15, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 1 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 16, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 1 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 17, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 1 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 18, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 1 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 19, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 1 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 20, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 1 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 21, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 1 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 22, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 1 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 23, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 1 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 24, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <sec id="sec-2">
+      <title>Section 2: Benchmark Clause</title>
+      <p>Section 2 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 25, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 2 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 26, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 2 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 27, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 2 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 28, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 2 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 29, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 2 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 30, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 2 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 31, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 2 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 32, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 2 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 33, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 2 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 34, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 2 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 35, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 2 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 36, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 2 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 37, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 2 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 38, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 2 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 39, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 2 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 40, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 2 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 41, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 2 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 42, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 2 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 43, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 2 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 44, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 2 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 45, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 2 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 46, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 2 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 47, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 2 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 48, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <sec id="sec-3">
+      <title>Section 3: Benchmark Clause</title>
+      <p>Section 3 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 49, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 3 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 50, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 3 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 51, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 3 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 52, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 3 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 53, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 3 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 54, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 3 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 55, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 3 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 56, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 3 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 57, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 3 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 58, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 3 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 59, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 3 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 60, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 3 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 61, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 3 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 62, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 3 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 63, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 3 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 64, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 3 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 65, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 3 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 66, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 3 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 67, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 3 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 68, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 3 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 69, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 3 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 70, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 3 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 71, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 3 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 72, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <sec id="sec-4">
+      <title>Section 4: Benchmark Clause</title>
+      <p>Section 4 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 73, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 4 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 74, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 4 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 75, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 4 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 76, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 4 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 77, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 4 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 78, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 4 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 79, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 4 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 80, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 4 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 81, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 4 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 82, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 4 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 83, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 4 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 84, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 4 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 85, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 4 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 86, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 4 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 87, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 4 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 88, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 4 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 89, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 4 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 90, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 4 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 91, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 4 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 92, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 4 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 93, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 4 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 94, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 4 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 95, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 4 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 96, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <sec id="sec-5">
+      <title>Section 5: Benchmark Clause</title>
+      <p>Section 5 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 97, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 5 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 98, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 5 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 99, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 5 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 100, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 5 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 101, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 5 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 102, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 5 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 103, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 5 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 104, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 5 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 105, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 5 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 106, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 5 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 107, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 5 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 108, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 5 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 109, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 5 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 110, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 5 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 111, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 5 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 112, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 5 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 113, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 5 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 114, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 5 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 115, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 5 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 116, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 5 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 117, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 5 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 118, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 5 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 119, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 5 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 120, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <sec id="sec-6">
+      <title>Section 6: Benchmark Clause</title>
+      <p>Section 6 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 121, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 6 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 122, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 6 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 123, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 6 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 124, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 6 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 125, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 6 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 126, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 6 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 127, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 6 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 128, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 6 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 129, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 6 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 130, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 6 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 131, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 6 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 132, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 6 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 133, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 6 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 134, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 6 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 135, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 6 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 136, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 6 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 137, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 6 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 138, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 6 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 139, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 6 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 140, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 6 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 141, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 6 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 142, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 6 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 143, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 6 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 144, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <sec id="sec-7">
+      <title>Section 7: Benchmark Clause</title>
+      <p>Section 7 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 145, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 7 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 146, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 7 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 147, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 7 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 148, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 7 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 149, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 7 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 150, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 7 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 151, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 7 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 152, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 7 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 153, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 7 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 154, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 7 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 155, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 7 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 156, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 7 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 157, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 7 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 158, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 7 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 159, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 7 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 160, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 7 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 161, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 7 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 162, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 7 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 163, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 7 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 164, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 7 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 165, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 7 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 166, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 7 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 167, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 7 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 168, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <sec id="sec-8">
+      <title>Section 8: Benchmark Clause</title>
+      <p>Section 8 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 169, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 8 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 170, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 8 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 171, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 8 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 172, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 8 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 173, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 8 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 174, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 8 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 175, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 8 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 176, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 8 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 177, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 8 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 178, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 8 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 179, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 8 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 180, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 8 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 181, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 8 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 182, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 8 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 183, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 8 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 184, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 8 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 185, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 8 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 186, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 8 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 187, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 8 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 188, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 8 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 189, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 8 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 190, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 8 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 191, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 8 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 192, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <sec id="sec-9">
+      <title>Section 9: Benchmark Clause</title>
+      <p>Section 9 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 193, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 9 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 194, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 9 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 195, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 9 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 196, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 9 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 197, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 9 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 198, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 9 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 199, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 9 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 200, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 9 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 201, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 9 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 202, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 9 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 203, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 9 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 204, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 9 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 205, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 9 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 206, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 9 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 207, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 9 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 208, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 9 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 209, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 9 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 210, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 9 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 211, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 9 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 212, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 9 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 213, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 9 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 214, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 9 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 215, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 9 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 216, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <sec id="sec-10">
+      <title>Section 10: Benchmark Clause</title>
+      <p>Section 10 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 217, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 10 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 218, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 10 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 219, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 10 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 220, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 10 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 221, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 10 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 222, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 10 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 223, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 10 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 224, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 10 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 225, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 10 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 226, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 10 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 227, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 10 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 228, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 10 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 229, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 10 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 230, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 10 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 231, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 10 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 232, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 10 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 233, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 10 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 234, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 10 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 235, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 10 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 236, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 10 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 237, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 10 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 238, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 10 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 239, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 10 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 240, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <sec id="sec-11">
+      <title>Section 11: Benchmark Clause</title>
+      <p>Section 11 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 241, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 11 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 242, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 11 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 243, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 11 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 244, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 11 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 245, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 11 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 246, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 11 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 247, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 11 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 248, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 11 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 249, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 11 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 250, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 11 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 251, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 11 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 252, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 11 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 253, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 11 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 254, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 11 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 255, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 11 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 256, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 11 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 257, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 11 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 258, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 11 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 259, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 11 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 260, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 11 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 261, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 11 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 262, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 11 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 263, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 11 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 264, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <sec id="sec-12">
+      <title>Section 12: Benchmark Clause</title>
+      <p>Section 12 paragraph 1: deterministic benchmark prose for standardised technical publishing, iteration 265, with an escaped ampersand &amp; and clause reference 4.1.</p>
+      <p>Section 12 paragraph 2: deterministic benchmark prose for standardised technical publishing, iteration 266, with an escaped ampersand &amp; and clause reference 4.2.</p>
+      <p>Section 12 paragraph 3: deterministic benchmark prose for standardised technical publishing, iteration 267, with an escaped ampersand &amp; and clause reference 4.3.</p>
+      <p>Section 12 paragraph 4: deterministic benchmark prose for standardised technical publishing, iteration 268, with an escaped ampersand &amp; and clause reference 4.4.</p>
+      <p>Section 12 paragraph 5: deterministic benchmark prose for standardised technical publishing, iteration 269, with an escaped ampersand &amp; and clause reference 4.5.</p>
+      <p>Section 12 paragraph 6: deterministic benchmark prose for standardised technical publishing, iteration 270, with an escaped ampersand &amp; and clause reference 4.6.</p>
+      <p>Section 12 paragraph 7: deterministic benchmark prose for standardised technical publishing, iteration 271, with an escaped ampersand &amp; and clause reference 4.7.</p>
+      <p>Section 12 paragraph 8: deterministic benchmark prose for standardised technical publishing, iteration 272, with an escaped ampersand &amp; and clause reference 4.8.</p>
+      <p>Section 12 paragraph 9: deterministic benchmark prose for standardised technical publishing, iteration 273, with an escaped ampersand &amp; and clause reference 4.9.</p>
+      <p>Section 12 paragraph 10: deterministic benchmark prose for standardised technical publishing, iteration 274, with an escaped ampersand &amp; and clause reference 4.10.</p>
+      <p>Section 12 paragraph 11: deterministic benchmark prose for standardised technical publishing, iteration 275, with an escaped ampersand &amp; and clause reference 4.11.</p>
+      <p>Section 12 paragraph 12: deterministic benchmark prose for standardised technical publishing, iteration 276, with an escaped ampersand &amp; and clause reference 4.12.</p>
+      <p>Section 12 paragraph 13: deterministic benchmark prose for standardised technical publishing, iteration 277, with an escaped ampersand &amp; and clause reference 4.13.</p>
+      <p>Section 12 paragraph 14: deterministic benchmark prose for standardised technical publishing, iteration 278, with an escaped ampersand &amp; and clause reference 4.14.</p>
+      <p>Section 12 paragraph 15: deterministic benchmark prose for standardised technical publishing, iteration 279, with an escaped ampersand &amp; and clause reference 4.15.</p>
+      <p>Section 12 paragraph 16: deterministic benchmark prose for standardised technical publishing, iteration 280, with an escaped ampersand &amp; and clause reference 4.16.</p>
+      <p>Section 12 paragraph 17: deterministic benchmark prose for standardised technical publishing, iteration 281, with an escaped ampersand &amp; and clause reference 4.17.</p>
+      <p>Section 12 paragraph 18: deterministic benchmark prose for standardised technical publishing, iteration 282, with an escaped ampersand &amp; and clause reference 4.18.</p>
+      <p>Section 12 paragraph 19: deterministic benchmark prose for standardised technical publishing, iteration 283, with an escaped ampersand &amp; and clause reference 4.19.</p>
+      <p>Section 12 paragraph 20: deterministic benchmark prose for standardised technical publishing, iteration 284, with an escaped ampersand &amp; and clause reference 4.20.</p>
+      <p>Section 12 paragraph 21: deterministic benchmark prose for standardised technical publishing, iteration 285, with an escaped ampersand &amp; and clause reference 4.21.</p>
+      <p>Section 12 paragraph 22: deterministic benchmark prose for standardised technical publishing, iteration 286, with an escaped ampersand &amp; and clause reference 4.22.</p>
+      <p>Section 12 paragraph 23: deterministic benchmark prose for standardised technical publishing, iteration 287, with an escaped ampersand &amp; and clause reference 4.23.</p>
+      <p>Section 12 paragraph 24: deterministic benchmark prose for standardised technical publishing, iteration 288, with an escaped ampersand &amp; and clause reference 4.24.</p>
+    </sec>
+    <fin:aside>residue aside inside body</fin:aside>
+    <!-- body comment -->
+  </body>
+  <back>
+    <ref-list>
+      <ref id="ref-1"><mixed-citation>Author 1, Benchmark clause 1, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-2"><mixed-citation>Author 2, Benchmark clause 2, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-3"><mixed-citation>Author 3, Benchmark clause 3, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-4"><mixed-citation>Author 4, Benchmark clause 4, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-5"><mixed-citation>Author 5, Benchmark clause 5, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-6"><mixed-citation>Author 6, Benchmark clause 6, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-7"><mixed-citation>Author 7, Benchmark clause 7, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-8"><mixed-citation>Author 8, Benchmark clause 8, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-9"><mixed-citation>Author 9, Benchmark clause 9, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-10"><mixed-citation>Author 10, Benchmark clause 10, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-11"><mixed-citation>Author 11, Benchmark clause 11, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-12"><mixed-citation>Author 12, Benchmark clause 12, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-13"><mixed-citation>Author 13, Benchmark clause 13, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-14"><mixed-citation>Author 14, Benchmark clause 14, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-15"><mixed-citation>Author 15, Benchmark clause 15, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-16"><mixed-citation>Author 16, Benchmark clause 16, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-17"><mixed-citation>Author 17, Benchmark clause 17, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-18"><mixed-citation>Author 18, Benchmark clause 18, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-19"><mixed-citation>Author 19, Benchmark clause 19, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-20"><mixed-citation>Author 20, Benchmark clause 20, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-21"><mixed-citation>Author 21, Benchmark clause 21, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-22"><mixed-citation>Author 22, Benchmark clause 22, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-23"><mixed-citation>Author 23, Benchmark clause 23, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-24"><mixed-citation>Author 24, Benchmark clause 24, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-25"><mixed-citation>Author 25, Benchmark clause 25, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-26"><mixed-citation>Author 26, Benchmark clause 26, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-27"><mixed-citation>Author 27, Benchmark clause 27, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-28"><mixed-citation>Author 28, Benchmark clause 28, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-29"><mixed-citation>Author 29, Benchmark clause 29, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-30"><mixed-citation>Author 30, Benchmark clause 30, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-31"><mixed-citation>Author 31, Benchmark clause 31, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-32"><mixed-citation>Author 32, Benchmark clause 32, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-33"><mixed-citation>Author 33, Benchmark clause 33, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-34"><mixed-citation>Author 34, Benchmark clause 34, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-35"><mixed-citation>Author 35, Benchmark clause 35, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-36"><mixed-citation>Author 36, Benchmark clause 36, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-37"><mixed-citation>Author 37, Benchmark clause 37, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-38"><mixed-citation>Author 38, Benchmark clause 38, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-39"><mixed-citation>Author 39, Benchmark clause 39, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-40"><mixed-citation>Author 40, Benchmark clause 40, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-41"><mixed-citation>Author 41, Benchmark clause 41, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-42"><mixed-citation>Author 42, Benchmark clause 42, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-43"><mixed-citation>Author 43, Benchmark clause 43, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-44"><mixed-citation>Author 44, Benchmark clause 44, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-45"><mixed-citation>Author 45, Benchmark clause 45, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-46"><mixed-citation>Author 46, Benchmark clause 46, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-47"><mixed-citation>Author 47, Benchmark clause 47, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+      <ref id="ref-48"><mixed-citation>Author 48, Benchmark clause 48, Journal of Reproducible Benchmarks, 2026.</mixed-citation></ref>
+    </ref-list>
+  </back>
+  <fin:footnote>residue footnote at root</fin:footnote>
+  <!-- trailing comment -->
+</article>

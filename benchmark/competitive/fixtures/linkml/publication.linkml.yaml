@@ -1,0 +1,55 @@
+id: https://example.org/lutaml/bench/publication
+name: publication_catalog
+description: LinkML rendering of the benchmark publication model.
+prefixes:
+  linkml: https://w3id.org/linkml/
+  pub: https://example.org/lutaml/bench/publication
+  xsd: http://www.w3.org/2001/XMLSchema#
+default_prefix: pub
+default_range: string
+imports:
+  - linkml:types
+classes:
+  Publication:
+    description: A published research output.
+    attributes:
+      id:
+        identifier: true
+        required: true
+      title:
+        required: true
+      status:
+        range: Status
+      issued:
+        range: date
+      price:
+        range: float
+      peer_reviewed:
+        range: boolean
+      authors:
+        range: Author
+        multivalued: true
+        required: true
+        inlined_as_list: true
+        minimum_cardinality: 1
+      identifiers:
+        range: Identifier
+        multivalued: true
+        inlined_as_list: true
+  Author:
+    attributes:
+      name:
+        required: true
+      orcid:
+  Identifier:
+    attributes:
+      scheme:
+        range: string
+      value:
+        required: true
+enums:
+  Status:
+    permissible_values:
+      draft:
+      review:
+      final:

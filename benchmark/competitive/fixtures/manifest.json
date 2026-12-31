@@ -1,0 +1,405 @@
+{
+  "schema": "lutaml-competitive-fixtures-v1",
+  "xml": [
+    {
+      "id": "features",
+      "path": "xml/features.xml",
+      "model": "features",
+      "description": "Mixed content, comments, PIs, namespaces, CDATA, residue, and exact decimals.",
+      "expected_facts": {
+        "id": "doc-001",
+        "title_em": [
+          "mixed"
+        ],
+        "paragraph_count": 2,
+        "p1_em": [
+          "emphasis"
+        ],
+        "p2_em": [
+          "second"
+        ],
+        "ref_href": "https://example.org/ref",
+        "ref_text": "a link",
+        "code_lang": "xpath",
+        "code_text": "//book[price > 10 && @currency = \"USD\"]",
+        "amount": "12345678901234567890.5",
+        "amount_currency": "USD",
+        "unit_price": "0.1"
+      },
+      "fidelity": {
+        "comments": [
+          " document comment ",
+          " header comment ",
+          " inline comment ",
+          " trailing comment "
+        ],
+        "processing_instructions": [
+          {
+            "target": "bench-settings",
+            "content": "mode=\"strict\" version=\"2\""
+          },
+          {
+            "target": "inline-pi",
+            "content": "target=\"value\""
+          }
+        ],
+        "namespaces": {
+          "": "urn:lutaml:bench:features",
+          "ali": "http://www.niso.org/schemas/ali/1.0/",
+          "xlink": "http://www.w3.org/1999/xlink"
+        },
+        "cdata": [
+          "//book[price > 10 && @currency = \"USD\"]"
+        ],
+        "unknown_elements": [
+          {
+            "name": "unknown-element",
+            "namespace": "urn:lutaml:bench:features",
+            "text": "residue"
+          },
+          {
+            "name": "license",
+            "namespace": "http://www.niso.org/schemas/ali/1.0/",
+            "text": "http://example.org/license"
+          },
+          {
+            "name": "link",
+            "namespace": "http://www.w3.org/1999/xlink",
+            "text": "residue link"
+          }
+        ],
+        "exact_decimals": [
+          {
+            "xpath": "//*[local-name()='amount']",
+            "value": "12345678901234567890.5"
+          },
+          {
+            "xpath": "//*[local-name()='unit-price']",
+            "value": "0.1"
+          }
+        ],
+        "mixed_order": [
+          {
+            "xpath": "//*[local-name()='p' and @id='p1']",
+            "tokens": [
+              "text:Text before ",
+              "element:em",
+              "text: and ",
+              "element:ref",
+              "text: then ",
+              "element:unknown-element",
+              "text: after.",
+              "comment: inline comment ",
+              "pi:inline-pi"
+            ]
+          },
+          {
+            "xpath": "//*[local-name()='title']",
+            "tokens": [
+              "text:Exact ",
+              "element:em",
+              "text: content & entities"
+            ]
+          }
+        ],
+        "tree_equivalent": true
+      },
+      "mutation": {
+        "description": "Change the root id and verify residue still rides the merge.",
+        "id_attribute": "doc-edited"
+      }
+    },
+    {
+      "id": "niso_sts",
+      "path": "xml/niso-sts-like.xml",
+      "model": "niso_sts",
+      "description": "NISO STS-like journal article (12 sections, 288 paragraphs, 48 references).",
+      "expected_facts": {
+        "article_id": "10.1000/bench.niso.2026",
+        "article_title": "Reproducible Benchmarking of Standards-Style XML Documents",
+        "contributor_count": 6,
+        "abstract_paragraph_count": 2,
+        "section_count": 12,
+        "paragraph_count": 288,
+        "reference_count": 48,
+        "article_type": "research-article"
+      },
+      "fidelity": {
+        "comments": [
+          " document comment: synthetic NISO STS-like benchmark fixture ",
+          " metadata comment ",
+          " body comment ",
+          " trailing comment "
+        ],
+        "processing_instructions": [
+          {
+            "target": "bench-niso",
+            "content": "version=\"1\""
+          }
+        ],
+        "namespaces": {
+          "": "urn:lutaml:bench:niso-sts",
+          "fin": "urn:example:fin"
+        },
+        "unknown_elements": [
+          {
+            "name": "aside",
+            "namespace": "urn:example:fin",
+            "text": "residue aside inside body"
+          },
+          {
+            "name": "footnote",
+            "namespace": "urn:example:fin",
+            "text": "residue footnote at root"
+          }
+        ],
+        "tree_equivalent": true
+      }
+    },
+    {
+      "id": "oscal_catalog",
+      "path": "xml/oscal-catalog-like.xml",
+      "model": "oscal_catalog",
+      "description": "OSCAL catalog-like control catalog (6 groups, 72 controls, 144 params, 360 parts).",
+      "expected_facts": {
+        "uuid": "11111111-2222-4333-8444-555555555555",
+        "title": "Reproducible Benchmark Catalog",
+        "last_modified": "2026-12-31T00:00:00Z",
+        "version": "1.0.0",
+        "oscal_version": "1.1.2",
+        "group_count": 6,
+        "control_count": 72,
+        "param_count": 144,
+        "part_count": 360
+      },
+      "fidelity": {
+        "comments": [
+          " document comment: synthetic OSCAL catalog-like benchmark fixture ",
+          " catalog comment ",
+          " trailing comment "
+        ],
+        "processing_instructions": [
+          {
+            "target": "bench-oscal",
+            "content": "revision=\"2026-12-31\""
+          }
+        ],
+        "namespaces": {
+          "": "http://csrc.nist.gov/ns/oscal/1.0",
+          "ext": "urn:example:oscal-ext"
+        },
+        "unknown_elements": [
+          {
+            "name": "extension",
+            "namespace": "urn:example:oscal-ext",
+            "text": "residue extension"
+          }
+        ],
+        "tree_equivalent": true
+      }
+    },
+    {
+      "id": "ubl_invoice",
+      "path": "xml/ubl-invoice-like.xml",
+      "model": "ubl_invoice",
+      "description": "UBL invoice-like document (240 lines, cac/cbc namespaces, exact decimals).",
+      "expected_facts": {
+        "invoice_id": "INV-2026-0001",
+        "issue_date": "2026-12-31",
+        "currency_code": "USD",
+        "line_count": 240,
+        "first_line_id": "1",
+        "first_line_quantity": "10.5",
+        "first_line_amount": "10000000000000000001.5",
+        "first_price_amount": "1234.56789012345678905",
+        "first_item_name": "Benchmark Item 0001"
+      },
+      "fidelity": {
+        "comments": [
+          " document comment: synthetic UBL invoice-like benchmark fixture ",
+          " invoice comment ",
+          " trailing comment "
+        ],
+        "processing_instructions": [
+          {
+            "target": "bench-ubl",
+            "content": "profile=\"invoice-2\""
+          }
+        ],
+        "namespaces": {
+          "": "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
+          "cac": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
+          "cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
+          "ext": "urn:example:ubl-ext"
+        },
+        "unknown_elements": [
+          {
+            "name": "signature",
+            "namespace": "urn:example:ubl-ext",
+            "text": "residue signature"
+          }
+        ],
+        "exact_decimals": [
+          {
+            "xpath": "(//*[local-name()='LineExtensionAmount'])[1]",
+            "value": "10000000000000000001.5"
+          },
+          {
+            "xpath": "(//*[local-name()='PriceAmount'])[1]",
+            "value": "1234.56789012345678905"
+          },
+          {
+            "xpath": "(//*[local-name()='InvoicedQuantity'])[1]",
+            "value": "10.5"
+          }
+        ],
+        "tree_equivalent": true
+      }
+    },
+    {
+      "id": "publication_instance",
+      "path": "xml/publication.instance.xml",
+      "xsd": "xsd/publication.xsd",
+      "description": "XSD-backed publication catalog instance (200 publications).",
+      "expected_facts": {
+        "catalog_version": "1.0",
+        "publication_count": 200,
+        "first_id": "pub-0001",
+        "first_title": "Benchmark Publication 0001",
+        "first_status": "draft",
+        "first_issued": "2026-01-01",
+        "first_price": "19.99",
+        "first_author_count": 2,
+        "first_author_name": "Author 1a",
+        "first_identifier_count": 2,
+        "first_identifier_value": "10.1000/bench.pub.0001"
+      },
+      "fidelity": {
+        "namespaces": {
+          "": "https://example.org/lutaml/bench/publication"
+        },
+        "tree_equivalent": true,
+        "allow_prefix_aliases": true
+      }
+    },
+    {
+      "id": "polyxml_book",
+      "path": "xml/polyxml-book.xml",
+      "description": "Flat record compatible with PolyXML's schema-driven binding API.",
+      "expected_facts": {
+        "id": "42",
+        "title": "Reproducible Benchmarks",
+        "price": "39.99"
+      }
+    }
+  ],
+  "lml": {
+    "model": "lml/publication.lml",
+    "valid": "lml/publication.data.json",
+    "invalid": {
+      "type": "lml/publication.invalid-type.json",
+      "enum": "lml/publication.invalid-enum.json",
+      "cardinality": "lml/publication.invalid-cardinality.json"
+    },
+    "expected_classes": [
+      "Publication",
+      "Author",
+      "Identifier"
+    ],
+    "expected_facts": {
+      "id": "pub-2026-001",
+      "title": "Reproducible Benchmarking for Model-Driven Standards",
+      "status": "final",
+      "issued": "2026-12-31",
+      "price": "19.99",
+      "peer_reviewed": true,
+      "author_count": 2,
+      "first_author_name": "Ada Lovelace",
+      "first_author_orcid": "0000-0002-1825-0097",
+      "identifier_count": 2,
+      "first_identifier_scheme": "doi",
+      "first_identifier_value": "10.1000/bench.2026.001"
+    }
+  },
+  "xsd": {
+    "supported": {
+      "schema": "xsd/publication.xsd",
+      "instance": "xml/publication.instance.xml",
+      "expected_root": "CatalogType",
+      "expected_classes": [
+        "CatalogType",
+        "PublicationType",
+        "AuthorType",
+        "IdentifierType"
+      ]
+    },
+    "roundtrip": {
+      "schema": "xsd/roundtrip.xsd",
+      "instance": "xml/roundtrip.instance.xml",
+      "expected_root": "Record",
+      "expected_classes": [
+        "Record",
+        "Author"
+      ],
+      "expected_facts": {
+        "id": "rec-1",
+        "note": "bench",
+        "name": "Ada",
+        "count": "7",
+        "published": "2026-12-31",
+        "price": "1.5",
+        "author_given_name": "Ada",
+        "author_orcid": "0000-0002-1825-0097"
+      }
+    },
+    "decimal_limitation": {
+      "schema": "xsd/publication.xsd",
+      "instance": "xml/publication-decimal.instance.xml",
+      "xpath": "//*[local-name()='price']",
+      "expected_exact": "12345678901234567890.5",
+      "reason": "Lutaml::Lml::XsdImporter maps xs:decimal to Float, so values beyond binary64 precision lose digits."
+    },
+    "unsupported_constructs": {
+      "schema": "xsd/publication-extensions.xsd",
+      "supported_root": "Record",
+      "constructs": [
+        {
+          "name": "simpleContent",
+          "xpath": "//*[local-name()='simpleContent']"
+        },
+        {
+          "name": "complexContent",
+          "xpath": "//*[local-name()='complexContent']"
+        },
+        {
+          "name": "any",
+          "xpath": "//*[local-name()='any']"
+        },
+        {
+          "name": "anyAttribute",
+          "xpath": "//*[local-name()='anyAttribute']"
+        },
+        {
+          "name": "group",
+          "xpath": "//*[local-name()='group']"
+        },
+        {
+          "name": "key",
+          "xpath": "//*[local-name()='key']"
+        },
+        {
+          "name": "pattern",
+          "xpath": "//*[local-name()='pattern']"
+        },
+        {
+          "name": "enumeration",
+          "xpath": "//*[local-name()='enumeration']"
+        }
+      ]
+    }
+  },
+  "linkml": {
+    "schema": "linkml/publication.linkml.yaml",
+    "target_class": "Publication"
+  }
+}

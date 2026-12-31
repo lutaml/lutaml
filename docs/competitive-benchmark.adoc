@@ -1,0 +1,70 @@
+= Competitive benchmarks
+
+Status:: Active harness and methodology (lutaml/lutaml#2103).
+
+LutaML publishes a reproducible competitive benchmark harness together with
+its raw results. The harness compares LutaML's Ruby, Python, TypeScript, and
+Rust lanes against external tools on the same fixtures: XML round-trip
+fidelity and performance, multi-language model generation and validation, and
+standards schema import/generation.
+
+== Methodology
+
+The harness lives in
+https://github.com/lutaml/lutaml/tree/main/benchmark/competitive[`benchmark/competitive/`].
+The canonical methodology and rerun instructions are in
+https://github.com/lutaml/lutaml/blob/main/benchmark/competitive/README.adoc[`benchmark/competitive/README.adoc`].
+
+In brief:
+
+* Each lane/tool runs in an isolated worker process over fixtures committed in
+  the repository. Every sample, gate, probe, and unsupported case is written to
+  the raw JSON; the Markdown summary is generated from that JSON.
+* Correctness and fidelity gates are evaluated independently by the harness
+  from the fixture manifest: mixed content order, comments, processing
+  instructions, namespaces, CDATA, unknown/residue elements, exact decimal
+  lexical values, structural tree equivalence, normalized model facts, and
+  valid/invalid validation outcomes and unsupported-construct accounting.
+* Competitor tool versions are pinned in
+  https://github.com/lutaml/lutaml/blob/main/benchmark/competitive/competitors/requirements-python.txt[`requirements-python.txt`]
+  and
+  https://github.com/lutaml/lutaml/blob/main/benchmark/competitive/competitors/package.json[`package.json`];
+  the Rust worker pins `lutaml-rs =0.1.8`. Tools that are unavailable on the
+  running machine are skipped and listed with their probe result. No competitor
+  number is estimated or inferred.
+* Environment metadata (OS, CPU, memory, runtime versions, commit, sample
+  count) is recorded with every result so a table can be interpreted rather
+  than read as a bare number.
+
+== Raw data
+
+* https://github.com/lutaml/lutaml/blob/main/benchmark/competitive/results/latest.json[Raw JSON results] -- full per-sample data, gates, and environment metadata.
+* https://github.com/lutaml/lutaml/blob/main/benchmark/competitive/results/latest.md[Generated Markdown summary] -- availability table, suite tables, failed gates, and unsupported cases.
+* https://github.com/lutaml/lutaml/actions/workflows/competitive-benchmark.yml[CI workflow and artifacts] -- the `competitive-benchmark-results` artifact uploads the complete results directory for each run.
+
+== Reproduce
+
+From a clean checkout:
+
+[source,sh]
+----
+bundle install
+bundle exec ruby benchmark/competitive/run.rb \
+  --output-dir benchmark/competitive/results
+----
+
+To enable the pinned competitor tools as well:
+
+[source,sh]
+----
+benchmark/competitive/setup_competitors.sh
+cargo build --release \
+  --manifest-path benchmark/competitive/workers/rust_worker/Cargo.toml
+bundle exec ruby benchmark/competitive/run.rb \
+  --output-dir benchmark/competitive/results --samples 3
+----
+
+The harness emits `latest.json` and `latest.md`. It exits non-zero when a
+worker or suite fails to run; pass `--strict` to also fail on a LutaML
+correctness/fidelity gate. Known gaps and unsupported capabilities are
+reported explicitly in the results and in the generated summary.

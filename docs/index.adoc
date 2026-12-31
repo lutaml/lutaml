@@ -96,6 +96,7 @@ Fundamental concepts, configuration, and essential features.
 * link:runtime-matrix.adoc[Runtime and package compatibility]
 * link:deprecations.adoc[Deprecated APIs and compatibility policy]
 * link:performance.adoc[Performance, benchmarks, and native lanes]
+* link:competitive-benchmark.adoc[Competitive benchmarks -- methodology and raw results]
 * link:attributes[Attributes] and link:value_types[Value types]
 * link:validation[Validation] and link:collection_validation.adoc[Collection validations]
 * link:xml-pipeline[XML pipeline] and link:references/three-phase-namespace-architecture[Namespace architecture]

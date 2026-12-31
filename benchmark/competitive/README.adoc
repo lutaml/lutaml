@@ -1,0 +1,335 @@
+= Competitive benchmark harness
+
+Status:: Active harness (introduced for lutaml/lutaml#2103).
+
+This directory holds a reproducible, neutral benchmark harness for LutaML and
+the closest external tools. It measures XML round-trip fidelity and
+performance, multi-language model generation and validation, and standards
+schema import/generation workflows. Every run writes raw JSON and a generated
+Markdown summary; availability, correctness gates, failures, and unsupported
+cases are reported explicitly rather than hidden.
+
+== Quick start
+
+From a clean checkout of the repository:
+
+[source,sh]
+----
+bundle install
+bundle exec ruby benchmark/competitive/run.rb \
+  --output-dir benchmark/competitive/results
+----
+
+That single command runs every suite that can execute with the tools found on
+the machine, emits `latest.json` and `latest.md`, and copies generated
+artifacts under `artifacts/`. By default it exits non-zero when a suite or
+worker fails to run; pass `--strict` to also exit non-zero when a LutaML
+correctness/fidelity gate fails. Tools that are not installed are listed as
+unavailable with their probe result; they are never estimated.
+
+To run with the pinned competitor tools (Python virtual environment and Node
+packages installed under this directory, both gitignored):
+
+[source,sh]
+----
+benchmark/competitive/setup_competitors.sh
+cargo build --release \
+  --manifest-path benchmark/competitive/workers/rust_worker/Cargo.toml
+bundle exec ruby benchmark/competitive/run.rb \
+  --output-dir benchmark/competitive/results --samples 3
+----
+
+`setup_competitors.sh` installs the exact versions in
+`competitors/requirements-python.txt` and `competitors/package.json` into
+`benchmark/competitive/.venv` and `benchmark/competitive/.competitors`; it
+never writes into an installed package's own directory. The Rust worker pins
+`lutaml-rs =0.1.8`.
+
+=== Flags
+
+[cols="1,3"]
+|===
+| Flag | Meaning
+
+| `--output-dir DIR` | Output directory for `latest.json`, `latest.md`, and `artifacts/` (default `benchmark/competitive/results`).
+| `--samples N` | Measured samples per operation (default `3`). Every sample is stored in the raw JSON.
+| `--warmup N` | Untimed warmup iterations per operation (default `1`).
+| `--timeout SECONDS` | Timeout per worker job (default `240`).
+| `--only LIST` | Comma-separated suites: `xml`, `multilang`, `standards`.
+| `--python PATH` | Python executable for the Python lanes and competitors (or `BENCH_PYTHON`).
+| `--node PATH` | Node executable (or `BENCH_NODE`).
+| `--node-modules DIR` | `node_modules` directory for the Node packages (or `BENCH_NODE_MODULES`).
+| `--build-rust` | Build the Rust worker with `cargo build --release` before running.
+| `--no-rust` | Skip the Rust worker even if its binary exists.
+| `--strict` | Exit non-zero when a LutaML correctness/fidelity gate fails (worker failures and suite errors are always non-zero).
+| `--quiet` | Do not print the console summary.
+|===
+
+The fixtures are committed. To verify they still match their deterministic
+generator:
+
+[source,sh]
+----
+ruby benchmark/competitive/fixtures/generate.rb --check
+----
+
+== Outputs
+
+`latest.json` (schema `lutaml-competitive-benchmark-v1`) contains:
+
+* `generated_at`, `harness` (command, samples, paths, timeout)
+* `environment` (OS, CPU, memory, Ruby, Ruby gem versions, Git commit/branch,
+  Python/Node/Rust versions, discovered packages and probe commands)
+* `fixtures` (path, byte size, SHA-256 for every XML/XSD/LML fixture)
+* `availability` (every lane and tool with available/unavailable/not-applicable
+  status, version, probe, and reason)
+* `suites` -> `cases`: every case records `status`, `metrics` (every raw sample
+  plus computed summary and phase summaries), `facts`, `artifacts`, `gates`,
+  `unsupported`, `errors`, and `validation_outcomes` where applicable
+* `totals`
+
+`latest.md` is generated from the same JSON and contains the availability
+table, suite tables, every failed gate with expected/actual values, and the
+unsupported/refusal list. The Markdown is never edited by hand.
+
+The CI workflow `.github/workflows/competitive-benchmark.yml` runs the same
+single command with `--strict`, appends `latest.md` to the job summary, and
+uploads the whole results directory as the `competitive-benchmark-results`
+artifact.
+
+== Workloads and fixtures
+
+=== XML round-trip (`xml` suite)
+
+[cols="2,1,4"]
+|===
+| Fixture | Size | Coverage
+
+| `fixtures/xml/features.xml`
+| 1.0 KB
+| Mixed content, XML declaration, document-level and inline comments, processing instructions, default/`ali`/`xlink` namespaces, CDATA, unmodeled residue elements, exact decimals (`12345678901234567890.5`, `0.1`), mapped attributes, and a mutate round-trip.
+
+| `fixtures/xml/niso-sts-like.xml`
+| 60.8 KB
+| NISO STS-like article: 6 contributors, 12 sections, 288 paragraphs, 48 references, document PI, four comments, and `fin:` namespace residue.
+
+| `fixtures/xml/oscal-catalog-like.xml`
+| 82.7 KB
+| OSCAL catalog-like document: 6 groups, 72 controls, 144 parameters, 360 parts, comments, PI, and `ext:` residue.
+
+| `fixtures/xml/ubl-invoice-like.xml`
+| 95.9 KB
+| UBL invoice-like document: 240 lines across default/`cac`/`cbc` namespaces, exact decimals (`10000000000000000001.5`, `1234.56789012345678905`, `10.5`), comments, PI, and `ext:` residue.
+
+| `fixtures/xml/publication.instance.xml`
+| 99.9 KB
+| XSD-backed publication catalog (200 publications) generated to match `fixtures/xsd/publication.xsd`; used by the standards suite and xsdata.
+
+| `fixtures/xml/publication-decimal.instance.xml`
+| 0.4 KB
+| Single publication with an `xs:decimal` beyond binary64 precision; records the LutaML XSD importer's `xs:decimal -> Float` limitation explicitly.
+
+| `fixtures/xml/polyxml-book.xml`
+| 0.1 KB
+| Flat record shaped for PolyXML's schema-driven binding API; run when the PolyXML package is installed.
+|===
+
+LutaML Ruby lanes run each fixture with the `leptris` and `nokogiri` XML
+adapters. Operations are `parse`, `serialize` (pre-parsed object outside the
+timed window), `roundtrip` (`from_xml` + `to_xml`), and `mutate` (change the
+mapped root `id`, then check residue still rides the merge). Competitors run
+the same XSD-backed fixture where executable (`xsdata` on
+`publication.xsd`/`publication.instance.xml` in the standards suite). PolyXML
+runs the flat `polyxml-book.xml` record through its schema API; an explicit
+unsupported probe records that its schema-driven model does not represent the
+mixed content, comments, processing instructions, or prefix-preserving residue
+of the features/NISO/OSCAL/UBL-like fixtures. The synthetic standards-style
+fixtures do not carry full competitor XSDs, so `xsdata` is not claimed for
+them.
+
+Fidelity gates for each XML fixture are declared in `fixtures/manifest.json`
+and evaluated by the harness with Nokogiri, independently of the lane under
+test: well-formedness, comment sequence, processing-instruction sequence,
+namespace bindings (document-wide declarations; prefixes may be declared
+locally), CDATA retention, unknown/residue element retention, exact decimal
+lexical values, mixed-content child order, structural tree equivalence
+(namespace-URI aware; whitespace-only formatting text ignored), and normalized
+model facts. The live XML byte streams of block-only standards fixtures may be
+pretty-printed differently from the compact source; mixed content is checked
+token by token.
+
+=== Multi-language model generation and validation (`multilang` suite)
+
+One LML model, `fixtures/lml/publication.lml`, defines `Publication`, `Author`,
+and `Identifier` with nested models, scalar collections, cardinality bounds,
+and pattern constraints (`status` and `identifier.scheme`). The fixtures include
+a valid JSON document and three invalid documents (wrong float type,
+pattern-violating status, empty required collection).
+
+* *LutaML Ruby*: LML compile, Ruby source generation
+  (`Lutaml::Lml.generate_ruby`), JSON parse + validate, JSON round-trip, and
+  portable bundle export.
+* *LutaML Python* (`lutaml` package, Rust bindings): compile, JSON parse +
+  validate, JSON round-trip, XML round-trip (`publication.lml.xml`).
+* *LutaML TypeScript* (`lutaml` npm package): bundle validation, tampered
+  bundle rejection, and model emission from the Ruby-exported bundle; instance
+  codecs are recorded as unsupported with the package's export list.
+* *LutaML Rust* (`lutaml-rs` crate worker): compile, JSON parse + validate,
+  JSON round-trip, XML round-trip, with a counting global allocator.
+* *Pydantic*, *msgspec*, *LinkML*: equivalent JSON schemas/models, validation
+  of the valid and invalid documents, and JSON round-trip where the tool has
+  one.
+* *LinkML* and *datamodel-code-generator*: model source generation; the
+  datamodel-code-generator lane consumes the committed
+  `fixtures/json/publication.schema.json` (generated and cross-checked by the
+  LutaML standards lane) and validates the same JSON documents.
+
+Fresh-process startup is measured separately for each available lane/tool.
+Validation/casting gates are uniform: valid accepted, and each invalid case
+rejected. Model facts are normalized to the same keys across lanes.
+
+=== Standards import and generation (`standards` suite)
+
+* *XSD import*: `Lutaml::Lml.from_xsd` on `fixtures/xsd/publication.xsd`
+  (supported subset: named complex types, sequences, cardinality, builtin
+  types, direct attributes, target namespace), LML compile, XSD regeneration
+  (`Lutaml::Xml::Schema::XsdSchema.generate`), instance parse/serialize, and a
+  canonical XSD round-trip gate.
+* *Unsupported-construct accounting*: `fixtures/xsd/publication-extensions.xsd`
+  contains `simpleContent`, `complexContent`, `xs:any`, `xs:anyAttribute`,
+  `xs:group`, `xs:key`, and facet restrictions. The harness counts each
+  construct in the source and in the regenerated schema and records one
+  `skipped_by_importer` entry per construct, while gating that the supported
+  subset (`Record` element, `name`/`count`/`tag`, `id`/`note` attributes)
+  survives.
+* *Decimal limitation*: `publication-decimal.instance.xml` records the
+  importer's `xs:decimal -> Float` conversion as an explicit unsupported case
+  (actual parsed value vs. expected exact text).
+* *JSON Schema*: `Lutaml::Model::Schema.to_json` on both the LML-compiled
+  model (through `CompiledModel#to_json_schema`) and an equivalent Ruby model
+  with declared `required`, `values`, `pattern`, and collection bounds
+  (`models/schema_models.rb`), validated with `json_schemer` on the valid and
+  invalid documents. The Ruby-model schema is cross-checked against the
+  committed `fixtures/json/publication.schema.json` and consumed by the
+  datamodel-code-generator lane.
+* *Metaschema datatypes*: NIST Metaschema simple datatypes (`:uuid`,
+  `:email_address`, `:hostname`, `:ip_v4_address`, `:uri_reference`,
+  `:year_month_duration`, `:positive_integer`) validated, with generated JSON
+  Schema facets and XSD patterns checked and direct `Type.valid?` checks
+  recorded for each invalid value. Metaschema module/definition import and
+  JSON Schema/RELAX NG to LML import are recorded as unsupported refusals with
+  probe evidence.
+* *Competitors*: `xsdata` generates dataclasses from `publication.xsd` and
+  parses/serializes `publication.instance.xml` (plus the exact-decimal instance);
+  `datamodel-code-generator` generates Pydantic source from the XSD.
+
+== Method
+
+* *Isolation*: each lane/tool runs in its own subprocess worker (Ruby, Python,
+  Node, or Rust binary). A worker reports per-sample operation CPU and wall
+  time, allocations where the runtime exposes them, peak RSS, output bytes and
+  SHA-256, and normalized facts. Startup rows are fresh processes measured by
+  the parent.
+* *Ruby allocations*: `GC.stat(:total_allocated_objects)` delta inside the
+  timed window with GC disabled and a `GC.start` before each sample.
+* *Rust allocations*: counting global allocator (`alloc`/`realloc` calls and
+  requested bytes) around the timed operation.
+* *Python metrics*: CPU time via `time.process_time()`, peak RSS via
+  `resource.getrusage`; Python allocation counts are not reported (`null`).
+* *Timing*: warmup runs are untimed; every sample is retained in JSON.
+  Markdown reports median and min. Throughput (MB/s) is computed from the
+  relevant byte basis (input bytes for parse/round-trip/validation, output
+  bytes for serialize) and the median CPU time; ops/s is also recorded when a
+  CPU time is available.
+* *Correctness*: gates are computed from the fixture manifest by the harness
+  (Nokogiri/JSON comparison), never by the lane under test. A LutaML case with
+  a failed gate marks the run non-zero; competitor gate failures are reported
+  in the results and failure table without being converted into LutaML
+  failures.
+* *No cherry-picking*: all samples, all gates, all unavailable-tool probes, and
+  all unsupported entries are written to the raw JSON. Markdown rows carry
+  tool, runtime, lane, operation, sample count, and status.
+* *Environment caveat*: timing on shared CI hosts or a loaded developer machine
+  varies between runs. The collected environment block records OS, CPU, host
+  load where available, runtime versions, and commit; compare within a run or
+  rerun rather than across machines.
+
+== Known gaps and observations
+
+These are observations the harness records rather than hides:
+
+* `xs:decimal` values imported from XSD become `Float` in
+  `Lutaml::Lml::XsdImporter`; the exact-decimal limitation case records the
+  lost digits and is marked unsupported.
+* Unsupported XSD constructs listed above are skipped by the importer and
+  accounted one by one; the harness does not claim they round-trip.
+* JSON Schema/RELAX NG to LML import and Metaschema definition/module import are
+  not implemented in LutaML; they appear as unsupported cases with probe
+  evidence.
+* LutaML Python and Rust packages do not expose an XSD schema importer or
+  generator; LutaML TypeScript validates LML bundles and emits model source but
+  does not expose instance codecs. Each is recorded with an explicit probe.
+* Direct `map_element` on a `:decimal` attribute in XML emission currently uses
+  `BigDecimal#to_s` (`0.1e0` engineering notation); the exact-decimal fixtures
+  model decimal elements through `map_content` (or nested value classes), where
+  `Type::Decimal.serialize` emits the plain `to_s("F")` lexical form. The
+  benchmark currently records this as a known observation; the decimal
+  limitation case and exact-decimal gates cover the supported path.
+* The Ruby LML compiler (`Lutaml::Lml::ModelCompiler`) compiles LML
+  declarations into Ruby classes but does not attach declared pattern or
+  cardinality-bound constraints to those classes; a valid document parses, but
+  pattern and minimum-cardinality invalid documents are accepted by the
+  compiled Ruby class. Those outcomes are recorded as explicit unsupported
+  entries for the Ruby LML lane (Python and Rust LML runtimes reject them).
+* LML-compiled optional attributes carry an explicit nil default, which
+  `Lutaml::Model::Lml.export_bundle` refuses as a non-serializable default.
+  The bundle exported for the TypeScript lane therefore uses an equivalent
+  Ruby-declared model (`models/bundle_models.rb`); the refusal is recorded as
+  an unsupported entry on the export case. That bundle uses the builtins the
+  TypeScript `emitModels` generator supports (string, decimal, boolean, hash,
+  nested models and collections); `float` and `date` are accepted by
+  `validateBundle` but rejected by `emitModels` with `unsupported_type`
+  ("requires a lexical codec").
+* Regenerating XSD from an imported model with named complex types and nested
+  model collections emits an inline `<xs:element name="item">` placeholder
+  because imported LML does not carry an explicit `type_name`. The supported
+  round-trip gate uses `fixtures/xsd/roundtrip.xsd` (inline complex types);
+  `publication.xsd` records the regeneration gap as an unsupported entry while
+  gating its imported-model instance facts.
+* The cross-language validation model uses pattern constraints rather than an
+  LML `enum` because the Ruby LML compiler does not map enum-typed attributes
+  for scalar serialization (`scalar value ... maps no content attribute`).
+* `CompiledModel#to_json_schema` emits property types for the LML model but
+  does not carry declared LML pattern/cardinality constraints into the schema;
+  invalid status and empty-author documents satisfy the LML-generated schema.
+  Those outcomes are recorded as explicit unsupported entries; the Ruby-model
+  schema case verifies that LutaML's schema generator emits the constraints
+  when they are declared on a Ruby model. The generated schema also does not
+  emit a `required` array for `required: true` attributes; the invalid fixtures
+  exercise wrong types, bad enum/pattern values, and an empty bounded
+  collection rather than missing required keys.
+* `IpV4Address` and `YearMonthDuration` answer `valid?` false for invalid
+  values, but do not attach their pattern as a type facet, so
+  `Serializable#validate` accepts those invalid values. Direct `valid?` gates
+  pass and the model-validation outcomes are recorded as unsupported entries.
+* XSD regeneration from an imported model does not preserve `use="required"` on
+  attributes, and element wire names that differ from the attribute's Ruby
+  name in nested complex types are regenerated from the attribute name; the
+  supported round-trip fixture avoids these constructs and the gaps are
+  recorded here and on the `publication.xsd` regeneration entry.
+* Fern (Fern-style API SDK generator) is not a comparable lane: it generates API
+  SDKs from API definitions rather than binding models from LML/XSD; it is
+  listed as `not_applicable` in the availability table.
+
+== Extending the harness
+
+* Add an XML fixture under `fixtures/xml/`, add its expectations to
+  `fixtures/manifest.json`, and (for generated fixtures) extend
+  `fixtures/generate.rb`.
+* Add a lane worker under `workers/` and register its command in
+  `lib/runner.rb` (`worker_command`) and availability probe in
+  `lib/environment.rb`.
+* Gate expectations live in `fixtures/manifest.json`; the gate evaluator is
+  `lib/gates.rb`.
+* Re-run `ruby benchmark/competitive/fixtures/generate.rb --check` and the
+  harness before committing.
