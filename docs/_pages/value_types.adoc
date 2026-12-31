@@ -136,7 +136,9 @@ puts event.start_date.class
 === NIST Metaschema types
 
 The NIST Metaschema simple data types are supported as first-class value
-types (https://pages.nist.gov/metaschema/specification/datatypes/). Each
+types (https://pages.nist.gov/metaschema/specification/datatypes/); the
+Metaschema parser/generator gem and the Metaschema layer of the stack are
+described in link:stack[Stack and layers]. Each
 type carries the normative metaschema-datatypes pattern, answers `valid?`
 for a value, and declares it as a restriction facet: attributes typed
 with these types are validated by `model.validate`, and schema

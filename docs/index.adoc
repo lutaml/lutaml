@@ -94,6 +94,8 @@ Fundamental concepts, configuration, and essential features.
 * link:namespace-management.adoc[XML namespace management]
 * link:missing_xml_features.adoc[Missing XML features]
 * link:runtime-matrix.adoc[Runtime and package compatibility]
+* link:stack[Stack and layers] -- LutaML runtimes, Leptris engines, Moxml, Canon and Metaschema
+* link:release-process.adoc[Release train and compatibility] -- compatibility manifest, cross-runtime gate, rollback and backport policy
 * link:deprecations.adoc[Deprecated APIs and compatibility policy]
 * link:performance.adoc[Performance, benchmarks, and native lanes]
 * link:attributes[Attributes] and link:value_types[Value types]

@@ -1,0 +1,319 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.lutaml.org/schemas/release/compatibility-manifest-1.schema.json",
+  "title": "LutaML release-train compatibility manifest",
+  "description": "Machine-readable compatibility metadata published with each lutaml release: the supported LML contract and profile versions, the tested runtime versions and gate revisions, known boundaries, and the stack layers the runtimes are built on. See docs/release-process.adoc.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "manifest_version",
+    "kind",
+    "generated_on",
+    "release",
+    "contract",
+    "profiles",
+    "runtimes",
+    "conformance",
+    "stack",
+    "policy"
+  ],
+  "properties": {
+    "manifest_version": {"const": 1},
+    "kind": {"const": "lutaml-compatibility-manifest"},
+    "generated_on": {"$ref": "#/$defs/date"},
+    "release": {"$ref": "#/$defs/release"},
+    "contract": {"$ref": "#/$defs/contract"},
+    "profiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/profile"}
+    },
+    "runtimes": {
+      "type": "array",
+      "minItems": 4,
+      "items": {"$ref": "#/$defs/runtime"}
+    },
+    "conformance": {"$ref": "#/$defs/conformance"},
+    "stack": {
+      "type": "array",
+      "minItems": 6,
+      "items": {"$ref": "#/$defs/stackLayer"}
+    },
+    "policy": {"$ref": "#/$defs/policy"}
+  },
+  "$defs": {
+    "nonEmptyString": {"type": "string", "minLength": 1},
+    "semver": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([.-][0-9A-Za-z.-]+)?$"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "stringList": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "uniqueItems": true
+    },
+    "idList": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/id"},
+      "uniqueItems": true
+    },
+    "integerList": {
+      "type": "array",
+      "items": {"type": "integer", "minimum": 1},
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "release": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "line",
+        "tag",
+        "tagged_on",
+        "repository",
+        "release_notes"
+      ],
+      "properties": {
+        "name": {"const": "lutaml"},
+        "version": {"$ref": "#/$defs/semver"},
+        "line": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.x$"},
+        "tag": {"type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+"},
+        "tagged_on": {"$ref": "#/$defs/date"},
+        "repository": {"$ref": "#/$defs/url"},
+        "release_notes": {"$ref": "#/$defs/url"}
+      }
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lml_document_versions",
+        "lml_bundle_versions",
+        "plan_ir",
+        "artifact_manifest_versions",
+        "replay_corpus_versions",
+        "xml_canon_profile",
+        "data_profiles"
+      ],
+      "properties": {
+        "lml_document_versions": {"$ref": "#/$defs/integerList"},
+        "lml_bundle_versions": {"$ref": "#/$defs/integerList"},
+        "plan_ir": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "versions"],
+          "properties": {
+            "name": {"const": "lml-plan-ir"},
+            "versions": {"$ref": "#/$defs/integerList"}
+          }
+        },
+        "artifact_manifest_versions": {"$ref": "#/$defs/integerList"},
+        "replay_corpus_versions": {"$ref": "#/$defs/integerList"},
+        "xml_canon_profile": {"type": "string", "minLength": 1},
+        "data_profiles": {"$ref": "#/$defs/stringList"}
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "comparison_modes",
+        "required_case_ids",
+        "target_runtimes"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "kind": {"enum": ["wire", "data", "tree", "bytes"]},
+        "comparison_modes": {
+          "type": "array",
+          "items": {"enum": ["data", "xml_tree", "bytes"]},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "required_case_ids": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "target_runtimes": {"$ref": "#/$defs/idList"}
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "language",
+        "package",
+        "registry",
+        "version",
+        "repository",
+        "report_id",
+        "supported_profiles",
+        "supported_lml",
+        "boundaries",
+        "badges"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "language": {"$ref": "#/$defs/nonEmptyString"},
+        "package": {"$ref": "#/$defs/nonEmptyString"},
+        "facade_crate": {"$ref": "#/$defs/nonEmptyString"},
+        "registry": {"enum": ["rubygems", "crates.io", "pypi", "npm", "wasm"]},
+        "version": {"$ref": "#/$defs/semver"},
+        "repository": {"$ref": "#/$defs/url"},
+        "gate_revision": {"$ref": "#/$defs/sha"},
+        "report_id": {"$ref": "#/$defs/nonEmptyString"},
+        "supported_profiles": {"$ref": "#/$defs/idList"},
+        "supported_lml": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["documents", "bundles", "plan_ir", "artifact_manifests"],
+          "properties": {
+            "documents": {"$ref": "#/$defs/integerList"},
+            "bundles": {"$ref": "#/$defs/integerList"},
+            "plan_ir": {"$ref": "#/$defs/integerList"},
+            "artifact_manifests": {"$ref": "#/$defs/integerList"}
+          }
+        },
+        "boundaries": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "minItems": 1
+        },
+        "badges": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version_url", "link"],
+          "properties": {
+            "version_url": {"$ref": "#/$defs/url"},
+            "link": {"$ref": "#/$defs/url"}
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {"registry": {"const": "rubygems"}},
+            "required": ["registry"]
+          },
+          "then": true,
+          "else": {"required": ["gate_revision"]}
+        }
+      ]
+    },
+    "conformance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "testsuite_repository",
+        "testsuite_revision",
+        "corpus_packages",
+        "corpus_generation",
+        "required_reports",
+        "gate_workflow",
+        "gate_script"
+      ],
+      "properties": {
+        "testsuite_repository": {"$ref": "#/$defs/url"},
+        "testsuite_revision": {"$ref": "#/$defs/sha"},
+        "corpus_packages": {
+          "type": "array",
+          "items": {"enum": ["core", "preservation", "parity"]},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "corpus_generation": {"$ref": "#/$defs/nonEmptyString"},
+        "required_reports": {"$ref": "#/$defs/stringList"},
+        "gate_workflow": {"const": ".github/workflows/release-train.yml"},
+        "gate_script": {"const": "scripts/release/release_gate.rb"}
+      }
+    },
+    "stackLayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "layer",
+        "formats",
+        "summary",
+        "repository",
+        "docs",
+        "packages"
+      ],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"$ref": "#/$defs/nonEmptyString"},
+        "layer": {
+          "enum": [
+            "semantic-runtime",
+            "engine",
+            "processing-model",
+            "canonicalization",
+            "schema-language"
+          ]
+        },
+        "formats": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "summary": {"$ref": "#/$defs/nonEmptyString"},
+        "repository": {"$ref": "#/$defs/url"},
+        "docs": {"$ref": "#/$defs/url"},
+        "packages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["runtime", "name", "registry", "version", "repository"],
+            "properties": {
+              "runtime": {
+                "enum": ["ruby", "rust", "python", "typescript", "wasm", "c"]
+              },
+              "name": {"$ref": "#/$defs/nonEmptyString"},
+              "registry": {
+                "enum": ["rubygems", "crates.io", "pypi", "npm", "source"]
+              },
+              "version": {"$ref": "#/$defs/nonEmptyString"},
+              "repository": {"$ref": "#/$defs/url"}
+            }
+          }
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "checklist"],
+      "properties": {
+        "document": {"$ref": "#/$defs/nonEmptyString"},
+        "checklist": {"$ref": "#/$defs/nonEmptyString"}
+      }
+    }
+  }
+}

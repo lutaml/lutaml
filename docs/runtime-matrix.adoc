@@ -1,25 +1,30 @@
 = Runtime and package compatibility
 
 Status:: Living matrix; versions and support tiers as of 2026-12-31.
-Source of truth:: release workflows and gem manifests in each runtime repository; capability details are tracked in the https://github.com/lutaml/lutaml-rs/blob/main/docs/parity/README.adoc[lutaml-rs parity inventory].
+Source of truth:: release workflows and gem manifests in each runtime repository. The machine-readable release record is
+https://github.com/lutaml/lutaml/blob/main/compatibility/manifest.json[`compatibility/manifest.json`]
+(validated against `schema/release/compatibility.schema.json`); capability details are tracked in the
+https://github.com/lutaml/lutaml-rs/blob/main/docs/parity/README.adoc[lutaml-rs parity inventory].
+See link:stack[Stack and layers] for the Leptris engines, Moxml, Canon and Metaschema layers, and
+link:release-process.adoc[Release train and compatibility] for the gate and rollback/backport policy.
 
 |===
 | Runtime | Package | Current line | Primary surface
 
 | Ruby
 | `lutaml` (RubyGems)
-| 0.12.x
+| 0.12.x (current release 0.12.74)
 | Declarative `Lutaml::Model` DSL, XML/JSON/YAML/TOML/Hash/YAMLS serialization, complement preservation, incremental projection, path/LML, schema generation/import, validation, LML, unified `lutaml` CLI, bundled Rust native KV lane.
 
 | Rust
 | `lutaml-rs` crate (`lutaml` facade)
-| 0.1.8
+| 0.1.9 (current release; 0.1.10 on main)
 | Plan executor, parsanol grammar pipeline, portable LML contracts, model/JSON codec generation, parity inventory.
 
 | Python
 | `lutaml` (PyPI)
 | 0.1.x (current release 0.1.4)
-| `lutaml-rs` 0.1.8 bindings via PyO3/maturin: portable bundle/record validation, LML compile/load, model generation, optional canon surface.
+| `lutaml-rs` bindings via PyO3/maturin: portable bundle/record validation, LML compile/load, model generation, optional canon surface.
 
 | TypeScript / Node
 | `lutaml` (npm)
@@ -28,7 +33,7 @@ Source of truth:: release workflows and gem manifests in each runtime repository
 
 | WASM
 | `lutaml-rs` WASM binding
-| with `lutaml-rs`
+| with lutaml-rs 0.1.9
 | Rust runtime exposed for browser/WASM hosts; see the lutaml-rs README for the current binding API.
 |===
 
@@ -97,5 +102,6 @@ Source of truth:: release workflows and gem manifests in each runtime repository
 * Feature parity between runtimes is deliberately tracked rather than
   assumed: see the
   https://github.com/lutaml/lutaml-rs/blob/main/docs/parity/README.adoc[lutaml-rs parity inventory]
-  (103 features: 2 passing, 81 partial, 14 missing, 6 ruby-host-only; baselines
-  Ruby `lutaml` v0.12.73 and Rust `lutaml-rs` 0.1.8 as of 2026-12-31).
+  (104 features: 2 passing, 92 partial, 4 missing, 6 ruby-host-only; refreshed
+  2026-12-31 against Ruby `lutaml` v0.12.73 and Rust `lutaml-rs` 0.1.10 on main;
+  the current published Rust release is 0.1.9).

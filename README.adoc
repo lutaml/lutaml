@@ -74,27 +74,51 @@ Person.from_json(json_string)
 See link:docs/_pages/quick-start.adoc[Quick Start] for a longer walkthrough and
 link:docs/_tutorials/index.adoc[Tutorials] for step-by-step learning.
 
-== Supported runtimes and engines
+== Supported runtimes, engines, and stack layers
 
 === Runtimes
 
 `lutaml` is the Ruby package on RubyGems (0.12.x line). It requires Ruby 3.0.0
 or later. The test matrix runs Ruby 3.3, 3.4, 4.0, and 4.1 on Ubuntu and macOS
 and Ruby 3.3, 3.4, and 4.0 on Windows RubyInstaller UCRT; precompiled platform
-gems are published for ten platforms. The Rust `lutaml-rs` crate, the Python
-`lutaml` package, the TypeScript/Node `lutaml` package, and the WASM binding
-are separate packages. See link:docs/runtime-matrix.adoc[Runtime and package
-compatibility] for the full matrix and the support tiers.
+gems are published for ten platforms. The Rust `lutaml-rs` crate (with the
+`lutaml` facade crate), the Python `lutaml` package on PyPI, the
+TypeScript/Node `lutaml` package on npm, and the WASM binding are separate
+packages. See link:docs/runtime-matrix.adoc[Runtime and package compatibility]
+for the full matrix and the support tiers, and
+link:docs/_pages/stack.adoc[Stack and layers] for the layers described below.
+
+=== Stack layers
+
+LutaML is built from existing, published layers, each with its own
+repositories and packages:
+
+* **Leptris engines** — the C11 native engine family that `lutaml` and Moxml
+  drive: `leptris` for XML, `yeptris` for YAML/JSON, and `teptris` for TOML,
+  with bindings across Ruby, Rust, Python, and TypeScript/WASM
+  (https://github.com/leptris[github.com/leptris]).
+* **Moxml** — the cross-language XML processing model and conformance suite;
+  `lutaml` XML adapters and the XSD lane run through Moxml
+  (https://github.com/moxml/moxml-ruby[moxml/moxml-ruby], https://www.moxml.org[moxml.org]).
+* **Canon** — canonical forms, canonical digests, and canonical-equivalence
+  comparison: the `canon` Ruby gem (a `lutaml` dependency), the Rust
+  `canon-rs` crate, Python `moxml-canon`, and TypeScript `canon-ts`
+  (https://github.com/moxml/canon[moxml/canon], https://github.com/moxml/canon-rs[moxml/canon-rs]).
+* **Metaschema** — the NIST Metaschema parser/generator gem and the NIST
+  Metaschema datatypes built into `lutaml`
+  (https://github.com/lutaml/metaschema[lutaml/metaschema]).
 
 === Serialization engines and adapters
 
-XML defaults to Nokogiri, uses leptris when that gem is in the bundle, and
-decodes through moxml; REXML is deprecated. YAML uses Psych. JSON uses the
-standard library, with MultiJson and Oj available as optional adapters. TOML
-uses teptris, tomlib, or toml-rb according to what is installed and to the
-platform. JSON-LD, Turtle, and Hash use built-in adapters. The optional
-leptris, yeptris, and teptris native engines are enabled merely by adding them
-to the bundle. See link:docs/_guides/native-engines.adoc[Native engines] and
+Without a native engine gem, XML uses Nokogiri, YAML uses Psych, JSON uses the
+standard library with MultiJson and Oj as optional adapters, and TOML uses
+tomlib or toml-rb according to the platform; REXML is deprecated. Adding the
+optional `leptris`, `yeptris`, or `teptris` gem to the bundle enables the
+native engine with no code changes: `lutaml` prefers `leptris` for XML
+(through Moxml), `yeptris` for YAML and JSON, and `teptris` for TOML, and
+falls back to the standard adapter when absent. JSON-LD, Turtle, and Hash use
+built-in adapters. See
+link:docs/_guides/native-engines.adoc[Native engines] and
 link:docs/_pages/serialization_adapters.adoc[Serialization adapters] for the
 adapter list, configuration, and auto-detection order.
 
@@ -133,6 +157,13 @@ link:docs/deprecations.adoc[Deprecated APIs and compatibility policy].
 * link:docs/runtime-matrix.adoc[Runtime and package compatibility] lists the
   runtime packages, the Ruby support window, the platform tiers, and the
   native lanes.
+* link:docs/_pages/stack.adoc[Stack and layers] presents the LutaML runtimes,
+  the Leptris engine family, Moxml, Canon/canon-rs, and Metaschema with live
+  links, versions, and layer-selection guidance.
+* link:docs/release-process.adoc[Release train and compatibility] documents
+  the compatibility manifest, the cross-runtime conformance gate, and the
+  rollback and backport policy; the machine-readable release record is
+  link:compatibility/manifest.json[compatibility/manifest.json].
 * link:docs/_migrations/index.adoc[Migration guides],
   link:docs/_pages/breaking-changes.adoc[Breaking changes], and
   link:docs/deprecations.adoc[Deprecated APIs] document migration and

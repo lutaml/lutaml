@@ -1,0 +1,416 @@
+{
+  "manifest_version": 1,
+  "kind": "lutaml-compatibility-manifest",
+  "generated_on": "2026-12-31",
+  "release": {
+    "name": "lutaml",
+    "version": "0.12.74",
+    "line": "0.12.x",
+    "tag": "v0.12.74",
+    "tagged_on": "2026-12-31",
+    "repository": "https://github.com/lutaml/lutaml",
+    "release_notes": "https://github.com/lutaml/lutaml/blob/main/RELEASE_NOTES.adoc"
+  },
+  "contract": {
+    "lml_document_versions": [1, 2],
+    "lml_bundle_versions": [1],
+    "plan_ir": {
+      "name": "lml-plan-ir",
+      "versions": [1]
+    },
+    "artifact_manifest_versions": [1],
+    "replay_corpus_versions": [1],
+    "xml_canon_profile": "expanded-names-text-v1",
+    "data_profiles": ["exact-values-decimal-v1"]
+  },
+  "profiles": [
+    {
+      "id": "ruby-native-v1",
+      "kind": "wire",
+      "comparison_modes": ["data", "xml_tree", "bytes"],
+      "required_case_ids": [
+        "core-json",
+        "core-xml-tree",
+        "core-xml-bytes",
+        "core-json-invalid"
+      ],
+      "target_runtimes": ["ruby"]
+    },
+    {
+      "id": "portable-exact-json-v1",
+      "kind": "wire",
+      "comparison_modes": ["data"],
+      "required_case_ids": ["core-json-portable-exact"],
+      "target_runtimes": ["ruby", "rust", "typescript"]
+    },
+    {
+      "id": "expanded-names-text-v1",
+      "kind": "tree",
+      "comparison_modes": ["xml_tree"],
+      "required_case_ids": ["core-xml-tree"],
+      "target_runtimes": ["ruby"]
+    }
+  ],
+  "runtimes": [
+    {
+      "id": "ruby",
+      "language": "Ruby",
+      "package": "lutaml",
+      "registry": "rubygems",
+      "version": "0.12.74",
+      "repository": "https://github.com/lutaml/lutaml",
+      "report_id": "ruby",
+      "supported_profiles": ["ruby-native-v1", "portable-exact-json-v1"],
+      "supported_lml": {
+        "documents": [1, 2],
+        "bundles": [1],
+        "plan_ir": [1],
+        "artifact_manifests": [1]
+      },
+      "boundaries": [
+        "Reference producer of LML bundles, plan IR envelopes and conformance goldens.",
+        "Model YAML I/O is not claimed by the LML conformance corpus; corpus YAML is a schema representation only.",
+        "Native key-value and plan lanes are optional: non-main Ractors and unsupported shapes use the pure-Ruby lane."
+      ],
+      "badges": {
+        "version_url": "https://img.shields.io/gem/v/lutaml.svg",
+        "link": "https://rubygems.org/gems/lutaml"
+      }
+    },
+    {
+      "id": "rust",
+      "language": "Rust",
+      "package": "lutaml-rs",
+      "facade_crate": "lutaml",
+      "registry": "crates.io",
+      "version": "0.1.9",
+      "repository": "https://github.com/lutaml/lutaml-rs",
+      "gate_revision": "6fabb7e36e6f9cfe14739141afe95096440a303e",
+      "report_id": "rust",
+      "supported_profiles": ["portable-exact-json-v1"],
+      "supported_lml": {
+        "documents": [1, 2],
+        "bundles": [1],
+        "plan_ir": [1],
+        "artifact_manifests": [1]
+      },
+      "boundaries": [
+        "Parity inventory refreshed 2026-12-31: 104 features, 2 passing, 92 partial, 4 missing (type.metaschema-pattern, value-map, validation-framework, liquid), 6 ruby-host-only.",
+        "Portable-exact-json-v1 is the conformance target profile; the ruby-native-v1 native case IDs are outside the Rust JSON profile.",
+        "Model YAML I/O is not claimed by the LML conformance corpus."
+      ],
+      "badges": {
+        "version_url": "https://img.shields.io/crates/v/lutaml-rs.svg",
+        "link": "https://crates.io/crates/lutaml-rs"
+      }
+    },
+    {
+      "id": "python",
+      "language": "Python",
+      "package": "lutaml",
+      "registry": "pypi",
+      "version": "0.1.4",
+      "repository": "https://github.com/lutaml/lutaml-py",
+      "gate_revision": "f2f3d89a216cdb9d84bb854dd04d4bfe7c91460b",
+      "report_id": "python",
+      "supported_profiles": ["portable-exact-json-v1"],
+      "supported_lml": {
+        "documents": [1, 2],
+        "bundles": [1],
+        "plan_ir": [1],
+        "artifact_manifests": [1]
+      },
+      "boundaries": [
+        "Bindings over lutaml-rs via PyO3/maturin; wheels target abi3 Python 3.9+.",
+        "Portable bundle/record validation, LML compile/load, model generation and exact-value record round-trip.",
+        "Canonical-equivalence functions are exposed only when the extension is built with the optional canon feature.",
+        "Model YAML I/O is not claimed by the LML conformance corpus."
+      ],
+      "badges": {
+        "version_url": "https://img.shields.io/pypi/v/lutaml.svg",
+        "link": "https://pypi.org/project/lutaml/"
+      }
+    },
+    {
+      "id": "typescript",
+      "language": "TypeScript / Node",
+      "package": "lutaml",
+      "registry": "npm",
+      "version": "0.1.2",
+      "repository": "https://github.com/lutaml/lutaml-ts",
+      "gate_revision": "2daa2ba7bbff7d51a6917cf8fb1f3a3d27a879a9",
+      "report_id": "typescript",
+      "supported_profiles": ["portable-exact-json-v1"],
+      "supported_lml": {
+        "documents": [1, 2],
+        "bundles": [1],
+        "plan_ir": [1],
+        "artifact_manifests": [1]
+      },
+      "boundaries": [
+        "ESM package for Node.js 22 or newer; Ruby remains the reference producer of bundles and goldens.",
+        "LML bundle/document validation, deterministic model, JSON/YAML/XML codec and artifact generation, and the lutaml CLI.",
+        "Generated XML codecs run over the pinned moxml-ts facade; generated YAML codecs delegate to a caller-supplied YAML library.",
+        "Named refusals and unsupported mappings are enumerated in lutaml-ts docs/runtime-surface.md."
+      ],
+      "badges": {
+        "version_url": "https://img.shields.io/npm/v/lutaml.svg",
+        "link": "https://www.npmjs.com/package/lutaml"
+      }
+    },
+    {
+      "id": "wasm",
+      "language": "WebAssembly",
+      "package": "lutaml-rs (wasm feature)",
+      "registry": "wasm",
+      "version": "0.1.9",
+      "repository": "https://github.com/lutaml/lutaml-rs",
+      "gate_revision": "6fabb7e36e6f9cfe14739141afe95096440a303e",
+      "report_id": "node-wasm",
+      "supported_profiles": ["portable-exact-json-v1"],
+      "supported_lml": {
+        "documents": [1, 2],
+        "bundles": [1],
+        "plan_ir": [1],
+        "artifact_manifests": [1]
+      },
+      "boundaries": [
+        "Built from lutaml-rs with the runtime, wasm and canon features through wasm-bindgen; no standalone npm package.",
+        "The WASM conformance runner exercises portable interop, LML canonicalization and JSON transfer over the Node/WASM target.",
+        "Full LutaML model surface parity in WASM is bounded by the Rust runtime inventory."
+      ],
+      "badges": {
+        "version_url": "https://img.shields.io/crates/v/lutaml-rs.svg",
+        "link": "https://github.com/lutaml/lutaml-rs"
+      }
+    }
+  ],
+  "conformance": {
+    "testsuite_repository": "https://github.com/lutaml/lutaml-testsuite",
+    "testsuite_revision": "85de8efc2087dbcb969a1ba50d6f0d15dbae685a",
+    "corpus_packages": ["core", "preservation", "parity"],
+    "corpus_generation": "core-v2 / preservation-v1 / parity-v1",
+    "required_reports": ["ruby", "rust", "python", "typescript", "node-wasm"],
+    "gate_workflow": ".github/workflows/release-train.yml",
+    "gate_script": "scripts/release/release_gate.rb"
+  },
+  "stack": [
+    {
+      "id": "leptris",
+      "name": "Leptris",
+      "layer": "engine",
+      "formats": ["XML"],
+      "summary": "C11 XML 1.0 parser, serializer and XPath 1.0 engine with XSLT and XQuery support; the engine behind Moxml's preferred XML lane and the lutaml XML plan fast path.",
+      "repository": "https://github.com/leptris/leptris",
+      "docs": "https://leptris.github.io",
+      "packages": [
+        {
+          "runtime": "ruby",
+          "name": "leptris",
+          "registry": "rubygems",
+          "version": "1.10.32.0",
+          "repository": "https://github.com/leptris/leptris-ruby"
+        },
+        {
+          "runtime": "rust",
+          "name": "leptris",
+          "registry": "crates.io",
+          "version": "1.10.36",
+          "repository": "https://github.com/leptris/leptris-rs"
+        },
+        {
+          "runtime": "python",
+          "name": "leptris",
+          "registry": "pypi",
+          "version": "1.10.32.0",
+          "repository": "https://github.com/leptris/leptris-py"
+        },
+        {
+          "runtime": "typescript",
+          "name": "leptris",
+          "registry": "npm",
+          "version": "0.1.139",
+          "repository": "https://github.com/leptris/leptris-ts"
+        }
+      ]
+    },
+    {
+      "id": "yeptris",
+      "name": "Yeptris",
+      "layer": "engine",
+      "formats": ["YAML", "JSON"],
+      "summary": "C11 YAML 1.2 and JSON engine: Psych-compatible YAML (compat_11 schema) and exact JSON.parse-compatible parsing; preferred YAML/JSON lane when the gem is bundled.",
+      "repository": "https://github.com/leptris/yeptris",
+      "docs": "https://leptris.github.io",
+      "packages": [
+        {
+          "runtime": "ruby",
+          "name": "yeptris",
+          "registry": "rubygems",
+          "version": "0.6.126.0",
+          "repository": "https://github.com/leptris/yeptris-ruby"
+        },
+        {
+          "runtime": "rust",
+          "name": "yeptris",
+          "registry": "crates.io",
+          "version": "0.6.127",
+          "repository": "https://github.com/leptris/yeptris-rs"
+        },
+        {
+          "runtime": "python",
+          "name": "yeptris",
+          "registry": "pypi",
+          "version": "0.6.127.0",
+          "repository": "https://github.com/leptris/yeptris-py"
+        },
+        {
+          "runtime": "typescript",
+          "name": "yeptris",
+          "registry": "npm",
+          "version": "0.6.126",
+          "repository": "https://github.com/leptris/yeptris-ts"
+        }
+      ]
+    },
+    {
+      "id": "teptris",
+      "name": "Teptris",
+      "layer": "engine",
+      "formats": ["TOML"],
+      "summary": "C11 TOML parser and emitter with tomlib-compatible value semantics; the default TOML lane on every platform when the teptris gem is bundled.",
+      "repository": "https://github.com/leptris/teptris",
+      "docs": "https://leptris.github.io",
+      "packages": [
+        {
+          "runtime": "ruby",
+          "name": "teptris",
+          "registry": "rubygems",
+          "version": "0.3.42.1",
+          "repository": "https://github.com/leptris/teptris-ruby"
+        },
+        {
+          "runtime": "rust",
+          "name": "teptris",
+          "registry": "crates.io",
+          "version": "0.4.11",
+          "repository": "https://github.com/leptris/teptris-rs"
+        },
+        {
+          "runtime": "python",
+          "name": "teptris",
+          "registry": "pypi",
+          "version": "0.3.42.0",
+          "repository": "https://github.com/leptris/teptris-py"
+        },
+        {
+          "runtime": "typescript",
+          "name": "teptris",
+          "registry": "npm",
+          "version": "0.3.51",
+          "repository": "https://github.com/leptris/teptris-ts"
+        }
+      ]
+    },
+    {
+      "id": "moxml",
+      "name": "Moxml",
+      "layer": "processing-model",
+      "formats": ["XML"],
+      "summary": "Cross-language XML processing model: a shared document model and conformance suite with Ruby (reference implementation and processing-model SSOT), Rust, Python and TypeScript runtimes. lutaml and its XSD lane run XML through Moxml.",
+      "repository": "https://github.com/moxml/moxml-ruby",
+      "docs": "https://www.moxml.org",
+      "packages": [
+        {
+          "runtime": "ruby",
+          "name": "moxml",
+          "registry": "rubygems",
+          "version": "0.6.96",
+          "repository": "https://github.com/moxml/moxml-ruby"
+        },
+        {
+          "runtime": "rust",
+          "name": "moxml",
+          "registry": "crates.io",
+          "version": "0.1.23",
+          "repository": "https://github.com/moxml/moxml-rs"
+        },
+        {
+          "runtime": "python",
+          "name": "moxml",
+          "registry": "pypi",
+          "version": "0.1.9",
+          "repository": "https://github.com/moxml/moxml-py"
+        },
+        {
+          "runtime": "typescript",
+          "name": "@moxml/moxml",
+          "registry": "npm",
+          "version": "0.1.18",
+          "repository": "https://github.com/moxml/moxml-ts"
+        }
+      ]
+    },
+    {
+      "id": "canon",
+      "name": "Canon",
+      "layer": "canonicalization",
+      "formats": ["XML", "JSON", "YAML", "HTML"],
+      "summary": "Canonical forms, canonical digests and canonical-equivalence comparison: the Ruby canon gem, Rust canon-rs (XML C14N 1.1, RFC 8785 JCS, YAML), Python moxml-canon bindings and the TypeScript canon-ts runtime. lutaml depends on the Ruby canon gem; lutaml-rs exposes canon as an opt-in feature.",
+      "repository": "https://github.com/moxml/canon",
+      "docs": "https://www.moxml.org/docs/canon",
+      "packages": [
+        {
+          "runtime": "ruby",
+          "name": "canon",
+          "registry": "rubygems",
+          "version": "0.3.154",
+          "repository": "https://github.com/moxml/canon"
+        },
+        {
+          "runtime": "rust",
+          "name": "canon-rs",
+          "registry": "crates.io",
+          "version": "0.1.11",
+          "repository": "https://github.com/moxml/canon-rs"
+        },
+        {
+          "runtime": "python",
+          "name": "moxml-canon",
+          "registry": "pypi",
+          "version": "0.1.3",
+          "repository": "https://github.com/moxml/canon-py"
+        },
+        {
+          "runtime": "typescript",
+          "name": "canon-ts",
+          "registry": "source",
+          "version": "0.1.0",
+          "repository": "https://github.com/moxml/canon-ts"
+        }
+      ]
+    },
+    {
+      "id": "metaschema",
+      "name": "Metaschema",
+      "layer": "schema-language",
+      "formats": ["Metaschema XML", "XSD", "JSON Schema"],
+      "summary": "NIST Metaschema support: the Ruby metaschema gem parses and generates Metaschema XML and emits XSD, JSON Schema and Lutaml::Model classes; the NIST Metaschema simple data types ship as lutaml value types. Rust parity of type.metaschema-pattern is an open inventory item.",
+      "repository": "https://github.com/lutaml/metaschema",
+      "docs": "https://pages.nist.gov/metaschema",
+      "packages": [
+        {
+          "runtime": "ruby",
+          "name": "metaschema",
+          "registry": "rubygems",
+          "version": "0.2.11",
+          "repository": "https://github.com/lutaml/metaschema"
+        }
+      ]
+    }
+  ],
+  "policy": {
+    "document": "docs/release-process.adoc",
+    "checklist": "docs/release-process.adoc#release-checklist"
+  }
+}

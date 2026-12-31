@@ -4,7 +4,9 @@ LML is a versioned, language-neutral description of model declarations. It carri
 model data and mappings; it does not carry executable defaults, serializers,
 constructors, or application behavior. This reference records the effective v2
 contract from issue #1033. A contract being effective does not mean every
-producer, consumer, or command has shipped; see the capability status below.
+producer, consumer, or command has the same surface in every runtime; see the
+capability status below and link:../../runtime-matrix[Runtime and package
+compatibility] for each runtime's supported profiles and boundaries.
 
 == Versions and identities
 
@@ -235,11 +237,11 @@ cards merge.
 | Artifact manifest verification
 | Available through `Lutaml::Model::Lml::ArtifactVerifier` (see the cross-language guide for an example).
 
-| TypeScript and Rust bundle consumers and generators
-| Contract defined; implementation and package commands pending.
+| TypeScript, Rust and Python bundle consumers and generators
+| Available in `lutaml-ts` (npm `lutaml`: bundle/document validation, deterministic model and JSON/YAML/XML codec generation, artifact generation and verification, CLI), `lutaml-rs` (crate and `lutaml` facade) and `lutaml-py` (PyPI `lutaml`: portable validation, LML compile/load, model generation). Supported profiles and gate revisions: `compatibility/manifest.json`.
 
 | WASM consumers and artifact verification
-| Contract defined; implementation and package commands pending.
+| Available through the `lutaml-rs` WASM binding; the `lutaml-testsuite` Node/WASM runner exercises portable interop, LML canonicalization and JSON transfer.
 
 | Ruby CLI
 | Available as `lutaml-lml export`, `verify` and `import` (`exe/lutaml-lml`).

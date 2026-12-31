@@ -23,6 +23,8 @@ Technical reference documentation and architecture details for Lutaml::Model.
 Understanding how Lutaml::Model works internally:
 
 * link:../architecture[Architecture] - Three-layer architecture overview
+* link:../../stack[Stack and layers] - LutaML runtimes and the Leptris, Moxml, Canon and Metaschema layers
+* link:../../release-process[Release train and compatibility] - Compatibility manifest, release gate, rollback and backport policy
 * link:../three-phase-namespace-architecture[Namespace Architecture] - XML namespace implementation
 
 == Extending Lutaml::Model

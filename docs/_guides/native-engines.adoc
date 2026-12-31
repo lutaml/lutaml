@@ -4,19 +4,24 @@ By default, `lutaml` serializes through the same engines every Ruby
 install already has: Nokogiri (via moxml) for XML, Psych for YAML, the
 `json` gem for JSON.
 
-The leptris family of native engines is a drop-in performance upgrade:
+The Leptris family of native engines is a drop-in performance upgrade. Each
+engine is a C library with Ruby, Rust, Python and TypeScript/WASM bindings;
+link:../../stack[Stack and layers] lists the package versions and
+repositories for each runtime, and `compatibility/manifest.json` records the
+current versions:
 
 * **leptris** — the XML engine moxml drives. When the `leptris` gem is in
   your bundle, moxml prefers it over Nokogiri for parsing and
-  serialization.
+  serialization. Source: https://github.com/leptris/leptris[leptris/leptris].
 * **yeptris** — the YAML/JSON engine. When the `yeptris` gem is in your
   bundle, lutaml's YAML and JSON adapters resolve to the yeptris
-  engine.
+  engine. Source: https://github.com/leptris/yeptris[leptris/yeptris].
 * **teptris** — the TOML engine. When the `teptris` gem is in your
   bundle it becomes the TOML default on every platform (0.2.12+ parses
   ~3x and dumps ~8x faster than tomlib, and the Windows mingw-ucrt
   prebuilts are back), giving Windows native TOML and retiring the
   tomlib-segfault workaround (previously pure-Ruby toml-rb only).
+  Source: https://github.com/leptris/teptris[leptris/teptris].
 
 Opting in is purely a bundle decision — no code changes, no gemspec
 requirements:

@@ -1,0 +1,290 @@
+= LutaML release train and compatibility
+
+Status:: Active policy (2026-12-31).
+Machine-readable source:: https://github.com/lutaml/lutaml/blob/main/compatibility/manifest.json[`compatibility/manifest.json`], schema https://github.com/lutaml/lutaml/blob/main/schema/release/compatibility.schema.json[`schema/release/compatibility.schema.json`].
+
+A `lutaml` release is a release-train event, not a single-gem event. The
+release train synchronizes the supported LML contract and profile versions,
+the Ruby `lutaml` package, and the runtime packages built on the same contract
+(`lutaml-rs` and its `lutaml` facade, `lutaml-py`, `lutaml-ts`, and the WASM
+binding). No patch release publishes until the cross-runtime conformance gate
+and the clean-install smoke tests pass.
+
+See link:stack[Stack and layers] for the layers the runtimes are built on and
+link:runtime-matrix.adoc[Runtime and package compatibility] for the runtime
+support window.
+
+== Compatibility manifest
+
+Every release publishes `compatibility/manifest.json` as the machine-readable
+record of:
+
+* the `lutaml` release version, line, tag and release date;
+* the supported contract versions: LML document v1/v2, bundle v1,
+  `lml-plan-ir` v1, artifact manifest v1, replay corpus v1, the
+  `expanded-names-text-v1` XML tree profile and the `exact-values-decimal-v1`
+  data profile;
+* the profiles and their required conformance case IDs, mirroring the pinned
+  corpus index at `spec/fixtures/lml_conformance/core/index.json`;
+* each runtime's package, registry, version, gate revision, supported
+  profiles, supported LML versions, boundaries and badges;
+* the conformance pins: the `lutaml-testsuite` revision, corpus packages,
+  required runner reports, gate workflow and gate script;
+* the stack layers and their package versions (Leptris engines, Moxml, Canon,
+  Metaschema);
+* the repository-relative location of this policy and its release checklist.
+
+The manifest is validated on every pull request and before every publish:
+
+[source,sh]
+----
+ruby scripts/release/compatibility_manifest.rb validate --docs
+bundle exec rspec spec/release/compatibility_manifest_spec.rb
+----
+
+`validate` checks the JSON Schema, the tree's own constants
+(`lib/lutaml/model/version.rb`, LML document/bundle/plan-IR versions), the
+pinned corpus index (profiles, required cases, comparison modes, data
+profiles), runtime consistency, and agreement with this document and
+link:stack[Stack and layers]. `validate --docs` is included in the release
+gate and in the docs workflow.
+
+The manifest is also published as a release asset named `compatibility.json`
+and attached to the GitHub release, and the docs workflow publishes a copy at
+the root of the documentation site as `compatibility.json`; the website
+project cards and use-case pages consume the manifest instead of maintaining
+hand-edited versions. The committed manifest at the release tag is the
+authoritative copy.
+
+=== Updating the manifest
+
+A dispatched version bump updates `lib/lutaml/model/version.rb` and the
+manifest in the same bump commit:
+
+[source,sh]
+----
+ruby scripts/release/compatibility_manifest.rb update --release-version 0.12.75 --date 2027-01-02
+ruby scripts/release/compatibility_manifest.rb update --runtime python --version 0.1.5 --gate-revision <sha>
+ruby scripts/release/compatibility_manifest.rb release-asset --out pkg/compatibility.json
+----
+
+The `update` command rewrites the matching version marker in
+link:runtime-matrix.adoc[the runtime matrix] as well, so the manifest and the
+docs cannot drift.
+
+== Cross-runtime conformance release gate
+
+The gate is the reusable workflow `.github/workflows/release-train.yml`
+(`workflow_call`, `workflow_dispatch`, and pull requests touching the
+manifest, schema, gate scripts, LML corpus, runtime matrix or stack page). The
+`release` job in `.github/workflows/release.yml` depends on it through a
+`parity-gate` job, so a failing gate blocks publication of every gem artifact.
+
+[cols="1,2,3",options="header"]
+|===
+| Gate job | What it runs | Failure blocks
+
+| `manifest`
+| `compatibility/manifest.json` schema and tree validation with `--docs`, plus `spec/release/compatibility_manifest_spec.rb`
+| Any release, merge to main, docs publish
+
+| `corpus`
+| `scripts/lml/export_conformance.rb --check`, `scripts/lml/export_preservation.rb --check`, `scripts/lml/export_parity_corpus.rb --check` against the pinned `lutaml-rs` inventory checkout, and the LML contract specs (`lml_conformance`, `lml_preservation`, `lml_document`, `lml_plan_ir`, `lml_artifact_verifier`, `lml_parity_corpus`, `transfer_schema`)
+| Any release
+
+| `ruby-install`
+| Builds the source gem (or downloads the release workflow's prebuilt `x86_64-linux-gnu` artifact), installs it into a fresh `GEM_HOME` with `scripts/release/install_smoke.sh`, runs the installed-gem smoke and `scripts/release/clean_install_smoke.rb`, then runs the `lutaml-testsuite` Ruby conformance runner against the installed gem
+| Any release
+
+| `rust-runner`
+| Checks out `lutaml-rs` at the manifest `rust.gate_revision`, builds the crate fresh, and runs the `lutaml-testsuite` Rust runner against it
+| Any release
+
+| `python-runner`
+| Checks out `lutaml-py` at the manifest `python.gate_revision`, builds its extension fresh and runs its test suite, emitting a runtime report
+| Any release
+
+| `typescript-runner`
+| Checks out `lutaml-ts` at the manifest `typescript.gate_revision`, runs `npm ci`, builds and runs the TypeScript test suite, and verifies the generated-artifact digest with `scripts/lml/verify_artifacts.rb`
+| Any release
+
+| `node-wasm-runner`
+| Checks out `lutaml-rs` at the WASM `gate_revision`, builds the portable WASM package with `wasm-bindgen` and runs the `lutaml-testsuite` Node/WASM runner
+| Any release
+
+| `gate-report`
+| Runs `scripts/release/release_gate.rb --reports` over every runner report, requires a single `PASS` report for each `conformance.required_reports` runtime, and uploads `release-gate-report.json`
+| Any release
+|===
+
+Each runtime runner emits a JSON report of the form
+`{"runtime", "version", "checks", "status"}`. `scripts/release/release_gate.rb`
+fails loudly when a required runtime report is missing, duplicated, not
+`PASS`, or reports zero checks, and records the consolidated result in
+`release-gate-report.json` together with the manifest release and contract
+versions. The release job downloads that report and attaches it, with
+`compatibility.json`, to the GitHub release.
+
+=== Clean-install smoke hooks
+
+`scripts/release/install_smoke.sh GEM_FILE [EXPECTED_VERSION]` is the single
+hook for clean-install verification. It installs the gem under test into a
+temporary `GEM_HOME`, copies the smoke scripts out of the repository, and runs
+them with the repository absent from the load path:
+
+* `.github/scripts/test_installed_gem.rb` — installed-gem boot surface: native
+  extension load, format round-trips, installed version assertion;
+* `scripts/release/clean_install_smoke.rb` — model round-trips, LML v2 bundle
+  export/import and materialization verification, plan IR export/load/import,
+  and the `portable-exact-json-v1` encoding.
+
+The same scripts run in two places: before publish on the freshly built
+artifact in the gate, and after publish inside the existing clean-install step
+of `.github/workflows/release.yml` (the published version is polled on
+RubyGems, installed into a clean `GEM_HOME`, and passed through both smoke
+scripts).
+
+== Compatibility policy
+
+Contract versions are immutable identities. Once published, the meaning of a
+document, bundle, plan envelope, artifact manifest or profile never changes.
+
+[cols="1,2,2",options="header"]
+|===
+| Change | Classification | Required process
+
+| New optional declaration or new named error code that older readers can refuse or ignore without changing accepted documents
+| Additive
+| Minor or patch release per the owner's version decision; manifest notes the addition; conformance corpus stays on the same generation; gate must pass
+
+| New required declaration, changed canonical bytes/checksums, changed default, changed profile semantics, or removed/renamed declaration
+| Contract-breaking
+| New contract version (for example LML document v3, bundle v2, plan version 2, or a new profile ID); old versions remain readable; readers refuse unknown versions with a named `unsupported_version` error; owner decides the release version
+
+| Bug fix that changes output bytes for an existing contract version
+| Contract-breaking (unless the existing output was refused or clearly invalid)
+| New contract version or corpus generation; never silently rewrite the old golden files
+
+| Platform, packaging or clean-install fix
+| Compatible
+| Patch release; manifest gate revision updates; clean-install smoke proves the artifact
+
+| New runtime capability within an existing profile
+| Additive
+| Manifest boundary list updated; parity inventory updated; gate proves the new surface
+|===
+
+Rules:
+
+1. Published contract versions and profile IDs are never reinterpreted. If a
+   version is wrong, a new version is introduced and the old one is refused
+   only with a named error after the documented deprecation window in
+   link:deprecations.adoc[Deprecated APIs and compatibility policy].
+2. Conformance goldens are append-only per corpus package. A changed case
+   meaning requires a new `generation` value and new files; existing package
+   indexes and manifests are never edited in place.
+3. The compatibility manifest published with a tag describes that tag. A
+   later manifest never retroactively changes an earlier release.
+4. Consumers may pin a manifest release and contract versions; the manifest's
+   `contract` and `profiles` sections are the advertised compatibility surface.
+
+== Rollback policy
+
+Rollback is a forward, coordinated release-train operation. It never rewrites
+published contract versions or re-publishes an already-used version number.
+
+=== When a release must be rolled back
+
+Roll back when a published artifact fails clean install, loads the wrong
+native or contract surface, shows a cross-runtime parity mismatch against the
+manifest, corrupts documents or data, or introduces a security defect.
+
+=== Rollback procedure
+
+. Identify the affected release, runtime, contract version, profile and
+  conformance runner from `release-gate-report.json` and the manifest. Do not
+  guess from package age or registry order.
+. Stop the release train: disable further publishes and keep the failed
+  manifest and gate report as evidence. Do not edit the failed tag's manifest.
+. Protect consumers first. Where the published artifact is broken at install or
+  load time, a yank on RubyGems/PyPI/npm/crates.io may be proposed; yanking is
+  an owner decision and is never performed automatically. RubyGems forbids
+  re-pushing a yanked version, so the replacement always receives a new version
+  number chosen by the owner.
+. Revert the offending change on main and restore the previous compatible
+  contract support. Dual-read support is preferred: accept the old versions
+  while refusing the new one with a named error.
+. Update `compatibility/manifest.json` with a release-version bump chosen by
+  the owner, pin the rollback runtime revisions and restore the previous
+  `contract`/`profiles` entries. Run the full release-train gate (manifest,
+  corpus, clean install, every required runtime report).
+. Publish the replacement patch release with `compatibility.json` and
+  `release-gate-report.json`, and record the rollback and the affected
+  versions in `RELEASE_NOTES.adoc`.
+. After the replacement is live, re-run the clean-install smoke against the
+  published version and confirm the cross-runtime runners report `PASS`.
+
+=== Rollback acceptance
+
+A rollback is complete only when the gate passes for the replacement release,
+clean install smoke passes on the published artifact, the manifest's contract
+versions match the previous known-good set, and every required runner report
+is `PASS`.
+
+== Backport policy
+
+* Only the current patch line (currently `0.12.x`) receives backports. Older
+  lines are read-only; users move forward through the manifest-pinned
+  compatibility surface.
+* Backport-eligible: correctness and security fixes, packaging and clean-install
+  fixes, platform support fixes, documentation corrections, and conformance
+  fixes that do not change canonical bytes, checksums, or accepted documents.
+* Not backport-eligible: new contract versions, new profile IDs, changed
+  canonical output, changed goldens, new generated-artifact layouts, new native
+  lane capabilities, and parity features that alter generated output. These
+  ship in the next release according to the owner's version decision, with a
+  new contract version where required.
+* Procedure: branch from the release line, apply the minimal fix, open a PR
+  against that line, run the same release-train gate with the line's manifest,
+  update the line's manifest runtime/contract entries and `RELEASE_NOTES.adoc`,
+  and publish through the release workflow. Never cherry-pick a
+  contract-breaking change and present it as a patch.
+* If a security fix must change output for an existing contract version, ship
+  it behind a new contract version or profile ID, document the old behavior's
+  deprecation, and keep the old version readable until the documented removal
+  release.
+
+[#release-checklist]
+== Release checklist
+
+=== Before publishing
+
+. Confirm the version decision with the owner and confirm `lib/lutaml/model/version.rb` and `compatibility/manifest.json` agree (the bump PR updates both).
+. Run `ruby scripts/release/compatibility_manifest.rb validate --docs`.
+. Run the LML corpus checks: `scripts/lml/export_conformance.rb --check`, `scripts/lml/export_preservation.rb --check`, `scripts/lml/export_parity_corpus.rb --check --inventory <lutaml-rs checkout>`.
+. Run the full test suite gate in the release workflow.
+. Build the platform gems and confirm every artifact passes `scripts/release/install_smoke.sh`.
+. Confirm the release-train workflow is green: `manifest`, `corpus`, `ruby-install`, `rust-runner`, `python-runner`, `typescript-runner`, `node-wasm-runner`, and `gate-report`.
+. Confirm `release-gate-report.json` lists every required runtime report as `PASS` with non-zero checks.
+
+=== Publishing
+
+. Publish through `.github/workflows/release.yml` only (never hand-edit version files or push tags manually).
+. Attach `CHECKSUMS`, `compatibility.json` and `release-gate-report.json` to the GitHub release.
+. Confirm the release tag's committed `compatibility/manifest.json` is the copy attached as `compatibility.json`.
+
+=== After publishing
+
+. Run the post-publish clean-install smoke against the version on the registry (`scripts/release/install_smoke.sh` or the release workflow step).
+. Verify all declared platform artifacts are present and not yanked.
+. Confirm the website project cards and docs runtime matrix reflect the new manifest (docs workflow validates agreement).
+. For a rollback or backport, follow the Rollback policy or Backport policy above and record the outcome in `RELEASE_NOTES.adoc`.
+
+== See also
+
+* link:stack[Stack and layers]
+* link:runtime-matrix.adoc[Runtime and package compatibility]
+* link:deprecations.adoc[Deprecated APIs and compatibility policy]
+* link:references/lml-contract[LML contract]
+* link:references/lml-conformance[LML core conformance replay]
+* link:guides/native-engines[Native engines (leptris / yeptris / teptris)]

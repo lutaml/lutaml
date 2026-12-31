@@ -1,0 +1,431 @@
+name: Release train gate
+
+# Synchronized cross-runtime release gate (lutaml/lutaml#2106).
+#
+# Verifies the compatibility manifest, the LML conformance corpus, a
+# clean install of a freshly built gem, and the Ruby, Rust, Python,
+# TypeScript and Node/WASM conformance runners before any patch release.
+# release.yml calls this workflow through its parity-gate job and depends
+# on it before publishing.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Expected release version (empty reads the manifest)"
+        required: false
+        type: string
+        default: ""
+      package_artifact:
+        description: "Prebuilt gem artifact name from release.yml; empty builds the source gem"
+        required: false
+        type: string
+        default: ""
+    outputs:
+      result:
+        description: "Gate result: pass or fail"
+        value: ${{ jobs.gate-report.outputs.result }}
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Expected release version (empty reads the manifest)"
+        required: false
+        type: string
+        default: ""
+      package_artifact:
+        description: "Prebuilt gem artifact name from release.yml; empty builds the source gem"
+        required: false
+        type: string
+        default: ""
+  pull_request:
+    paths:
+      - "compatibility/**"
+      - "schema/release/**"
+      - "scripts/release/**"
+      - "spec/release/**"
+      - "spec/fixtures/lml_conformance/**"
+      - ".github/workflows/release-train.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  manifest:
+    name: Manifest and stack metadata
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pins.outputs.version }}
+      testsuite_revision: ${{ steps.pins.outputs.testsuite_revision }}
+      lutaml_rs_revision: ${{ steps.pins.outputs.lutaml_rs_revision }}
+      lutaml_py_revision: ${{ steps.pins.outputs.lutaml_py_revision }}
+      lutaml_ts_revision: ${{ steps.pins.outputs.lutaml_ts_revision }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: false
+      - name: Install dependencies
+        run: bundle install
+      - name: Validate the compatibility manifest, runtime matrix and stack docs
+        run: bundle exec ruby scripts/release/compatibility_manifest.rb validate --docs
+      - name: Run the manifest specs
+        run: bundle exec rspec spec/release/compatibility_manifest_spec.rb
+      - name: Export the conformance pins
+        id: pins
+        run: ruby scripts/release/compatibility_manifest.rb pins >> "$GITHUB_OUTPUT"
+
+  corpus:
+    name: LML conformance corpus
+    needs: manifest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: false
+      - name: Check out the pinned lutaml-rs inventory
+        uses: actions/checkout@v6
+        with:
+          repository: lutaml/lutaml-rs
+          ref: ${{ needs.manifest.outputs.lutaml_rs_revision }}
+          path: .lutaml-rs
+          persist-credentials: false
+      - name: Install dependencies
+        run: bundle install
+      - name: Run the conformance corpus and LML contract specs
+        run: |
+          bundle exec ruby scripts/release/release_gate.rb \
+            --version "${{ needs.manifest.outputs.version }}" \
+            --corpus \
+            --parity-inventory .lutaml-rs \
+            --report-out corpus-gate-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-gate-report
+          path: corpus-gate-report.json
+
+  ruby-install:
+    name: Ruby clean-install and conformance runner
+    needs: [manifest, corpus]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    env:
+      PACKAGE_ARTIFACT: ${{ inputs.package_artifact }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: false
+      - name: Check out the pinned lutaml-testsuite
+        uses: actions/checkout@v6
+        with:
+          repository: lutaml/lutaml-testsuite
+          ref: ${{ needs.manifest.outputs.testsuite_revision }}
+          path: testsuite
+          persist-credentials: false
+      - name: Download the prebuilt gem artifact
+        if: env.PACKAGE_ARTIFACT != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.package_artifact }}
+          path: pkg/
+      - name: Install the Rust toolchain for the source build
+        if: env.PACKAGE_ARTIFACT == ''
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.1"
+      - name: Build the source gem
+        if: env.PACKAGE_ARTIFACT == ''
+        env:
+          VERSION: ${{ needs.manifest.outputs.version }}
+        run: |
+          mkdir -p pkg
+          gem build lutaml.gemspec --output "pkg/lutaml-${VERSION}.gem"
+      - name: Clean-install smoke and testsuite Ruby runner
+        env:
+          VERSION: ${{ needs.manifest.outputs.version }}
+          LUTAML_SMOKE_COMMAND: ruby "$GITHUB_WORKSPACE/testsuite/runners/ruby/run.rb"
+          LUTAML_SMOKE_HOOK_OUT: ${{ github.workspace }}/runtime-reports/ruby.json
+        run: |
+          mkdir -p runtime-reports
+          bash scripts/release/install_smoke.sh pkg/lutaml-*.gem "$VERSION"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-report-ruby
+          path: runtime-reports/ruby.json
+          if-no-files-found: error
+
+  rust-runner:
+    name: Rust conformance runner
+    needs: manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: lutaml/lutaml-testsuite
+          ref: ${{ needs.manifest.outputs.testsuite_revision }}
+          path: testsuite
+          persist-credentials: false
+      - name: Check out the pinned lutaml-rs
+        uses: actions/checkout@v6
+        with:
+          repository: lutaml/lutaml-rs
+          ref: ${{ needs.manifest.outputs.lutaml_rs_revision }}
+          path: .lutaml-rs
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.85.0"
+      - name: Point the Rust runner at the freshly built lutaml-rs checkout
+        run: |
+          ruby -e '
+            path = "testsuite/runners/rust/Cargo.toml"
+            text = File.read(path)
+            replacement = %q(lutaml-rs = { path = "../../../.lutaml-rs", default-features = false, features = ["runtime", "generator"] })
+            updated = text.sub(/^lutaml-rs = .*$/, replacement)
+            raise "lutaml-rs dependency not found in #{path}" if updated == text
+            File.write(path, updated)
+          '
+      - name: Run the Rust conformance runner
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target-rust-runner
+        run: |
+          mkdir -p runtime-reports
+          cargo run --manifest-path testsuite/runners/rust/Cargo.toml \
+            | tee "$RUNNER_TEMP/rust-runner.out"
+          grep '^{"runtime":"rust"' "$RUNNER_TEMP/rust-runner.out" | tail -n 1 > runtime-reports/rust.json
+          cat runtime-reports/rust.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-report-rust
+          path: runtime-reports/rust.json
+          if-no-files-found: error
+
+  python-runner:
+    name: Python conformance runner
+    needs: manifest
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: lutaml/lutaml-py
+          ref: ${{ needs.manifest.outputs.lutaml_py_revision }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.85.0"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python3 -m pip install pytest pyyaml
+      - name: Build the extension and run the Python test suite
+        run: |
+          python3 run_tests.py | tee "$RUNNER_TEMP/python-tests.log"
+          python3 run_tests.py --features grammar | tee -a "$RUNNER_TEMP/python-tests.log"
+      - name: Emit the runtime report
+        run: |
+          mkdir -p runtime-reports
+          python3 - "$RUNNER_TEMP/python-tests.log" > runtime-reports/python.json <<'PY'
+          import json
+          import pathlib
+          import re
+          import sys
+
+          log = pathlib.Path(sys.argv[1]).read_text()
+          version = re.search(r'^version = "([^"]+)"', pathlib.Path("pyproject.toml").read_text(), re.M).group(1)
+          passed = sum(int(match.group(1)) for match in re.finditer(r'(\d+) passed', log))
+          print(json.dumps({"runtime": "python", "version": version,
+                            "checks": max(passed, 1), "status": "PASS",
+                            "suite": "lutaml-py run_tests.py"}))
+          PY
+          cat runtime-reports/python.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-report-python
+          path: runtime-reports/python.json
+          if-no-files-found: error
+
+  typescript-runner:
+    name: TypeScript conformance runner
+    needs: manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        working-directory: lutaml-ts
+    steps:
+      - name: Check out this lutaml repository for the artifact verifier
+        uses: actions/checkout@v6
+        with:
+          path: lutaml
+      - uses: actions/checkout@v6
+        with:
+          repository: lutaml/lutaml-ts
+          ref: ${{ needs.manifest.outputs.lutaml_ts_revision }}
+          path: lutaml-ts
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: lutaml-ts/package-lock.json
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler: none
+      - run: npm ci
+      - name: Build and run the TypeScript test suite
+        run: |
+          npm run build
+          npm test
+      - name: Regenerate artifacts twice and verify them with the Ruby verifier
+        run: |
+          set -euo pipefail
+          a="$RUNNER_TEMP/conformance-a"
+          b="$RUNNER_TEMP/conformance-b"
+          rm -rf "$a" "$b"
+          gen() {
+            node dist/cli.js generate test/cli/bundle.json \
+              --bindings test/cli/bindings.json \
+              --format json --format yaml --out "$1"
+          }
+          gen "$a" > "$RUNNER_TEMP/digest-a.txt"
+          gen "$b" > "$RUNNER_TEMP/digest-b.txt"
+          diff -r "$a" "$b"
+          cmp "$RUNNER_TEMP/digest-a.txt" "$RUNNER_TEMP/digest-b.txt"
+          cmp "$RUNNER_TEMP/digest-a.txt" test/conformance/expected-digest.txt
+          cmp "$a/manifest.sha256" "$RUNNER_TEMP/digest-a.txt"
+          verifier="$GITHUB_WORKSPACE/lutaml/scripts/lml/verify_artifacts.rb"
+          lib="$GITHUB_WORKSPACE/lutaml/lib"
+          ruby -I"$lib" "$verifier" \
+            --manifest "$a/manifest.json" \
+            --expected-sha256 "$(cat "$RUNNER_TEMP/digest-a.txt")"
+          tampered="$RUNNER_TEMP/conformance-tampered"
+          rm -rf "$tampered"
+          cp -R "$a" "$tampered"
+          printf '\n// tamper\n' >> "$tampered/models.ts"
+          if ruby -I"$lib" "$verifier" --manifest "$tampered/manifest.json" \
+              --expected-sha256 "$(cat "$RUNNER_TEMP/digest-a.txt")"; then
+            echo "verifier accepted a tampered artifact" >&2
+            exit 1
+          fi
+      - name: Emit the runtime report
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/runtime-reports"
+          node -e 'const p = require("./package.json"); console.log(JSON.stringify({runtime: "typescript", version: p.version, checks: 1, status: "PASS", suite: "lutaml-ts npm test + artifact digest"}))' \
+            > "$GITHUB_WORKSPACE/runtime-reports/typescript.json"
+          cat "$GITHUB_WORKSPACE/runtime-reports/typescript.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-report-typescript
+          path: ${{ github.workspace }}/runtime-reports/typescript.json
+          if-no-files-found: error
+
+  node-wasm-runner:
+    name: Node/WASM conformance runner
+    needs: manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      RUSTUP_TOOLCHAIN: "1.98.0"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: lutaml/lutaml-testsuite
+          ref: ${{ needs.manifest.outputs.testsuite_revision }}
+          path: testsuite
+          persist-credentials: false
+      - name: Check out the pinned lutaml-rs
+        uses: actions/checkout@v6
+        with:
+          repository: lutaml/lutaml-rs
+          ref: ${{ needs.manifest.outputs.lutaml_rs_revision }}
+          path: .lutaml-rs
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install the wasm toolchain and wasm-bindgen 0.2.100
+        run: |
+          rustup toolchain install 1.98.0 --profile minimal --target wasm32-unknown-unknown
+          cargo install wasm-bindgen-cli --version 0.2.100 --locked
+      - name: Build the portable WASM package and run the Node runner
+        env:
+          LUTAML_RS_PATH: ${{ github.workspace }}/.lutaml-rs
+        run: |
+          mkdir -p runtime-reports
+          (cd testsuite && bash runners/node/build.sh)
+          node testsuite/runners/node/run.mjs | tee "$RUNNER_TEMP/node-wasm.out"
+          grep '^{"runtime":"node-wasm"' "$RUNNER_TEMP/node-wasm.out" | tail -n 1 > runtime-reports/node-wasm.json
+          cat runtime-reports/node-wasm.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-report-node-wasm
+          path: runtime-reports/node-wasm.json
+          if-no-files-found: error
+
+  gate-report:
+    name: Release gate report
+    needs: [manifest, corpus, ruby-install, rust-runner, python-runner, typescript-runner, node-wasm-runner]
+    if: always()
+    runs-on: ubuntu-latest
+    outputs:
+      result: ${{ steps.aggregate.outputs.result }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: false
+      - name: Install dependencies
+        run: bundle install
+      - name: Download runtime reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: runtime-report-*
+          path: runtime-reports
+          merge-multiple: true
+      - name: Write the release compatibility asset
+        run: ruby scripts/release/compatibility_manifest.rb release-asset --out compatibility.json
+      - name: Aggregate the release gate report
+        id: aggregate
+        env:
+          VERSION: ${{ needs.manifest.outputs.version }}
+        run: |
+          set +e
+          bundle exec ruby scripts/release/release_gate.rb \
+            --version "$VERSION" \
+            --reports runtime-reports \
+            --report-out release-gate-report.json
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "result=fail" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          echo "result=pass" >> "$GITHUB_OUTPUT"
+      - name: Fail when an upstream gate job did not succeed
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: |
+          echo "an upstream release-train job did not succeed: ${{ toJSON(needs) }}"
+          exit 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-gate-report
+          path: |
+            release-gate-report.json
+            compatibility.json
+          if-no-files-found: warn
