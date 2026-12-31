@@ -108,7 +108,9 @@ RSpec.describe "Pydantic v2 import/export bridge" do
               "dumped": json.loads(person.model_dump_json()),
           }))
         PY
-        stdout, stderr, status = Open3.capture3("python3", "-c", script)
+        stdout, stderr, status = Open3.capture3(
+          { "PYTHONDONTWRITEBYTECODE" => "1" }, "python3", "-c", script
+        )
         expect(status.success?).to be(true), stderr
         payload = JSON.parse(stdout)
         expect(payload["defs"]).to include("Address", "Person", "Status")
