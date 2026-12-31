@@ -301,7 +301,8 @@ RNC source -> Rng::Grammar -> RngCompiler -> Lutaml::Model classes
 ----
 
 The `rng` gem provides RNC/RNG parsing and must be available before using
-these APIs.
+these APIs. Calling `Schema.from_relaxng` without the `rng` gem loaded raises
+an error that instructs you to add `gem "rng"` to your Gemfile.
 
 [source,ruby]
 ----
@@ -328,6 +329,17 @@ Lutaml::Model::Schema.from_rnc(
 
 When an RNC schema contains local `include "..."` directives, pass `location:`
 as either the source file path or the directory used to resolve those includes.
+
+The supported RNG constructs are `<grammar>`, `<start>`, and `<define>`;
+`<element>` (nested and ref-targeted); `<attribute>`; `<ref>` (resolving wrapping
+defines to typed attributes and fragment defines to `import_model`);
+`<optional>`, `<zeroOrMore>`, `<oneOrMore>`, `<group>`, and `<choice>`;
+`<text/>`; `<data type="..."/>` (string, integer, boolean, float, decimal, date,
+dateTime, and time); `<empty/>`; and `<mixed>`.
+
+`Schema.from_relaxng` is round-trip-compatible with
+`Lutaml::Xml::Schema::RelaxngSchema.generate`: generating RNG from a model and
+compiling the RNG back yields equivalent class source.
 
 === JSON Schema import
 

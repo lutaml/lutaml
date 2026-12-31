@@ -1248,7 +1248,7 @@ print_tree(kv_element)
 
 === Documentation
 
-* link:../README.adoc#keyvaluedatamodel-architecture[README - KeyValueDataModel Architecture]
+* link:https://github.com/lutaml/lutaml/blob/main/docs/_archive/readme-full.adoc#keyvaluedatamodel-architecture[Archived README - KeyValueDataModel Architecture]
 * link:guides/keyvalue-serialization[Key-Value Serialization Guide]
 * link:references/architecture[Complete Architecture Reference]
 
