@@ -78,6 +78,20 @@ RSpec.shared_examples "a consistent XML builder" do
 
       expect(builder.to_xml).to include("<child>text</child>")
     end
+
+    it "resolves prefixes declared on the target element" do
+      builder = Lutaml::Xml::Builder::Base.build(engine: engine) do |xml|
+        xml.create_and_add_element(
+          "root", attributes: { "xmlns:s" => "http://www.w3.org/2000/svg" }
+        ) do
+          xml.add_xml_fragment(xml.current_node, "<s:svg><s:rect/></s:svg>")
+        end
+      end
+
+      output = builder.to_xml
+      expect(output).to include("<s:svg>", "<s:rect")
+      expect(output).not_to include("&lt;s:svg")
+    end
   end
 
   describe "#to_xml" do
