@@ -1,0 +1,59 @@
+lml "1.0"
+models CatalogTypeModels {
+  namespace CatalogTypeNamespace {
+    uri "https://example.org/lutaml/bench/publication"
+    prefix "pub"
+  }
+  class CatalogType {
+    attribute publication, PublicationType { cardinality 1..n }
+    attribute version, String { cardinality 1 }
+  }
+  class PublicationType {
+    attribute title, String { cardinality 1 }
+    attribute status, String { cardinality 1 }
+    attribute issued, Date { cardinality 1 }
+    attribute price, Float { cardinality 0..1 }
+    attribute peer_reviewed, Boolean { cardinality 0..1 }
+    attribute author, AuthorType { cardinality 1..n }
+    attribute identifier, IdentifierType { cardinality 0..n }
+    attribute id, String { cardinality 1 }
+  }
+  class AuthorType {
+    attribute name, String { cardinality 1 }
+    attribute orcid, String { cardinality 0..1 }
+  }
+  class IdentifierType {
+    attribute value, String { cardinality 1 }
+    attribute scheme, String { cardinality 1 }
+  }
+}
+mapping xml CatalogType {
+  element "catalog"
+  namespace CatalogTypeNamespace
+  map_element "publication" publication
+  map_attribute "version" version
+}
+mapping xml PublicationType {
+  element "PublicationType"
+  namespace CatalogTypeNamespace
+  map_element "title" title
+  map_element "status" status
+  map_element "issued" issued
+  map_element "price" price
+  map_element "peer-reviewed" peer_reviewed
+  map_element "author" author
+  map_element "identifier" identifier
+  map_attribute "id" id
+}
+mapping xml AuthorType {
+  element "AuthorType"
+  namespace CatalogTypeNamespace
+  map_element "name" name
+  map_element "orcid" orcid
+}
+mapping xml IdentifierType {
+  element "IdentifierType"
+  namespace CatalogTypeNamespace
+  map_element "value" value
+  map_attribute "scheme" scheme
+}

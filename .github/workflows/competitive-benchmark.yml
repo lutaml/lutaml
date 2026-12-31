@@ -1,0 +1,91 @@
+name: competitive-benchmark
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "benchmark/competitive/**"
+      - ".github/workflows/competitive-benchmark.yml"
+  pull_request:
+    paths:
+      - "benchmark/competitive/**"
+      - ".github/workflows/competitive-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+          bundler-cache: false
+
+      - name: Configure bundler
+        run: |
+          mkdir -p .bundle
+          echo "---" > .bundle/config
+          echo 'BUNDLE_BUILD__RUBY___LL: "--with-cflags=-std=gnu17"' >> .bundle/config
+
+      - name: Install Ruby dependencies
+        run: bundle install
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install pinned competitor tools
+        run: benchmark/competitive/setup_competitors.sh
+        continue-on-error: true
+
+      - name: Build Rust benchmark worker
+        run: cargo build --release --locked --manifest-path benchmark/competitive/workers/rust_worker/Cargo.toml
+        continue-on-error: true
+        timeout-minutes: 8
+
+      - name: Run competitive benchmark harness
+        env:
+          BENCH_PYTHON: ${{ github.workspace }}/benchmark/competitive/.venv/bin/python
+          BENCH_NODE_MODULES: ${{ github.workspace }}/benchmark/competitive/.competitors/node_modules
+          BENCH_RUST_WORKER: ${{ github.workspace }}/benchmark/competitive/workers/rust_worker/target/release/lutaml-bench-worker
+        run: |
+          bundle exec ruby benchmark/competitive/run.rb \
+            --output-dir benchmark/competitive/results \
+            --samples 3 \
+            --timeout 240 \
+            --strict
+
+      - name: Publish Markdown summary to the job summary
+        if: always()
+        run: |
+          if [ -f benchmark/competitive/results/latest.md ]; then
+            cat benchmark/competitive/results/latest.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload benchmark results artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: competitive-benchmark-results
+          path: benchmark/competitive/results/
+          if-no-files-found: warn

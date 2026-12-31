@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?bench-settings mode="strict" version="2"?>
+<!-- document comment -->
+<feature-doc xmlns="urn:lutaml:bench:features"
+             xmlns:ali="http://www.niso.org/schemas/ali/1.0/"
+             xmlns:xlink="http://www.w3.org/1999/xlink"
+             id="doc-001">
+  <!-- header comment -->
+  <title>Exact <em>mixed</em> content &amp; entities</title>
+  <body>
+    <p id="p1">Text before <em>emphasis</em> and <ref href="https://example.org/ref">a link</ref> then <unknown-element data-x="1">residue</unknown-element> after.<!-- inline comment --><?inline-pi target="value"?></p>
+    <p id="p2">Another paragraph with <em>second</em> emphasis.</p>
+    <code lang="xpath"><![CDATA[//book[price > 10 && @currency = "USD"]]]></code>
+    <ali:license>http://example.org/license</ali:license>
+    <xlink:link xlink:href="https://example.org/xlink">residue link</xlink:link>
+  </body>
+  <amount currency="USD">12345678901234567890.5</amount>
+  <unit-price>0.1</unit-price>
+  <!-- trailing comment -->
+</feature-doc>

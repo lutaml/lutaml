@@ -19,6 +19,10 @@ bundle exec rake performance:probe        # YJIT off/on probe (RUBY_YJIT_ENABLE=
 baseline update policy. CI runs the performance workflows for pull requests
 (see `.github/workflows/performance.yml`).
 
+For cross-tool comparisons of LutaML against external XML/model tooling, with
+correctness/fidelity gates and committed raw results, see
+link:competitive-benchmark.adoc[Competitive benchmarks].
+
 == Lanes and thresholds
 
 * The native key-value plan lane is selected automatically when the bundled

@@ -1,0 +1,14 @@
+{
+  "id": "pub-2026-003",
+  "title": "Invalid status value",
+  "status": "published",
+  "issued": "2026-12-31",
+  "price": 19.99,
+  "peer_reviewed": true,
+  "authors": [
+    {
+      "name": "Ada Lovelace"
+    }
+  ],
+  "identifiers": []
+}

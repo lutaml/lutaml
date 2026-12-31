@@ -1,0 +1,27 @@
+{
+  "id": "pub-2026-001",
+  "title": "Reproducible Benchmarking for Model-Driven Standards",
+  "status": "final",
+  "issued": "2026-12-31",
+  "price": 19.99,
+  "peer_reviewed": true,
+  "authors": [
+    {
+      "name": "Ada Lovelace",
+      "orcid": "0000-0002-1825-0097"
+    },
+    {
+      "name": "Alan Turing"
+    }
+  ],
+  "identifiers": [
+    {
+      "scheme": "doi",
+      "value": "10.1000/bench.2026.001"
+    },
+    {
+      "scheme": "isbn",
+      "value": "978-3-16-148410-0"
+    }
+  ]
+}

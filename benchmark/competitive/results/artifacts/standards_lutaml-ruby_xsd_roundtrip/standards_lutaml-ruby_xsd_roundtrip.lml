@@ -1,0 +1,31 @@
+lml "1.0"
+models RecordModels {
+  class Record {
+    attribute name, String { cardinality 1 }
+    attribute count, Integer { cardinality 1 }
+    attribute published, Date { cardinality 1 }
+    attribute price, Float { cardinality 1 }
+    attribute author, Author { cardinality 1 }
+    attribute id, String { cardinality 0..1 }
+    attribute note, String { cardinality 0..1 }
+  }
+  class Author {
+    attribute givenname, String { cardinality 1 }
+    attribute orcid, String { cardinality 1 }
+  }
+}
+mapping xml Record {
+  element "record"
+  map_element "name" name
+  map_element "count" count
+  map_element "published" published
+  map_element "price" price
+  map_element "author" author
+  map_attribute "id" id
+  map_attribute "note" note
+}
+mapping xml Author {
+  element "author"
+  map_element "givenname" givenname
+  map_element "orcid" orcid
+}

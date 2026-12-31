@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<catalog xmlns="https://example.org/lutaml/bench/publication" version="1.0">
+  <publication id="pub-decimal">
+    <title>Exact decimal import check</title>
+    <status>final</status>
+    <issued>2026-12-31</issued>
+    <price>12345678901234567890.5</price>
+    <peer-reviewed>true</peer-reviewed>
+    <author><name>Ada Lovelace</name></author>
+  </publication>
+</catalog>

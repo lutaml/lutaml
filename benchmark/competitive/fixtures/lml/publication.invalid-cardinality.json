@@ -1,0 +1,10 @@
+{
+  "id": "pub-2026-004",
+  "title": "Invalid empty author collection",
+  "status": "draft",
+  "issued": "2026-12-31",
+  "price": 19.99,
+  "peer_reviewed": false,
+  "authors": [],
+  "identifiers": []
+}

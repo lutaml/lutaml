@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<record id="rec-1" note="bench">
+  <name>Ada</name>
+  <count>7</count>
+  <published>2026-12-31</published>
+  <price>1.5</price>
+  <author>
+    <givenname>Ada</givenname>
+    <orcid>0000-0002-1825-0097</orcid>
+  </author>
+</record>

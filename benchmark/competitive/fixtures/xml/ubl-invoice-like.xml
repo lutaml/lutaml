@@ -1,0 +1,1694 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?bench-ubl profile="invoice-2"?>
+<!-- document comment: synthetic UBL invoice-like benchmark fixture -->
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"
+         xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
+         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
+         xmlns:ext="urn:example:ubl-ext">
+  <cbc:ID>INV-2026-0001</cbc:ID>
+  <cbc:IssueDate>2026-12-31</cbc:IssueDate>
+  <cbc:DocumentCurrencyCode>USD</cbc:DocumentCurrencyCode>
+  <!-- invoice comment -->
+  <cac:InvoiceLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000001.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0001</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>2</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000002.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0002</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>3</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000003.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0003</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>4</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000004.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0004</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>5</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000005.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0005</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>6</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000006.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0006</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>7</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000007.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0007</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>8</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000008.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0008</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>9</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000009.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0009</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>10</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000010.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0010</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>11</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000011.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0011</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>12</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000012.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0012</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>13</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000013.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0013</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>14</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000014.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0014</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>15</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000015.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0015</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>16</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000016.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0016</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>17</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000017.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0017</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>18</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000018.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0018</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>19</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000019.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0019</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>20</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000020.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0020</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>21</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000021.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0021</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>22</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000022.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0022</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>23</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000023.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0023</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>24</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000024.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0024</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>25</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000025.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0025</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>26</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000026.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0026</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>27</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000027.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0027</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>28</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000028.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0028</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>29</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000029.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0029</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>30</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000030.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0030</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>31</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000031.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0031</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>32</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000032.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0032</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>33</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000033.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0033</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>34</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000034.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0034</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>35</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000035.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0035</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>36</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000036.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0036</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>37</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000037.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0037</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>38</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000038.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0038</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>39</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000039.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0039</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>40</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000040.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0040</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>41</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000041.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0041</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>42</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000042.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0042</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>43</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000043.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0043</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>44</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000044.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0044</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>45</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000045.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0045</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>46</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000046.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0046</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>47</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000047.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0047</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>48</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000048.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0048</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>49</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000049.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0049</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>50</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000050.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0050</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>51</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000051.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0051</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>52</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000052.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0052</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>53</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000053.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0053</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>54</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000054.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0054</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>55</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000055.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0055</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>56</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000056.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0056</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>57</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000057.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0057</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>58</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000058.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0058</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>59</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000059.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0059</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>60</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000060.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0060</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>61</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000061.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0061</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>62</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000062.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0062</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>63</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000063.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0063</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>64</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000064.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0064</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>65</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000065.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0065</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>66</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000066.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0066</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>67</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000067.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0067</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>68</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000068.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0068</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>69</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000069.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0069</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>70</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000070.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0070</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>71</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000071.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0071</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>72</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000072.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0072</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>73</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000073.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0073</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>74</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000074.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0074</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>75</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000075.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0075</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>76</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000076.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0076</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>77</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000077.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0077</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>78</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000078.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0078</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>79</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000079.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0079</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>80</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000080.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0080</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>81</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000081.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0081</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>82</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000082.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0082</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>83</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000083.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0083</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>84</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000084.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0084</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>85</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000085.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0085</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>86</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000086.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0086</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>87</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000087.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0087</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>88</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000088.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0088</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>89</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000089.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0089</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>90</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000090.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0090</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>91</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000091.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0091</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>92</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000092.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0092</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>93</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000093.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0093</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>94</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000094.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0094</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>95</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000095.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0095</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>96</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000096.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0096</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>97</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000097.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0097</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>98</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000098.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0098</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>99</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000099.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0099</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>100</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000100.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0100</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>101</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000101.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0101</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>102</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000102.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0102</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>103</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000103.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0103</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>104</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000104.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0104</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>105</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000105.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0105</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>106</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000106.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0106</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>107</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000107.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0107</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>108</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000108.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0108</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>109</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000109.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0109</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>110</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000110.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0110</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>111</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000111.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0111</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>112</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000112.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0112</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>113</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000113.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0113</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>114</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000114.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0114</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>115</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000115.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0115</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>116</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000116.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0116</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>117</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000117.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0117</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>118</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000118.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0118</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>119</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000119.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0119</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>120</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000120.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0120</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>121</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000121.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0121</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>122</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000122.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0122</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>123</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000123.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0123</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>124</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000124.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0124</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>125</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000125.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0125</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>126</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000126.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0126</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>127</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000127.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0127</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>128</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000128.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0128</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>129</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000129.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0129</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>130</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000130.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0130</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>131</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000131.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0131</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>132</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000132.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0132</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>133</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000133.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0133</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>134</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000134.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0134</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>135</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000135.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0135</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>136</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000136.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0136</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>137</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000137.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0137</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>138</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000138.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0138</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>139</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000139.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0139</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>140</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000140.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0140</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>141</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000141.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0141</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>142</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000142.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0142</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>143</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000143.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0143</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>144</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000144.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0144</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>145</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000145.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0145</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>146</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000146.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0146</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>147</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000147.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0147</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>148</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000148.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0148</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>149</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000149.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0149</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>150</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000150.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0150</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>151</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000151.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0151</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>152</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000152.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0152</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>153</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000153.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0153</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>154</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000154.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0154</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>155</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000155.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0155</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>156</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000156.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0156</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>157</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000157.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0157</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>158</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000158.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0158</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>159</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000159.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0159</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>160</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000160.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0160</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>161</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000161.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0161</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>162</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000162.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0162</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>163</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000163.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0163</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>164</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000164.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0164</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>165</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000165.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0165</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>166</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000166.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0166</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>167</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000167.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0167</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>168</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000168.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0168</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>169</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000169.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0169</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>170</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000170.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0170</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>171</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000171.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0171</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>172</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000172.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0172</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>173</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000173.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0173</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>174</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000174.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0174</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>175</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000175.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0175</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>176</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000176.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0176</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>177</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000177.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0177</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>178</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000178.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0178</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>179</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000179.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0179</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>180</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000180.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0180</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>181</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000181.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0181</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>182</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000182.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0182</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>183</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000183.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0183</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>184</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000184.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0184</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>185</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000185.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0185</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>186</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000186.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0186</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>187</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000187.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0187</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>188</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000188.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0188</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>189</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000189.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0189</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>190</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000190.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0190</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>191</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000191.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0191</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>192</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000192.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0192</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>193</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000193.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0193</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>194</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000194.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0194</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>195</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000195.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0195</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>196</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000196.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0196</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>197</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000197.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0197</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>198</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000198.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0198</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>199</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000199.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0199</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>200</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000200.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0200</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>201</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000201.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0201</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>202</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000202.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0202</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>203</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000203.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0203</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>204</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000204.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0204</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>205</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000205.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0205</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>206</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000206.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0206</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>207</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000207.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0207</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>208</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000208.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0208</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>209</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000209.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0209</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>210</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000210.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0210</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>211</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000211.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0211</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>212</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000212.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0212</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>213</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000213.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0213</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>214</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000214.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0214</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>215</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000215.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0215</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>216</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000216.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0216</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>217</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000217.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0217</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>218</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000218.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0218</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>219</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000219.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0219</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>220</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000220.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0220</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>221</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000221.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0221</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>222</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000222.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0222</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>223</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000223.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0223</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>224</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000224.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0224</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>225</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000225.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0225</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>226</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000226.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0226</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>227</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000227.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0227</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>228</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000228.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0228</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>229</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000229.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0229</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>230</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000230.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0230</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>231</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000231.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0231</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>232</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000232.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0232</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>233</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000233.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0233</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>234</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000234.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0234</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>235</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000235.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0235</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>236</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000236.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0236</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>237</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000237.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0237</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>238</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000238.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0238</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>239</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000239.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0239</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>240</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="EA">10.5</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="USD">10000000000000000240.5</cbc:LineExtensionAmount>
+    <cac:Item><cbc:Name>Benchmark Item 0240</cbc:Name></cac:Item>
+    <cac:Price><cbc:PriceAmount currencyID="USD">1234.56789012345678905</cbc:PriceAmount></cac:Price>
+  </cac:InvoiceLine>
+  <ext:signature>residue signature</ext:signature>
+  <!-- trailing comment -->
+</Invoice>

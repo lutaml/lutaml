@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/CompetitiveBench_SchemaModels_Publication",
+  "$defs": {
+    "CompetitiveBench_SchemaModels_Publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "draft",
+            "review",
+            "final"
+          ]
+        },
+        "issued": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "price": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "peer_reviewed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompetitiveBench_SchemaModels_Author"
+          },
+          "minItems": 1
+        },
+        "identifiers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompetitiveBench_SchemaModels_Identifier"
+          }
+        }
+      }
+    },
+    "CompetitiveBench_SchemaModels_Author": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "orcid": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "CompetitiveBench_SchemaModels_Identifier": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scheme": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(doi|isbn|urn)$"
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

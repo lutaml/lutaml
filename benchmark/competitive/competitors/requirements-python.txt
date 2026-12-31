@@ -1,0 +1,8 @@
+# Pinned Python competitor and LutaML runtime packages for the competitive benchmark.
+# Install with: benchmark/competitive/setup_competitors.sh
+lutaml==0.1.4
+pydantic==2.13.5
+msgspec==0.22.0
+xsdata[cli]==26.10
+datamodel-code-generator==0.92.0
+linkml==1.12.2

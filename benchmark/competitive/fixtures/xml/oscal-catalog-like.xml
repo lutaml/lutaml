@@ -1,0 +1,754 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?bench-oscal revision="2026-12-31"?>
+<!-- document comment: synthetic OSCAL catalog-like benchmark fixture -->
+<catalog xmlns="http://csrc.nist.gov/ns/oscal/1.0"
+         xmlns:ext="urn:example:oscal-ext"
+         uuid="11111111-2222-4333-8444-555555555555">
+  <metadata>
+    <title>Reproducible Benchmark Catalog</title>
+    <last-modified>2026-12-31T00:00:00Z</last-modified>
+    <version>1.0.0</version>
+    <oscal-version>1.1.2</oscal-version>
+  </metadata>
+  <!-- catalog comment -->
+  <group id="grp-1">
+    <title>Benchmark Group 1</title>
+    <control id="ac-1">
+      <title>Control 1: Benchmark Access Rule</title>
+      <param id="ac-1_prm_1"><label>organization-defined benchmark parameter 1a</label></param>
+      <param id="ac-1_prm_2"><label>organization-defined benchmark parameter 1b</label></param>
+      <part id="ac-1_smt" name="statement"><p>Control statement 1: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-1_smt.1" name="item"><p>Control statement 1 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-1_smt.2" name="item"><p>Control statement 1 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-1_smt.3" name="item"><p>Control statement 1 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-1_smt.4" name="item"><p>Control statement 1 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-2">
+      <title>Control 2: Benchmark Access Rule</title>
+      <param id="ac-2_prm_1"><label>organization-defined benchmark parameter 2a</label></param>
+      <param id="ac-2_prm_2"><label>organization-defined benchmark parameter 2b</label></param>
+      <part id="ac-2_smt" name="statement"><p>Control statement 2: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-2_smt.1" name="item"><p>Control statement 2 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-2_smt.2" name="item"><p>Control statement 2 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-2_smt.3" name="item"><p>Control statement 2 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-2_smt.4" name="item"><p>Control statement 2 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-3">
+      <title>Control 3: Benchmark Access Rule</title>
+      <param id="ac-3_prm_1"><label>organization-defined benchmark parameter 3a</label></param>
+      <param id="ac-3_prm_2"><label>organization-defined benchmark parameter 3b</label></param>
+      <part id="ac-3_smt" name="statement"><p>Control statement 3: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-3_smt.1" name="item"><p>Control statement 3 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-3_smt.2" name="item"><p>Control statement 3 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-3_smt.3" name="item"><p>Control statement 3 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-3_smt.4" name="item"><p>Control statement 3 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-4">
+      <title>Control 4: Benchmark Access Rule</title>
+      <param id="ac-4_prm_1"><label>organization-defined benchmark parameter 4a</label></param>
+      <param id="ac-4_prm_2"><label>organization-defined benchmark parameter 4b</label></param>
+      <part id="ac-4_smt" name="statement"><p>Control statement 4: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-4_smt.1" name="item"><p>Control statement 4 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-4_smt.2" name="item"><p>Control statement 4 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-4_smt.3" name="item"><p>Control statement 4 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-4_smt.4" name="item"><p>Control statement 4 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-5">
+      <title>Control 5: Benchmark Access Rule</title>
+      <param id="ac-5_prm_1"><label>organization-defined benchmark parameter 5a</label></param>
+      <param id="ac-5_prm_2"><label>organization-defined benchmark parameter 5b</label></param>
+      <part id="ac-5_smt" name="statement"><p>Control statement 5: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-5_smt.1" name="item"><p>Control statement 5 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-5_smt.2" name="item"><p>Control statement 5 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-5_smt.3" name="item"><p>Control statement 5 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-5_smt.4" name="item"><p>Control statement 5 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-6">
+      <title>Control 6: Benchmark Access Rule</title>
+      <param id="ac-6_prm_1"><label>organization-defined benchmark parameter 6a</label></param>
+      <param id="ac-6_prm_2"><label>organization-defined benchmark parameter 6b</label></param>
+      <part id="ac-6_smt" name="statement"><p>Control statement 6: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-6_smt.1" name="item"><p>Control statement 6 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-6_smt.2" name="item"><p>Control statement 6 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-6_smt.3" name="item"><p>Control statement 6 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-6_smt.4" name="item"><p>Control statement 6 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-7">
+      <title>Control 7: Benchmark Access Rule</title>
+      <param id="ac-7_prm_1"><label>organization-defined benchmark parameter 7a</label></param>
+      <param id="ac-7_prm_2"><label>organization-defined benchmark parameter 7b</label></param>
+      <part id="ac-7_smt" name="statement"><p>Control statement 7: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-7_smt.1" name="item"><p>Control statement 7 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-7_smt.2" name="item"><p>Control statement 7 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-7_smt.3" name="item"><p>Control statement 7 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-7_smt.4" name="item"><p>Control statement 7 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-8">
+      <title>Control 8: Benchmark Access Rule</title>
+      <param id="ac-8_prm_1"><label>organization-defined benchmark parameter 8a</label></param>
+      <param id="ac-8_prm_2"><label>organization-defined benchmark parameter 8b</label></param>
+      <part id="ac-8_smt" name="statement"><p>Control statement 8: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-8_smt.1" name="item"><p>Control statement 8 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-8_smt.2" name="item"><p>Control statement 8 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-8_smt.3" name="item"><p>Control statement 8 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-8_smt.4" name="item"><p>Control statement 8 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-9">
+      <title>Control 9: Benchmark Access Rule</title>
+      <param id="ac-9_prm_1"><label>organization-defined benchmark parameter 9a</label></param>
+      <param id="ac-9_prm_2"><label>organization-defined benchmark parameter 9b</label></param>
+      <part id="ac-9_smt" name="statement"><p>Control statement 9: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-9_smt.1" name="item"><p>Control statement 9 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-9_smt.2" name="item"><p>Control statement 9 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-9_smt.3" name="item"><p>Control statement 9 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-9_smt.4" name="item"><p>Control statement 9 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-10">
+      <title>Control 10: Benchmark Access Rule</title>
+      <param id="ac-10_prm_1"><label>organization-defined benchmark parameter 10a</label></param>
+      <param id="ac-10_prm_2"><label>organization-defined benchmark parameter 10b</label></param>
+      <part id="ac-10_smt" name="statement"><p>Control statement 10: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-10_smt.1" name="item"><p>Control statement 10 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-10_smt.2" name="item"><p>Control statement 10 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-10_smt.3" name="item"><p>Control statement 10 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-10_smt.4" name="item"><p>Control statement 10 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-11">
+      <title>Control 11: Benchmark Access Rule</title>
+      <param id="ac-11_prm_1"><label>organization-defined benchmark parameter 11a</label></param>
+      <param id="ac-11_prm_2"><label>organization-defined benchmark parameter 11b</label></param>
+      <part id="ac-11_smt" name="statement"><p>Control statement 11: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-11_smt.1" name="item"><p>Control statement 11 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-11_smt.2" name="item"><p>Control statement 11 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-11_smt.3" name="item"><p>Control statement 11 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-11_smt.4" name="item"><p>Control statement 11 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-12">
+      <title>Control 12: Benchmark Access Rule</title>
+      <param id="ac-12_prm_1"><label>organization-defined benchmark parameter 12a</label></param>
+      <param id="ac-12_prm_2"><label>organization-defined benchmark parameter 12b</label></param>
+      <part id="ac-12_smt" name="statement"><p>Control statement 12: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-12_smt.1" name="item"><p>Control statement 12 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-12_smt.2" name="item"><p>Control statement 12 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-12_smt.3" name="item"><p>Control statement 12 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-12_smt.4" name="item"><p>Control statement 12 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+  </group>
+  <group id="grp-2">
+    <title>Benchmark Group 2</title>
+    <control id="ac-13">
+      <title>Control 13: Benchmark Access Rule</title>
+      <param id="ac-13_prm_1"><label>organization-defined benchmark parameter 13a</label></param>
+      <param id="ac-13_prm_2"><label>organization-defined benchmark parameter 13b</label></param>
+      <part id="ac-13_smt" name="statement"><p>Control statement 13: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-13_smt.1" name="item"><p>Control statement 13 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-13_smt.2" name="item"><p>Control statement 13 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-13_smt.3" name="item"><p>Control statement 13 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-13_smt.4" name="item"><p>Control statement 13 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-14">
+      <title>Control 14: Benchmark Access Rule</title>
+      <param id="ac-14_prm_1"><label>organization-defined benchmark parameter 14a</label></param>
+      <param id="ac-14_prm_2"><label>organization-defined benchmark parameter 14b</label></param>
+      <part id="ac-14_smt" name="statement"><p>Control statement 14: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-14_smt.1" name="item"><p>Control statement 14 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-14_smt.2" name="item"><p>Control statement 14 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-14_smt.3" name="item"><p>Control statement 14 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-14_smt.4" name="item"><p>Control statement 14 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-15">
+      <title>Control 15: Benchmark Access Rule</title>
+      <param id="ac-15_prm_1"><label>organization-defined benchmark parameter 15a</label></param>
+      <param id="ac-15_prm_2"><label>organization-defined benchmark parameter 15b</label></param>
+      <part id="ac-15_smt" name="statement"><p>Control statement 15: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-15_smt.1" name="item"><p>Control statement 15 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-15_smt.2" name="item"><p>Control statement 15 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-15_smt.3" name="item"><p>Control statement 15 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-15_smt.4" name="item"><p>Control statement 15 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-16">
+      <title>Control 16: Benchmark Access Rule</title>
+      <param id="ac-16_prm_1"><label>organization-defined benchmark parameter 16a</label></param>
+      <param id="ac-16_prm_2"><label>organization-defined benchmark parameter 16b</label></param>
+      <part id="ac-16_smt" name="statement"><p>Control statement 16: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-16_smt.1" name="item"><p>Control statement 16 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-16_smt.2" name="item"><p>Control statement 16 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-16_smt.3" name="item"><p>Control statement 16 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-16_smt.4" name="item"><p>Control statement 16 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-17">
+      <title>Control 17: Benchmark Access Rule</title>
+      <param id="ac-17_prm_1"><label>organization-defined benchmark parameter 17a</label></param>
+      <param id="ac-17_prm_2"><label>organization-defined benchmark parameter 17b</label></param>
+      <part id="ac-17_smt" name="statement"><p>Control statement 17: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-17_smt.1" name="item"><p>Control statement 17 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-17_smt.2" name="item"><p>Control statement 17 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-17_smt.3" name="item"><p>Control statement 17 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-17_smt.4" name="item"><p>Control statement 17 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-18">
+      <title>Control 18: Benchmark Access Rule</title>
+      <param id="ac-18_prm_1"><label>organization-defined benchmark parameter 18a</label></param>
+      <param id="ac-18_prm_2"><label>organization-defined benchmark parameter 18b</label></param>
+      <part id="ac-18_smt" name="statement"><p>Control statement 18: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-18_smt.1" name="item"><p>Control statement 18 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-18_smt.2" name="item"><p>Control statement 18 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-18_smt.3" name="item"><p>Control statement 18 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-18_smt.4" name="item"><p>Control statement 18 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-19">
+      <title>Control 19: Benchmark Access Rule</title>
+      <param id="ac-19_prm_1"><label>organization-defined benchmark parameter 19a</label></param>
+      <param id="ac-19_prm_2"><label>organization-defined benchmark parameter 19b</label></param>
+      <part id="ac-19_smt" name="statement"><p>Control statement 19: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-19_smt.1" name="item"><p>Control statement 19 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-19_smt.2" name="item"><p>Control statement 19 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-19_smt.3" name="item"><p>Control statement 19 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-19_smt.4" name="item"><p>Control statement 19 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-20">
+      <title>Control 20: Benchmark Access Rule</title>
+      <param id="ac-20_prm_1"><label>organization-defined benchmark parameter 20a</label></param>
+      <param id="ac-20_prm_2"><label>organization-defined benchmark parameter 20b</label></param>
+      <part id="ac-20_smt" name="statement"><p>Control statement 20: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-20_smt.1" name="item"><p>Control statement 20 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-20_smt.2" name="item"><p>Control statement 20 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-20_smt.3" name="item"><p>Control statement 20 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-20_smt.4" name="item"><p>Control statement 20 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-21">
+      <title>Control 21: Benchmark Access Rule</title>
+      <param id="ac-21_prm_1"><label>organization-defined benchmark parameter 21a</label></param>
+      <param id="ac-21_prm_2"><label>organization-defined benchmark parameter 21b</label></param>
+      <part id="ac-21_smt" name="statement"><p>Control statement 21: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-21_smt.1" name="item"><p>Control statement 21 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-21_smt.2" name="item"><p>Control statement 21 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-21_smt.3" name="item"><p>Control statement 21 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-21_smt.4" name="item"><p>Control statement 21 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-22">
+      <title>Control 22: Benchmark Access Rule</title>
+      <param id="ac-22_prm_1"><label>organization-defined benchmark parameter 22a</label></param>
+      <param id="ac-22_prm_2"><label>organization-defined benchmark parameter 22b</label></param>
+      <part id="ac-22_smt" name="statement"><p>Control statement 22: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-22_smt.1" name="item"><p>Control statement 22 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-22_smt.2" name="item"><p>Control statement 22 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-22_smt.3" name="item"><p>Control statement 22 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-22_smt.4" name="item"><p>Control statement 22 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-23">
+      <title>Control 23: Benchmark Access Rule</title>
+      <param id="ac-23_prm_1"><label>organization-defined benchmark parameter 23a</label></param>
+      <param id="ac-23_prm_2"><label>organization-defined benchmark parameter 23b</label></param>
+      <part id="ac-23_smt" name="statement"><p>Control statement 23: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-23_smt.1" name="item"><p>Control statement 23 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-23_smt.2" name="item"><p>Control statement 23 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-23_smt.3" name="item"><p>Control statement 23 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-23_smt.4" name="item"><p>Control statement 23 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-24">
+      <title>Control 24: Benchmark Access Rule</title>
+      <param id="ac-24_prm_1"><label>organization-defined benchmark parameter 24a</label></param>
+      <param id="ac-24_prm_2"><label>organization-defined benchmark parameter 24b</label></param>
+      <part id="ac-24_smt" name="statement"><p>Control statement 24: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-24_smt.1" name="item"><p>Control statement 24 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-24_smt.2" name="item"><p>Control statement 24 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-24_smt.3" name="item"><p>Control statement 24 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-24_smt.4" name="item"><p>Control statement 24 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+  </group>
+  <group id="grp-3">
+    <title>Benchmark Group 3</title>
+    <control id="ac-25">
+      <title>Control 25: Benchmark Access Rule</title>
+      <param id="ac-25_prm_1"><label>organization-defined benchmark parameter 25a</label></param>
+      <param id="ac-25_prm_2"><label>organization-defined benchmark parameter 25b</label></param>
+      <part id="ac-25_smt" name="statement"><p>Control statement 25: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-25_smt.1" name="item"><p>Control statement 25 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-25_smt.2" name="item"><p>Control statement 25 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-25_smt.3" name="item"><p>Control statement 25 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-25_smt.4" name="item"><p>Control statement 25 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-26">
+      <title>Control 26: Benchmark Access Rule</title>
+      <param id="ac-26_prm_1"><label>organization-defined benchmark parameter 26a</label></param>
+      <param id="ac-26_prm_2"><label>organization-defined benchmark parameter 26b</label></param>
+      <part id="ac-26_smt" name="statement"><p>Control statement 26: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-26_smt.1" name="item"><p>Control statement 26 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-26_smt.2" name="item"><p>Control statement 26 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-26_smt.3" name="item"><p>Control statement 26 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-26_smt.4" name="item"><p>Control statement 26 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-27">
+      <title>Control 27: Benchmark Access Rule</title>
+      <param id="ac-27_prm_1"><label>organization-defined benchmark parameter 27a</label></param>
+      <param id="ac-27_prm_2"><label>organization-defined benchmark parameter 27b</label></param>
+      <part id="ac-27_smt" name="statement"><p>Control statement 27: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-27_smt.1" name="item"><p>Control statement 27 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-27_smt.2" name="item"><p>Control statement 27 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-27_smt.3" name="item"><p>Control statement 27 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-27_smt.4" name="item"><p>Control statement 27 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-28">
+      <title>Control 28: Benchmark Access Rule</title>
+      <param id="ac-28_prm_1"><label>organization-defined benchmark parameter 28a</label></param>
+      <param id="ac-28_prm_2"><label>organization-defined benchmark parameter 28b</label></param>
+      <part id="ac-28_smt" name="statement"><p>Control statement 28: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-28_smt.1" name="item"><p>Control statement 28 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-28_smt.2" name="item"><p>Control statement 28 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-28_smt.3" name="item"><p>Control statement 28 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-28_smt.4" name="item"><p>Control statement 28 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-29">
+      <title>Control 29: Benchmark Access Rule</title>
+      <param id="ac-29_prm_1"><label>organization-defined benchmark parameter 29a</label></param>
+      <param id="ac-29_prm_2"><label>organization-defined benchmark parameter 29b</label></param>
+      <part id="ac-29_smt" name="statement"><p>Control statement 29: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-29_smt.1" name="item"><p>Control statement 29 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-29_smt.2" name="item"><p>Control statement 29 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-29_smt.3" name="item"><p>Control statement 29 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-29_smt.4" name="item"><p>Control statement 29 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-30">
+      <title>Control 30: Benchmark Access Rule</title>
+      <param id="ac-30_prm_1"><label>organization-defined benchmark parameter 30a</label></param>
+      <param id="ac-30_prm_2"><label>organization-defined benchmark parameter 30b</label></param>
+      <part id="ac-30_smt" name="statement"><p>Control statement 30: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-30_smt.1" name="item"><p>Control statement 30 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-30_smt.2" name="item"><p>Control statement 30 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-30_smt.3" name="item"><p>Control statement 30 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-30_smt.4" name="item"><p>Control statement 30 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-31">
+      <title>Control 31: Benchmark Access Rule</title>
+      <param id="ac-31_prm_1"><label>organization-defined benchmark parameter 31a</label></param>
+      <param id="ac-31_prm_2"><label>organization-defined benchmark parameter 31b</label></param>
+      <part id="ac-31_smt" name="statement"><p>Control statement 31: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-31_smt.1" name="item"><p>Control statement 31 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-31_smt.2" name="item"><p>Control statement 31 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-31_smt.3" name="item"><p>Control statement 31 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-31_smt.4" name="item"><p>Control statement 31 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-32">
+      <title>Control 32: Benchmark Access Rule</title>
+      <param id="ac-32_prm_1"><label>organization-defined benchmark parameter 32a</label></param>
+      <param id="ac-32_prm_2"><label>organization-defined benchmark parameter 32b</label></param>
+      <part id="ac-32_smt" name="statement"><p>Control statement 32: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-32_smt.1" name="item"><p>Control statement 32 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-32_smt.2" name="item"><p>Control statement 32 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-32_smt.3" name="item"><p>Control statement 32 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-32_smt.4" name="item"><p>Control statement 32 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-33">
+      <title>Control 33: Benchmark Access Rule</title>
+      <param id="ac-33_prm_1"><label>organization-defined benchmark parameter 33a</label></param>
+      <param id="ac-33_prm_2"><label>organization-defined benchmark parameter 33b</label></param>
+      <part id="ac-33_smt" name="statement"><p>Control statement 33: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-33_smt.1" name="item"><p>Control statement 33 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-33_smt.2" name="item"><p>Control statement 33 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-33_smt.3" name="item"><p>Control statement 33 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-33_smt.4" name="item"><p>Control statement 33 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-34">
+      <title>Control 34: Benchmark Access Rule</title>
+      <param id="ac-34_prm_1"><label>organization-defined benchmark parameter 34a</label></param>
+      <param id="ac-34_prm_2"><label>organization-defined benchmark parameter 34b</label></param>
+      <part id="ac-34_smt" name="statement"><p>Control statement 34: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-34_smt.1" name="item"><p>Control statement 34 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-34_smt.2" name="item"><p>Control statement 34 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-34_smt.3" name="item"><p>Control statement 34 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-34_smt.4" name="item"><p>Control statement 34 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-35">
+      <title>Control 35: Benchmark Access Rule</title>
+      <param id="ac-35_prm_1"><label>organization-defined benchmark parameter 35a</label></param>
+      <param id="ac-35_prm_2"><label>organization-defined benchmark parameter 35b</label></param>
+      <part id="ac-35_smt" name="statement"><p>Control statement 35: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-35_smt.1" name="item"><p>Control statement 35 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-35_smt.2" name="item"><p>Control statement 35 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-35_smt.3" name="item"><p>Control statement 35 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-35_smt.4" name="item"><p>Control statement 35 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-36">
+      <title>Control 36: Benchmark Access Rule</title>
+      <param id="ac-36_prm_1"><label>organization-defined benchmark parameter 36a</label></param>
+      <param id="ac-36_prm_2"><label>organization-defined benchmark parameter 36b</label></param>
+      <part id="ac-36_smt" name="statement"><p>Control statement 36: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-36_smt.1" name="item"><p>Control statement 36 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-36_smt.2" name="item"><p>Control statement 36 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-36_smt.3" name="item"><p>Control statement 36 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-36_smt.4" name="item"><p>Control statement 36 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+  </group>
+  <group id="grp-4">
+    <title>Benchmark Group 4</title>
+    <control id="ac-37">
+      <title>Control 37: Benchmark Access Rule</title>
+      <param id="ac-37_prm_1"><label>organization-defined benchmark parameter 37a</label></param>
+      <param id="ac-37_prm_2"><label>organization-defined benchmark parameter 37b</label></param>
+      <part id="ac-37_smt" name="statement"><p>Control statement 37: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-37_smt.1" name="item"><p>Control statement 37 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-37_smt.2" name="item"><p>Control statement 37 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-37_smt.3" name="item"><p>Control statement 37 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-37_smt.4" name="item"><p>Control statement 37 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-38">
+      <title>Control 38: Benchmark Access Rule</title>
+      <param id="ac-38_prm_1"><label>organization-defined benchmark parameter 38a</label></param>
+      <param id="ac-38_prm_2"><label>organization-defined benchmark parameter 38b</label></param>
+      <part id="ac-38_smt" name="statement"><p>Control statement 38: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-38_smt.1" name="item"><p>Control statement 38 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-38_smt.2" name="item"><p>Control statement 38 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-38_smt.3" name="item"><p>Control statement 38 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-38_smt.4" name="item"><p>Control statement 38 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-39">
+      <title>Control 39: Benchmark Access Rule</title>
+      <param id="ac-39_prm_1"><label>organization-defined benchmark parameter 39a</label></param>
+      <param id="ac-39_prm_2"><label>organization-defined benchmark parameter 39b</label></param>
+      <part id="ac-39_smt" name="statement"><p>Control statement 39: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-39_smt.1" name="item"><p>Control statement 39 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-39_smt.2" name="item"><p>Control statement 39 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-39_smt.3" name="item"><p>Control statement 39 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-39_smt.4" name="item"><p>Control statement 39 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-40">
+      <title>Control 40: Benchmark Access Rule</title>
+      <param id="ac-40_prm_1"><label>organization-defined benchmark parameter 40a</label></param>
+      <param id="ac-40_prm_2"><label>organization-defined benchmark parameter 40b</label></param>
+      <part id="ac-40_smt" name="statement"><p>Control statement 40: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-40_smt.1" name="item"><p>Control statement 40 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-40_smt.2" name="item"><p>Control statement 40 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-40_smt.3" name="item"><p>Control statement 40 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-40_smt.4" name="item"><p>Control statement 40 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-41">
+      <title>Control 41: Benchmark Access Rule</title>
+      <param id="ac-41_prm_1"><label>organization-defined benchmark parameter 41a</label></param>
+      <param id="ac-41_prm_2"><label>organization-defined benchmark parameter 41b</label></param>
+      <part id="ac-41_smt" name="statement"><p>Control statement 41: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-41_smt.1" name="item"><p>Control statement 41 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-41_smt.2" name="item"><p>Control statement 41 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-41_smt.3" name="item"><p>Control statement 41 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-41_smt.4" name="item"><p>Control statement 41 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-42">
+      <title>Control 42: Benchmark Access Rule</title>
+      <param id="ac-42_prm_1"><label>organization-defined benchmark parameter 42a</label></param>
+      <param id="ac-42_prm_2"><label>organization-defined benchmark parameter 42b</label></param>
+      <part id="ac-42_smt" name="statement"><p>Control statement 42: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-42_smt.1" name="item"><p>Control statement 42 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-42_smt.2" name="item"><p>Control statement 42 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-42_smt.3" name="item"><p>Control statement 42 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-42_smt.4" name="item"><p>Control statement 42 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-43">
+      <title>Control 43: Benchmark Access Rule</title>
+      <param id="ac-43_prm_1"><label>organization-defined benchmark parameter 43a</label></param>
+      <param id="ac-43_prm_2"><label>organization-defined benchmark parameter 43b</label></param>
+      <part id="ac-43_smt" name="statement"><p>Control statement 43: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-43_smt.1" name="item"><p>Control statement 43 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-43_smt.2" name="item"><p>Control statement 43 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-43_smt.3" name="item"><p>Control statement 43 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-43_smt.4" name="item"><p>Control statement 43 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-44">
+      <title>Control 44: Benchmark Access Rule</title>
+      <param id="ac-44_prm_1"><label>organization-defined benchmark parameter 44a</label></param>
+      <param id="ac-44_prm_2"><label>organization-defined benchmark parameter 44b</label></param>
+      <part id="ac-44_smt" name="statement"><p>Control statement 44: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-44_smt.1" name="item"><p>Control statement 44 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-44_smt.2" name="item"><p>Control statement 44 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-44_smt.3" name="item"><p>Control statement 44 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-44_smt.4" name="item"><p>Control statement 44 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-45">
+      <title>Control 45: Benchmark Access Rule</title>
+      <param id="ac-45_prm_1"><label>organization-defined benchmark parameter 45a</label></param>
+      <param id="ac-45_prm_2"><label>organization-defined benchmark parameter 45b</label></param>
+      <part id="ac-45_smt" name="statement"><p>Control statement 45: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-45_smt.1" name="item"><p>Control statement 45 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-45_smt.2" name="item"><p>Control statement 45 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-45_smt.3" name="item"><p>Control statement 45 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-45_smt.4" name="item"><p>Control statement 45 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-46">
+      <title>Control 46: Benchmark Access Rule</title>
+      <param id="ac-46_prm_1"><label>organization-defined benchmark parameter 46a</label></param>
+      <param id="ac-46_prm_2"><label>organization-defined benchmark parameter 46b</label></param>
+      <part id="ac-46_smt" name="statement"><p>Control statement 46: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-46_smt.1" name="item"><p>Control statement 46 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-46_smt.2" name="item"><p>Control statement 46 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-46_smt.3" name="item"><p>Control statement 46 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-46_smt.4" name="item"><p>Control statement 46 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-47">
+      <title>Control 47: Benchmark Access Rule</title>
+      <param id="ac-47_prm_1"><label>organization-defined benchmark parameter 47a</label></param>
+      <param id="ac-47_prm_2"><label>organization-defined benchmark parameter 47b</label></param>
+      <part id="ac-47_smt" name="statement"><p>Control statement 47: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-47_smt.1" name="item"><p>Control statement 47 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-47_smt.2" name="item"><p>Control statement 47 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-47_smt.3" name="item"><p>Control statement 47 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-47_smt.4" name="item"><p>Control statement 47 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-48">
+      <title>Control 48: Benchmark Access Rule</title>
+      <param id="ac-48_prm_1"><label>organization-defined benchmark parameter 48a</label></param>
+      <param id="ac-48_prm_2"><label>organization-defined benchmark parameter 48b</label></param>
+      <part id="ac-48_smt" name="statement"><p>Control statement 48: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-48_smt.1" name="item"><p>Control statement 48 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-48_smt.2" name="item"><p>Control statement 48 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-48_smt.3" name="item"><p>Control statement 48 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-48_smt.4" name="item"><p>Control statement 48 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+  </group>
+  <group id="grp-5">
+    <title>Benchmark Group 5</title>
+    <control id="ac-49">
+      <title>Control 49: Benchmark Access Rule</title>
+      <param id="ac-49_prm_1"><label>organization-defined benchmark parameter 49a</label></param>
+      <param id="ac-49_prm_2"><label>organization-defined benchmark parameter 49b</label></param>
+      <part id="ac-49_smt" name="statement"><p>Control statement 49: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-49_smt.1" name="item"><p>Control statement 49 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-49_smt.2" name="item"><p>Control statement 49 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-49_smt.3" name="item"><p>Control statement 49 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-49_smt.4" name="item"><p>Control statement 49 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-50">
+      <title>Control 50: Benchmark Access Rule</title>
+      <param id="ac-50_prm_1"><label>organization-defined benchmark parameter 50a</label></param>
+      <param id="ac-50_prm_2"><label>organization-defined benchmark parameter 50b</label></param>
+      <part id="ac-50_smt" name="statement"><p>Control statement 50: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-50_smt.1" name="item"><p>Control statement 50 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-50_smt.2" name="item"><p>Control statement 50 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-50_smt.3" name="item"><p>Control statement 50 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-50_smt.4" name="item"><p>Control statement 50 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-51">
+      <title>Control 51: Benchmark Access Rule</title>
+      <param id="ac-51_prm_1"><label>organization-defined benchmark parameter 51a</label></param>
+      <param id="ac-51_prm_2"><label>organization-defined benchmark parameter 51b</label></param>
+      <part id="ac-51_smt" name="statement"><p>Control statement 51: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-51_smt.1" name="item"><p>Control statement 51 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-51_smt.2" name="item"><p>Control statement 51 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-51_smt.3" name="item"><p>Control statement 51 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-51_smt.4" name="item"><p>Control statement 51 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-52">
+      <title>Control 52: Benchmark Access Rule</title>
+      <param id="ac-52_prm_1"><label>organization-defined benchmark parameter 52a</label></param>
+      <param id="ac-52_prm_2"><label>organization-defined benchmark parameter 52b</label></param>
+      <part id="ac-52_smt" name="statement"><p>Control statement 52: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-52_smt.1" name="item"><p>Control statement 52 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-52_smt.2" name="item"><p>Control statement 52 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-52_smt.3" name="item"><p>Control statement 52 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-52_smt.4" name="item"><p>Control statement 52 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-53">
+      <title>Control 53: Benchmark Access Rule</title>
+      <param id="ac-53_prm_1"><label>organization-defined benchmark parameter 53a</label></param>
+      <param id="ac-53_prm_2"><label>organization-defined benchmark parameter 53b</label></param>
+      <part id="ac-53_smt" name="statement"><p>Control statement 53: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-53_smt.1" name="item"><p>Control statement 53 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-53_smt.2" name="item"><p>Control statement 53 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-53_smt.3" name="item"><p>Control statement 53 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-53_smt.4" name="item"><p>Control statement 53 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-54">
+      <title>Control 54: Benchmark Access Rule</title>
+      <param id="ac-54_prm_1"><label>organization-defined benchmark parameter 54a</label></param>
+      <param id="ac-54_prm_2"><label>organization-defined benchmark parameter 54b</label></param>
+      <part id="ac-54_smt" name="statement"><p>Control statement 54: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-54_smt.1" name="item"><p>Control statement 54 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-54_smt.2" name="item"><p>Control statement 54 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-54_smt.3" name="item"><p>Control statement 54 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-54_smt.4" name="item"><p>Control statement 54 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-55">
+      <title>Control 55: Benchmark Access Rule</title>
+      <param id="ac-55_prm_1"><label>organization-defined benchmark parameter 55a</label></param>
+      <param id="ac-55_prm_2"><label>organization-defined benchmark parameter 55b</label></param>
+      <part id="ac-55_smt" name="statement"><p>Control statement 55: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-55_smt.1" name="item"><p>Control statement 55 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-55_smt.2" name="item"><p>Control statement 55 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-55_smt.3" name="item"><p>Control statement 55 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-55_smt.4" name="item"><p>Control statement 55 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-56">
+      <title>Control 56: Benchmark Access Rule</title>
+      <param id="ac-56_prm_1"><label>organization-defined benchmark parameter 56a</label></param>
+      <param id="ac-56_prm_2"><label>organization-defined benchmark parameter 56b</label></param>
+      <part id="ac-56_smt" name="statement"><p>Control statement 56: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-56_smt.1" name="item"><p>Control statement 56 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-56_smt.2" name="item"><p>Control statement 56 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-56_smt.3" name="item"><p>Control statement 56 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-56_smt.4" name="item"><p>Control statement 56 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-57">
+      <title>Control 57: Benchmark Access Rule</title>
+      <param id="ac-57_prm_1"><label>organization-defined benchmark parameter 57a</label></param>
+      <param id="ac-57_prm_2"><label>organization-defined benchmark parameter 57b</label></param>
+      <part id="ac-57_smt" name="statement"><p>Control statement 57: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-57_smt.1" name="item"><p>Control statement 57 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-57_smt.2" name="item"><p>Control statement 57 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-57_smt.3" name="item"><p>Control statement 57 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-57_smt.4" name="item"><p>Control statement 57 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-58">
+      <title>Control 58: Benchmark Access Rule</title>
+      <param id="ac-58_prm_1"><label>organization-defined benchmark parameter 58a</label></param>
+      <param id="ac-58_prm_2"><label>organization-defined benchmark parameter 58b</label></param>
+      <part id="ac-58_smt" name="statement"><p>Control statement 58: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-58_smt.1" name="item"><p>Control statement 58 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-58_smt.2" name="item"><p>Control statement 58 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-58_smt.3" name="item"><p>Control statement 58 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-58_smt.4" name="item"><p>Control statement 58 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-59">
+      <title>Control 59: Benchmark Access Rule</title>
+      <param id="ac-59_prm_1"><label>organization-defined benchmark parameter 59a</label></param>
+      <param id="ac-59_prm_2"><label>organization-defined benchmark parameter 59b</label></param>
+      <part id="ac-59_smt" name="statement"><p>Control statement 59: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-59_smt.1" name="item"><p>Control statement 59 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-59_smt.2" name="item"><p>Control statement 59 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-59_smt.3" name="item"><p>Control statement 59 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-59_smt.4" name="item"><p>Control statement 59 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-60">
+      <title>Control 60: Benchmark Access Rule</title>
+      <param id="ac-60_prm_1"><label>organization-defined benchmark parameter 60a</label></param>
+      <param id="ac-60_prm_2"><label>organization-defined benchmark parameter 60b</label></param>
+      <part id="ac-60_smt" name="statement"><p>Control statement 60: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-60_smt.1" name="item"><p>Control statement 60 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-60_smt.2" name="item"><p>Control statement 60 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-60_smt.3" name="item"><p>Control statement 60 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-60_smt.4" name="item"><p>Control statement 60 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+  </group>
+  <group id="grp-6">
+    <title>Benchmark Group 6</title>
+    <control id="ac-61">
+      <title>Control 61: Benchmark Access Rule</title>
+      <param id="ac-61_prm_1"><label>organization-defined benchmark parameter 61a</label></param>
+      <param id="ac-61_prm_2"><label>organization-defined benchmark parameter 61b</label></param>
+      <part id="ac-61_smt" name="statement"><p>Control statement 61: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-61_smt.1" name="item"><p>Control statement 61 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-61_smt.2" name="item"><p>Control statement 61 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-61_smt.3" name="item"><p>Control statement 61 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-61_smt.4" name="item"><p>Control statement 61 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-62">
+      <title>Control 62: Benchmark Access Rule</title>
+      <param id="ac-62_prm_1"><label>organization-defined benchmark parameter 62a</label></param>
+      <param id="ac-62_prm_2"><label>organization-defined benchmark parameter 62b</label></param>
+      <part id="ac-62_smt" name="statement"><p>Control statement 62: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-62_smt.1" name="item"><p>Control statement 62 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-62_smt.2" name="item"><p>Control statement 62 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-62_smt.3" name="item"><p>Control statement 62 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-62_smt.4" name="item"><p>Control statement 62 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-63">
+      <title>Control 63: Benchmark Access Rule</title>
+      <param id="ac-63_prm_1"><label>organization-defined benchmark parameter 63a</label></param>
+      <param id="ac-63_prm_2"><label>organization-defined benchmark parameter 63b</label></param>
+      <part id="ac-63_smt" name="statement"><p>Control statement 63: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-63_smt.1" name="item"><p>Control statement 63 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-63_smt.2" name="item"><p>Control statement 63 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-63_smt.3" name="item"><p>Control statement 63 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-63_smt.4" name="item"><p>Control statement 63 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-64">
+      <title>Control 64: Benchmark Access Rule</title>
+      <param id="ac-64_prm_1"><label>organization-defined benchmark parameter 64a</label></param>
+      <param id="ac-64_prm_2"><label>organization-defined benchmark parameter 64b</label></param>
+      <part id="ac-64_smt" name="statement"><p>Control statement 64: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-64_smt.1" name="item"><p>Control statement 64 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-64_smt.2" name="item"><p>Control statement 64 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-64_smt.3" name="item"><p>Control statement 64 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-64_smt.4" name="item"><p>Control statement 64 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-65">
+      <title>Control 65: Benchmark Access Rule</title>
+      <param id="ac-65_prm_1"><label>organization-defined benchmark parameter 65a</label></param>
+      <param id="ac-65_prm_2"><label>organization-defined benchmark parameter 65b</label></param>
+      <part id="ac-65_smt" name="statement"><p>Control statement 65: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-65_smt.1" name="item"><p>Control statement 65 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-65_smt.2" name="item"><p>Control statement 65 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-65_smt.3" name="item"><p>Control statement 65 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-65_smt.4" name="item"><p>Control statement 65 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-66">
+      <title>Control 66: Benchmark Access Rule</title>
+      <param id="ac-66_prm_1"><label>organization-defined benchmark parameter 66a</label></param>
+      <param id="ac-66_prm_2"><label>organization-defined benchmark parameter 66b</label></param>
+      <part id="ac-66_smt" name="statement"><p>Control statement 66: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-66_smt.1" name="item"><p>Control statement 66 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-66_smt.2" name="item"><p>Control statement 66 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-66_smt.3" name="item"><p>Control statement 66 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-66_smt.4" name="item"><p>Control statement 66 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-67">
+      <title>Control 67: Benchmark Access Rule</title>
+      <param id="ac-67_prm_1"><label>organization-defined benchmark parameter 67a</label></param>
+      <param id="ac-67_prm_2"><label>organization-defined benchmark parameter 67b</label></param>
+      <part id="ac-67_smt" name="statement"><p>Control statement 67: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-67_smt.1" name="item"><p>Control statement 67 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-67_smt.2" name="item"><p>Control statement 67 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-67_smt.3" name="item"><p>Control statement 67 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-67_smt.4" name="item"><p>Control statement 67 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-68">
+      <title>Control 68: Benchmark Access Rule</title>
+      <param id="ac-68_prm_1"><label>organization-defined benchmark parameter 68a</label></param>
+      <param id="ac-68_prm_2"><label>organization-defined benchmark parameter 68b</label></param>
+      <part id="ac-68_smt" name="statement"><p>Control statement 68: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-68_smt.1" name="item"><p>Control statement 68 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-68_smt.2" name="item"><p>Control statement 68 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-68_smt.3" name="item"><p>Control statement 68 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-68_smt.4" name="item"><p>Control statement 68 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-69">
+      <title>Control 69: Benchmark Access Rule</title>
+      <param id="ac-69_prm_1"><label>organization-defined benchmark parameter 69a</label></param>
+      <param id="ac-69_prm_2"><label>organization-defined benchmark parameter 69b</label></param>
+      <part id="ac-69_smt" name="statement"><p>Control statement 69: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-69_smt.1" name="item"><p>Control statement 69 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-69_smt.2" name="item"><p>Control statement 69 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-69_smt.3" name="item"><p>Control statement 69 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-69_smt.4" name="item"><p>Control statement 69 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-70">
+      <title>Control 70: Benchmark Access Rule</title>
+      <param id="ac-70_prm_1"><label>organization-defined benchmark parameter 70a</label></param>
+      <param id="ac-70_prm_2"><label>organization-defined benchmark parameter 70b</label></param>
+      <part id="ac-70_smt" name="statement"><p>Control statement 70: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-70_smt.1" name="item"><p>Control statement 70 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-70_smt.2" name="item"><p>Control statement 70 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-70_smt.3" name="item"><p>Control statement 70 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-70_smt.4" name="item"><p>Control statement 70 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-71">
+      <title>Control 71: Benchmark Access Rule</title>
+      <param id="ac-71_prm_1"><label>organization-defined benchmark parameter 71a</label></param>
+      <param id="ac-71_prm_2"><label>organization-defined benchmark parameter 71b</label></param>
+      <part id="ac-71_smt" name="statement"><p>Control statement 71: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-71_smt.1" name="item"><p>Control statement 71 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-71_smt.2" name="item"><p>Control statement 71 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-71_smt.3" name="item"><p>Control statement 71 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-71_smt.4" name="item"><p>Control statement 71 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+    <control id="ac-72">
+      <title>Control 72: Benchmark Access Rule</title>
+      <param id="ac-72_prm_1"><label>organization-defined benchmark parameter 72a</label></param>
+      <param id="ac-72_prm_2"><label>organization-defined benchmark parameter 72b</label></param>
+      <part id="ac-72_smt" name="statement"><p>Control statement 72: the benchmark shall preserve model fidelity.</p></part>
+          <part id="ac-72_smt.1" name="item"><p>Control statement 72 part 1: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-72_smt.2" name="item"><p>Control statement 72 part 2: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-72_smt.3" name="item"><p>Control statement 72 part 3: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+          <part id="ac-72_smt.4" name="item"><p>Control statement 72 part 4: deterministic catalog prose describing the required benchmark behaviour and its assessment.</p></part>
+    </control>
+  </group>
+  <ext:extension>residue extension</ext:extension>
+  <!-- trailing comment -->
+</catalog>

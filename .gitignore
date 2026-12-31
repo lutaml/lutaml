@@ -40,6 +40,7 @@ Gemfile.lock
 
 *.md
 !/docs/store/src/pages/*.md
+!/benchmark/competitive/results/*.md
 old-docs/
 .kilocode/
 old/
@@ -58,3 +59,9 @@ TODO*
 /docs/store/node_modules/
 /docs/store/dist/
 /docs/store/.astro/
+
+# Competitive benchmark harness local competitor installs and Rust build output
+/benchmark/competitive/.venv/
+/benchmark/competitive/.competitors/
+/benchmark/competitive/workers/rust_worker/target/
+/benchmark/competitive/**/__pycache__/

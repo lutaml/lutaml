@@ -26,6 +26,10 @@ AllCops:
     # Release gate scripts are standalone tooling with long command tables;
     # lint them separately from library sources.
     - 'scripts/release/**/*'
+    # Competitive benchmark harness scripts and workers are standalone
+    # measurement code with long case tables; lint them separately from
+    # library sources.
+    - 'benchmark/competitive/**/*'
 
 Style/OneClassPerFile:
   inherit_mode:
