@@ -445,6 +445,9 @@ module Lutaml
         end.join(", ")
         text = "#{visibility_symbol(operation.visibility)}#{operation.name}(#{parameters})"
         text += ": #{operation.return_type}" if operation.return_type.to_s != ""
+        if operation.return_cardinality
+          text += "[#{cardinality_token(operation.return_cardinality)}]"
+        end
         stereotypes = Array(operation.stereotype)
         text += " { #{stereotypes.join(', ')} }" if stereotypes.any?
         line(text)
@@ -535,14 +538,24 @@ module Lutaml
         end
       end
 
+      # A type value is written in the compact `<type> "<name>"` form only
+      # when the grammar's `class_instance` accepts it (a bare `word`). A
+      # namespaced type (`primmel::Profile`) takes the canonical named form
+      # `instance "<name>" <type>`; emitting the compact form for it would
+      # produce text the grammar cannot parse (profile manifests are named
+      # instances of a namespaced class).
       def instance_header(instance)
+        type = instance.type.to_s
+        name = instance.name.to_s
         label =
-          if instance.name.to_s.empty?
-            instance.type.to_s.empty? ? "instance" : "instance #{instance.type}"
-          elsif instance.type.to_s.empty?
-            "instance #{quote_always(instance.name)}"
+          if name.empty?
+            type.empty? ? "instance" : "instance #{type}"
+          elsif type.empty?
+            "instance #{quote_always(name)}"
+          elsif type.match?(/\A[A-Za-z0-9_]+\z/)
+            "#{type} #{quote_always(name)}"
           else
-            "#{instance.type} #{quote_always(instance.name)}"
+            "instance #{quote_always(name)} #{type}"
           end
         label += " extends #{quote_always(instance.parent)}" if instance.parent.to_s != ""
         label

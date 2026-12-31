@@ -1,0 +1,218 @@
+= LML profile interchange
+
+The normative contract is *LutaML Profile 1 — LutaML Language Profiles and
+Interchange* (lutaml/docs, merged as lutaml/docs#28). This page records its
+implementation in lutaml/lutaml.
+
+The canonical LML core grammar is unchanged. Language-specific constructs
+are versioned canonical LML *profiles*: ordinary LML models declared with
+standard constructs only (models, classes, enums, data_types, attributes,
+namespaces, mappings, string_format, instances, references, include/require).
+
+== Reserved namespaces
+
+[cols="1,1,3,1"]
+|===
+| Profile | Prefix | Namespace URI | Profile name
+| Primmel | `primmel` | `urn:primmel:vocab:` | `primmel`
+| Selagraph | `selm` | `https://www.selagraph.org/ns/selm#` | `selagraph`
+|===
+
+The profile name and namespace prefix are distinct: the Selagraph profile is
+named `selagraph`, uses prefix `selm`, and its requirement is
+`require "selagraph/1.0"`. A reserved prefix bound to another URI (or a
+reserved URI bound to another prefix) is a conflict (`LML-PROF-CONFLICT`).
+
+== Profile model package and manifest
+
+A profile model package is an LML `models` (or `package`) declaration named by
+the profile's namespace prefix, declaring the manifest class `<prefix>::Profile`
+and the profile's construct classes:
+
+[source,lml]
+----
+lml "1.0"
+
+namespace PrimmelNamespace {
+  uri "urn:primmel:vocab:"
+  prefix "primmel"
+}
+
+models primmel {
+  class Profile {
+    attribute name, String { cardinality 1 }
+    attribute version, String { cardinality 1 }
+    attribute namespace, String { cardinality 1 }
+    attribute uri, String { cardinality 1 }
+    attribute evaluator, String { cardinality 0..1 }
+    attribute constructs, String { cardinality 1..n }
+  }
+
+  class Requirement { }
+}
+
+instance "primmel" primmel::Profile {
+  name = "primmel"
+  version = "1.0"
+  namespace = "primmel"
+  uri = "urn:primmel:vocab:"
+  evaluator = "primmel-runtime"
+  constructs = ["primmel::Requirement"]
+}
+----
+
+A manifest is a canonical LML instance of `<prefix>::Profile` carrying:
+
+* `name` — lower-case `[a-z][a-z0-9-]*`, equal to the instance name and the
+  requirement name segment;
+* `version` — dotted numeric `[0-9]+(?:\.[0-9]+)+`;
+* `namespace` — the namespace prefix bound to the profile URI;
+* `uri` — the absolute namespace URI;
+* optional `evaluator` — `[A-Za-z0-9][A-Za-z0-9._-]*`;
+* `constructs` — a non-empty, sorted, duplicate-free list of qualified
+  construct names `<prefix>::<Class>`, each resolving to a class declared in
+  the profile model package.
+
+Built-in manifests ship at
+`lib/lutaml/lml/profiles/{primmel,selagraph}.lml`; the contract is published
+as JSON Schema at `schemas/lml/lml-profile-manifest-1.0.0.schema.json`.
+
+== Documents
+
+A document declares the profile requirement and the profile namespace:
+
+[source,lml]
+----
+lml "1.0"
+
+require "primmel/1.0"
+
+namespace PrimmelNamespace {
+  uri "urn:primmel:vocab:"
+  prefix "primmel"
+}
+
+instances "PrimmelRequirements" {
+  instance "REQ_001" primmel::Requirement {
+    id = "REQ_001"
+  }
+}
+----
+
+The requirement `<name>/<version>` matches the manifest exactly; a processor
+does not silently substitute or upgrade versions. A document requiring a
+profile declares its namespace with `prefix` and `uri` equal to the manifest's
+`namespace` and `uri`.
+
+== Lossless interchange
+
+Profile data is ordinary LML data: profile model package declarations,
+manifest instances (including unknown attributes and values), construct
+instances nested at any depth, attribute states, references, requires and
+namespace declarations are parsed into the AST and re-emitted by the canonical
+serializer. A foreign document is profile-equivalent across
+load(dump(load(d))): canonical form is deterministic, idempotent, and a fixed
+point.
+
+A document requiring an unknown/foreign profile is parsed, preserved and
+canonically emitted without loss. The processor does not reinterpret or
+execute foreign semantics; capability is reported as `available: false` with
+a preservation warning, and execution is refused with a structured diagnostic.
+
+== Diagnostics
+
+LutaML Profile 1 diagnostic records carry `code`, `severity`, `operation`
+(`parse`, `canonicalize`, `validate`, `execute`), `profile`, `version`,
+`namespace`, `uri`, optional `location`, `message`, and optional
+`delegation`. Ruby exposes these through `Lutaml::Lml::Diagnostic#profile_fields`.
+
+[cols="1,1,3"]
+|===
+| Code | Severity | Meaning
+| `LML-PROF-UNKNOWN-PROFILE` | warning or error | Required profile name/version is unavailable to the processor. Warning when preserved for interchange; error for execution or strict validation.
+| `LML-PROF-UNKNOWN-EVALUATOR` | error | The manifest evaluator is not implemented, authorized, or delegated.
+| `LML-PROF-CONFLICT` | error | Duplicate/conflicting profile versions, conflicting manifests, reserved prefix bound to another URI, or a namespace mismatch.
+| `LML-PROF-MANIFEST-INVALID` | error | Manifest omits a required attribute, has an invalid value, is unsorted/duplicate in constructs, or is out of canonical field order; the document remains preserveable.
+| `LML-PROF-CONSTRUCT-UNKNOWN` | error | A manifest construct entry does not resolve to a class declared in the profile model package, or an instance uses a construct not listed in the manifest.
+|===
+
+== Ruby API (lutaml/lutaml)
+
+[source,ruby]
+----
+# Parse and validate a manifest (raises Profile::Error with a Diagnostic).
+profile = Lutaml::Lml.load_profile_manifest("primmel/profile.lml")
+profile.name       # => "primmel"
+profile.version    # => "1.0"
+profile.constructs # => ["primmel::Check", "primmel::Requirement"]
+
+# The built-in registry: primmel and selagraph.
+registry = Lutaml::Lml::ProfileRegistry.builtin
+registry.register(profile)          # rejects duplicate/conflicting versions
+registry.resolve("primmel", "1.0")  # => Profile (exact version match)
+
+# Resolve and validate a document's profile requirements (never raises).
+resolution = Lutaml::Lml.validate_profiles(document, registry: registry)
+resolution.valid?        # no error-severity diagnostics
+resolution.requirements  # [ProfileRequirement("primmel/1.0")]
+resolution.profiles      # resolved manifests
+resolution.unknown       # foreign requirements
+resolution.capabilities  # capability declaration hashes
+resolution.diagnostics   # [Diagnostic]
+
+# Check execution capability (operation `execute`); never runs semantics.
+execution = Lutaml::Lml.execute_profiles(document,
+                                        delegated_evaluators: ["primmel-runtime"])
+execution.valid?
+execution.diagnostics.first.profile_fields
+
+# Context-scoped registry API.
+Lutaml::Lml.register_profile(profile)
+Lutaml::Lml.profile_capabilities
+Lutaml::Lml.profile_capability_declaration
+Lutaml::Lml.profile_requirements(document)
+Lutaml::Lml.reset_profile_registry!
+----
+
+== Rust API (lutaml/lutaml-rs)
+
+`lutaml_rs::lml` exposes the same contract:
+
+* `LmlProfile` — a parsed manifest (`from_lml`, `from_file`, `from_document`,
+  `diagnostics_for`, `value_diagnostics`).
+* `ProfileRequirement` — exact `<name>/<version>` parsing.
+* `ProfileRegistry` — `builtin()` (primmel, selagraph), `register`, `resolve`,
+  `resolve_requirement`, `capabilities`, `capability_declaration`.
+* `LmlDocument::profile_requirements`, `profile_capabilities`,
+  `profiles`, `profile_manifest_diagnostics`.
+* `LmlRuntime::profiles`, `profile`, `profile_requirements`,
+  `resolve_profiles`, `profile_diagnostics`, `profile_capabilities`,
+  `validate_profiles`, `validate_profile_manifest`, and an execution check
+  refusing unknown profiles/evaluators.
+* `parse_lml` / `format_canonical` / `to_json` / `from_json` / `to_yaml` /
+  `to_xml` preserve unknown profile data losslessly and are fixed points.
+
+== Conformance corpus
+
+The profile corpus lives at `spec/lml/fixtures/profiles/` in lutaml/lutaml and
+is mirrored at `tests/fixtures/lml/profiles/` in lutaml-rs. Its
+`expectations.json` names the four LutaML Profile 1 conformance classes:
+
+* *core LML* — the RS 3001 corpus (`spec/lml/fixtures/rs3001/*.lml`);
+* *own profile* — the normative `primmel` and `selm` profile/document
+  fixtures and the mixed-profile document;
+* *foreign-profile preservation* — the unknown-profile fixture (including the
+  contract's `expected-diagnostic.json` execution refusal), a rich foreign
+  fixture, and a self-describing inline foreign manifest;
+* *capability declaration* — manifest fixtures validated against the
+  published JSON Schema and the capability query APIs.
+
+Every fixture has pinned canonical (`expected_canonical/`) and JSON
+(`expected_json/`) goldens. Negative fixtures pin the diagnostic codes and
+manifest errors. A separate construct-coverage corpus lives at
+`spec/lml/fixtures/constructs/` (classes, visibility, abstract, parent,
+stereotypes, attributes, operations with parameters/direction/return
+cardinality, derives, string_format, enums with member_fields/values/from_table,
+data types, primitives, associations, mappings, views, grammar lenses,
+models/version/namespaces, and instance collections with templates/imports/
+exports).

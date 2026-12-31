@@ -1,0 +1,88 @@
+lml "1.0"
+
+models primmel {
+  namespace PrimmelNamespace {
+    uri "urn:primmel:vocab:"
+    prefix primmel
+  }
+
+  class Profile {
+    definition "Profile manifest of the Primmel language profile."
+
+    attribute name {
+      type String
+      cardinality 1
+    }
+
+    attribute version {
+      type String
+      cardinality 1
+    }
+
+    attribute namespace {
+      type String
+      cardinality 1
+    }
+
+    attribute uri {
+      type String
+      cardinality 1
+    }
+
+    attribute evaluator, String
+
+    attribute constructs {
+      type String
+      cardinality 1..n
+    }
+  }
+
+  class Requirement {
+    definition "A Primmel requirement."
+
+    attribute id {
+      type String
+      cardinality 1
+    }
+
+    attribute statement {
+      type String
+      cardinality 1
+    }
+
+    attribute check, Check
+  }
+
+  class Check {
+    definition "An executable check attached to a Primmel requirement."
+
+    attribute id {
+      type String
+      cardinality 1
+    }
+
+    attribute expression {
+      type String
+      cardinality 1
+    }
+
+    attribute posture {
+      type String
+      values { mandatory, recommended, optional }
+    }
+  }
+}
+
+instance "primmel" primmel::Profile {
+  name = "primmel"
+
+  version = "1.0"
+
+  namespace = "primmel"
+
+  uri = "urn:primmel:vocab:"
+
+  evaluator = "primmel-runtime"
+
+  constructs = ["primmel::Check", "primmel::Requirement"]
+}

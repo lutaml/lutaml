@@ -1,0 +1,85 @@
+lml "1.0"
+
+models selm {
+  namespace SelmNamespace {
+    uri "https://www.selagraph.org/ns/selm#"
+    prefix selm
+  }
+
+  class Profile {
+    definition "Profile manifest of the Selagraph language profile."
+
+    attribute name {
+      type String
+      cardinality 1
+    }
+
+    attribute version {
+      type String
+      cardinality 1
+    }
+
+    attribute namespace {
+      type String
+      cardinality 1
+    }
+
+    attribute uri {
+      type String
+      cardinality 1
+    }
+
+    attribute evaluator, String
+
+    attribute constructs {
+      type String
+      cardinality 1..n
+    }
+  }
+
+  class Document {
+    definition "A Selagraph document node in the model graph."
+
+    attribute id {
+      type String
+      cardinality 1
+    }
+
+    attribute title, String
+
+    attribute sections {
+      type Section
+      cardinality 0..n
+    }
+  }
+
+  class Section {
+    definition "A typed section of a Selagraph document."
+
+    attribute id {
+      type String
+      cardinality 1
+    }
+
+    attribute type {
+      type String
+      cardinality 1
+    }
+
+    attribute title, String
+  }
+}
+
+instance "selagraph" selm::Profile {
+  name = "selagraph"
+
+  version = "1.0"
+
+  namespace = "selm"
+
+  uri = "https://www.selagraph.org/ns/selm#"
+
+  evaluator = "selagraph-engine"
+
+  constructs = ["selm::Document", "selm::Section"]
+}

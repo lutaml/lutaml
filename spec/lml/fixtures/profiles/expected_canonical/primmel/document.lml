@@ -1,0 +1,26 @@
+lml "1.0"
+
+require "primmel/1.0"
+
+namespace PrimmelNamespace {
+  uri "urn:primmel:vocab:"
+  prefix primmel
+}
+
+instances PrimmelRequirements {
+  instance "REQ_001" primmel::Requirement {
+    id = "REQ_001"
+
+    statement = "Every datum declares its type."
+
+    check = ref:(PrimmelRequirements.CHK_001)
+  }
+
+  instance "CHK_001" primmel::Check {
+    id = "CHK_001"
+
+    expression = "datum.type != null"
+
+    posture = "mandatory"
+  }
+}

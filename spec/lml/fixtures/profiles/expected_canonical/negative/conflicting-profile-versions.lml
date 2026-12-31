@@ -1,0 +1,9 @@
+lml "1.0"
+
+require "primmel/1.0"
+require "primmel/2.0"
+
+namespace PrimmelNamespace {
+  uri "urn:primmel:vocab:"
+  prefix primmel
+}

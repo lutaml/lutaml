@@ -103,6 +103,32 @@ module Lutaml
           severity: "error",
           remedy: "Run 'lutaml lml fmt' on the file to restore the canonical form.",
         },
+        "LML-PROF-UNKNOWN-PROFILE" => {
+          severity: "warning",
+          remedy: "Register the profile with its manifest to make its " \
+                  "capability available; the document is preserved for interchange.",
+        },
+        "LML-PROF-UNKNOWN-EVALUATOR" => {
+          severity: "error",
+          remedy: "Execute with an evaluator the processor implements or is " \
+                  "explicitly delegated to.",
+        },
+        "LML-PROF-CONFLICT" => {
+          severity: "error",
+          remedy: "Require a single version of each profile, bind reserved " \
+                  "namespaces to their reserved URI, and declare matching manifests.",
+        },
+        "LML-PROF-MANIFEST-INVALID" => {
+          severity: "error",
+          remedy: "Declare a well-formed <prefix>::Profile manifest instance " \
+                  "with name, version, namespace, uri, sorted constructs, and " \
+                  "a valid optional evaluator.",
+        },
+        "LML-PROF-CONSTRUCT-UNKNOWN" => {
+          severity: "error",
+          remedy: "List only qualified constructs <prefix>::<Class> that " \
+                  "resolve to classes declared in the profile model package.",
+        },
       }.freeze
 
       attribute :code, :string
@@ -113,6 +139,12 @@ module Lutaml
       attribute :length, :integer
       attribute :message, :string
       attribute :remedy, :string
+
+      # LutaML Profile 1 diagnostic record fields (lutaml/docs LutaML
+      # Profile 1). Plain accessors so the core transfer mapping keeps its
+      # shape.
+      attr_accessor :operation, :profile, :version, :namespace, :uri,
+                    :delegation
 
       key_value do
         map "code", to: :code
@@ -126,9 +158,9 @@ module Lutaml
       end
 
       def self.build(code, message:, file: nil, line: nil, column: nil,
-                     length: nil, severity: nil, remedy: nil)
+                     length: nil, severity: nil, remedy: nil, **extra)
         entry = CODES.fetch(code)
-        new(
+        record = new(
           code: code,
           severity: severity || entry[:severity],
           file: file,
@@ -138,6 +170,28 @@ module Lutaml
           message: message,
           remedy: remedy || entry[:remedy],
         )
+        extra.each do |key, value|
+          next unless %i[operation profile version namespace uri delegation].include?(key)
+
+          record.public_send("#{key}=", value)
+        end
+        record
+      end
+
+      # The structured LutaML Profile 1 diagnostic record fields.
+      def profile_fields
+        {
+          "code" => code,
+          "severity" => severity,
+          "operation" => operation,
+          "profile" => profile,
+          "version" => version,
+          "namespace" => namespace,
+          "uri" => uri,
+          "location" => (line ? { "line" => line, "column" => column } : nil),
+          "message" => message,
+          "delegation" => delegation,
+        }.compact
       end
 
       # Human rendering: `path:line:col: [CODE] message`, then the

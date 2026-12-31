@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "fixtures": [
+    "declarations.lml",
+    "associations.lml",
+    "mappings.lml",
+    "views.lml",
+    "grammar_lens.lml",
+    "models_version.lml",
+    "instances_collections.lml"
+  ],
+  "constructs": {
+    "declarations.lml": [
+      "class",
+      "visibility",
+      "abstract",
+      "parent",
+      "stereotype",
+      "attribute",
+      "values",
+      "pattern",
+      "default",
+      "operation",
+      "parameter",
+      "direction",
+      "return_type",
+      "stereotype_body",
+      "derive",
+      "string_format",
+      "enum",
+      "member_fields",
+      "value",
+      "from_table",
+      "artifact",
+      "data_type",
+      "primitive",
+      "namespace"
+    ],
+    "associations.lml": [
+      "association",
+      "owner_type",
+      "member_type",
+      "owner",
+      "member",
+      "attribute_name",
+      "cardinality"
+    ],
+    "mappings.lml": [
+      "mapping",
+      "map_element",
+      "map_attribute",
+      "map_key",
+      "map_value",
+      "element",
+      "namespace",
+      "mixed_content",
+      "map_content"
+    ],
+    "views.lml": [
+      "view",
+      "import",
+      "show",
+      "hide"
+    ],
+    "grammar_lens.lml": [
+      "models",
+      "grammar",
+      "source",
+      "root",
+      "rule",
+      "put"
+    ],
+    "models_version.lml": [
+      "models",
+      "version",
+      "namespace"
+    ],
+    "instances_collections.lml": [
+      "instances",
+      "collection",
+      "validation",
+      "condition",
+      "import",
+      "export",
+      "template",
+      "extends",
+      "nested_instance",
+      "attribute_assignment",
+      "reference"
+    ]
+  }
+}

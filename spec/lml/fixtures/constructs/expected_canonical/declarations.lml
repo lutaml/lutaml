@@ -1,0 +1,86 @@
+lml "1.0"
+
+** Documented class
+
+namespace ns {
+  uri "urn:example:ns"
+  prefix ex
+}
+
+class Widget < Base <<mixin>> {
+  attribute label {
+    type String
+    cardinality 1
+  }
+
+  -secret: String
+
+  ~internal: String
+
+  attribute colour {
+    type String
+    values { red, green }
+    default = "red"
+    pattern /(red|green)/
+  }
+
+  role: String as :element
+
+  calc(x : Integer, y : String = "a"): String[0..n] { pure, query }
+
+  -reset(): Boolean
+
+  derive slug: String
+
+  string_format code_id {
+    artifact code_fmt
+    root code
+  }
+}
+
+abstract class Base {
+  definition "Base class"
+}
+
+private class Hidden {
+  attribute id, String
+}
+
+enum Colour {
+  member_fields {
+    abbreviation String
+    urn_segment String
+  }
+
+  value red {
+    abbreviation = "R"
+
+    urn_segment = "red"
+  }
+
+  value green
+
+  value "Pale Blue" {
+    definition "A pale blue"
+
+    abbreviation = "PB"
+  }
+}
+
+enum Stage {
+  member_fields {
+    abbreviation String
+  }
+
+  from_table stages {
+    artifact code_fmt
+  }
+}
+
+data_type Money {
+  attribute amount, String
+
+  attribute currency, String
+}
+
+primitive Image

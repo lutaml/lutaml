@@ -1,0 +1,164 @@
+{
+  "version": 2,
+  "contract": "LutaML Profile 1 (lutaml/docs#28)",
+  "conformance_classes": {
+    "core_lml": [
+      "../rs3001/*.lml"
+    ],
+    "own_profile": [
+      "primmel/profile.lml",
+      "primmel/document.lml",
+      "selm/profile.lml",
+      "selm/document.lml",
+      "mixed/document.lml"
+    ],
+    "foreign_profile_preservation": [
+      "unknown/document.lml",
+      "unknown-profile.lml",
+      "unknown-rich.lml",
+      "foreign-manifest.lml"
+    ],
+    "capability_declaration": [
+      "primmel/profile.lml",
+      "selm/profile.lml",
+      "foreign-manifest.lml"
+    ]
+  },
+  "positive": [
+    "foreign-manifest.lml",
+    "mixed-profiles.lml",
+    "mixed/document.lml",
+    "primmel-document.lml",
+    "primmel-manifest.lml",
+    "primmel/document.lml",
+    "primmel/profile.lml",
+    "selagraph-document.lml",
+    "selagraph-manifest.lml",
+    "selm-document.lml",
+    "selm-manifest.lml",
+    "selm/document.lml",
+    "selm/profile.lml",
+    "unknown-profile.lml",
+    "unknown-rich.lml",
+    "unknown/document.lml"
+  ],
+  "manifests": [
+    "primmel/profile.lml",
+    "selm/profile.lml",
+    "primmel-manifest.lml",
+    "selm-manifest.lml",
+    "selagraph-manifest.lml",
+    "foreign-manifest.lml"
+  ],
+  "unknown_profiles": {
+    "unknown/document.lml": {
+      "profile": "acme",
+      "version": "2.0"
+    },
+    "unknown-profile.lml": {
+      "profile": "acme",
+      "version": "2.0"
+    },
+    "unknown-rich.lml": {
+      "profile": "acme",
+      "version": "2.0"
+    },
+    "foreign-manifest.lml": {
+      "profile": "acme",
+      "version": "2.0"
+    }
+  },
+  "execution_diagnostic_fixture": "unknown/expected-diagnostic.json",
+  "unknown_document": "unknown/document.lml",
+  "negative": {
+    "negative/malformed-manifest-missing-field.lml": {
+      "resolver_codes": [
+        "LML-PROF-MANIFEST-INVALID"
+      ],
+      "resolver_valid": false,
+      "manifest_codes": [
+        "LML-PROF-MANIFEST-INVALID"
+      ]
+    },
+    "negative/malformed-manifest-bad-version.lml": {
+      "resolver_codes": [
+        "LML-PROF-MANIFEST-INVALID"
+      ],
+      "resolver_valid": false,
+      "manifest_codes": [
+        "LML-PROF-MANIFEST-INVALID"
+      ]
+    },
+    "negative/malformed-manifest-reserved-uri.lml": {
+      "resolver_codes": [
+        "LML-PROF-CONFLICT"
+      ],
+      "resolver_valid": false,
+      "manifest_codes": [
+        "LML-PROF-CONFLICT"
+      ]
+    },
+    "negative/malformed-manifest-no-instance.lml": {
+      "resolver_codes": [],
+      "resolver_valid": true,
+      "manifest_codes": [
+        "LML-PROF-MANIFEST-INVALID"
+      ]
+    },
+    "negative/malformed-manifest-construct-unknown.lml": {
+      "resolver_codes": [
+        "LML-PROF-CONSTRUCT-UNKNOWN"
+      ],
+      "resolver_valid": false,
+      "manifest_codes": [
+        "LML-PROF-CONSTRUCT-UNKNOWN"
+      ]
+    },
+    "negative/malformed-manifest-unsorted-constructs.lml": {
+      "resolver_codes": [
+        "LML-PROF-MANIFEST-INVALID"
+      ],
+      "resolver_valid": false,
+      "manifest_codes": [
+        "LML-PROF-MANIFEST-INVALID"
+      ]
+    },
+    "negative/conflicting-profile-versions.lml": {
+      "resolver_codes": [
+        "LML-PROF-CONFLICT"
+      ],
+      "resolver_valid": false
+    },
+    "negative/duplicate-profile-requirement.lml": {
+      "resolver_codes": [
+        "LML-PROF-CONFLICT"
+      ],
+      "resolver_valid": false
+    },
+    "negative/namespace-uri-mismatch.lml": {
+      "resolver_codes": [
+        "LML-PROF-CONFLICT"
+      ],
+      "resolver_valid": false
+    },
+    "negative/unknown-version.lml": {
+      "resolver_codes": [
+        "LML-PROF-UNKNOWN-PROFILE"
+      ],
+      "resolver_valid": true
+    },
+    "negative/invalid-profile-requirement.lml": {
+      "resolver_codes": [
+        "LML-PROF-UNKNOWN-PROFILE"
+      ],
+      "resolver_valid": false
+    },
+    "negative/manifest-require-version-conflict.lml": {
+      "resolver_codes": [
+        "LML-PROF-CONFLICT",
+        "LML-PROF-UNKNOWN-PROFILE"
+      ],
+      "resolver_valid": false
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.lutaml.org/schemas/lml/lml-profile-manifest-1.0.0.schema.json",
+  "title": "LML profile manifest 1.0.0",
+  "description": "The contract for an LML profile manifest (LutaML Profile 1, lutaml/docs): the fields of the canonical LML instance of <prefix>::Profile that declares a versioned, namespaced vocabulary. The manifest is written with standard LML constructs only; a document declares the namespace and requires \"<name>/<version>\".",
+  "type": "object",
+  "required": [
+    "name",
+    "version",
+    "namespace",
+    "uri",
+    "constructs"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The profile name; equal to the name segment of require \"<name>/<version>\" and to the manifest instance name."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+(?:\\.[0-9]+)+$",
+      "description": "The profile version, a dotted numeric string; equal to the version segment of require \"<name>/<version>\" (exact match)."
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The profile namespace prefix bound to the profile URI (primmel, selm)."
+    },
+    "uri": {
+      "type": "string",
+      "format": "uri",
+      "minLength": 1,
+      "description": "The absolute namespace URI bound to the prefix."
+    },
+    "evaluator": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+      "description": "The optional semantics provider identifier; absent for a declarative profile."
+    },
+    "constructs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*::[A-Za-z0-9_]+$"
+      },
+      "description": "The qualified construct names <prefix>::<Class> the profile exposes, sorted ascending; each resolves to a class declared in the profile model package."
+    }
+  },
+  "additionalProperties": true,
+  "x-reserved-namespaces": {
+    "primmel": {
+      "prefix": "primmel",
+      "uri": "urn:primmel:vocab:",
+      "profile": "primmel"
+    },
+    "selm": {
+      "prefix": "selm",
+      "uri": "https://www.selagraph.org/ns/selm#",
+      "profile": "selagraph"
+    }
+  },
+  "x-diagnostic-codes": [
+    "LML-PROF-UNKNOWN-PROFILE",
+    "LML-PROF-UNKNOWN-EVALUATOR",
+    "LML-PROF-CONFLICT",
+    "LML-PROF-MANIFEST-INVALID",
+    "LML-PROF-CONSTRUCT-UNKNOWN"
+  ],
+  "examples": [
+    {
+      "name": "primmel",
+      "version": "1.0",
+      "namespace": "primmel",
+      "uri": "urn:primmel:vocab:",
+      "evaluator": "primmel-runtime",
+      "constructs": [
+        "primmel::Check",
+        "primmel::Requirement"
+      ]
+    },
+    {
+      "name": "selagraph",
+      "version": "1.0",
+      "namespace": "selm",
+      "uri": "https://www.selagraph.org/ns/selm#",
+      "evaluator": "selagraph-engine",
+      "constructs": [
+        "selm::Document",
+        "selm::Section"
+      ]
+    }
+  ]
+}

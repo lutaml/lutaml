@@ -1,0 +1,19 @@
+lml "1.0"
+
+models Ini {
+  class Setting {
+    attribute key {
+      type String
+      cardinality 1
+    }
+
+    attribute value, String
+  }
+}
+
+grammar ini {
+  source "ini.parg"
+  root main
+  rule setting -> Setting
+  put settings "{key} = {value}\n"
+}
