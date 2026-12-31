@@ -281,4 +281,217 @@ RSpec.describe "LSP server" do
       expect(keywords).to eq(keywords.sort)
     end
   end
+
+  describe "namespaces, mappings, and rename" do
+    let(:mapping_source) do
+      <<~LML
+        namespace ns "urn:ns" prefix "n"
+
+        mapping xml Ceramic {
+          element "ceramic"
+          namespace ns
+          map_element "glaze" glaze
+        }
+
+        class Ceramic {
+          attribute glaze, Glaze
+        }
+
+        enum Glaze {
+          value "matte"
+        }
+
+        instance "t1" Ceramic {
+          glaze = "matte"
+        }
+      LML
+    end
+
+    def position(line, character)
+      { "line" => line, "character" => character }
+    end
+
+    def request_at(id, method, line, character, extra = {})
+      request(id, method, {
+        "textDocument" => { "uri" => uri },
+        "position" => position(line, character),
+      }.merge(extra))
+    end
+
+    def session_with(*requests)
+      messages, = run_session([initialize_message, open_message(uri, mapping_source)] + requests)
+      messages
+    end
+
+    it "advertises rename preparation" do
+      messages, = run_session([initialize_message])
+      capabilities = response(messages, 1)["result"]["capabilities"]
+
+      expect(capabilities["renameProvider"]).to eq("prepareProvider" => true)
+    end
+
+    it "lists namespaces and mappings as document symbols" do
+      messages = session_with(request(2, "textDocument/documentSymbol", { "textDocument" => { "uri" => uri } }))
+      symbols = response(messages, 2)["result"]
+
+      expect(symbols.find { |symbol| symbol["name"] == "ns" }["kind"]).to eq(3)
+      expect(symbols.find { |symbol| symbol["name"] == "xml Ceramic" }["kind"]).to eq(13)
+    end
+
+    it "hovers a namespace declaration" do
+      messages = session_with(request_at(2, "textDocument/hover", 0, 11))
+      hover = response(messages, 2)["result"]
+
+      expect(hover["contents"]["value"]).to include("namespace ns")
+      expect(hover["contents"]["value"]).to include("urn:ns")
+      expect(hover["contents"]["value"]).to include('prefix "n"')
+    end
+
+    it "resolves a mapping namespace reference to the namespace declaration" do
+      messages = session_with(request_at(2, "textDocument/definition", 4, 12))
+      locations = response(messages, 2)["result"]
+
+      expect(locations.first["range"]["start"]).to eq("line" => 0, "character" => 10)
+    end
+
+    it "resolves a mapping target to the class declaration" do
+      messages = session_with(request_at(2, "textDocument/definition", 2, 14))
+      locations = response(messages, 2)["result"]
+
+      expect(locations.first["range"]["start"]["line"]).to eq(8)
+    end
+
+    it "hovers a mapping format with its rules" do
+      messages = session_with(request_at(2, "textDocument/hover", 2, 9))
+      hover = response(messages, 2)["result"]
+
+      expect(hover["contents"]["value"]).to include("mapping xml Ceramic")
+      expect(hover["contents"]["value"]).to include("Rules:")
+    end
+
+    it "finds namespace references precisely" do
+      messages = session_with(request_at(2, "textDocument/references", 0, 11, {
+        "context" => { "includeDeclaration" => true },
+      }))
+      locations = response(messages, 2)["result"]
+      lines = locations.map { |location| location["range"]["start"]["line"] }
+
+      expect(lines).to contain_exactly(0, 4)
+    end
+
+    it "finds only reference sites for an enum type" do
+      messages = session_with(request_at(2, "textDocument/references", 12, 6, {
+        "context" => { "includeDeclaration" => false },
+      }))
+      locations = response(messages, 2)["result"]
+      starts = locations.map { |location| location["range"]["start"] }
+
+      expect(starts).to eq([{ "line" => 9, "character" => 19 }])
+    end
+
+    it "hovers and resolves a mapping rule field within its target class" do
+      messages = session_with(
+        request_at(2, "textDocument/hover", 5, 23),
+        request_at(3, "textDocument/definition", 5, 23),
+      )
+      hover = response(messages, 2)["result"]
+      locations = response(messages, 3)["result"]
+
+      expect(hover["contents"]["value"]).to include("glaze: Glaze")
+      expect(locations.first["range"]["start"]["line"]).to eq(9)
+    end
+
+    it "prepares rename with the token range and placeholder" do
+      messages = session_with(request_at(2, "textDocument/prepareRename", 9, 20))
+      rename = response(messages, 2)["result"]
+
+      expect(rename["placeholder"]).to eq("Glaze")
+      expect(rename["range"]).to eq(
+        "start" => { "line" => 9, "character" => 19 },
+        "end" => { "line" => 9, "character" => 24 },
+      )
+    end
+
+    it "returns null for prepareRename outside a symbol" do
+      messages = session_with(request_at(2, "textDocument/prepareRename", 8, 2))
+
+      expect(response(messages, 2)["result"]).to be_nil
+    end
+
+    it "renames an enum and its type references precisely" do
+      messages = session_with(request_at(2, "textDocument/rename", 12, 6, {
+        "newName" => "Finish",
+      }))
+      changes = response(messages, 2)["result"]["changes"][uri]
+
+      expect(changes.map { |change| change["newText"] }.uniq).to eq(["Finish"])
+      expect(changes.map { |change| change["range"]["start"] }).to contain_exactly(
+        { "line" => 9, "character" => 19 },
+        { "line" => 12, "character" => 5 },
+      )
+    end
+
+    it "renames an attribute, its mapping field, and its instance assignment" do
+      messages = session_with(request_at(2, "textDocument/rename", 9, 13, {
+        "newName" => "finish",
+      }))
+      changes = response(messages, 2)["result"]["changes"][uri]
+
+      expect(changes.map { |change| change["range"]["start"] }).to contain_exactly(
+        { "line" => 5, "character" => 22 },
+        { "line" => 9, "character" => 12 },
+        { "line" => 17, "character" => 2 },
+      )
+    end
+
+    it "renames a namespace at its declaration and mapping reference" do
+      messages = session_with(request_at(2, "textDocument/rename", 0, 11, {
+        "newName" => "xmlns",
+      }))
+      changes = response(messages, 2)["result"]["changes"][uri]
+
+      expect(changes.map { |change| change["range"]["start"] }).to contain_exactly(
+        { "line" => 0, "character" => 10 },
+        { "line" => 4, "character" => 12 },
+      )
+    end
+
+    it "refuses a rename to an invalid identifier" do
+      messages = session_with(request_at(2, "textDocument/rename", 12, 6, {
+        "newName" => "bad-name",
+      }))
+
+      expect(response(messages, 2)["result"]).to be_nil
+    end
+
+    it "renames only the trailing segment of a qualified reference" do
+      qualified = <<~LML
+        namespace ns "urn:ns" prefix "n"
+
+        class Ceramic { }
+
+        class Studio {
+          attribute featured, example::Ceramic
+        }
+      LML
+      messages, = run_session([
+        initialize_message,
+        open_message(uri, qualified),
+        request_at(2, "textDocument/rename", 5, 34, { "newName" => "Pottery" }),
+      ])
+      changes = response(messages, 2)["result"]["changes"][uri]
+
+      expect(changes.map { |change| change["range"]["start"] }).to contain_exactly(
+        { "line" => 2, "character" => 6 },
+        { "line" => 5, "character" => 31 },
+      )
+    end
+
+    it "completes namespace names" do
+      messages = session_with(request_at(2, "textDocument/completion", 0, 12))
+      labels = response(messages, 2)["result"]["items"].map { |item| item["label"] }
+
+      expect(labels).to include("ns")
+    end
+  end
 end
