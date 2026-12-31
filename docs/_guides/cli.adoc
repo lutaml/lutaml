@@ -2,9 +2,9 @@
 
 The `lutaml` executable ships with the lutaml gem and is the single
 command-line root for the lutaml family (lutaml/lutaml#1573). The root
-owns global behavior only — help, version, and the LML bundle commands
-that live in this gem — while domain subcommands are contributed by
-their family gems through a registration seam.
+owns global behavior — help, version, the compare command, and the LML
+bundle commands that live in this gem — while domain subcommands are
+contributed by their family gems through a registration seam.
 
 == Global commands
 
@@ -12,8 +12,13 @@ their family gems through a registration seam.
 ----
 $ lutaml --help          # command list (bare `lutaml` behaves the same)
 $ lutaml version         # prints "lutaml <version>"
+$ lutaml compare FILE1 FILE2 -m MODEL_FILE -r ROOT_CLASS  # compare two data files
 $ lutaml lml --help      # LML bundle commands
 ----
+
+See link:../../cli_compare[the compare command] for usage and examples. The
+legacy `lutaml-model` executable remains installed as a deprecated alias for
+`lutaml compare`; see link:../../deprecations[Deprecated APIs and compatibility policy].
 
 == LML bundle commands
 

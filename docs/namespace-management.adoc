@@ -1061,7 +1061,7 @@ NOTE: All adapters now produce identical namespace output.
 
 == Related Documentation
 
-* link:../README.adoc#namespace-scope[namespace_scope in README]
+* link:guides/xml-namespaces#namespace-scope[namespace_scope in the XML Namespaces Guide]
 * link:guides/xml-namespaces[XML Namespaces Guide]
 * link:references/xml-w3c-namespace-qualification[W3C Namespace Qualification Reference]
 * link:references/three-phase-namespace-architecture[Three-Phase Namespace Architecture]

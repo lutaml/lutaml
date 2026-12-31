@@ -44,6 +44,10 @@ Task-oriented guides for accomplishing specific goals with Lutaml::Model.
 * link:../jsonld-serialization[JSON-LD Serialization] - W3C JSON-LD 1.1 with `@context`
 * link:../turtle-serialization[Turtle Serialization] - W3C RDF Turtle format
 
+== Other serialization formats
+
+* link:../vobject-serialization[vObject Serialization] - vCard (RFC 6350) and iCalendar content lines
+
 == RDF infrastructure
 
 See link:../references/rdf-namespaces[RDF Namespaces] for namespace classes,
@@ -54,6 +58,7 @@ See link:../references/rdf-namespaces[RDF Namespaces] for namespace classes,
 * link:../value-transformations[Value Transformations] - Transform values during serialization
 * link:../missing-values-handling[Missing Values Handling] - Handle nil/empty/omitted
 * link:../advanced-mapping[Advanced Mapping] - Custom methods and delegation
+* link:../../attributes#union-attributes[Union Attributes] - Accept a value conforming to one of several declared member types
 * link:../grammar-backed-formats[Grammar-Backed String Formats] - Grammar engines as serialization formats
 * link:../schema-generation[Schema Generation] - Generate schemas from models
 * link:../creating-xsd[Creating XSD Schemas] - Complete reference for XSD generation from LutaML models

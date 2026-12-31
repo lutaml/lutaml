@@ -102,6 +102,7 @@ Fundamental concepts, configuration, and essential features.
 * link:references/architecture[Architecture reference]
 * link:guides/schema-generation[Schema generation] and link:guides/schema-import[Schema import]
 * link:guides/lml-cross-language[LML cross-language contract] and link:guides/grammar-backed-formats[Grammar-backed string formats]
+* link:guides/vobject-serialization[vObject serialization (vCard, iCalendar)]
 * link:https://lutaml.github.io/lutaml-store/[Lutaml::Store -- storage, sources, caching]
 
 === link:tutorials/index[Tutorials]
@@ -115,6 +116,10 @@ Task-oriented guides for accomplishing specific goals.
 === link:references/index[Reference]
 
 Technical reference, architecture, and implementation details.
+
+== Archive
+
+* link:https://github.com/lutaml/lutaml/blob/main/docs/_archive/readme-full.adoc[Archived full README (pre-consolidation)] -- long-form reference material preserved from the consolidated README, including historical CLI and npm package notes.
 
 == Community
 
