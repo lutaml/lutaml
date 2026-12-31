@@ -33,6 +33,7 @@ Task-oriented guides for accomplishing specific goals with Lutaml::Model.
 * link:../cli[The lutaml CLI] - The lutaml executable: global commands, LML bundle commands, family subcommand seam
 * link:../type-registers-contexts[Type Registers and Contexts] - Multi-version class trees, derived contexts, and model substitution
 * link:../gem-integration[Integrating lutaml in a Gem] - Dependency contract, adapter deferral, cross-adapter testing
+* link:../agent-contracts[Agent contracts, signed bundles and receipts] - JSON Schema 2020-12, MCP, ODCS v3.2, OpenAPI 3.1 and AsyncAPI 3 contracts; signed LML bundles; validation receipts; contract import and diff
 
 == Performance
 /

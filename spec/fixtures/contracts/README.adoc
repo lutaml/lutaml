@@ -1,0 +1,23 @@
+# Contract validation fixtures
+
+These files are unmodified upstream JSON Schema documents used by the
+contract specs to validate generated outputs against the real standards.
+Both projects license their schemas under Apache-2.0.
+
+## `odcs-json-schema-v3.2.0.json`
+
+- Source: https://github.com/bitol-io/open-data-contract-standard
+- Path: `schema/odcs-json-schema-v3.2.0.json`
+- Commit: `c1708cd791e339e882675e427332998f1d67860f`
+  (https://raw.githubusercontent.com/bitol-io/open-data-contract-standard/c1708cd791e339e882675e427332998f1d67860f/schema/odcs-json-schema-v3.2.0.json)
+- SHA-256: `015669375144f70d5b961dcfa0fdaad4a7f6c07e4cead34bd57402e5d466762d`
+- License: Apache-2.0 (The Bitol Contributors)
+
+## `asyncapi-3.0.0-schema.json`
+
+- Source: https://github.com/asyncapi/spec-json-schemas
+- Path: `schemas/3.0.0.json`
+- Commit: `1ae5c69d7679f1925a20ab93fd2c7faeef0916cf`
+  (https://raw.githubusercontent.com/asyncapi/spec-json-schemas/1ae5c69d7679f1925a20ab93fd2c7faeef0916cf/schemas/3.0.0.json)
+- SHA-256: `1786a007ac00344a8f529e5a6fc5db786b0be6757e0b94a8b95a8a6a52b7fe9a`
+- License: Apache-2.0 (AsyncAPI Initiative)

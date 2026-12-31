@@ -19,6 +19,7 @@ module Lutaml
   autoload :YamlLd, "#{__dir__}/yamlld"
   autoload :Turtle, "#{__dir__}/turtle"
   autoload :Store, "#{__dir__}/store"
+  autoload :Contract, "#{__dir__}/contract"
 
   module Model
     # Autoloads for lazy loading - set up BEFORE any requires

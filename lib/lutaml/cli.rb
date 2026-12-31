@@ -94,6 +94,36 @@ module Lutaml
       exit code unless code.zero?
     end
 
+    desc "export ROOT...", "Export model declarations to JSON Schema, MCP, ODCS, OpenAPI or AsyncAPI"
+    def export(*args)
+      run_contract_cli(["export", *args])
+    end
+
+    desc "contract COMMAND ...", "Contract bridge commands: export, import, validate, diff"
+    def contract(*args)
+      run_contract_cli(["contract", *args])
+    end
+
+    desc "sign ARTIFACT", "Sign an LML bundle or contract artifact with a detached JWS envelope"
+    def sign(*args)
+      run_contract_cli(["sign", *args])
+    end
+
+    desc "verify-bundle ARTIFACT", "Verify a detached signature over an LML bundle or contract artifact"
+    def verify_bundle(*args)
+      run_contract_cli(["verify-bundle", *args])
+    end
+
+    desc "receipt ROOT...", "Issue a validation receipt for a model and an input document"
+    def receipt(*args)
+      run_contract_cli(["receipt", *args])
+    end
+
+    desc "verify-receipt RECEIPT", "Verify a validation receipt against its bundle and input"
+    def verify_receipt(*args)
+      run_contract_cli(["verify-receipt", *args])
+    end
+
     desc "compare PATH_1 PATH_2",
          "Compare two files using a Lutaml::Model model. Outputs similarity and differences."
     option :model_file, aliases: "-m", type: :string, default: nil,
@@ -119,6 +149,14 @@ module Lutaml
       return ["help"] if argv.empty? || argv == %w[-h] || argv == %w[--help]
 
       argv
+    end
+
+    private
+
+    def run_contract_cli(argv)
+      require "lutaml/contract/cli"
+      code = Lutaml::Contract::Cli.new.run(argv)
+      exit code unless code.zero?
     end
   end
 end

@@ -1,0 +1,361 @@
+---
+title: Agent contracts, signed bundles and receipts
+nav_order: 14
+---
+
+= Agent contracts, signed bundles and validation receipts
+
+LutaML declarations can be projected into the contract layers that agent
+and data-platform consumers use — JSON Schema 2020-12, MCP tool
+definitions, ODCS v3.2 contracts, OpenAPI 3.1 and AsyncAPI 3 components —
+and the resulting LML bundles and artifacts can be signed and audited
+with validation receipts (lutaml/lutaml#2100, #2101, #2105).
+
+All outputs are derived from the same declarative model graph that
+`Lutaml::Model::Lml.export_bundle` pins. Declarations that have no
+faithful contract representation (lambda defaults without bindings,
+custom constructors, imperative element order, nested choice groups)
+are refused with a named reason instead of being emitted as misleading
+schemas.
+
+== Contract identities
+
+Every generated artifact carries a versioned identity:
+
+[source,json]
+----
+{
+  "format": "lutaml-contract-identity-1",
+  "model_checksum": "sha256:<canonical model declaration digest>",
+  "profile": "permissive",
+  "encoding": "ruby-native-v1",
+  "generator": "lutaml-contract/1",
+  "roots": ["My::Model@default"],
+  "id": "sha256:<canonical identity digest>"
+}
+----
+
+The model checksum is the SHA-256 digest of the RFC 8785 canonical model
+declaration projection: the JSON Schema `$defs` graph at the reference
+`permissive`/`ruby-native-v1` profile with prose descriptions removed,
+plus the sorted root model names. Removing descriptions keeps the
+checksum reproducible from an LML bundle (LML v2 carries no prose
+metadata). Profile and encoding select the projection; the generator
+version pins the projection rules. The identity is embedded as:
+
+* `x-lutaml-contract` on JSON Schema documents and MCP `inputSchema` /
+  `outputSchema`;
+* `_meta.x-lutaml-contract` on MCP tool entries;
+* `x-lutaml-contract` on OpenAPI 3.1 and AsyncAPI 3 documents;
+* `customProperties` (`lutamlContractIdentity`) on ODCS v3.2 contracts.
+
+== Profiles
+
+Two independent axes define a profile:
+
+|===
+| Axis | Values | Meaning
+
+| Object closure (`--profile`)
+| `strict`, `permissive`
+| `strict` sets `additionalProperties: false` on every object definition;
+`permissive` leaves objects open (`additionalProperties: true`), matching
+the LutaML runtime, which ignores undeclared JSON keys.
+
+| Number encoding (`--encoding`)
+| `ruby-native-v1`, `portable-exact-json-v1`
+| `ruby-native-v1` emits JSON numbers for `integer` and `float` attributes and
+the `Serializable#to_json` spelling for `decimal` (BigDecimal#to_s strings such
+as `"0.25e1"`, pattern `^-?\d+\.\d+(?:e[+-]?\d+)?$`). `portable-exact-json-v1`
+emits exact-value strings for every numeric attribute with the patterns of
+`Lutaml::Model::Lml.portable_json` (integers: `^-?(0|[1-9][0-9]*)$`; decimals:
+`^-?\d+\.\d+$` from `to_s("F")`; floats: `^-?\d+\.\d+(?:e-?\d+)?$`), plus
+`default` and `enum` values re-spelled as strings.
+
+|===
+
+In both profiles the generated schema mirrors the declared runtime
+validation: required attributes are listed in `required` (with
+`minLength`/`minItems`/`minProperties` matching the runtime's non-empty
+rule), optional attributes accept `null` (including references and
+polymorphic properties), enum membership accepts `null` for optional
+enums, and flat choice groups enforce their lower and upper bounds.
+LML-compiled models contribute their `cardinality` bounds (`minItems` /
+`maxItems`).
+
+One boundary is deliberate: the JSON Schema enforces declared scalar
+types strictly (an `integer` attribute rejects a string), while
+LutaML's `from_json` casting is lenient and may coerce or drop a
+mismatched scalar. Contract consumers get the strict type contract.
+
+The JSON projections describe JSON-shaped documents. XML mappings and
+namespaces stay in the LML bundle and its model checksum; they are not
+part of the JSON Schema, MCP or ODCS projections. This boundary is stated
+in the conversion report.
+
+== Ruby API
+
+[source,ruby]
+----
+require "lutaml/contract"
+
+module Catalog
+  class Item < Lutaml::Model::Serializable
+    attribute :name, :string, required: true, desc: "Item name."
+    attribute :count, :integer
+    attribute :price, :decimal
+  end
+
+  class Order < Lutaml::Model::Serializable
+    attribute :customer, :string, required: true
+    attribute :items, Item, collection: true
+  end
+end
+
+schema = Lutaml::Contract.json_schema(Catalog::Order, profile: :strict)
+identity = Lutaml::Contract.identity(Catalog::Order, profile: :strict)
+
+tool = Lutaml::Contract.mcp_tool(
+  Catalog::Order, output: Catalog::Order, name: "order_lookup"
+)
+odcs = Lutaml::Contract.odcs(Catalog::Order, name: "order", version: "1.0.0")
+openapi = Lutaml::Contract.openapi(Catalog::Order)
+asyncapi = Lutaml::Contract.asyncapi(Catalog::Order)
+----
+
+`Lutaml::Contract.json_schema_hash` returns the document as a Hash;
+`json_schema` returns JSON text (`pretty: true` for indented output).
+`Lutaml::Contract.mcp_tool` emits one tool definition with `inputSchema`
+and, when `output:` is given, `outputSchema`. `Lutaml::Contract.mcp_tools`
+returns a `tools/list` document (`{"tools": [...]}`).
+
+== CLI
+
+[source,console]
+----
+$ lutaml export My::Model --require models.rb \
+    --format json-schema --profile strict -o contract.schema.json
+$ lutaml export My::Model --require models.rb --format mcp -o mcp.json
+$ lutaml export My::Model --require models.rb --format odcs -o order.odcs.json
+$ lutaml export --lml models.lml --root Order --format openapi
+----
+
+`lutaml export` accepts `--format json-schema|mcp|odcs|openapi|asyncapi`,
+`--profile strict|permissive`, `--encoding native|portable` and
+`--compact`. With `--lml FILE` the model comes from LML source; `--root`
+selects the root class when the source declares several.
+
+== Importing contracts into LML
+
+`Lutaml::Contract.import` (and `lutaml contract import`) reads JSON Schema
+2020-12, OpenAPI 3.1 `components.schemas`, AsyncAPI 3
+`components.schemas`, MCP tool definitions and ODCS v3.2 contracts and
+emits an LML model. The LML model compiles to LutaML classes and generates
+standalone Ruby runtime code:
+
+[source,ruby]
+----
+result = Lutaml::Contract.import(File.read("contract.schema.json"))
+result.lml                     # LML model source text
+result.report.lossy?           # true when something could not be represented
+result.report.lossy_entries    # [{ "path", "kind", "detail" }, ...]
+result.classes                 # compiled classes by LML name
+result.ruby_source(namespace: "MyGem::Models", out_dir: "lib")
+----
+
+[source,console]
+----
+$ lutaml contract import contract.schema.json -o models.lml --report report.json
+$ lutaml contract import contract.schema.json -o models.lml \
+    --ruby-dir lib --namespace MyGem::Models
+----
+
+Lossy conversions are always reported: string formats, numeric and length
+bounds, enum value sets (LML `values` compiles a scalar attribute into an
+enum model with no JSON scalar mapping, so enums are imported as scalar
+attributes and reported), `additionalProperties: false`, sanitized model
+or property names, and other constructs that have no LML representation
+appear in `report.lossy_entries`. Constructs with no safe LML equivalent are refused
+with a named `Lutaml::Contract::UnsupportedError` reason: `union_type`,
+`external_ref`, `map_type`, `untyped_object`, `nested_array`,
+`composition`, `unsupported_dialect`, `mixed_enum`.
+
+== Contract diff
+
+`Lutaml::Contract.diff` compares two model versions or contract documents
+(JSON Schema, OpenAPI, AsyncAPI, MCP or ODCS; Hash, JSON or YAML) and
+separates breaking from non-breaking changes:
+
+[source,console]
+----
+$ lutaml contract diff old.schema.json new.schema.json
+----
+
+The exit status is `1` when the diff contains a breaking change. Breaking
+changes include removed definitions or properties, type changes, removing
+nullability, adding a required property, narrowing or adding an enum,
+tightening numeric/length/item bounds, changing a pattern, and closing an
+object. Additive and widening changes are reported as non-breaking.
+
+== Canonical bundles and signatures
+
+LML bundles are canonicalized with the bundle's own canonical JSON
+(`lutaml-lml-bundle-canonical-v1`), which is the byte form the bundle
+checksum hashes. Other JSON contract artifacts use RFC 8785 JSON
+Canonicalization Scheme (`rfc8785-jcs`), committed with `canon`.
+
+Signatures are detached JWS envelopes (RFC 7515 flattened JSON
+serialization with the payload omitted):
+
+[source,json]
+----
+{
+  "lutaml_signature": 1,
+  "protected": "<base64url(JCS(header))>",
+  "signature": "<base64url(signature)>"
+}
+----
+
+The protected header is a closed field set: `alg` (`EdDSA` for Ed25519,
+`ES256` for P-256 ECDSA), `kid` (RFC 7638 JWK thumbprint by default),
+`typ` (`lutaml-signature+jws`), `lutaml_sig` (`1`), `payload_type`,
+`payload_canonicalization` (`lutaml-lml-bundle-canonical-v1`,
+`rfc8785-jcs` or `octets`) and `payload_sha256`. The signing input is
+`protected || "." || base64url(canonical payload bytes)`.
+
+[source,ruby]
+----
+key = Lutaml::Contract::Signature::Key.generate("EdDSA")
+bundle = Lutaml::Model::Lml.export_bundle([Catalog::Order, Catalog::Item])
+
+envelope = Lutaml::Contract.sign(bundle, key: key)
+envelope.to_json                                  # detached JWS envelope
+Lutaml::Contract.verify_signature(bundle, signature: envelope.to_json, keys: key.public_jwk)
+----
+
+[source,console]
+----
+$ lutaml sign bundle.json --key signing-key.pem -o bundle.sig.json
+$ lutaml verify-bundle bundle.json --signature bundle.sig.json --keyring keyring.json
+----
+
+=== Security boundaries
+
+* Keys are read from files or environment variables. `--key` accepts a PEM
+  key, a path to a PEM or JWK file, or inline JWK JSON; `--keyring` accepts
+  a JWK Set (`{"keys": [...]}`) with PEM or JWK entries. The CLI falls back
+  to `LUTAML_SIGNING_KEY` for signing and `LUTAML_KEYRING` (or
+  `LUTAML_VERIFY_KEY`) for verification. Private key material is never
+  copied into an envelope, a verification result or an error message. Keep
+  private key files at mode `0600` and never place them in the repository.
+* The verifier derives the canonicalization from the artifact's own type,
+  not from the envelope. A signature over canonical bundle bytes cannot be
+  replayed against raw bytes, and a reformatted JSON artifact still
+  verifies while any value change is rejected (`payload_mismatch`).
+* The protected header has no extension fields; critical headers and
+  embedded `jwk`/`jku` headers are refused.
+* Key rotation uses distinct `kid`s in one keyring: old and new envelopes
+  verify while both keys are active. An entry marked `"revoked": true` is
+  refused with `revoked_key`; an unknown key id is refused with
+  `unknown_key`.
+* Ed25519 signatures are deterministic (the same key and artifact produce
+  the same envelope bytes). ES256 signatures are randomized, so only the
+  canonical digest is byte-stable for ES256.
+* Signing integrity is not confidentiality: envelopes and bundles are
+  plaintext.
+
+== Validation receipts
+
+A validation receipt records one validation outcome against the exact
+model and input it was produced from:
+
+[source,json]
+----
+{
+  "lutaml_receipt": 1,
+  "model": {
+    "checksum": "sha256:<canonical model declaration digest>",
+    "roots": ["Catalog::Order@default"],
+    "root": "Catalog::Order@default",
+    "contract_id": "sha256:<contract identity digest>"
+  },
+  "profile": {"name": "permissive", "encoding": "ruby-native-v1", "generator": "lutaml-contract/1"},
+  "input": {"sha256": "sha256:<canonical input digest>", "canonicalization": "rfc8785-jcs"},
+  "validation": {"result": "valid", "errors": []},
+  "complement": {"sha256": "sha256:<complement digest>", "canonicalization": "rfc8785-jcs"},
+  "tools": {"lutaml": "0.12.74", "ruby": "4.0.7", "ruby_platform": "...", "generator": "lutaml-contract/1"},
+  "digest": "sha256:<receipt body digest>",
+  "signature": {"lutaml_signature": 1, "protected": "...", "signature": "..."}
+}
+----
+
+`complement` and `signature` are optional. Input JSON is parsed under
+I-JSON rules (duplicate keys are refused) and digested in canonical form;
+unparseable input is digested as octets and recorded as an invalid
+`invalid_json` result. The receipt digest covers the model, profile,
+input, validation, complement and tool versions.
+
+[source,ruby]
+----
+receipt = Lutaml::Contract.receipt(
+  Catalog::Order, input: File.read("order.json"),
+  profile: :strict, key: key,
+)
+Lutaml::Contract::Receipt.verify!(
+  receipt, bundle: File.read("bundle.json"),
+  input: File.read("order.json"), keys: key.public_jwk,
+)
+----
+
+[source,console]
+----
+$ lutaml receipt Catalog::Order --require models.rb --input order.json \
+    --profile strict --sign-key signing-key.pem -o receipt.json
+$ lutaml verify-receipt receipt.json --input order.json \
+    --bundle bundle.json --keyring keyring.json
+----
+
+`lutaml verify-receipt` (and `Receipt.verify!`) checks the receipt digest
+and contract id, materializes the supplied bundle, recomputes the model
+checksum and roots from it, re-validates the input against the
+materialized classes and compares the result and errors, checks the input
+and complement digests, and verifies the signature when the receipt is
+signed.
+A signed receipt verified without keys is refused (`missing_key`); a
+forged validation result with a recomputed digest is caught by
+revalidation (`validation_mismatch`).
+
+=== CI and audit workflow
+
+[source,yaml]
+----
+# 1. Export the model contract and pin its identity in the build log.
+- run: lutaml export Catalog::Order --require models.rb \
+        --format json-schema --profile strict -o order.schema.json
+# 2. Produce and sign the LML bundle once per release.
+- run: |
+    ruby -Ilib -rmodels -rlutaml/contract -e '
+      b = Lutaml::Model::Lml.export_bundle(Catalog::Order)
+      File.write("bundle.json", b.to_json)'
+    lutaml sign bundle.json --key "$SIGNING_KEY_FILE" -o bundle.sig.json
+# 3. Every validation run issues a signed receipt.
+- run: lutaml receipt Catalog::Order --require models.rb --input order.json \
+        --profile strict --sign-key "$SIGNING_KEY_FILE" -o receipt.json
+# 4. An auditor verifies with the public keyring only.
+- run: lutaml verify-bundle bundle.json --signature bundle.sig.json \
+        --keyring keyring.json
+- run: lutaml verify-receipt receipt.json --input order.json \
+        --bundle bundle.json --keyring keyring.json
+----
+
+The signing key is supplied through the environment (`LUTAML_SIGNING_KEY`)
+or a file mounted at runtime; the auditor only needs the public keyring.
+
+== Validation fixtures
+
+The specs validate generated outputs against the real standards:
+JSON Schema 2020-12 metaschema, OpenAPI 3.1 document schema, the AsyncAPI
+3.0 schema and the ODCS v3.2.0 JSON Schema (vendored unmodified under
+`spec/fixtures/contracts/` with provenance). Generated JSON Schema and MCP
+tool schemas are additionally checked against LutaML runtime validation on
+shared fixtures.

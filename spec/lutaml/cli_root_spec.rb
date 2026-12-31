@@ -20,6 +20,9 @@ RSpec.describe "the lutaml CLI root" do
     expect(status).to be_success
     expect(stdout).to include("lutaml lml COMMAND")
     expect(stdout).to include("lutaml version")
+    expect(stdout).to include("lutaml export ROOT...")
+    expect(stdout).to include("lutaml sign ARTIFACT")
+    expect(stdout).to include("lutaml receipt ROOT...")
   end
 
   it "answers bare invocation with help" do
