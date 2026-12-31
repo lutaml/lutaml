@@ -45,6 +45,7 @@ abort "usage: verify_published_gems.rb VERSION PKG_DIR" if version.to_s.empty? |
 # can differ byte-for-byte from the artifact already on RubyGems, so SHA
 # equality is not expected there. Fresh releases still require it.
 allow_mismatch = ENV["ALLOW_REPUSH_MISMATCH"] == "true"
+write_checksums = ENV["WRITE_PUBLISHED_CHECKSUMS"] == "true"
 
 expected_files = EXPECTED_PLATFORMS.to_h do |platform|
   filename =
@@ -85,6 +86,16 @@ ATTEMPTS.times do |attempt|
       mismatched = []
     end
     if missing.empty? && yanked.empty? && mismatched.empty?
+      if write_checksums
+        lines = EXPECTED_PLATFORMS.map do |platform|
+          sha = by_platform.dig(platform, "sha")
+          abort "::error::RubyGems API has no SHA-256 for #{platform}" unless sha
+
+          "#{sha}  #{expected_files[platform]}"
+        end
+        File.write(File.join(pkg_dir, "CHECKSUMS"), "#{lines.join("\n")}\n")
+        puts "wrote #{File.join(pkg_dir, 'CHECKSUMS')} from published SHA-256 values"
+      end
       puts "verified #{EXPECTED_PLATFORMS.size} published lutaml #{version} " \
            "artifacts on RubyGems"
       exit 0

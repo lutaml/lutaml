@@ -704,6 +704,7 @@ jobs:
         env:
           VERSION: ${{ needs.prepare-version.outputs.version }}
           ALLOW_REPUSH_MISMATCH: ${{ inputs.bump_type == 'skip' }}
+          WRITE_PUBLISHED_CHECKSUMS: ${{ inputs.bump_type == 'skip' }}
         run: ruby .github/scripts/verify_published_gems.rb "$VERSION" pkg
 
       - name: Install the published gem in a clean GEM_HOME
@@ -738,12 +739,12 @@ jobs:
         uses: ncipollo/release-action@v1
         with:
           tag: ${{ needs.prepare-version.outputs.tag }}
-          files: pkg/CHECKSUMS
+          artifacts: pkg/CHECKSUMS
           allowUpdates: true
           generateReleaseNotes: true
           draft: ${{ inputs.draft == true || inputs.draft == 'true' }}
           omitBodyDuringUpdate: true
           omitNameDuringUpdate: true
           omitPrereleaseDuringUpdate: true
-          skipIfReleaseExists: true
+          skipIfReleaseExists: false
           prerelease: ${{ contains(needs.prepare-version.outputs.version, 'rc') || contains(needs.prepare-version.outputs.version, 'pre') || contains(needs.prepare-version.outputs.version, 'beta') || contains(needs.prepare-version.outputs.version, 'alpha') }}
