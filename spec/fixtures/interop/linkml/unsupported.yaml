@@ -1,0 +1,41 @@
+id: https://example.org/unsupported
+name: unsupported
+description: Schema exercising constructs the bridge refuses or reports.
+prefixes:
+  ex: https://example.org/
+default_prefix: ex
+imports:
+  - linkml:types
+  - other:not_resolved
+classes:
+  Record:
+    tree_root: true
+    class_uri: ex:Record
+    mixins:
+      - SomeMixin
+    slots:
+      - id
+    attributes:
+      payload:
+        range: string
+        aliases:
+          - content
+        any_of:
+          - range: string
+          - range: integer
+    unique_keys:
+      payload_key:
+        unique_key_name: payload_key
+        unique_key_slots:
+          - payload
+    rules:
+      - preconditions:
+          slot_conditions:
+            payload:
+              required: true
+slots:
+  id:
+    identifier: true
+    range: string
+  unused_slot:
+    range: string

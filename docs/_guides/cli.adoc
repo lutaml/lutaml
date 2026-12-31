@@ -50,6 +50,27 @@ generation guide). `fmt`, `lint`, and `resolve` back the LML authoring workflow
 (see link:../lml-tooling[the LML tooling guide]) and
 link:../lml-package-registry[the package registry guide].
 
+== LinkML and Pydantic interop commands
+
+The same `lutaml-lml` entry point exposes the LinkML and Pydantic v2 bridges
+(and `lutaml lml` passes them through):
+
+[source,console]
+----
+$ lutaml-lml import-linkml schema.yaml -o model.lml --report report.json
+$ lutaml-lml export-linkml model.lml -o schema.yaml
+$ lutaml-lml import-pydantic models.py -o model.lml --model-name MyModels
+$ lutaml-lml import-pydantic person_schema.json -o model.lml
+$ lutaml-lml export-pydantic model.lml -o models.py --format python
+$ lutaml-lml export-pydantic model.lml -o person_schema.json --format json-schema --root Person
+----
+
+Every command accepts `--strict` (refuse any lossy or unsupported construct)
+and `--report FILE` (write the JSON fidelity report). Import commands accept
+`--model-name`; export commands accept `--name`; JSON Schema export accepts
+`--root`. See link:../linkml-pydantic-interop[LinkML and Pydantic interop]
+for the mapping matrix and refusal boundaries.
+
 == Family subcommands
 
 Family gems contribute Thor subcommand classes through the registration

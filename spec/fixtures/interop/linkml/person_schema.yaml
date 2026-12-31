@@ -1,0 +1,76 @@
+id: https://example.org/person
+name: person
+title: Person schema
+description: A representative LinkML schema for the interop bridge.
+version: 1.2.0
+prefixes:
+  linkml: https://w3id.org/linkml/
+  person: https://example.org/person/
+  xsd: http://www.w3.org/2001/XMLSchema#
+default_prefix: person
+imports:
+  - linkml:types
+types:
+  Age:
+    typeof: integer
+    description: Age in years
+    minimum_value: 0
+    maximum_value: 150
+enums:
+  Status:
+    description: Lifecycle status
+    permissible_values:
+      active:
+        description: Active record
+      "in-progress":
+        description: Work in progress
+      retired:
+        description: Retired record
+slots:
+  id:
+    identifier: true
+    required: true
+    range: string
+    description: Primary identifier
+  name:
+    required: true
+    range: string
+    description: Display name
+  status:
+    range: Status
+  tags:
+    range: string
+    multivalued: true
+    description: Free-form tags
+classes:
+  Entity:
+    description: Abstract base entity
+    abstract: true
+    slots:
+      - id
+  Person:
+    description: A person record
+    is_a: Entity
+    slots:
+      - name
+      - status
+      - tags
+    attributes:
+      email:
+        range: string
+        required: true
+        pattern: "^[^@]+@[^@]+$"
+        description: Contact email
+      age:
+        range: Age
+      score:
+        range: float
+        minimum_value: 0.0
+        maximum_value: 100.0
+        ifabsent: float(0.0)
+      best_friend:
+        range: Person
+    slot_usage:
+      name:
+        required: true
+        description: Full display name
