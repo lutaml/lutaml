@@ -1,0 +1,64 @@
+name: engine stress
+
+# Native engine stress for lutaml/lutaml#2071: repeated JSON load and XML
+# parse/hydrate/emit loops under GC pressure. Runs the same Linux Ruby 3.3
+# and 3.4 cells where the intermittent yeptris and leptris crashes were
+# observed. Bundler resolves the latest published engines on each run
+# (above the dev floors in the Gemfile), so a fixed engine release is
+# exercised without a pin change; the stress script records the resolved
+# yeptris/leptris/moxml versions in its banner.
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ v* ]
+  pull_request:
+  schedule:
+    - cron: "27 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engines:
+    name: stress (ubuntu-latest, ${{ matrix.ruby }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: ["3.3", "3.4"]
+    env:
+      STRESS_REPEATS: "5"
+      STRESS_ITERATIONS: "10"
+      STRESS_RECORDS: "24"
+      STRESS_CHURN: "2000"
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          # bundler-cache disabled: adapter pins resolve per run.
+          bundler-cache: false
+
+      - name: Install dependencies
+        run: bundle install
+
+      - name: Run JSON load stress
+        timeout-minutes: 7
+        env:
+          STRESS_MODE: json
+        run: bundle exec rake stress:engines
+
+      - name: Run XML hydration and emission stress
+        timeout-minutes: 7
+        env:
+          STRESS_MODE: xml
+        run: bundle exec rake stress:engines

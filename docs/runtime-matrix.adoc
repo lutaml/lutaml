@@ -61,6 +61,10 @@ Source of truth:: release workflows and gem manifests in each runtime repository
 * Source builds on other platforms (for example PowerPC64LE, s390x, or
   RISC-V Linux) are possible with a Rust and C toolchain when the engine
   dependencies support the target, but are not part of the release matrix.
+* The native engine stress workflow (`engine-stress.yml`) runs bounded JSON
+  load and XML parse/hydrate/emit loops under GC pressure on Ubuntu Ruby 3.3
+  and 3.4 against the latest published yeptris/leptris engines
+  (lutaml#2071).
 * The performance and native-lane measurements use Ruby 3.4 as the reference
   runtime.
 
