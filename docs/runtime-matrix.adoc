@@ -1,7 +1,7 @@
 = Runtime and package compatibility
 
 Status:: Living matrix; versions and support tiers as of 2026-12-31.
-Source of truth:: release workflows and gem manifests in each runtime repository; capability details are tracked in the lutaml-rs parity inventory.
+Source of truth:: release workflows and gem manifests in each runtime repository; capability details are tracked in the https://github.com/lutaml/lutaml-rs/blob/main/docs/parity/README.adoc[lutaml-rs parity inventory].
 
 |===
 | Runtime | Package | Current line | Primary surface
@@ -95,4 +95,7 @@ Source of truth:: release workflows and gem manifests in each runtime repository
 * Python and TypeScript packages are separate repositories
   (`lutaml/lutaml-py`, `lutaml/lutaml-ts`); report issues there.
 * Feature parity between runtimes is deliberately tracked rather than
-  assumed: see `docs/parity/` in `lutaml/lutaml-rs`.
+  assumed: see the
+  https://github.com/lutaml/lutaml-rs/blob/main/docs/parity/README.adoc[lutaml-rs parity inventory]
+  (103 features: 2 passing, 81 partial, 14 missing, 6 ruby-host-only; baselines
+  Ruby `lutaml` v0.12.73 and Rust `lutaml-rs` 0.1.8 as of 2026-12-31).
