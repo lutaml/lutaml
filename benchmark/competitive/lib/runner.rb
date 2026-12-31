@@ -1327,11 +1327,11 @@ module CompetitiveBench
                                                "no regenerated XSD produced")
             end
           else
-            fixture_entry = pub_instance_entry
             expected = pub_instance_entry["expected_facts"]
             if raw.dig("artifacts", "regenerated_xsd_path")
               extra_unsupported.concat(publication_regeneration_gap(spec["xsd_path"], raw))
             end
+            extra_unsupported.concat(xsd_instance_qualification_gap(spec, raw))
           end
         when "xsd_unsupported"
           construct_gates, construct_unsupported =
@@ -1486,6 +1486,39 @@ module CompetitiveBench
                     "for a collection of a model without an explicit type_name; LML imported " \
                     "from named-type XSD does not carry type_name.",
         "evidence" => "regenerated XSD differs from source; item placeholders=#{placeholder}",
+      }]
+    end
+
+    def xsd_instance_qualification_gap(spec, raw)
+      source_path = spec["instance_path"]
+      output_path = raw.dig("artifacts", "instance_output_path")
+      return [] unless source_path && output_path && File.exist?(source_path) &&
+                       File.exist?(output_path)
+
+      source_doc, source_error = Gates.parse_xml(File.read(source_path, encoding: "UTF-8"))
+      output_doc, output_error = Gates.parse_xml(File.read(output_path, encoding: "UTF-8"))
+      if source_error || output_error
+        return [{
+          "feature" => "XSD import namespace qualification (elementFormDefault)",
+          "status" => "unsupported",
+          "reason" => "Generated instance output could not be compared: " \
+                      "#{source_error || output_error}",
+          "evidence" => "parse failure",
+        }]
+      end
+      return [] if Gates.canonical_document(source_doc) == Gates.canonical_document(output_doc)
+
+      unqualified = output_doc.xpath("//*").count do |node|
+        node.namespace.nil? || node.namespace.href.to_s.empty?
+      end
+      [{
+        "feature" => "XSD import namespace qualification (elementFormDefault)",
+        "status" => "unsupported",
+        "reason" => "Lutaml::Lml.from_xsd does not carry elementFormDefault=\"qualified\" " \
+                    "into the compiled LML namespace; emitted child elements are written " \
+                    "with xmlns=\"\" and land in no namespace.",
+        "evidence" => "generated instance tree differs from source; child elements with " \
+                      "xmlns=\"\": #{unqualified}",
       }]
     end
 

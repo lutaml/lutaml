@@ -317,6 +317,13 @@ These are observations the harness records rather than hides:
   name in nested complex types are regenerated from the attribute name; the
   supported round-trip fixture avoids these constructs and the gaps are
   recorded here and on the `publication.xsd` regeneration entry.
+* `Lutaml::Lml.from_xsd` does not carry `elementFormDefault="qualified"` into
+  the compiled LML namespace class, so a model imported from a qualified
+  schema emits instance children with `xmlns=""` (no namespace). The
+  `publication.xsd` instance facts are still gated and the namespace
+  qualification mismatch is recorded as an unsupported entry with evidence;
+  `roundtrip.xsd` (no namespace) is fully tree-equivalent, and `xsdata` keeps
+  namespaces in its own output.
 * Fern (Fern-style API SDK generator) is not a comparable lane: it generates API
   SDKs from API definitions rather than binding models from LML/XSD; it is
   listed as `not_applicable` in the availability table.
