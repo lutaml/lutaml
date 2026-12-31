@@ -153,7 +153,12 @@ module Lutaml
         return [Op.new(kind: :assign, symbol: symbol, value: nil)] if value.nil?
 
         items = value.is_a?(::Array) ? value : [value]
-        raw_map = wire_value(raw_document, row.wire)
+        # A root mapping row reads the whole document as its keyed map.
+        raw_map = if row.root
+                    raw_document
+                  else
+                    wire_value(raw_document, row.wire)
+                  end
         entries = raw_map.is_a?(::Hash) ? raw_map.to_a : []
         keys_only_active = row.keys_only && raw_map.is_a?(::Hash) &&
           raw_map.values.all?(::Hash)

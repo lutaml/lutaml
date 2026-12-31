@@ -139,6 +139,137 @@ module NativeKvDifferentialSpec
     end
   end
 
+  # Root mapping shapes (#144): the whole document is the keyed map,
+  # executed natively through the plan's root child_map row.
+  class RootEntry < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :count, :integer
+
+    key_value do
+      map "name", to: :name
+      map "count", to: :count
+    end
+  end
+
+  class RootKeyOnly < Lutaml::Model::Serializable
+    attribute :entries, RootEntry, collection: true
+
+    key_value do
+      map to: :entries, root_mappings: { name: :key }
+    end
+  end
+
+  class RootDetail < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :note, :string
+
+    key_value do
+      map "label", to: :label
+      map "note", to: :note
+    end
+  end
+
+  class RootComplexEntry < Lutaml::Model::Serializable
+    attribute :id, :string
+    attribute :kind, :string
+    attribute :detail, RootDetail
+    attribute :unmapped_extra, :string
+
+    key_value do
+      map "id", to: :id
+      map "kind", to: :kind
+      map "detail", to: :detail
+      map "extra", to: :unmapped_extra
+    end
+  end
+
+  class RootComplex < Lutaml::Model::Serializable
+    attribute :entries, RootComplexEntry, collection: true
+
+    key_value do
+      map to: :entries, root_mappings: {
+        id: :key,
+        kind: :type,
+        detail: :value,
+      }
+    end
+  end
+
+  class RootPathEntry < Lutaml::Model::Serializable
+    attribute :id, :string
+    attribute :count, :integer
+    attribute :note, :string
+    attribute :detail, RootDetail
+
+    key_value do
+      map "id", to: :id
+      map "count", to: :count
+      map "note", to: :note
+      map "detail", to: :detail
+    end
+  end
+
+  class RootPathCollection < Lutaml::Model::Serializable
+    attribute :entries, RootPathEntry, collection: true
+
+    key_value do
+      map to: :entries, root_mappings: {
+        id: :key,
+        count: ["meta", "count"],
+        note: ["meta", "note"],
+        detail: "details",
+      }
+    end
+  end
+
+  class RootScalarEntry < Lutaml::Model::Serializable
+    attribute :id, :string
+    attribute :count, :integer
+
+    key_value do
+      map "id", to: :id
+      map "count", to: :count
+    end
+  end
+
+  class RootScalarValue < Lutaml::Model::Serializable
+    attribute :entries, RootScalarEntry, collection: true
+
+    key_value do
+      map to: :entries, root_mappings: { id: :key, count: :value }
+    end
+  end
+
+  class RootMixed < Lutaml::Model::Serializable
+    attribute :entries, RootEntry, collection: true
+    attribute :extras, :hash
+
+    key_value do
+      map to: :entries, root_mappings: { name: :key }
+      map_unmapped to: :extras
+    end
+  end
+
+  class RootKeyModelEntry < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :count, :integer
+    attribute :detail, RootDetail
+
+    key_value do
+      map "name", to: :name
+      map "count", to: :count
+      map "detail", to: :detail
+    end
+  end
+
+  class RootKeyModel < Lutaml::Model::Serializable
+    attribute :entries, RootKeyModelEntry, collection: true
+
+    key_value do
+      map to: :entries, root_mappings: { name: :key }
+    end
+  end
+
   def self.attributes_state(model)
     model.class.attributes(model.lutaml_register).keys.to_h do |name|
       [name, [model.public_send(name), model.using_default?(name)]]
@@ -184,6 +315,68 @@ module NativeKvDifferentialSpec
          sources: [PolyWin.new(kind: "win", label: "w", edition: "11")],
        )
      }],
+    ["root mapping key-only", RootKeyOnly,
+     lambda {
+       RootKeyOnly.new(
+         entries: [RootEntry.new(name: "a", count: 1),
+                   RootEntry.new(name: "b")],
+       )
+     }],
+    ["root mapping key and value", RootComplex,
+     lambda {
+       RootComplex.new(
+         entries: [
+           RootComplexEntry.new(
+             id: "one", kind: "k1",
+             detail: RootDetail.new(label: "L", note: "N"),
+             unmapped_extra: "ignored"
+           ),
+           RootComplexEntry.new(id: "two", detail: RootDetail.new(label: "M")),
+         ],
+       )
+     }],
+    ["root mapping paths and model detail", RootPathCollection,
+     lambda {
+       RootPathCollection.new(
+         entries: [
+           RootPathEntry.new(
+             id: "p1", count: 7, note: "N",
+             detail: RootDetail.new(label: "L", note: "N")
+           ),
+           RootPathEntry.new(id: "p2"),
+         ],
+       )
+     }],
+    ["root mapping direct scalar value", RootScalarValue,
+     lambda {
+       RootScalarValue.new(
+         entries: [
+           RootScalarEntry.new(id: "s1", count: 7),
+           RootScalarEntry.new(id: "s2"),
+         ],
+       )
+     }],
+    ["root mapping with map_unmapped falls back", RootMixed,
+     lambda {
+       RootMixed.new(
+         entries: [RootEntry.new(name: "m1", count: 2)],
+         extras: { "outside" => "kept" },
+       )
+     }],
+    ["root mapping key-only with model detail", RootKeyModel,
+     lambda {
+       RootKeyModel.new(
+         entries: [
+           RootKeyModelEntry.new(
+             name: "m1", count: 3,
+             detail: RootDetail.new(label: "L")
+           ),
+           RootKeyModelEntry.new(name: "m2"),
+         ],
+       )
+     }],
+    ["root mapping empty collection", RootKeyOnly,
+     lambda { RootKeyOnly.new(entries: []) }],
   ].freeze
 end
 
@@ -266,5 +459,22 @@ RSpec.describe "Native KV differential corpus" do
       .to eq(JSON.parse(JSON.generate(rendered[:hash])))
     expect(rendered[:json]).to include('"code":"X"')
     expect(rendered[:json]).to include('"tags":["t1"]')
+  end
+
+  it "compiles a root mapping as a root child_map row" do
+    plan = Lutaml::Native.plan_for(
+      NativeKvDifferentialSpec::RootKeyOnly, :json, :default
+    )
+    expect(plan).to be_a(Lutaml::Native::PlanEntry)
+    expect(plan.emit_fusible).to be(true)
+    expect(plan.result.emission_compatible).to be(true)
+
+    row = plan.result.root_node.rows.first
+    expect(row.kind).to eq(:child_map)
+    expect(row.root).to be(true)
+    expect(row.keys_only).to be(true)
+    wire_row = plan.result.graph[:plans].values.first[:rows].first
+    expect(wire_row[:kind]).to eq("child_map")
+    expect(wire_row[:root]).to be(true)
   end
 end

@@ -536,6 +536,11 @@ module Lutaml
           # models serialize through build_ordered from element_order;
           # plain models through plan rows.
           def serializable?(plan)
+            # A type-only (rootless) plan is a nested child plan only:
+            # the standalone writer has no root element to spell and
+            # raises NoRootMappingError interpretively.
+            return false if plan[:rootless]
+
             plan[:rows].all? do |_rule, _attr, kind, _sp, _del|
               PLAN_SERIALIZABLE_KINDS.include?(kind)
             end

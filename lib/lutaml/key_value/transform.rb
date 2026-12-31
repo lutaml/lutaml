@@ -287,7 +287,7 @@ module Lutaml
           eligible = !rule.name.nil? && !rule.multiple_mappings? &&
             rule.delegate.nil? &&
             !rule.has_custom_method_for_deserialization? &&
-            !rule.raw_mapping? && !rule.root_mapping? &&
+            !rule.raw_mapping? &&
             rule.when_attribute.empty? &&
             !(if rule.polymorphic.is_a?(::Hash)
                 !rule.polymorphic.empty?
@@ -320,6 +320,28 @@ module Lutaml
             !(type.is_a?(Class) && type < Lutaml::Model::Type::Value)
           return false if Lutaml::Model::GlobalContext.context(register)
             .substitution_for(type).any?
+
+          if rule.root_mapping?
+            # Compiled root-mapping row: the whole document is the keyed
+            # map (no wrapper key), mirroring handle_root_mappings and
+            # translate_mappings. Singular targets stay with the walk,
+            # which owns the missing-collection validation error. A
+            # root mapping combined with map_unmapped or sibling rules
+            # merges extra document keys outside the keyed map; those
+            # mixed shapes stay on the interpretive walk.
+            return false if mapping.unmapped_attribute ||
+              mapping.mappings(register).size > 1
+            return false unless attr.collection? &&
+              type.is_a?(Class) && type.include?(Lutaml::Model::Serialize)
+
+            child_plan = compile_group_child_plan(type, format, register,
+                                                  rule.root_mappings)
+            return false unless child_plan
+
+            rows << [rule, attr, :root_map, child_plan, nil, nil, nil,
+                     kv_absent_action(attr, :root_map)]
+            next
+          end
 
           if rule.hash_mappings
             # #1003: compiled child-map row. The compiled ChildMapPlan
@@ -388,7 +410,7 @@ module Lutaml
         case kind
         when :scalar
           :set
-        when :model, :child_map
+        when :model, :child_map, :root_map
           return :set if attr.default_kind == :none
           return :set if attr.lazy_collection_default?
 
@@ -614,23 +636,29 @@ child_mappings)
 
           # One hash pass per row: fetch with a sentinel distinguishes
           # absent keys from present-nil values (both read as nil), so
-          # the separate string_or_symbol_key? probe goes away.
-          v = Lutaml::Model::Utils.fetch_str_or_sym(frame.doc, rule.name, MISSING)
-          if v.equal?(MISSING)
-            # Explicit branch, not `||=`: the frame update stays off the
-            # assignment-expression stack shape the reported failure
-            # surfaced on (lutaml#2068).
-            absent = frame.absent
-            if absent
-              absent << row
-            else
-              frame.absent = [row]
+          # the separate string_or_symbol_key? probe goes away. A root
+          # mapping row reads the whole document as its keyed map.
+          if kind == :root_map
+            v = frame.doc
+          else
+            v = Lutaml::Model::Utils.fetch_str_or_sym(frame.doc, rule.name, MISSING)
+            if v.equal?(MISSING)
+              # Explicit branch, not `||=`: the frame update stays off the
+              # assignment-expression stack shape the reported failure
+              # surfaced on (lutaml#2068).
+              absent = frame.absent
+              if absent
+                absent << row
+              else
+                frame.absent = [row]
+              end
+              i += 1
+              next
             end
-            i += 1
-            next
           end
 
-          if kind == :child_map
+          case kind
+          when :child_map, :root_map
             # Compiled translate_mappings (#1003): per-child lookups
             # are plan constants. Children hydrate through their own
             # compiled walk (the mappings: option routes them there);

@@ -79,7 +79,16 @@ module Lutaml
       end
 
       def convert_root(wire_hash)
-        stack = [convert_node_frame(@entry.root_node, wire_hash)]
+        # A root mapping row's keyed entries ARE the document root; the
+        # emitted wire has no row wire key to look up.
+        root_row = @entry.root_node.rows.find do |row|
+          row.kind == :child_map && row.root
+        end
+        stack = [if root_row
+                   convert_row_frame(root_row, wire_hash)
+                 else
+                   convert_node_frame(@entry.root_node, wire_hash)
+                 end]
         result = nil
         until stack.empty?
           frame = stack.last
@@ -596,7 +605,7 @@ module Lutaml
         if state[:phase] == :keys_only_wait
           converted = state.delete(:received)
           unless converted.equal?(DROP) || converted.nil?
-            state[:item_hash][state[:wait_attr]] = converted
+            state[:item_hash][state[:wait_wire]] = converted
           end
           state[:phase] = :keys_only_entry
         end
@@ -640,12 +649,12 @@ module Lutaml
             )
             if kind == :request
               state[:phase] = :keys_only_wait
-              state[:wait_attr] = attr_name
+              state[:wait_wire] = child_row.wire
               return outcome
             end
             next if outcome.equal?(DROP) || outcome.nil?
 
-            item_hash[attr_name] = outcome
+            item_hash[child_row.wire] = outcome
           end
           state[:result][state[:key]] = item_hash unless item_hash.empty?
           state[:key_started] = false

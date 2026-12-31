@@ -656,6 +656,7 @@ module Lutaml
               contested_names: contested.empty? ? nil : contested,
               ns_attr_names: ns_attr_names.empty? ? nil : ns_attr_names,
               unqualified_names: unqualified_names,
+              rootless: mapping.root_element.nil?,
               wildcard_tag: (wildcard_tag if defined?(wildcard_tag)) }
           end
 
@@ -1063,7 +1064,13 @@ module Lutaml
           def compilable_mapping?(mapping)
             # Mapping's uniform interface: root_mappings defaults to
             # false on the base (KeyValue overrides with its own).
-            mapping.root_element && !mapping.root_mappings?
+            #
+            # A type-only mapping (no `element` declaration) compiles as
+            # a nested child plan: the embedding row's wire name spells
+            # the element, exactly as the interpretive lane's child
+            # writer does. It is never a root plan — the root entry
+            # points keep their root_element requirement.
+            !mapping.root_mappings?
           end
 
           # Partition bookkeeping for when_attribute rows (#88, TODO

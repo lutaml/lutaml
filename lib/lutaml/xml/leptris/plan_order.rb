@@ -31,9 +31,17 @@ module Lutaml
         # 17,505 PlanOrder.entry_for allocations across 5 parses).
         TEXT_ENTRY_CACHE_KEY = :__lutaml_plan_order_text_entries__
         CDATA_ENTRY_CACHE_KEY = :__lutaml_plan_order_cdata_entries__
+        EMPTY_ORDER = [].freeze
 
         class << self
           def build(node, intern = {})
+            # A childless element (the common leaf: attribute-only or
+            # empty scalar element) records the same frozen empty summary
+            # as the interpretive lane without materializing the engine's
+            # children batch — one null-probe FFI call instead.
+            return EMPTY_ORDER if node.is_a?(::Leptris::XML::Element) &&
+              node.child.nil?
+
             node.children.filter_map { |child| entry_for(child, intern) }
               .each(&:freeze).freeze
           end
