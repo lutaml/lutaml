@@ -453,13 +453,24 @@ child_mappings)
       # child frame it needs next. One frame per nesting level, reused
       # across siblings, so hydration depth is bound by the heap rather
       # than the VM stack (#1297).
-      GroupBuildFrame = ::Struct.new(
-        :transform, :rows, :doc, :format, :register, :options,
-        :slots, :children, :absent, :unmapped, :index,
-        :pending_index, :pending_items, :pending_cursor, :pending_built,
-        :request_transform, :request_rows, :request_register, :request_doc,
-        :instance
-      ) do
+      #
+      # A plain class rather than a Struct: the frame is internal lane
+      # state whose members need no Struct value semantics, and the
+      # ordinary ivar accessors keep it off Ruby's Struct-specialized
+      # accessor path — the path whose JIT compilation bakes a
+      # receiver's embedded/heap layout in at compile time
+      # (ruby/ruby#22292, ruby/ruby#18645). lutaml#2068 reported a
+      # `kv_frame_step` failure on a `frame.absent` read where the
+      # receiver itself was a `GroupBuildFrame`, which is the shape a
+      # corrupted Struct-member resolution produces; a plain state
+      # class does not ride that path.
+      class GroupBuildFrame
+        attr_accessor :transform, :rows, :doc, :format, :register, :options,
+                      :slots, :children, :absent, :unmapped, :index,
+                      :pending_index, :pending_items, :pending_cursor,
+                      :pending_built, :request_transform, :request_rows,
+                      :request_register, :request_doc, :instance
+
         def start(transform, rows, doc, format, register, options)
           self.transform = transform
           self.rows = rows
@@ -516,7 +527,12 @@ child_mappings)
         # slot is written once its last child is in.
         def deliver(child)
           pending_built << child
-          (self.children ||= []) << child
+          recorded = children
+          if recorded
+            recorded << child
+          else
+            self.children = [child]
+          end
           self.pending_cursor += 1
           complete_pending! unless pending_remaining?
         end
@@ -601,7 +617,15 @@ child_mappings)
           # the separate string_or_symbol_key? probe goes away.
           v = Lutaml::Model::Utils.fetch_str_or_sym(frame.doc, rule.name, MISSING)
           if v.equal?(MISSING)
-            (frame.absent ||= []) << row
+            # Explicit branch, not `||=`: the frame update stays off the
+            # assignment-expression stack shape the reported failure
+            # surfaced on (lutaml#2068).
+            absent = frame.absent
+            if absent
+              absent << row
+            else
+              frame.absent = [row]
+            end
             i += 1
             next
           end
@@ -616,7 +640,12 @@ child_mappings)
             return :fallback unless v.is_a?(::Hash)
 
             frame.slots[i] = kv_build_child_map(row[3], v, frame.format)
-            (frame.children ||= []).concat(frame.slots[i])
+            children = frame.children
+            if children
+              children.concat(frame.slots[i])
+            else
+              frame.children = frame.slots[i].dup
+            end
             i += 1
             next
           end
