@@ -59,7 +59,7 @@ jobs:
         continue-on-error: true
 
       - name: Build Rust benchmark worker
-        run: cargo build --release --manifest-path benchmark/competitive/workers/rust_worker/Cargo.toml
+        run: cargo build --release --locked --manifest-path benchmark/competitive/workers/rust_worker/Cargo.toml
         continue-on-error: true
         timeout-minutes: 8
 

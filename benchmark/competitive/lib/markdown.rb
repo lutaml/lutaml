@@ -67,11 +67,11 @@ module CompetitiveBench
       ruby = env["ruby"] || {}
       git = env["git"] || {}
       [
-        "Generated: #{result['generated_at']}  ",
-        "Commit: `#{git['commit']}` (#{git['branch']}#{git['tracked_changes'] ? ', dirty' : ''})  ",
-        "Host: #{cpu['model']} (#{cpu['logical_count']} logical CPUs), #{env['os']}  ",
-        "Load average: #{Array(env['load_average']).join(' ')} (1m 5m 15m, recorded at start)  ",
-        "Ruby: #{ruby['version']} (#{ruby['platform']}, YJIT=#{ruby['yjit']})  ",
+        "Generated: #{result['generated_at']}",
+        "Commit: `#{git['commit']}` (#{git['branch']}#{git['tracked_changes'] ? ', dirty' : ''})",
+        "Host: #{cpu['model']} (#{cpu['logical_count']} logical CPUs), #{env['os']}",
+        "Load average: #{Array(env['load_average']).join(' ')} (1m 5m 15m, recorded at start)",
+        "Ruby: #{ruby['version']} (#{ruby['platform']}, YJIT=#{ruby['yjit']})",
         "LutaML library version: #{env.dig('lutaml', 'library_version')}",
       ]
     end

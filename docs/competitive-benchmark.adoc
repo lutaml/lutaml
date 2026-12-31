@@ -58,7 +58,7 @@ To enable the pinned competitor tools as well:
 [source,sh]
 ----
 benchmark/competitive/setup_competitors.sh
-cargo build --release \
+cargo build --release --locked \
   --manifest-path benchmark/competitive/workers/rust_worker/Cargo.toml
 bundle exec ruby benchmark/competitive/run.rb \
   --output-dir benchmark/competitive/results --samples 3
