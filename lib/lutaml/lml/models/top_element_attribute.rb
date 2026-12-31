@@ -71,6 +71,19 @@ module Lutaml
         map_element "instance", to: :instances
       end
 
+      # A keyword-body `definition { ... }` line is captured as a raw
+      # property because the keyword body grammar has no dedicated
+      # definition rule; surface its text for the compiler and the Ruby
+      # source generator.
+      def keyword_definition
+        entry = Array(properties).find { |prop| prop.name.to_s == "definition" }
+        return nil unless entry
+
+        text = entry.value
+        text = text.value if text.is_a?(LiteralValue)
+        text.to_s.strip.sub(/\A\{\s*/, "").sub(/\s*\}\z/, "").strip
+      end
+
       # A map literal may be wrapped on its own or as an item in a list.
       def self.unwrap_literal(value)
         return value.map { |item| unwrap_literal(item) } if value.is_a?(::Array)

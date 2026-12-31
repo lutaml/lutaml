@@ -14,7 +14,14 @@ $ lutaml --help          # command list (bare `lutaml` behaves the same)
 $ lutaml version         # prints "lutaml <version>"
 $ lutaml compare FILE1 FILE2 -m MODEL_FILE -r ROOT_CLASS  # compare two data files
 $ lutaml lml --help      # LML bundle commands
+$ lutaml export --help   # contract exports (JSON Schema, MCP, ODCS, OpenAPI, AsyncAPI)
+$ lutaml contract --help # contract import, validate and diff
+$ lutaml sign --help     # detached JWS signing of bundles and artifacts
+$ lutaml receipt --help  # validation receipts
 ----
+
+The contract, signing and receipt commands are documented in
+link:../agent-contracts[Agent contracts, signed bundles and validation receipts].
 
 See link:../../cli_compare[the compare command] for usage and examples. The
 legacy `lutaml-model` executable remains installed as a deprecated alias for

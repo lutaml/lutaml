@@ -346,7 +346,8 @@ module Lutaml
       def build_options(attr)
         declared = declared_attribute_options(attr)
         options = {}
-        options[:desc] = attr.definition if attr.definition
+        desc = attr.definition || attr.keyword_definition
+        options[:desc] = desc if desc
         card = attr.cardinality
         unless card
           # LML attributes without an explicit cardinality are optional (0..1)
