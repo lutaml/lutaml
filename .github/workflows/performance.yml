@@ -65,6 +65,35 @@ jobs:
       - name: Run the fused native KV benchmark gate
         run: bundle exec rake performance:native_kv
 
+  oneshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: false
+
+      - name: Configure bundler
+        run: |
+          mkdir -p .bundle
+          echo "---" > .bundle/config
+          echo 'BUNDLE_BUILD__RUBY___LL: "--with-cflags=-std=gnu17"' >> .bundle/config
+
+      - name: Install dependencies
+        run: bundle install
+
+      - name: Build the bundled native extension
+        run: bundle exec rake compile
+
+      - name: Run the one-shot / cold-start benchmark
+        env:
+          SAMPLES: "5"
+        run: bundle exec rake performance:oneshot
+
   # TODO.max-perf/36: YJIT moves exactly the interpretive paths the
   # model layer still runs. Sequential off/on probes on one runner give
   # a directly comparable pair per commit - a measurement leg, not a
