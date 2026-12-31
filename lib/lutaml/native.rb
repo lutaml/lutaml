@@ -597,8 +597,23 @@ mapping_override: nil)
       # follows the same rule: the plan wire carries render_nil, render_empty
       # and render_default (lutaml#1993).
       def fusible_plan?(built)
-        built.nodes.each_value.none? do |node|
-          node.rows.any? { |row| row.kind == :child_map }
+        built.nodes.each_value.all? do |node|
+          root_row = node.rows.find do |row|
+            row.kind == :child_map && row.root
+          end
+          # A root child-map plan is fused only when the keyed map is
+          # the whole document and the host converter owns the entry
+          # shapes. Nested or mixed root maps stay on the walk.
+          if root_row && (
+            !node.equal?(built.root_node) ||
+              node.rows.size != 1 || !node.unmapped.nil?
+          )
+            next false
+          end
+
+          node.rows.none? do |row|
+            row.kind == :child_map && !row.root
+          end
         end
       end
 
@@ -666,14 +681,17 @@ mapping_override: nil)
           end
 
           node.rows.each do |row|
-            next unless row.kind == :model
+            root_map = row.kind == :child_map && row.root
+            next unless row.kind == :model || root_map
 
             child_node = entry.nodes.fetch(row.child_plan_id)
             value = object.public_send(row.attribute)
             next if value.nil?
 
-            if row.collection
-              items = value.is_a?(::Array) ? value : [value]
+            items = if row.collection || root_map
+                      value.is_a?(::Array) ? value : [value]
+                    end
+            if items
               count += items.length
               if count >= limit
                 @small_emit_gate_cache = [cache_key, model_class, limit, false]

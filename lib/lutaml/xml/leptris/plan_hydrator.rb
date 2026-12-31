@@ -123,12 +123,18 @@ module Lutaml
             absent_bound = []
             kwargs = attributes_kwargs(plan, value, node, register,
                                        absent_bound)
-            children, delegates, run_children, element_children =
-              children_kwargs(model_class, plan, value, buckets, register,
-                              intern, node: node, parent_prefix: own_prefix,
-                                      into: kwargs,
-                                      absent_bound: absent_bound,
-                                      child_complements: child_complements)
+            has_rows = !plan[:rows].empty?
+            if has_rows
+              children, delegates, run_children, element_children =
+                children_kwargs(model_class, plan, value, buckets, register,
+                                intern, node: node, parent_prefix: own_prefix,
+                                        into: kwargs,
+                                        absent_bound: absent_bound,
+                                        child_complements: child_complements)
+            else
+              children = delegates = run_children = nil
+              element_children = false
+            end
             # A collection absent from the document keeps the
             # deserialization seed's lazy sentinel and its default mark
             # — the interpretive parse's state. The reader materializes
@@ -205,10 +211,12 @@ module Lutaml
               child.lutaml_parent = instance
               child.lutaml_root ||= instance.lutaml_root || instance
             end
-            interpret_deferred(model_class, plan, value, instance, node,
-                               buckets, run_children,
-                               element_children: element_children)
-            route_delegates(delegates, instance, register)
+            if has_rows
+              interpret_deferred(model_class, plan, value, instance, node,
+                                 buckets, run_children,
+                                 element_children: element_children)
+              route_delegates(delegates, instance, register)
+            end
             apply_all_attributes(instance, plan, node) if plan[:all_attributes_rule]
             CollectionConsolidation.call(instance, register)
             release_node_buckets(buckets) if buckets
@@ -310,6 +318,8 @@ module Lutaml
             sole_claimants = sole_claimant_names(plan)
             ns_attr_names = plan[:ns_attr_names]
             rows = plan_attr_rows(plan)
+            return kwargs if rows.empty?
+
             # #1670 batch face (leptris 1.9.351.1): one FFI crossing
             # per node instead of one per (node x attribute name).
             bound = value.attributes_snapshot

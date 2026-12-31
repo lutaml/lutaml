@@ -66,7 +66,7 @@ module Lutaml
         :default, :empty_collection_default, :child_class,
         :child_plan_id, :child_instance_register, :child_register,
         :child_mappings, :wire_names, :paths, :keys_only, :attr_type,
-        keyword_init: true
+        :root, keyword_init: true
       )
 
       Result = Struct.new(
@@ -224,7 +224,7 @@ module Lutaml
 
             meta_rows << built[:meta]
             wire_rows << built[:wire]
-          when :child_map
+          when :child_map, :root_map
             built = build_child_map_row(row, register, model_id)
             return if @failure
 
@@ -433,6 +433,7 @@ module Lutaml
         wire_names = stringify_hash(child_plan.wire_names)
         paths = normalize_child_map_paths(child_plan.paths)
         keys_only = child_plan.keys_only
+        root = row[2] == :root_map
         render_nil = render_nil_for(rule)
         render_empty = render_empty_for(rule)
 
@@ -449,6 +450,7 @@ module Lutaml
           collection: true,
           absent_action: absent_action.to_s,
         }
+        wire[:root] = true if root
         wire[:render_nil] = render_nil unless render_nil == "omit"
         wire[:render_empty] = render_empty.to_s unless render_empty == :omitted
 
@@ -473,6 +475,7 @@ module Lutaml
           paths: paths,
           keys_only: keys_only,
           attr_type: wire[:attr_type],
+          root: root,
         )
         { wire: wire, meta: meta }
       end
@@ -652,7 +655,12 @@ module Lutaml
           return "child_map #{row.wire} child type #{model_name(child_node.model_class)} has unmapped attributes"
         end
 
-        if !row.keys_only && !(attr_names - row.child_mappings.keys).empty?
+        # A root mapping already ignores child attributes outside the
+        # mapped paths: the keyed entry carries only what each mapping
+        # path names (or, for keys-only, the child's remaining emitted
+        # object entries), exactly as the Ruby writer does.
+        if !row.keys_only && !row.root &&
+            !(attr_names - row.child_mappings.keys).empty?
           return "child_map #{row.wire} leaves child attributes outside its child_mappings"
         end
 

@@ -395,7 +395,12 @@ struct ChildMapRowRef<'a> {
 
 enum ObjectStep<'a> {
     Wire(&'a str),
-    Unmapped { claimed: &'a BTreeSet<String> },
+    /// A root mapping row's keyed entries ARE the document root; they
+    /// merge into the enclosing object instead of under a wire key.
+    RootMap,
+    Unmapped {
+        claimed: &'a BTreeSet<String>,
+    },
 }
 
 enum ProjectAction<'a> {
@@ -466,6 +471,13 @@ fn run_projection<'a>(
                         ObjectStep::Wire(name) => {
                             wire.insert(name, value);
                         }
+                        ObjectStep::RootMap => {
+                            if let Neutral::Object(entries) = value {
+                                for (key, item) in entries.entries() {
+                                    wire.insert(key.clone(), item.clone());
+                                }
+                            }
+                        }
                         ObjectStep::Unmapped { claimed } => {
                             if let Neutral::Object(extra) = value {
                                 for (key, item) in extra.entries() {
@@ -529,10 +541,15 @@ fn run_projection<'a>(
                             attr_type,
                             plan: row_plan,
                             collection,
+                            root,
                             ..
                         } => {
                             if let Some(value) = object.get(attribute) {
-                                steps.push(ObjectStep::Wire(wire));
+                                if *root {
+                                    steps.push(ObjectStep::RootMap);
+                                } else {
+                                    steps.push(ObjectStep::Wire(wire));
+                                }
                                 children.push(ProjectAction::ChildMap {
                                     row: ChildMapRowRef {
                                         child_mappings,
@@ -1652,6 +1669,53 @@ mod tests {
                         ])
                     )])
                 )])
+            )])
+        );
+    }
+
+    #[test]
+    fn projection_merges_a_root_child_map_into_the_document_root() {
+        let wire = r#"{
+          "plan_version": 1,
+          "plans": {
+            "schema": {
+              "plan_version": 1, "format": "json", "model": "Schema", "register": null,
+              "rows": [
+                {"kind":"scalar","wire":"id","attribute":"id","type":"string","absent_action":"set"},
+                {"kind":"scalar","wire":"name","attribute":"name","type":"string","absent_action":"set"}
+              ],
+              "unmapped": null
+            },
+            "root": {
+              "plan_version": 1, "format": "json", "model": "Root", "register": null,
+              "rows": [
+                {
+                  "kind": "child_map", "wire": "root_mapping", "attribute": "schemas",
+                  "child_mappings": {"id":"key","name":["path","name"]},
+                  "wire_names": {"id":"id","name":"name"},
+                  "paths": {"id":"key","name":["path","name"]},
+                  "keys_only": false, "attr_type": "Schema", "plan": "schema",
+                  "collection": true, "absent_action": "set", "root": true
+                }
+              ],
+              "unmapped": null
+            }
+          }
+        }"#;
+        let graph = PlanGraph::from_json(wire).unwrap();
+        let input = Neutral::object([(
+            "schemas",
+            Neutral::array([Neutral::object([
+                ("id", Neutral::string("sch1")),
+                ("name", Neutral::string("one")),
+            ])]),
+        )]);
+        let projected = project_attributes_to_wire(&graph, "root", &input).unwrap();
+        assert_eq!(
+            projected,
+            Neutral::object([(
+                "sch1",
+                Neutral::object([("path", Neutral::object([("name", Neutral::string("one"))]))])
             )])
         );
     }

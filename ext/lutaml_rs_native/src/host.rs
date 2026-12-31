@@ -21,7 +21,7 @@ use lutaml_rs::contracts::BuiltinType;
 use lutaml_rs::executor::{
     Executor, FieldValue, HydratedDocument, HydratedModel, HydratedValue, NodeId, ScalarValue,
 };
-use lutaml_rs::plan::{KvRow, PlanFormat, PlanGraph};
+use lutaml_rs::plan::{ChildMapPath, KvRow, PlanFormat, PlanGraph};
 use lutaml_rs::value::{ObjectMap, Value as Neutral};
 use magnus::{
     prelude::*, r_hash::ForEach, value::Id, Error, Float, Integer, KwArgs, RArray, RClass, RHash,
@@ -2361,6 +2361,211 @@ fn convert_json_scalar(row: &KvRow, value: Neutral) -> Neutral {
     }
 }
 
+fn scalar_only_child_plan(graph: &PlanGraph, plan_id: &str) -> bool {
+    let Some(plan) = graph.plan(plan_id) else {
+        return false;
+    };
+    if plan.unmapped.is_some() {
+        return false;
+    }
+    plan.kv_rows().is_some_and(|rows| {
+        !rows.is_empty()
+            && rows.iter().all(|row| {
+                matches!(
+                    row,
+                    KvRow::Scalar {
+                        collection: false,
+                        ..
+                    }
+                )
+            })
+    })
+}
+
+fn root_child_map_row<'a>(
+    graph: &'a PlanGraph,
+    root_plan_id: &str,
+) -> Option<(&'a KvRow, &'a str)> {
+    let plan = graph.plan(root_plan_id)?;
+    if plan.unmapped.is_some() {
+        return None;
+    }
+    let rows = plan.kv_rows()?;
+    if rows.len() != 1 {
+        return None;
+    }
+    let KvRow::ChildMap {
+        root: true,
+        plan: Some(child_plan),
+        ..
+    } = &rows[0]
+    else {
+        return None;
+    };
+    graph.plan(child_plan)?;
+    Some((&rows[0], child_plan.as_str()))
+}
+
+struct ChildMapTargets<'a> {
+    has_direct: bool,
+    direct: Option<&'a KvRow>,
+    paths: Vec<(Vec<String>, &'a KvRow)>,
+}
+
+fn child_map_lookup_targets<'a>(
+    row: &'a KvRow,
+    child_rows: Option<&HashMap<&'a str, &'a KvRow>>,
+) -> ChildMapTargets<'a> {
+    let mut has_direct = false;
+    let mut direct = None;
+    let mut targets = Vec::new();
+    if let KvRow::ChildMap {
+        child_mappings,
+        wire_names,
+        paths,
+        ..
+    } = row
+    {
+        for (attr, mapped_path) in child_mappings {
+            let effective = paths.get(attr).unwrap_or(mapped_path);
+            let wire = wire_names
+                .get(attr)
+                .map(String::as_str)
+                .unwrap_or(attr.as_str());
+            let child_row = child_rows.and_then(|map| map.get(wire).copied());
+            match effective {
+                ChildMapPath::Key => {}
+                ChildMapPath::Value => {
+                    has_direct = true;
+                    direct = child_row;
+                }
+                ChildMapPath::Path(parts) if parts.is_empty() => {
+                    has_direct = true;
+                    direct = child_row;
+                }
+                ChildMapPath::Path(parts) => {
+                    if let Some(child_row) = child_row {
+                        targets.push((parts.clone(), child_row));
+                    }
+                }
+            }
+        }
+    }
+    ChildMapTargets {
+        has_direct,
+        direct,
+        paths: targets,
+    }
+}
+
+fn collect_json_child_map_leaves<'a>(
+    object: &ObjectMap,
+    prefix: &mut Vec<String>,
+    targets: &[(Vec<String>, &'a KvRow)],
+    out: &mut Vec<(Vec<String>, &'a KvRow, Neutral)>,
+) {
+    for (key, value) in object.entries() {
+        prefix.push(key.clone());
+        if let Some((_, row)) = targets
+            .iter()
+            .find(|(parts, _)| parts.as_slice() == prefix.as_slice())
+        {
+            if !value.is_null() {
+                out.push((prefix.clone(), *row, value.clone()));
+            }
+        } else if targets
+            .iter()
+            .any(|(parts, _)| parts.len() > prefix.len() && parts[..prefix.len()] == prefix[..])
+        {
+            if let Neutral::Object(nested) = value {
+                collect_json_child_map_leaves(nested, prefix, targets, out);
+            }
+        }
+        prefix.pop();
+    }
+}
+
+fn collect_ruby_child_map_leaves<'a>(
+    object: &'a ObjectMap,
+    prefix: &mut Vec<String>,
+    targets: &[(Vec<String>, &'a KvRow)],
+    out: &mut Vec<(Vec<String>, &'a KvRow, &'a Neutral)>,
+) {
+    for (key, value) in object.entries() {
+        prefix.push(key.clone());
+        if let Some((_, row)) = targets
+            .iter()
+            .find(|(parts, _)| parts.as_slice() == prefix.as_slice())
+        {
+            if !value.is_null() {
+                out.push((prefix.clone(), *row, value));
+            }
+        } else if targets
+            .iter()
+            .any(|(parts, _)| parts.len() > prefix.len() && parts[..prefix.len()] == prefix[..])
+        {
+            if let Neutral::Object(nested) = value {
+                collect_ruby_child_map_leaves(nested, prefix, targets, out);
+            }
+        }
+        prefix.pop();
+    }
+}
+
+fn insert_json_child_map_path(root: &mut ObjectMap, parts: &[String], value: Neutral) {
+    let Some((last, parents)) = parts.split_last() else {
+        return;
+    };
+    let mut current = root;
+    for parent in parents {
+        if !matches!(current.get(parent), Some(Neutral::Object(_))) {
+            current.insert(parent.clone(), Neutral::Object(ObjectMap::new()));
+        }
+        match current.get_mut(parent) {
+            Some(Neutral::Object(next)) => current = next,
+            _ => return,
+        }
+    }
+    current.insert(last.clone(), value);
+}
+
+fn insert_ruby_child_map_path(
+    ruby: &Ruby,
+    root: RHash,
+    parts: &[String],
+    value: Value,
+) -> Result<(), Error> {
+    let Some((last, parents)) = parts.split_last() else {
+        return Ok(());
+    };
+    let mut current = root;
+    for parent in parents {
+        let key = ruby.str_new(parent);
+        key.freeze();
+        let key_value = key.as_value();
+        let next = match current.get(key_value) {
+            Some(existing) => match RHash::from_value(existing) {
+                Some(hash) => hash,
+                None => {
+                    let hash = ruby.hash_new();
+                    current.aset(key_value, hash.as_value())?;
+                    hash
+                }
+            },
+            None => {
+                let hash = ruby.hash_new();
+                current.aset(key_value, hash.as_value())?;
+                hash
+            }
+        };
+        current = next;
+    }
+    let key = ruby.str_new(last);
+    key.freeze();
+    current.aset(key.as_value(), value)?;
+    Ok(())
+}
+
 fn convert_wire_for_json<'a>(
     graph: &'a PlanGraph,
     root_plan_id: &'a str,
@@ -2409,16 +2614,44 @@ fn convert_wire_for_json<'a>(
             keys: Vec<String>,
             drop_empty: Vec<bool>,
         },
+        RootChildMap {
+            row: &'a KvRow,
+            child_plan_id: &'a str,
+            entries: Vec<(String, Neutral)>,
+        },
+        ChildMapEntry {
+            row: &'a KvRow,
+            child_plan_id: &'a str,
+            value: Neutral,
+        },
+        ChildMapValue {
+            row: &'a KvRow,
+            value: Neutral,
+        },
+        BuildChildMapPaths {
+            paths: Vec<Vec<String>>,
+        },
+        BuildRootMap {
+            keys: Vec<String>,
+            keys_only: bool,
+        },
     }
     let root_object = match wire {
         Neutral::Object(map) => map,
         other => return Ok(other),
     };
     let mut results: Vec<Neutral> = Vec::new();
-    let mut actions: Vec<Task<'a>> = vec![Task::Node {
-        plan_id: root_plan_id,
-        object: root_object,
-    }];
+    let mut actions: Vec<Task<'a>> = match root_child_map_row(graph, root_plan_id) {
+        Some((row, child_plan_id)) => vec![Task::RootChildMap {
+            row,
+            child_plan_id,
+            entries: root_object.into_entries(),
+        }],
+        None => vec![Task::Node {
+            plan_id: root_plan_id,
+            object: root_object,
+        }],
+    };
     while let Some(task) = actions.pop() {
         match task {
             Task::Node { plan_id, object } => {
@@ -2555,6 +2788,161 @@ fn convert_wire_for_json<'a>(
                 let mut map = ObjectMap::new();
                 for ((key, value), drop) in keys.into_iter().zip(values).zip(drop_empty) {
                     if drop && is_empty_object(&value) {
+                        continue;
+                    }
+                    map.insert(key, value);
+                }
+                results.push(Neutral::Object(map));
+            }
+            Task::RootChildMap {
+                row,
+                child_plan_id,
+                entries,
+            } => {
+                let keys_only = matches!(
+                    row,
+                    KvRow::ChildMap {
+                        keys_only: true,
+                        ..
+                    }
+                );
+                if keys_only && scalar_only_child_plan(graph, child_plan_id) {
+                    let child_rows = row_maps.get(child_plan_id);
+                    let mut root = ObjectMap::new();
+                    for (key, value) in entries {
+                        if value.is_null() {
+                            continue;
+                        }
+                        let converted = match value {
+                            Neutral::Object(map) => {
+                                let mut child = ObjectMap::new();
+                                for (field, field_value) in map.into_entries() {
+                                    let child_row = child_rows
+                                        .and_then(|rows| rows.get(field.as_str()))
+                                        .copied();
+                                    let converted = match child_row {
+                                        Some(row @ KvRow::Scalar { .. }) => {
+                                            convert_json_scalar(row, field_value)
+                                        }
+                                        _ => field_value,
+                                    };
+                                    child.insert(field, converted);
+                                }
+                                if child.is_empty() {
+                                    continue;
+                                }
+                                Neutral::Object(child)
+                            }
+                            other => other,
+                        };
+                        root.insert(key, converted);
+                    }
+                    results.push(Neutral::Object(root));
+                    continue;
+                }
+                let keys: Vec<String> = entries.iter().map(|(key, _)| key.clone()).collect();
+                actions.push(Task::BuildRootMap { keys, keys_only });
+                for (_, value) in entries.into_iter().rev() {
+                    if value.is_null() {
+                        actions.push(Task::Generic(Neutral::Null));
+                    } else if keys_only {
+                        match value {
+                            Neutral::Object(map) => actions.push(Task::Node {
+                                plan_id: child_plan_id,
+                                object: map,
+                            }),
+                            other => actions.push(Task::Generic(other)),
+                        }
+                    } else {
+                        actions.push(Task::ChildMapEntry {
+                            row,
+                            child_plan_id,
+                            value,
+                        });
+                    }
+                }
+            }
+            Task::ChildMapEntry {
+                row,
+                child_plan_id,
+                value,
+            } => {
+                if value.is_null() {
+                    results.push(Neutral::Null);
+                    continue;
+                }
+                let child_rows = row_maps.get(child_plan_id);
+                let child_targets = child_map_lookup_targets(row, child_rows);
+                if child_targets.has_direct {
+                    match child_targets.direct {
+                        Some(child_row) => actions.push(Task::ChildMapValue {
+                            row: child_row,
+                            value,
+                        }),
+                        None => results.push(value),
+                    }
+                } else if child_targets.paths.is_empty() {
+                    results.push(value);
+                } else if let Neutral::Object(map) = value {
+                    let mut leaves = Vec::new();
+                    let mut prefix = Vec::new();
+                    collect_json_child_map_leaves(
+                        &map,
+                        &mut prefix,
+                        &child_targets.paths,
+                        &mut leaves,
+                    );
+                    if leaves.is_empty() {
+                        results.push(Neutral::Null);
+                    } else {
+                        let paths: Vec<Vec<String>> =
+                            leaves.iter().map(|(path, _, _)| path.clone()).collect();
+                        actions.push(Task::BuildChildMapPaths { paths });
+                        for (_, child_row, leaf_value) in leaves.into_iter().rev() {
+                            actions.push(Task::ChildMapValue {
+                                row: child_row,
+                                value: leaf_value,
+                            });
+                        }
+                    }
+                } else {
+                    results.push(value);
+                }
+            }
+            Task::ChildMapValue { row, value } => match row {
+                KvRow::Scalar { .. } => actions.push(Task::ScalarRow { row, value }),
+                KvRow::Model {
+                    plan, collection, ..
+                } => actions.push(Task::ModelRow {
+                    plan_id: plan.as_str(),
+                    collection: *collection,
+                    value,
+                }),
+                _ => results.push(value),
+            },
+            Task::BuildChildMapPaths { paths } => {
+                let len = paths.len();
+                let start = results
+                    .len()
+                    .checked_sub(len)
+                    .ok_or_else(|| "wire conversion result underflow".to_owned())?;
+                let values: Vec<Neutral> = results.drain(start..).collect();
+                let mut map = ObjectMap::new();
+                for (path, value) in paths.into_iter().zip(values) {
+                    insert_json_child_map_path(&mut map, &path, value);
+                }
+                results.push(Neutral::Object(map));
+            }
+            Task::BuildRootMap { keys, keys_only } => {
+                let len = keys.len();
+                let start = results
+                    .len()
+                    .checked_sub(len)
+                    .ok_or_else(|| "wire conversion result underflow".to_owned())?;
+                let values: Vec<Neutral> = results.drain(start..).collect();
+                let mut map = ObjectMap::new();
+                for (key, value) in keys.into_iter().zip(values) {
+                    if value.is_null() || (keys_only && is_empty_object(&value)) {
                         continue;
                     }
                     map.insert(key, value);
@@ -2716,6 +3104,27 @@ fn convert_wire_for_ruby<'a>(
             keys: Vec<String>,
             drop_empty: Vec<bool>,
         },
+        RootChildMap {
+            row: &'a KvRow,
+            child_plan_id: &'a str,
+            object: &'a ObjectMap,
+        },
+        ChildMapEntry {
+            row: &'a KvRow,
+            child_plan_id: &'a str,
+            value: &'a Neutral,
+        },
+        ChildMapValue {
+            row: &'a KvRow,
+            value: &'a Neutral,
+        },
+        BuildChildMapPaths {
+            paths: Vec<Vec<String>>,
+        },
+        BuildRootMap {
+            keys: Vec<String>,
+            keys_only: bool,
+        },
     }
     let Neutral::Object(root_object) = wire else {
         return neutral_to_ruby(ruby, wire);
@@ -2745,10 +3154,17 @@ fn convert_wire_for_ruby<'a>(
         Some(ruby.ary_new())
     };
     let mut key_ids: HashMap<String, usize> = HashMap::new();
-    let mut actions: Vec<Task<'a>> = vec![Task::Node {
-        plan_id: root_plan_id,
-        object: root_object,
-    }];
+    let mut actions: Vec<Task<'a>> = match root_child_map_row(graph, root_plan_id) {
+        Some((row, child_plan_id)) => vec![Task::RootChildMap {
+            row,
+            child_plan_id,
+            object: root_object,
+        }],
+        None => vec![Task::Node {
+            plan_id: root_plan_id,
+            object: root_object,
+        }],
+    };
     while let Some(task) = actions.pop() {
         match task {
             Task::Node { plan_id, object } => {
@@ -2925,6 +3341,210 @@ fn convert_wire_for_ruby<'a>(
                         value
                     };
                     hash.aset(key_value, value)?;
+                }
+                results.resize(start)?;
+                results.push(hash.as_value())?;
+            }
+            Task::RootChildMap {
+                row,
+                child_plan_id,
+                object,
+            } => {
+                let keys_only = matches!(
+                    row,
+                    KvRow::ChildMap {
+                        keys_only: true,
+                        ..
+                    }
+                );
+                let entries = object.entries();
+                if keys_only && scalar_only_child_plan(graph, child_plan_id) {
+                    let child_rows = row_maps.get(child_plan_id);
+                    let root = ruby.hash_new();
+                    for (key, value) in entries {
+                        if value.is_null() {
+                            continue;
+                        }
+                        let converted = match value {
+                            Neutral::Object(map) => {
+                                let child = ruby.hash_new();
+                                for (field, field_value) in map.entries() {
+                                    let child_row = child_rows
+                                        .and_then(|rows| rows.get(field.as_str()))
+                                        .copied();
+                                    let converted = match child_row {
+                                        Some(row @ KvRow::Scalar { .. }) => {
+                                            convert_ruby_scalar_item(
+                                                ruby,
+                                                row,
+                                                field_value,
+                                                format,
+                                                originals,
+                                            )?
+                                        }
+                                        _ => neutral_to_ruby(ruby, field_value)?,
+                                    };
+                                    let field_key: Value =
+                                        if let Some(&index) = pool_index.get(field.as_str()) {
+                                            pool_anchors.unwrap().entry(index as isize)?
+                                        } else if let Some(&index) = key_ids.get(field.as_str()) {
+                                            key_anchors.unwrap().entry(index as isize)?
+                                        } else {
+                                            let string = ruby.str_new(field.as_str());
+                                            string.freeze();
+                                            let value = string.as_value();
+                                            if let Some(anchors) = key_anchors {
+                                                let index = anchors.len();
+                                                anchors.push(value)?;
+                                                key_ids.insert(field.clone(), index);
+                                            }
+                                            value
+                                        };
+                                    child.aset(field_key, converted)?;
+                                }
+                                if child.is_empty() {
+                                    continue;
+                                }
+                                child.as_value()
+                            }
+                            other => neutral_to_ruby(ruby, other)?,
+                        };
+                        if converted.is_nil() {
+                            continue;
+                        }
+                        let key_string = ruby.str_new(key.as_str());
+                        key_string.freeze();
+                        root.aset(key_string.as_value(), converted)?;
+                    }
+                    results.push(root.as_value())?;
+                    continue;
+                }
+                let keys: Vec<String> = entries.iter().map(|(key, _)| key.clone()).collect();
+                actions.push(Task::BuildRootMap { keys, keys_only });
+                for (_, value) in entries.iter().rev() {
+                    if value.is_null() {
+                        actions.push(Task::Generic(value));
+                    } else if keys_only {
+                        match value {
+                            Neutral::Object(map) => actions.push(Task::Node {
+                                plan_id: child_plan_id,
+                                object: map,
+                            }),
+                            _ => actions.push(Task::Generic(value)),
+                        }
+                    } else {
+                        actions.push(Task::ChildMapEntry {
+                            row,
+                            child_plan_id,
+                            value,
+                        });
+                    }
+                }
+            }
+            Task::ChildMapEntry {
+                row,
+                child_plan_id,
+                value,
+            } => {
+                if value.is_null() {
+                    results.push(ruby.qnil().as_value())?;
+                    continue;
+                }
+                let child_rows = row_maps.get(child_plan_id);
+                let child_targets = child_map_lookup_targets(row, child_rows);
+                if child_targets.has_direct {
+                    match child_targets.direct {
+                        Some(child_row) => actions.push(Task::ChildMapValue {
+                            row: child_row,
+                            value,
+                        }),
+                        None => {
+                            let converted = neutral_to_ruby(ruby, value)?;
+                            results.push(converted)?;
+                        }
+                    }
+                } else if child_targets.paths.is_empty() {
+                    let converted = neutral_to_ruby(ruby, value)?;
+                    results.push(converted)?;
+                } else if let Neutral::Object(map) = value {
+                    let mut leaves = Vec::new();
+                    let mut prefix = Vec::new();
+                    collect_ruby_child_map_leaves(
+                        map,
+                        &mut prefix,
+                        &child_targets.paths,
+                        &mut leaves,
+                    );
+                    if leaves.is_empty() {
+                        results.push(ruby.qnil().as_value())?;
+                    } else {
+                        let paths: Vec<Vec<String>> =
+                            leaves.iter().map(|(path, _, _)| path.clone()).collect();
+                        actions.push(Task::BuildChildMapPaths { paths });
+                        for (_, child_row, leaf_value) in leaves.into_iter().rev() {
+                            actions.push(Task::ChildMapValue {
+                                row: child_row,
+                                value: leaf_value,
+                            });
+                        }
+                    }
+                } else {
+                    let converted = neutral_to_ruby(ruby, value)?;
+                    results.push(converted)?;
+                }
+            }
+            Task::ChildMapValue { row, value } => match row {
+                KvRow::Scalar { .. } => actions.push(Task::ScalarRow { row, value }),
+                KvRow::Model {
+                    plan, collection, ..
+                } => actions.push(Task::ModelRow {
+                    plan_id: plan.as_str(),
+                    collection: *collection,
+                    value,
+                }),
+                _ => {
+                    let converted = neutral_to_ruby(ruby, value)?;
+                    results.push(converted)?;
+                }
+            },
+            Task::BuildChildMapPaths { paths } => {
+                let len = paths.len();
+                let start = results
+                    .len()
+                    .checked_sub(len)
+                    .filter(|&start| start >= result_base)
+                    .ok_or_else(|| argument(ruby, "wire conversion result underflow"))?;
+                let hash = ruby.hash_new();
+                for (offset, path) in paths.into_iter().enumerate() {
+                    let value: Value = results.entry((start + offset) as isize)?;
+                    insert_ruby_child_map_path(ruby, hash, &path, value)?;
+                }
+                results.resize(start)?;
+                results.push(hash.as_value())?;
+            }
+            Task::BuildRootMap { keys, keys_only } => {
+                let len = keys.len();
+                let start = results
+                    .len()
+                    .checked_sub(len)
+                    .filter(|&start| start >= result_base)
+                    .ok_or_else(|| argument(ruby, "wire conversion result underflow"))?;
+                let hash = ruby.hash_new();
+                for (offset, key) in keys.into_iter().enumerate() {
+                    let value: Value = results.entry((start + offset) as isize)?;
+                    if value.is_nil() {
+                        continue;
+                    }
+                    if keys_only {
+                        if let Some(child_hash) = RHash::from_value(value) {
+                            if child_hash.is_empty() {
+                                continue;
+                            }
+                        }
+                    }
+                    let key_string = ruby.str_new(&key);
+                    key_string.freeze();
+                    hash.aset(key_string.as_value(), value)?;
                 }
                 results.resize(start)?;
                 results.push(hash.as_value())?;
