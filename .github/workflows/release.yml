@@ -157,6 +157,12 @@ jobs:
             # tag is created by the merge-triggered run, from main).
             gem bump lutaml --version "$VERSION_ARG" --file lib/lutaml/model/version.rb
             VERSION=$(grep "VERSION =" lib/lutaml/model/version.rb | sed 's/.*"\([^"]*\)".*/\1/')
+            # Keep the release compatibility manifest and the runtime matrix
+            # synchronized with the bumped version in the same bump commit
+            # (lutaml/lutaml#2106).
+            ruby scripts/release/compatibility_manifest.rb update --release-version "$VERSION"
+            git add compatibility/manifest.json docs/runtime-matrix.adoc
+            git commit --amend --no-edit
             git push origin "$BRANCH"
 
             {
@@ -617,10 +623,24 @@ jobs:
       - name: Verify the platform artifact set and payloads
         run: ruby .github/scripts/verify_platform_artifacts.rb pkg
 
+  # Synchronized cross-runtime release gate (lutaml/lutaml#2106): the
+  # compatibility manifest, the LML conformance corpus, a clean install of
+  # the freshly built Linux platform gem, and the Ruby/Rust/Python/
+  # TypeScript/Node-WASM conformance runners must pass before publication.
+  parity-gate:
+    name: Cross-runtime release gate
+    if: needs.prepare-version.outputs.release == 'true'
+    needs: [prepare-version, build, stub-x64-mingw32]
+    uses: ./.github/workflows/release-train.yml
+    with:
+      version: ${{ needs.prepare-version.outputs.version }}
+      package_artifact: cross-gem-x86_64-linux-gnu
+    secrets: inherit
+
   release:
     name: Release
     environment: release
-    needs: [prepare-version, build, stub-x64-mingw32, test, smoke-artifacts, smoke-linux, smoke-linux-arm, smoke-macos-intel, smoke-windows, smoke-windows-arm, smoke-ruby41]
+    needs: [prepare-version, build, stub-x64-mingw32, test, smoke-artifacts, smoke-linux, smoke-linux-arm, smoke-macos-intel, smoke-windows, smoke-windows-arm, smoke-ruby41, parity-gate]
     if: needs.prepare-version.outputs.release == 'true'
     runs-on: ubuntu-22.04
     steps:
@@ -640,6 +660,12 @@ jobs:
         with:
           pattern: cross-gem-*
           merge-multiple: true
+          path: pkg/
+
+      - name: Download the release gate report and compatibility manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: release-gate-report
           path: pkg/
 
       - name: Package source gem
@@ -662,7 +688,7 @@ jobs:
         working-directory: pkg
         run: |
           set -e
-          sha256sum *.gem > CHECKSUMS
+          sha256sum *.gem compatibility.json release-gate-report.json > CHECKSUMS
           cat CHECKSUMS
           sha256sum -c CHECKSUMS
 
@@ -734,12 +760,16 @@ jobs:
           clean_gem_path="$install_dir:$(ruby -e 'puts Gem.path.join(":")')"
           GEM_HOME="$install_dir" GEM_PATH="$clean_gem_path" \
             ruby .github/scripts/test_installed_gem.rb
+          smoke_dir=$(mktemp -d)
+          cp scripts/release/clean_install_smoke.rb "$smoke_dir/"
+          (cd "$smoke_dir" && GEM_HOME="$install_dir" GEM_PATH="$clean_gem_path" \
+            EXPECTED_LUTAML_VERSION="$VERSION" ruby clean_install_smoke.rb)
 
       - name: Create GitHub release
         uses: ncipollo/release-action@v1
         with:
           tag: ${{ needs.prepare-version.outputs.tag }}
-          artifacts: pkg/CHECKSUMS
+          artifacts: pkg/CHECKSUMS,pkg/compatibility.json,pkg/release-gate-report.json
           allowUpdates: true
           generateReleaseNotes: true
           draft: ${{ inputs.draft == true || inputs.draft == 'true' }}

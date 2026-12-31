@@ -35,6 +35,14 @@ jobs:
         id: pages
         uses: actions/configure-pages@v5
 
+      - name: Validate the compatibility manifest against docs and the runtime matrix
+        run: |
+          gem install json_schemer -v '~> 2.5.0' --no-document
+          ruby scripts/release/compatibility_manifest.rb validate --docs
+
+      - name: Publish the compatibility manifest with the documentation site
+        run: cp compatibility/manifest.json docs/compatibility.json
+
       - name: Build with Jekyll
         run: bundle exec jekyll build --verbose --trace --baseurl "${{ steps.pages.outputs.base_path }}"
         working-directory: docs
