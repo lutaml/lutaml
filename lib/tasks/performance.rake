@@ -60,6 +60,13 @@ namespace :performance do
     raise "Benchmark failed: #{script}" unless success
   end
 
+  desc "One-shot / cold-start process benchmark (Ruby, native lanes, competitors)"
+  task :oneshot do
+    script = "#{BENCH_DIR}/bench_oneshot.rb"
+    success = system(Gem.ruby, "-Ilib", script)
+    raise "Benchmark failed: #{script}" unless success
+  end
+
   desc "Run NISO JATS downstream benchmark"
   task :niso do
     run_bench("#{BENCH_DIR}/bench_niso.rb")

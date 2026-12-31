@@ -1,5 +1,10 @@
 = Lutaml::Store
 
+NOTE: The canonical, published Store documentation is the Astro site
+under `docs/store/src/pages/` (https://lutaml.github.io/lutaml-store/).
+This AsciiDoc file is retained as a historical snapshot; update the Astro
+pages, not this file.
+
 image:https://img.shields.io/github/license/lutaml/lutaml.svg[License]
 image:https://img.shields.io/github/actions/workflow_status/lutaml/lutaml/rake.yml?branch=main[Build Status]
 image:https://img.shields.io/gem/v/lutaml.svg[RubyGems Version]

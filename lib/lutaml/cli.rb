@@ -94,6 +94,24 @@ module Lutaml
       exit code unless code.zero?
     end
 
+    desc "compare PATH_1 PATH_2",
+         "Compare two files using a Lutaml::Model model. Outputs similarity and differences."
+    option :model_file, aliases: "-m", type: :string, default: nil,
+                        desc: "Path to the Ruby file defining your Lutaml::Model classes (required)"
+    option :root_class, aliases: "-r", type: :string, default: nil,
+                        desc: "Name of the root model class to use for parsing (required)"
+    def compare(path1, path2)
+      require "lutaml/model/cli"
+      cli = Lutaml::Model::Cli.new(
+        [],
+        {
+          model_file: options[:model_file],
+          root_class: options[:root_class],
+        },
+      )
+      cli.compare(path1, path2)
+    end
+
     # Bare `lutaml` (and -h/--help) answers with the help screen instead
     # of Thor's usage error banner.
     def self.normalize_boot_args(given_args)

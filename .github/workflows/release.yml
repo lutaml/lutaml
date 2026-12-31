@@ -703,18 +703,20 @@ jobs:
       - name: Verify the published gems are reachable on RubyGems
         env:
           VERSION: ${{ needs.prepare-version.outputs.version }}
+        run: ruby .github/scripts/verify_published_gems.rb "$VERSION" pkg
+
+      - name: Install the published gem in a clean GEM_HOME
+        env:
+          VERSION: ${{ needs.prepare-version.outputs.version }}
+          EXPECTED_LUTAML_VERSION: ${{ needs.prepare-version.outputs.version }}
         run: |
           set -e
-          for i in $(seq 1 20); do
-            if curl -fsS "https://rubygems.org/api/v2/rubygems/lutaml/versions/${VERSION}.json" > /dev/null; then
-              echo "lutaml ${VERSION} is published on RubyGems"
-              exit 0
-            fi
-            echo "waiting for lutaml ${VERSION} on RubyGems (${i}/20)..."
-            sleep 30
-          done
-          echo "::error::lutaml ${VERSION} did not appear on RubyGems"
-          exit 1
+          install_dir=$(mktemp -d)
+          gem install lutaml -v "$VERSION" --install-dir "$install_dir" --no-document
+          gem install tomlib toml-rb --install-dir "$install_dir" --no-document
+          clean_gem_path="$install_dir:$(ruby -e 'puts Gem.path.join(":")')"
+          GEM_HOME="$install_dir" GEM_PATH="$clean_gem_path" \
+            ruby .github/scripts/test_installed_gem.rb
 
       - name: Create GitHub release
         uses: ncipollo/release-action@v1

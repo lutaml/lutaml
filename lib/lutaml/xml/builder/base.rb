@@ -112,11 +112,20 @@ module Lutaml
           new_el
         end
 
+        # Namespace prefixes a fragment may use from its target's scope; the
+        # fragment wrapper carries the declarations so engines that enforce
+        # namespace well-formedness accept the fragment.
+        RESERVED_NAMESPACE_PREFIXES = %w[xml xmlns].freeze
+        private_constant :RESERVED_NAMESPACE_PREFIXES
+
         def add_xml_fragment(element, content)
           target = resolve_target(element)
           # The wrapper tag only gives the parser a root; its name is
-          # discarded — only the parsed children are adopted.
-          parsed = @context.parse("<fragment>#{content}</fragment>")
+          # discarded — only the parsed children are adopted. Prefixes in
+          # scope on the target are declared on the wrapper so a fragment
+          # relying on an ancestor's declaration parses (and is not
+          # downgraded to escaped text by strict engines).
+          parsed = @context.parse(fragment_document(target, content.to_s))
           parsed.root&.children&.each { |child| target.add_child(child) }
         rescue Moxml::ParseError
           target.add_child(@doc.create_text(content.to_s))
@@ -236,6 +245,27 @@ module Lutaml
 
         def resolve_target(element)
           element.is_a?(self.class) || element.is_a?(Base) ? element.current_element : element
+        end
+
+        def fragment_document(target, content)
+          declarations =
+            if target.is_a?(Moxml::Element)
+              target.namespaces.filter_map do |ns|
+                prefix = ns.prefix.to_s
+                href = ns.href.to_s
+                next if RESERVED_NAMESPACE_PREFIXES.include?(prefix)
+                next if prefix.empty? && href.empty?
+
+                name = prefix.empty? ? "xmlns" : "xmlns:#{prefix}"
+                escaped = href.gsub("&", "&amp;").gsub('"', "&quot;")
+                  .gsub("<", "&lt;")
+                %(#{name}="#{escaped}")
+              end
+            else
+              []
+            end
+          wrapper = declarations.empty? ? "<fragment>" : "<fragment #{declarations.join(' ')}>"
+          "#{wrapper}#{content}</fragment>"
         end
 
         def apply_attributes(new_el, attributes, blank_xmlns)

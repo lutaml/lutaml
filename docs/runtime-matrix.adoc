@@ -1,7 +1,7 @@
 = Runtime and package compatibility
 
-Status:: Living matrix; versions are the current package lines as of 2026-12-23.
-Source of truth:: release workflows in each runtime repository; capability details are tracked in the lutaml-rs parity inventory.
+Status:: Living matrix; versions and support tiers as of 2026-12-31.
+Source of truth:: release workflows and gem manifests in each runtime repository; capability details are tracked in the lutaml-rs parity inventory.
 
 |===
 | Runtime | Package | Current line | Primary surface
@@ -9,22 +9,22 @@ Source of truth:: release workflows in each runtime repository; capability detai
 | Ruby
 | `lutaml` (RubyGems)
 | 0.12.x
-| Declarative `Lutaml::Model` DSL, XML/JSON/YAML/TOML/Hash/YAMLS serialization, complement preservation, incremental projection, path/LML, schema generation/import, validation, LML, bundled Rust native KV lane.
+| Declarative `Lutaml::Model` DSL, XML/JSON/YAML/TOML/Hash/YAMLS serialization, complement preservation, incremental projection, path/LML, schema generation/import, validation, LML, unified `lutaml` CLI, bundled Rust native KV lane.
 
 | Rust
 | `lutaml-rs` crate (`lutaml` facade)
-| 0.1.x
+| 0.1.8
 | Plan executor, parsanol grammar pipeline, portable LML contracts, model/JSON codec generation, parity inventory.
 
 | Python
 | `lutaml` (PyPI)
-| 0.1.x
-| `lutaml-rs` bindings via PyO3/maturin: portable bundle/record validation, LML compile/load, model generation, optional canon surface.
+| 0.1.x (current release 0.1.4)
+| `lutaml-rs` 0.1.8 bindings via PyO3/maturin: portable bundle/record validation, LML compile/load, model generation, optional canon surface.
 
 | TypeScript / Node
 | `lutaml` (npm)
-| 0.1.x
-| LML version-1 bundle and version-2 model-document validation; Node >= 22.
+| 0.1.x (current release 0.1.1)
+| LML version-1 bundle and version-2 model-document validation; Node >= 22. Code generator/runtime work is tracked in `lutaml/lutaml-ts#17`.
 
 | WASM
 | `lutaml-rs` WASM binding
@@ -35,17 +35,53 @@ Source of truth:: release workflows in each runtime repository; capability detai
 == Ruby support window
 
 * The gem requires Ruby >= 3.0.0 (`lutaml.gemspec` `required_ruby_version`).
-* CI tests Ruby 3.3, 3.4, 4.0 and 4.1 on Linux and macOS; Windows tests 3.3,
-  3.4 and 4.0 (Ruby 4.1 has no Windows build in `ruby/setup-ruby` yet).
+* The automated test matrix (`rake.yml`) runs Ruby 3.3, 3.4, 4.0 and 4.1
+  on Ubuntu and macOS, and Ruby 3.3, 3.4 and 4.0 on Windows (RubyInstaller
+  UCRT).
+* Ruby 4.1 on Windows is the MSVC `mswin-4.1` build. `windows-mswin.yml`
+  builds the source gem and native extension on it and runs the installed-gem
+  smoke test. The full test bundle is not runnable there yet because several
+  transitive binary gems have no `x64-mswin64` build; the leg was removed from
+  the rake matrix (lutaml#2072). A native `x64-mingw32` gem is also not
+  buildable (its newest Ruby is 3.0, below the parsanol floor); the release
+  publishes a lib-only `x64-mingw32` stub instead.
 * Precompiled platform gems are built for Ruby 3.2 through 4.1
-  (`RUBY_CC_VERSION` in the release workflow) on every Linux and macOS
-  platform. The 4.1 leg is built on the stable rake-compiler-dock 1.13.0
-  base (2026-12-26, rake-compiler/rake-compiler-dock#226), whose cross
-  rubies are the 4.1.0 final release. The Windows platform gems carry
-  the Ruby 4.1 binary too: magnus 0.9.5 fixes the 64-bit Windows
-  `rb_len_t` ABI that Ruby 4.1 introduced (lutaml#1995).
+  (`RUBY_CC_VERSION` in the release workflow) on ten native platforms:
+  `aarch64-linux-gnu`, `aarch64-linux-musl`, `arm-linux-gnu`,
+  `arm-linux-musl`, `x86_64-linux-gnu`, `x86_64-linux-musl`,
+  `arm64-darwin`, `x86_64-darwin`, `x64-mingw-ucrt`, and
+  `aarch64-mingw-ucrt`. The 4.1 leg is built on the stable
+  rake-compiler-dock 1.13.0 base (2026-12-26,
+  rake-compiler/rake-compiler-dock#226), whose cross rubies are the 4.1.0
+  final release. The Windows platform gems carry the Ruby 4.1 binary too:
+  magnus 0.9.5 fixes the 64-bit Windows `rb_len_t` ABI that Ruby 4.1
+  introduced (lutaml#1995).
+* The release ships 12 gem artifacts: ten native platform gems, the
+  `x64-mingw32` lib-only stub, and the source gem.
+* Source builds on other platforms (for example PowerPC64LE, s390x, or
+  RISC-V Linux) are possible with a Rust and C toolchain when the engine
+  dependencies support the target, but are not part of the release matrix.
 * The performance and native-lane measurements use Ruby 3.4 as the reference
   runtime.
+
+== Platform support tiers
+
+[cols="1,2,2",options="header"]
+|===
+| Tier | Where | Meaning
+| Tested
+| Ubuntu and macOS runners on Ruby 3.3-4.1; Windows UCRT 3.3-4.0 for the full suite; `windows-mswin.yml` for Ruby 4.1 mswin source build and native load smoke.
+| CI runs the suite or the source/native smoke on every change.
+| Artifact-verified
+| musl Linux, 32-bit ARM, Windows ARM64 (`aarch64-mingw-ucrt`), `x64-mingw32` stub; darwin arm64 cross-built artifact.
+| The release inspects every gem payload before publishing; these platforms cannot execute natively on the current runner pool (and macOS arm64 smoke is paused while `macos-15` capacity is unavailable).
+| Source/best-effort
+| Other platforms and architectures with a Rust/C toolchain, and Ruby 3.0-3.2 under the declared minimum.
+| The gem declares `>= 3.0.0` and builds from source when the engine dependencies support the target; no prebuilt artifact or CI runner guarantees it.
+| Out of scope
+| Native `x64-mingw32` extension (Ruby 3.0 only), Ruby < 3.0, full test suite on Windows mswin Ruby 4.1.
+| Not built or not run; use a platform gem or the supported Windows UCRT Ruby build.
+|===
 
 == Notes
 

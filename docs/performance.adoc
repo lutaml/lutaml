@@ -1,6 +1,6 @@
 = Performance, benchmarks, and native lanes
 
-Status:: Active measurement guide (2026-12-23).
+Status:: Active measurement guide (2026-12-31).
 
 == Benchmarks and gates
 
@@ -11,6 +11,7 @@ The repository carries cross-gem comparison benchmarks under `bench/` and
 ----
 bundle exec rake performance:compare      # current branch vs baseline
 bundle exec rake performance:native_kv    # fused native KV benchmark gate
+bundle exec rake performance:oneshot      # one-shot / cold-start process benchmark
 bundle exec rake performance:probe        # YJIT off/on probe (RUBY_YJIT_ENABLE=1)
 ----
 
@@ -30,8 +31,9 @@ baseline update policy. CI runs the performance workflows for pull requests
   `docs/native-seam.adoc`.
 * Non-main Ractors and noscript/non-MRI engines use the pure-Ruby lane. See
   `docs/ractor.adoc`.
-* Performance regression results are tracked by the workflow and committed
-  baseline updates rather than a static scorecard in this document.
+* Steady-state regression results are tracked by the workflow and committed
+  baseline updates. One-shot/cold-start results and the published comparison
+  are documented in link:performance-scorecard.adoc[the performance scorecard].
 
 == Native feature matrix
 

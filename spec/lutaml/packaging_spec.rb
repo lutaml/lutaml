@@ -59,6 +59,17 @@ RSpec.describe "lutaml gem packaging" do
       expect(verifier[/EXPECTED_PLATFORMS = %w\[([^\]]*)\]/, 1].split)
         .to include(*gnu_platforms)
     end
+
+    it "verifies every published platform plus the source gem after release" do
+      root = File.expand_path("../..", __dir__)
+      artifact_platforms = File.read(
+        File.join(root, ".github/scripts/verify_platform_artifacts.rb"),
+      )[/EXPECTED_PLATFORMS = %w\[([^\]]*)\]/, 1].split
+      published_platforms = File.read(
+        File.join(root, ".github/scripts/verify_published_gems.rb"),
+      )[/EXPECTED_PLATFORMS = %w\[([^\]]*)\]/, 1].split
+      expect(published_platforms).to eq(artifact_platforms + ["ruby"])
+    end
   end
 
   describe "native crate Cargo manifest" do

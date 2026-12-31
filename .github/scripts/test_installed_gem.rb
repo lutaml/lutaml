@@ -11,6 +11,11 @@ raise "installed lutaml gem not found" unless gem_root
 $LOAD_PATH.unshift(File.join(gem_root, "lib"))
 require "lutaml/model"
 
+expected_version = ENV.fetch("EXPECTED_LUTAML_VERSION", nil)
+if expected_version && expected_version != Lutaml::Model::VERSION
+  raise "installed lutaml version #{Lutaml::Model::VERSION}, expected #{expected_version}"
+end
+
 unless Lutaml::Native.extension_loaded?
   raise "native extension not bundled/loaded from the installed lutaml gem"
 end

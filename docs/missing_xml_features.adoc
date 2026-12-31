@@ -6,6 +6,21 @@ This page summarizes major XML-related topics and specifications that are not fu
 
 Some of these topics are partially implemented: XSD parsing/emission covers most of Structures Part 1, and the XLink namespace and typed attributes exist. The sections below name the known gaps explicitly; see each linked document for the detailed status.
 
+== Support boundary and scope
+
+[cols="2,1,4",options="header"]
+|===
+| Feature area | Status | Scope decision
+| XInclude | Not implemented | Out of scope in core: callers expand transclusions before parsing (or use an XML processor that does so).
+| XLink traversal and linkbase | Partial | The XLink namespace, typed attributes, and enumeration validation are supported; arc traversal and linkbase processing are out of scope.
+| XML Base (`xml:base`) | Not implemented | Out of scope: base-URI resolution belongs to the application or a higher-level linker.
+| DTD validation and notation/entity management | Not implemented | Out of scope: core parsing handles well-formed XML and the supported XSD lane; DTD validation is delegated to external tools.
+| Schema constraints and datatype facets | Partial | XSD structure and schema validation are available through the XSD lane (`lutaml-xsd` / Moxml); remaining datatype and facet gaps are tracked in the linked XML Schema and datatype documents.
+| Namespace declaration placement | Derived | Qualification and scoping are fully supported; declaration placement is derived from the namespace plan and may be hoisted relative to the source.
+|===
+
+The nested topics below retain the detailed audit tables and references.
+
 == XML 1.0 — Core Specification
 link:xml_1.0.adoc[XML 1.0 Specification]
 [.description]

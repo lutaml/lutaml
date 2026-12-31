@@ -3,6 +3,7 @@
 require "spec_helper"
 require "open3"
 require "rbconfig"
+require "tmpdir"
 
 # lutaml/lutaml#1573: the lutaml command-line root comes home to the gem.
 # The root owns help/version and the in-gem LML bundle commands; family
@@ -57,6 +58,32 @@ RSpec.describe "the lutaml CLI root" do
 
     expect(stderr).not_to include("LoadError")
     expect(stderr).to include("lutaml-uml")
+  end
+
+  it "runs compare through the unified lutaml entrypoint" do
+    model = <<~RUBY
+      require "lutaml/model"
+      class UnifiedCliCompareModel < Lutaml::Model::Serializable
+        attribute :name, :string
+        json { map "name", to: :name }
+      end
+    RUBY
+    Dir.mktmpdir do |dir|
+      model_path = File.join(dir, "model.rb")
+      first = File.join(dir, "first.json")
+      second = File.join(dir, "second.json")
+      File.write(model_path, model)
+      File.write(first, '{"name":"A"}')
+      File.write(second, '{"name":"B"}')
+
+      stdout, stderr, status = run_cli(
+        "compare", first, second,
+        "-m", model_path, "-r", "UnifiedCliCompareModel"
+      )
+
+      expect(status).to be_success, stderr
+      expect(stdout).to include("Similarity score:")
+    end
   end
 
   it "registers a family subcommand contributed through the seam" do

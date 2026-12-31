@@ -13,7 +13,7 @@ This document covers the type resolution system and global state management intr
 - **Native engine seam** — [Native key-value lane](native-seam.html).
 - **LML (cross-language model declarations)** — [LML cross-language contract](guides/lml-cross-language/).
 - **Validation** — [Validation](validation/).
-- **Lutaml::Store** — model registry, composite relationships, and storage backends built into the `lutaml` gem (`lib/lutaml/store/`; see the Store documentation in `docs/store/`).
+- **Lutaml::Store** — model registry, composite relationships, and storage backends built into the `lutaml` gem (`lib/lutaml/store/`; see the published Store documentation at https://lutaml.github.io/lutaml-store/).
 
 ### Key Design Principles
 
