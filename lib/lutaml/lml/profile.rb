@@ -338,7 +338,7 @@ module Lutaml
               "profile manifest #{label} must be an instance of <prefix>::Profile",
               document: document,
               position: instance.source_position,
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           elsif !namespace.empty? && type_prefix != namespace
             diagnostics << diagnostic(
@@ -346,7 +346,7 @@ module Lutaml
               "profile manifest #{label} class prefix '#{type_prefix}' does not match namespace '#{namespace}'",
               document: document,
               position: instance.source_position,
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
 
@@ -367,7 +367,7 @@ module Lutaml
               "profile manifest #{label} is missing required field '#{field}'",
               document: document,
               position: field_position.call(field),
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
 
@@ -376,7 +376,7 @@ module Lutaml
               "LML-PROF-MANIFEST-INVALID",
               "profile manifest #{label} name '#{name}' is not a lower-case profile name",
               document: document, position: field_position.call("name"),
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
           unless version.empty? || VERSION_PATTERN.match?(version)
@@ -384,7 +384,7 @@ module Lutaml
               "LML-PROF-MANIFEST-INVALID",
               "profile manifest #{label} version '#{version}' is not a dotted numeric version",
               document: document, position: field_position.call("version"),
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
           unless namespace.empty? || NAMESPACE_PATTERN.match?(namespace)
@@ -392,7 +392,7 @@ module Lutaml
               "LML-PROF-MANIFEST-INVALID",
               "profile manifest #{label} namespace '#{namespace}' is not a valid namespace prefix",
               document: document, position: field_position.call("namespace"),
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
           unless uri.empty? || URI_PATTERN.match?(uri)
@@ -400,19 +400,19 @@ module Lutaml
               "LML-PROF-MANIFEST-INVALID",
               "profile manifest #{label} uri '#{uri}' is not an absolute URI",
               document: document, position: field_position.call("uri"),
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
           diagnostics.concat(reserved_namespace_diagnostics(
-            namespace, uri, document: document,
-            position: field_position.call("uri"), profile: name, version: version,
-          ))
+                               namespace, uri, document: document,
+                                               position: field_position.call("uri"), profile: name, version: version
+                             ))
           if !evaluator.to_s.empty? && !EVALUATOR_PATTERN.match?(evaluator)
             diagnostics << diagnostic(
               "LML-PROF-MANIFEST-INVALID",
               "profile manifest #{label} evaluator '#{evaluator}' is not a valid evaluator identifier",
               document: document, position: field_position.call("evaluator"),
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
 
@@ -423,7 +423,7 @@ module Lutaml
               "LML-PROF-MANIFEST-INVALID",
               "profile manifest #{label} instance name must equal the profile name '#{name}'",
               document: document, position: instance.source_position,
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
 
@@ -436,7 +436,7 @@ module Lutaml
               "LML-PROF-MANIFEST-INVALID",
               "profile manifest #{label} fields are out of canonical order",
               document: document, position: instance.source_position,
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
 
@@ -456,7 +456,7 @@ module Lutaml
                 "LML-PROF-MANIFEST-INVALID",
                 "profile manifest #{label} constructs must be a list of construct names",
                 document: document, position: position,
-                profile: name, version: version, namespace: namespace, uri: uri,
+                profile: name, version: version, namespace: namespace, uri: uri
               )
             end
             return diagnostics
@@ -466,7 +466,7 @@ module Lutaml
               "LML-PROF-MANIFEST-INVALID",
               "profile manifest #{label} constructs must be a list of construct names",
               document: document, position: position,
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
             return diagnostics
           end
@@ -476,7 +476,7 @@ module Lutaml
               "LML-PROF-MANIFEST-INVALID",
               "profile manifest #{label} constructs are not sorted ascending",
               document: document, position: position,
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
           if constructs.uniq.length != constructs.length
@@ -484,7 +484,7 @@ module Lutaml
               "LML-PROF-MANIFEST-INVALID",
               "profile manifest #{label} constructs contain duplicates",
               document: document, position: position,
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
           declared = model_package_classes(document, namespace)
@@ -495,7 +495,7 @@ module Lutaml
                 "LML-PROF-MANIFEST-INVALID",
                 "profile manifest #{label} construct '#{construct}' is not <prefix>::<Class>",
                 document: document, position: position,
-                profile: name, version: version, namespace: namespace, uri: uri,
+                profile: name, version: version, namespace: namespace, uri: uri
               )
               next
             end
@@ -504,7 +504,7 @@ module Lutaml
                 "LML-PROF-CONSTRUCT-UNKNOWN",
                 "profile manifest #{label} construct '#{construct}' does not resolve to a class of the profile model package",
                 document: document, position: position,
-                profile: name, version: version, namespace: namespace, uri: uri,
+                profile: name, version: version, namespace: namespace, uri: uri
               )
               next
             end
@@ -514,7 +514,7 @@ module Lutaml
               "LML-PROF-CONSTRUCT-UNKNOWN",
               "profile manifest #{label} construct '#{construct}' does not resolve to a class of the profile model package",
               document: document, position: position,
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
 
@@ -525,7 +525,7 @@ module Lutaml
               "LML-PROF-MANIFEST-INVALID",
               "profile model package for '#{namespace}' lacks class Profile",
               document: document, position: instance.source_position,
-              profile: name, version: version, namespace: namespace, uri: uri,
+              profile: name, version: version, namespace: namespace, uri: uri
             )
           end
           diagnostics
@@ -540,7 +540,7 @@ module Lutaml
               "LML-PROF-CONFLICT",
               "reserved profile prefix '#{namespace}' must bind URI '#{reserved['uri']}', got '#{uri}'",
               document: document, position: position,
-              profile: profile, version: version, namespace: namespace, uri: uri,
+              profile: profile, version: version, namespace: namespace, uri: uri
             )
           end
           RESERVED_NAMESPACES.each_value do |entry|
@@ -550,7 +550,7 @@ module Lutaml
               "LML-PROF-CONFLICT",
               "reserved namespace URI '#{uri}' must be bound to prefix '#{entry['prefix']}', got '#{namespace}'",
               document: document, position: position,
-              profile: profile, version: version, namespace: namespace, uri: uri,
+              profile: profile, version: version, namespace: namespace, uri: uri
             )
           end
           diagnostics
@@ -578,7 +578,7 @@ module Lutaml
               message,
               document: document,
               position: entries.last[:position],
-              profile: name, version: versions.first,
+              profile: name, version: versions.first
             )
           end
           diagnostics
@@ -766,7 +766,7 @@ module Lutaml
         if namespace_conflict
           raise Profile::Error.new(
             "profile '#{profile.name}' version '#{profile.version}' binds namespace " \
-              "'#{profile.namespace}' to #{profile.uri}, conflicting with #{namespace_conflict.uri}",
+            "'#{profile.namespace}' to #{profile.uri}, conflicting with #{namespace_conflict.uri}",
             code: :conflicting_profile_namespace,
           )
         end
@@ -824,7 +824,7 @@ module Lutaml
 
       # The evaluator identifiers the built-in profiles declare.
       def evaluators
-        @profiles.map(&:evaluator).compact.reject(&:empty?).uniq.sort
+        @profiles.filter_map(&:evaluator).reject(&:empty?).uniq.sort
       end
 
       # A LutaML Profile 1 capability record: the profiles this
@@ -866,7 +866,7 @@ module Lutaml
       # declaration, and `diagnostics` the structured findings.
       Resolution = Struct.new(
         :requirements, :profiles, :unknown, :capabilities, :diagnostics,
-        keyword_init: true,
+        keyword_init: true
       ) do
         def valid?
           diagnostics.none? { |diagnostic| diagnostic.severity == "error" }
@@ -923,7 +923,7 @@ module Lutaml
             diagnostics << diagnostic(
               "LML-PROF-UNKNOWN-PROFILE",
               "Profile #{requirement} is not implemented by this processor; " \
-                "execution refused, document preserved.",
+              "execution refused, document preserved.",
               document: document,
               operation: "validate",
               severity: "warning",
@@ -977,7 +977,7 @@ module Lutaml
             diagnostics << diagnostic(
               "LML-PROF-UNKNOWN-PROFILE",
               "Profile #{requirement} is not implemented by this processor; " \
-                "execution refused, document preserved.",
+              "execution refused, document preserved.",
               document: document,
               operation: "execute",
               severity: "error",
@@ -995,8 +995,8 @@ module Lutaml
           diagnostics << diagnostic(
             "LML-PROF-UNKNOWN-EVALUATOR",
             "Profile #{requirement} names evaluator '#{evaluator}', which is " \
-              "not implemented or delegated by this processor; execution " \
-              "refused, document preserved.",
+            "not implemented or delegated by this processor; execution " \
+            "refused, document preserved.",
             document: document,
             operation: "execute",
             severity: "error",
@@ -1055,15 +1055,15 @@ module Lutaml
               "LML-PROF-CONFLICT",
               "profile '#{requirement}' is required more than once",
               document: document, operation: "validate",
-              profile: requirement.profile, version: requirement.version,
+              profile: requirement.profile, version: requirement.version
             )
           else
             diagnostics << diagnostic(
               "LML-PROF-CONFLICT",
               "profile '#{requirement.profile}' is required at conflicting versions " \
-                "'#{previous.version}' and '#{requirement.version}'",
+              "'#{previous.version}' and '#{requirement.version}'",
               document: document, operation: "validate",
-              profile: requirement.profile, version: requirement.version,
+              profile: requirement.profile, version: requirement.version
             )
           end
         end
@@ -1081,7 +1081,7 @@ module Lutaml
               "profile '#{name}' declares conflicting manifest versions: #{versions.join(', ')}",
               document: document, operation: "validate",
               position: entries.last.source_position,
-              profile: name, version: versions.first,
+              profile: name, version: versions.first
             )
           end
           requirement = requirements.find { |entry| entry.profile == name }
@@ -1091,10 +1091,10 @@ module Lutaml
           diagnostics << diagnostic(
             "LML-PROF-CONFLICT",
             "document requires profile '#{name}' version '#{requirement.version}' " \
-              "but declares manifest version '#{versions.join(', ')}'",
+            "but declares manifest version '#{versions.join(', ')}'",
             document: document, operation: "validate",
             position: entries.first.source_position,
-            profile: name, version: requirement.version,
+            profile: name, version: requirement.version
           )
         end
       end
@@ -1113,7 +1113,7 @@ module Lutaml
               "namespace prefix '#{prefix}' is declared more than once",
               document: document, operation: "validate",
               position: namespace.source_position,
-              namespace: prefix, uri: uri,
+              namespace: prefix, uri: uri
             )
           end
           seen_prefix[prefix] = uri
@@ -1123,7 +1123,7 @@ module Lutaml
               "namespace URI '#{uri}' is bound to prefixes '#{seen_uri[uri]}' and '#{prefix}'",
               document: document, operation: "validate",
               position: namespace.source_position,
-              namespace: prefix, uri: uri,
+              namespace: prefix, uri: uri
             )
           end
           seen_uri[uri] = prefix unless uri.empty?
@@ -1135,7 +1135,7 @@ module Lutaml
               "reserved profile prefix '#{prefix}' must bind URI '#{reserved['uri']}', got '#{uri}'",
               document: document, operation: "validate",
               position: namespace.source_position,
-              profile: reserved["profile"], namespace: prefix, uri: uri,
+              profile: reserved["profile"], namespace: prefix, uri: uri
             )
           end
           Profile::RESERVED_NAMESPACES.each_value do |entry|
@@ -1146,7 +1146,7 @@ module Lutaml
               "reserved namespace URI '#{uri}' must be bound to prefix '#{entry['prefix']}', got '#{prefix}'",
               document: document, operation: "validate",
               position: namespace.source_position,
-              profile: entry["profile"], namespace: prefix, uri: uri,
+              profile: entry["profile"], namespace: prefix, uri: uri
             )
           end
         end
@@ -1175,7 +1175,7 @@ module Lutaml
             "profile '#{requirement}' requires a namespace declaration for prefix '#{profile.namespace}'",
             document: document, operation: "validate",
             profile: requirement.profile, version: requirement.version,
-            namespace: profile.namespace, uri: profile.uri,
+            namespace: profile.namespace, uri: profile.uri
           )
           return
         end
@@ -1185,11 +1185,11 @@ module Lutaml
         diagnostics << diagnostic(
           "LML-PROF-CONFLICT",
           "namespace '#{profile.namespace}' declares URI '#{uri}' but profile " \
-            "'#{profile.name}' binds '#{profile.uri}'",
+          "'#{profile.name}' binds '#{profile.uri}'",
           document: document, operation: "validate",
           position: namespace.source_position,
           profile: requirement.profile, version: requirement.version,
-          namespace: profile.namespace, uri: uri,
+          namespace: profile.namespace, uri: uri
         )
       end
 
@@ -1201,11 +1201,11 @@ module Lutaml
           diagnostics << diagnostic(
             "LML-PROF-CONFLICT",
             "document declares a manifest for '#{requirement}' that differs from " \
-              "the registered manifest",
+            "the registered manifest",
             document: document, operation: "validate",
             position: manifest.source_position,
             profile: profile.name, version: profile.version,
-            namespace: profile.namespace, uri: profile.uri,
+            namespace: profile.namespace, uri: profile.uri
           )
         end
       end
@@ -1231,11 +1231,11 @@ module Lutaml
           diagnostics << diagnostic(
             "LML-PROF-CONSTRUCT-UNKNOWN",
             "instance '#{instance.name}' uses construct '#{type}' not listed in " \
-              "profile '#{requirement}' constructs",
+            "profile '#{requirement}' constructs",
             document: document, operation: "validate",
             position: instance.source_position,
             profile: requirement.profile, version: requirement.version,
-            namespace: profile.namespace, uri: profile.uri,
+            namespace: profile.namespace, uri: profile.uri
           )
         end
       end

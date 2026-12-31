@@ -49,7 +49,7 @@ RSpec.describe "LML profile interchange" do
     end
 
     it "round-trips every core LML fixture through canonical and JSON forms" do
-      paths = Dir.glob(File.expand_path("../rs3001/*.lml", profiles_dir)).sort
+      paths = Dir.glob(File.expand_path("../rs3001/*.lml", profiles_dir))
       expect(paths.length).to be >= 26
       paths.each do |path|
         source = File.read(path)
@@ -182,22 +182,22 @@ RSpec.describe "LML profile interchange" do
       registry = Lutaml::Lml::ProfileRegistry.builtin
       expect do
         registry.register(Lutaml::Lml::Profile.coerce(
-          { "name" => "acme", "version" => "2.0", "namespace" => "acme",
-            "uri" => "urn:acme:vocab:", "constructs" => ["acme::Widget"] },
-        ))
+                            { "name" => "acme", "version" => "2.0", "namespace" => "acme",
+                              "uri" => "urn:acme:vocab:", "constructs" => ["acme::Widget"] },
+                          ))
       end.not_to raise_error
       expect(registry.resolve("acme", "2.0").version).to eq("2.0")
       expect do
         registry.register(Lutaml::Lml::Profile.coerce(
-          { "name" => "acme", "version" => "2.0", "namespace" => "acme",
-            "uri" => "urn:acme:vocab:", "constructs" => ["acme::Widget"] },
-        ))
+                            { "name" => "acme", "version" => "2.0", "namespace" => "acme",
+                              "uri" => "urn:acme:vocab:", "constructs" => ["acme::Widget"] },
+                          ))
       end.to raise_error(Lutaml::Lml::Profile::Error, /already registered/)
       expect do
         registry.register(Lutaml::Lml::Profile.coerce(
-          { "name" => "acme", "version" => "3.0", "namespace" => "acme",
-            "uri" => "urn:other:acme:", "constructs" => ["acme::Widget"] },
-        ))
+                            { "name" => "acme", "version" => "3.0", "namespace" => "acme",
+                              "uri" => "urn:other:acme:", "constructs" => ["acme::Widget"] },
+                          ))
       end.to raise_error(Lutaml::Lml::Profile::Error, /conflict/)
     end
   end
@@ -212,8 +212,8 @@ RSpec.describe "LML profile interchange" do
         expect(resolution.valid?).to eq(expected.fetch("resolver_valid")),
                                         "#{relative} validity"
         resolution.diagnostics.each do |diagnostic|
-          expect(%w[validate parse canonicalize execute]).to include(diagnostic.operation)
-          expect(%w[warning error]).to include(diagnostic.severity)
+          expect(diagnostic.operation).to match(/\A(validate|parse|canonicalize|execute)\z/)
+          expect(diagnostic.severity).to match(/\A(warning|error)\z/)
         end
 
         next unless expected.key?("manifest_codes")
@@ -260,7 +260,7 @@ RSpec.describe "LML profile interchange" do
       expect(resolution.profiles.map(&:name)).to eq(["primmel"])
       expect(resolution.capabilities.first["available"]).to be(true)
       expect(resolution.capabilities.first["constructs"]).to include(
-        "primmel::Requirement", "primmel::Check",
+        "primmel::Requirement", "primmel::Check"
       )
     end
 
@@ -349,7 +349,7 @@ RSpec.describe "LML profile interchange" do
       instance = doc.instance
       expect(instance.type).to eq("acme::Widget")
       expect(instance.attributes.map(&:name)).to include(
-        "name", "label", "origin", "related", "meta", "Comment",
+        "name", "label", "origin", "related", "meta", "Comment"
       )
       related = instance.attributes.find { |attribute| attribute.name == "related" }
       expect(related.reference.path).to eq("Widgets.w0")
@@ -376,7 +376,7 @@ RSpec.describe "LML profile interchange" do
       expect(resolution.unknown.map(&:to_s)).to eq(["acme/2.0"])
       expect(resolution.capabilities.first).to include(
         "name" => "acme", "version" => "2.0", "namespace" => "acme",
-        "uri" => "urn:acme:vocab:", "available" => false, "required" => true,
+        "uri" => "urn:acme:vocab:", "available" => false, "required" => true
       )
     end
 
@@ -398,7 +398,7 @@ RSpec.describe "LML profile interchange" do
         "name" => "acme", "version" => "2.0", "namespace" => "acme",
         "uri" => "urn:acme:vocab:", "evaluator" => "acme-runtime",
         "constructs" => ["acme::Widget"], "available" => false,
-        "required" => true, "declared" => true,
+        "required" => true, "declared" => true
       )
     end
 

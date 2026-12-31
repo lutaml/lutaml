@@ -137,6 +137,10 @@ module Lutaml
       attribute :line, :integer
       attribute :column, :integer
       attribute :length, :integer
+      PROFILE_RECORD_FIELDS = %i[
+        operation profile version namespace uri delegation
+      ].freeze
+
       attribute :message, :string
       attribute :remedy, :string
 
@@ -171,7 +175,7 @@ module Lutaml
           remedy: remedy || entry[:remedy],
         )
         extra.each do |key, value|
-          next unless %i[operation profile version namespace uri delegation].include?(key)
+          next unless PROFILE_RECORD_FIELDS.include?(key)
 
           record.public_send("#{key}=", value)
         end
