@@ -34,7 +34,7 @@ guide] and `docs/PERFORMANCE_METHODOLOGY.md`.
 == Results
 
 Environment: GitHub Actions `ubuntu-26.04` x86_64 runner image
-`20261214.36.1`, Ruby 3.4 (3.4.13), `SAMPLES=5`, commit `5dbe36ef`
+`20261214.36.1`, Ruby 3.4 (3.4.13), `SAMPLES=5`, commit `ea1f0665`
 (2026-12-31). Library-load and wall rows vary with runner pool load; compare
 within a run and over repeated runs rather than across machines.
 
@@ -43,99 +43,96 @@ within a run and over repeated runs rather than across machines.
 
 | Startup
 | require lutaml/model
-| 847.25 | 635.49 | 0.00 | 0 | 0
+| 685.54 | 513.95 | 0.00 | 0 | 0
 
 | JSON
 | lutaml native auto from_json
-| 879.95 | 668.49 | 23.50 | 13492 | 8
+| 737.79 | 557.39 | 19.88 | 13492 | 8
 
 | JSON
 | lutaml ruby lane from_json
-| 891.29 | 679.56 | 34.77 | 21500 | 8
+| 752.97 | 576.34 | 30.72 | 21499 | 8
 
 | JSON
 | stdlib JSON.parse
-| 209.95 | 5.02 | 0.16 | 1621 | 18237
+| 177.28 | 4.17 | 0.15 | 1621 | 18237
 
 | JSON
 | lutaml native auto to_json
-| 885.57 | 650.93 | 5.58 | 3732 | 18237
+| 721.25 | 528.68 | 3.97 | 3729 | 18237
 
 | JSON
 | lutaml ruby lane to_json
-| 912.81 | 666.28 | 19.48 | 8751 | 18237
+| 758.73 | 550.90 | 15.60 | 8751 | 18237
 
 | JSON
 | stdlib JSON.generate
-| 209.16 | 4.90 | 0.09 | 10 | 18237
+| 178.33 | 4.12 | 0.08 | 10 | 18237
 
 | XML
 | lutaml leptris from_xml
-| 1006.75 | 785.80 | 139.30 | 83450 | 8
+| 844.30 | 660.19 | 114.41 | 83450 | 8
 
 | XML
 | lutaml nokogiri from_xml
-| 1005.62 | 754.56 | 110.41 | 58089 | 8
+| 819.10 | 615.32 | 91.35 | 58090 | 8
 
 | XML
 | Nokogiri::XML parse
-| 881.66 | 31.40 | 0.72 | 29 | 17
+| 767.08 | 26.35 | 0.61 | 29 | 17
 
 | XML
 | lutaml leptris to_xml
-| 1106.67 | 746.53 | 100.33 | 75855 | 27698
+| 911.26 | 615.47 | 75.20 | 75855 | 27698
 
 | XML
 | lutaml nokogiri to_xml
-| 1074.60 | 714.09 | 68.38 | 66739 | 27698
+| 895.29 | 591.44 | 60.31 | 66738 | 27698
 
 | XML
 | Nokogiri to_xml
-| 889.50 | 31.18 | 0.28 | 47 | 27721
+| 757.62 | 25.86 | 0.25 | 47 | 27721
 
 | YAML
 | lutaml native auto from_yaml
-| 895.00 | 683.11 | 37.05 | 19377 | 8
+| 719.98 | 549.07 | 31.49 | 19377 | 8
 
 | YAML
 | lutaml ruby lane from_yaml
-| 892.31 | 680.27 | 35.75 | 21564 | 8
+| 767.32 | 586.93 | 33.90 | 21564 | 8
 
 | YAML
 | Psych.safe_load
-| 230.46 | 24.93 | 7.28 | 8257 | 8
+| 195.99 | 21.42 | 6.29 | 8257 | 8
 
 | YAML
 | lutaml native auto to_yaml
-| 917.31 | 681.43 | 37.10 | 11157 | 18873
+| 783.21 | 582.70 | 32.10 | 11155 | 18873
 
 | YAML
 | lutaml ruby lane to_yaml
-| 928.82 | 682.85 | 36.54 | 14401 | 18873
+| 763.35 | 560.49 | 29.34 | 14400 | 18873
 
 | YAML
 | Psych.dump
-| 231.74 | 26.05 | 8.47 | 5348 | 18873
+| 191.78 | 21.61 | 6.98 | 5348 | 18873
 
 |===
 
 == Reading the results
 
 * **Startup dominates one-shot runs.** Requiring `lutaml/model` costs about
-  635 ms CPU on this runner (847 ms wall including Ruby/Bundler boot); a
+  514 ms CPU on this runner (686 ms wall including Ruby/Bundler boot); a
   JSON operation itself is milliseconds. For CLI tools that process one small
   file, startup is the largest optimization target.
 * **Native KV helps the operation.** On the same fixture, native `from_json`
-  is ~23.5 ms vs ~34.8 ms for the Ruby lane, and native `to_json` is ~5.6 ms
-  vs ~19.5 ms, with fewer allocations (13,492 vs 21,500 and 3,732 vs 8,751).
+  is ~19.9 ms vs ~30.7 ms for the Ruby lane, and native `to_json` is ~4.0 ms
+  vs ~15.6 ms, with fewer allocations (13,492 vs 21,499 and 3,729 vs 8,751).
 * **XML and YAML operations** show the current plan-lane cost: XML `from_xml`
-  is ~139 ms (leptris) / ~110 ms (Nokogiri adapter) and `to_xml` is ~100 ms /
-  ~68 ms; the native XML engine parser itself (`Nokogiri::XML`) is sub-
-  millisecond, so the remaining gap is in model hydration and emission
-  orchestration (tracked alongside lutaml/lutaml#2073).
+  is ~114 ms (leptris) / ~91 ms (Nokogiri adapter) and `to_xml` is ~75 ms /
+  ~60 ms; the XML parser itself (`Nokogiri::XML`) is sub-millisecond, so the
+  remaining gap is in model hydration and emission orchestration (tracked
+  alongside lutaml/lutaml#2073).
 * **YAML** native-auto and Ruby-lane operations are near parity on this
   shape; Psych remains faster for raw document load/dump, while Lutaml adds
   model mapping and validation.
-* Native emission optimizations after this measurement run target the
-  `to_json` orchestration path; rerun the benchmark on the release commit to
-  refresh the scorecard.
