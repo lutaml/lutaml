@@ -108,7 +108,16 @@ lutaml --help
 lutaml version
 lutaml compare FILE1 FILE2 -m MODEL_FILE -r ROOT_CLASS
 lutaml lml --help
+lutaml lml fmt --check models/
+lutaml lml lint models/
 ----
+
+LML authoring tools ship with the gem: a canonical formatter and linter
+(`lutaml lml fmt`, `lutaml lml lint`), a Language Server Protocol server
+(`lutaml-lml-lsp`), and a checksum-validated model package registry
+(`lutaml lml package`, `lutaml lml resolve`). See
+link:docs/_guides/lml-tooling.adoc[the LML tooling guide] and
+link:docs/_guides/lml-package-registry.adoc[the package registry guide].
 
 The legacy `lutaml-model` executable remains installed for compatibility, and
 `lutaml-model compare` is a deprecated alias of `lutaml compare`. See

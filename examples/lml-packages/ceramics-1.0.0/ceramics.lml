@@ -1,0 +1,16 @@
+lml "1.0"
+
+namespace ceramics {
+  uri "https://example.com/ns/ceramics"
+  prefix "cer"
+}
+
+class Ceramic {
+  attribute glaze, Glaze
+  attribute name, String
+}
+
+enum Glaze {
+  value matte
+  value gloss
+}

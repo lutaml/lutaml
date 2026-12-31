@@ -1,0 +1,6 @@
+require "ceramics ~> 1.0"
+
+class Studio {
+  attribute featured, Ceramic
+  attribute favorite_glaze, Glaze
+}

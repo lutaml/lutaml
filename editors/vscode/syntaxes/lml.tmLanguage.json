@@ -1,0 +1,38 @@
+{
+  "name": "LML",
+  "scopeName": "source.lml",
+  "fileTypes": [
+    "lml",
+    "lutaml"
+  ],
+  "patterns": [
+    {
+      "name": "comment.line.double-slash.lml",
+      "match": "//.*$"
+    },
+    {
+      "name": "comment.block.lml",
+      "begin": "/\\*",
+      "end": "\\*/"
+    },
+    {
+      "name": "string.quoted.double.lml",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.lml",
+          "match": "\\\\[\"\\\\]"
+        }
+      ]
+    },
+    {
+      "name": "keyword.control.lml",
+      "match": "\\b(?:lml|require|include|models|package|namespace|class|abstract|interface|enum|data_type|primitive|attribute|operation|instance|instances|mapping|map|map_element|map_attribute|map_content|map_key|map_value|element|value|values|pattern|definition|derive|string_format|grammar|view|show|hide|import)\\b"
+    },
+    {
+      "name": "constant.numeric.lml",
+      "match": "\\b\\d+(?:\\.\\d+)?\\b"
+    }
+  ]
+}

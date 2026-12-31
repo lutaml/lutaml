@@ -1,0 +1,14 @@
+{
+  "lml_package": 1,
+  "name": "ceramics",
+  "version": "1.0.0",
+  "namespace": "ceramics",
+  "entry": "ceramics.lml",
+  "digest": "sha256:19f3de5311cfebbb0bdc0ed478504098b76b6eed320b3c9cec9b7fa917be2a5d",
+  "files": [
+    {
+      "path": "ceramics.lml",
+      "sha256": "sha256:25f638db14e55792310db9aeda6458c47e6b6fa0d1937cce0fd7d2687852b5da"
+    }
+  ]
+}

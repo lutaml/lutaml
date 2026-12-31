@@ -1,0 +1,11 @@
+{
+  "lml_registry": 1,
+  "packages": [
+    {
+      "name": "ceramics",
+      "version": "1.0.0",
+      "path": "ceramics-1.0.0",
+      "digest": "sha256:19f3de5311cfebbb0bdc0ed478504098b76b6eed320b3c9cec9b7fa917be2a5d"
+    }
+  ]
+}

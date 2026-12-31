@@ -1,0 +1,203 @@
+= Reusable LML model packages and registries
+
+A model package bundles reusable LML declarations behind a versioned,
+checksum-pinned manifest. A registry is a directory of packages with an index
+that pins each package version and digest. Documents consume packages with
+`require` directives; resolution verifies every digest, checks version
+constraints, refuses namespace conflicts, and splices the package declarations
+into the document.
+
+== Package layout and manifest
+
+A package is a directory containing `lml-package.json` and the `.lml` or
+`.lutaml` files the manifest lists:
+
+[source,json]
+----
+{
+  "lml_package": 1,
+  "name": "ceramics",
+  "version": "1.0.0",
+  "namespace": "ceramics",
+  "entry": "ceramics.lml",
+  "digest": "sha256:19f3de5311cfebbb0bdc0ed478504098b76b6eed320b3c9cec9b7fa917be2a5d",
+  "files": [
+    {
+      "path": "ceramics.lml",
+      "sha256": "sha256:25f638db14e55792310db9aeda6458c47e6b6fa0d1937cce0fd7d2687852b5da"
+    }
+  ]
+}
+----
+
+Fields:
+
+`lml_package`:: Manifest schema version; currently `1`. Any other value is
+refused as `unsupported_version`.
+`name`:: Package name matching `[a-z0-9][a-z0-9._-]*`.
+`version`:: Three-part version `MAJOR.MINOR.PATCH` with an optional
+prerelease suffix.
+`namespace`:: The package namespace, a dotted or `::`-qualified identifier.
+Two resolved packages may not declare the same namespace.
+`entry`:: The entry LML file, relative to the package root. It must appear in
+`files`.
+`files`:: Every packaged file with its relative path and SHA-256 of its exact
+bytes. Paths must be relative, contain no `..`, `.`, empty segments, backslashes,
+or drive prefixes, and must resolve inside the package root (symlinks cannot
+escape it).
+`digest`:: SHA-256 over the sorted `(path, sha256)` set:
+
+[source,text]
+----
+sha256:<hex of concatenating "path\0sha256\n" for each file, sorted by path>
+----
+
+Loading a package verifies, in order: the schema version and field shapes, the
+manifest digest against the listed file digests, every file's bytes against its
+listed digest, and — when a registry supplied one — that the registry's pinned
+digest equals the manifest digest. Any mismatch raises
+`Lutaml::Lml::ModelPackage::Error` with a stable `code` (`:checksum_mismatch`,
+`:unsafe_path`, `:missing_file`, `:unsupported_version`, `:invalid_manifest`,
+or `:already_exists`).
+
+== Registry index
+
+A registry root contains `lml-registry.json`:
+
+[source,json]
+----
+{
+  "lml_registry": 1,
+  "packages": [
+    {
+      "name": "ceramics",
+      "version": "1.0.0",
+      "path": "ceramics-1.0.0",
+      "digest": "sha256:19f3de5311cfebbb0bdc0ed478504098b76b6eed320b3c9cec9b7fa917be2a5d"
+    }
+  ]
+}
+----
+
+Loading a registry verifies every entry: the manifest's `name` and `version`
+must match the index entry, and the manifest digest must equal the entry's
+pinned `digest`. Registry paths use the same safety rules as package files.
+Duplicate `name@version` entries are refused.
+
+Hashes are computed with the standard library; the example manifest and
+registry index in the repository were generated with the same rules.
+
+== Version requirements and resolution
+
+`require` directives name either a package requirement or a local file. A
+requirement is one of:
+
+* `name` — the highest available version;
+* `name@1.2.3` — exactly that version;
+* `name ~> 1.0` — any Gem::Requirement constraint (`=`, `>`, `>=`, `<`, `<=`,
+  `~>`, and comma-separated conjunctions).
+
+Requirements are resolved against `Gem::Version` ordering, so `1.10.0` is
+newer than `1.2.0`. An unknown package raises `:unknown_package`; a constraint
+no version satisfies raises `:unresolvable_requirement`; a malformed constraint
+raises `:invalid_requirement`.
+
+A requirement naming a `.lml` or `.lutaml` file, or a path containing `/`, is a
+local file requirement resolved relative to the requiring document, with the
+same cycle and collision rules as package requirements.
+
+Resolution is explicit: `Lutaml::Lml.parse_document` leaves `require` directives
+in place, while `Lutaml::Lml.resolve_packages` (or `lutaml lml resolve`) consumes
+them. Resolution:
+
+. loads and verifies every package, including checksum validation;
+. resolves the package's own `require` directives recursively, detecting
+  cycles (`:circular_require`);
+. refuses two different packages that claim the same namespace
+  (`:namespace_conflict`);
+. splices declarations into the requiring document in the same flat namespace
+  as `include`; a duplicate class, enum, or data type name is an error rather
+  than an override;
+. returns the resolved `Lutaml::Lml::ModelPackage` objects so callers can record the
+  exact name, version, namespace, and digest that entered the build.
+
+Requirement and registry failures raise `Lutaml::Lml::ModelPackage::Error`;
+resolution failures (cycles, namespace conflicts, flat-namespace collisions)
+raise `Lutaml::Lml::PackageResolver::Error`. Both expose a stable `code`.
+
+== Command-line workflow
+
+[source,console]
+----
+$ lutaml lml package pack models/ --name ceramics --version 1.0.0 --namespace ceramics
+$ lutaml lml package verify examples/lml-packages
+$ lutaml lml package list examples/lml-packages
+$ lutaml lml resolve examples/lml-packages/consumer.lml --registry examples/lml-packages
+----
+
+`package pack` walks the directory for `.lml` and `.lutaml` files, hashes them,
+computes the package digest, and writes `lml-package.json`. It refuses to
+overwrite an existing manifest unless `--force` is passed. When the directory
+holds more than one LML file, pass `--entry FILE`.
+
+`package verify PATH` accepts a package directory or a registry directory (one
+containing `lml-registry.json`). `package list REGISTRY_DIR` prints one line per
+package: name, version, digest, namespace.
+
+`resolve FILE --registry DIR` writes the canonical resolved document to standard
+output, or to `--output FILE`. The output no longer carries the consumed
+`require` lines.
+
+== Ruby API
+
+[source,ruby]
+----
+require "lutaml/lml"
+
+registry = Lutaml::Lml::PackageRegistry.load("examples/lml-packages")
+source = File.read("examples/lml-packages/consumer.lml")
+resolution = Lutaml::Lml.resolve_packages(source, registry: registry, path: "examples/lml-packages/consumer.lml")
+
+resolution.packages.each do |package|
+  puts "#{package.name}@#{package.version} (#{package.namespace}, #{package.digest})"
+end
+
+document = resolution.document
+document.classes.each { |klass| puts klass.name }
+----
+
+`Lutaml::Lml.resolve_packages` accepts a `PackageRegistry` instance or a
+registry directory path. `Lutaml::Lml::PackageResolver.new(registry:).resolve`
+is the same operation on a parsed or unparsed document.
+
+== Worked example
+
+The repository publishes a runnable package and registry at
+link:https://github.com/lutaml/lutaml/tree/main/examples/lml-packages[examples/lml-packages]:
+
+* `ceramics-1.0.0/ceramics.lml` declares a `ceramics` namespace, a `Ceramic`
+  class, and a `Glaze` enum;
+* `ceramics-1.0.0/lml-package.json` pins the file and the package digest;
+* `lml-registry.json` pins `ceramics@1.0.0` to that digest;
+* `consumer.lml` declares `require "ceramics ~> 1.0"` and a `Studio` class that
+  references the packaged `Ceramic` and `Glaze` declarations.
+
+The command below resolves the consumer and renders the combined document with
+`Studio`, `Ceramic`, and `Glaze` in one canonical file:
+
+[source,console]
+----
+$ lutaml lml resolve examples/lml-packages/consumer.lml \
+    --registry examples/lml-packages
+----
+
+Modify a byte of `ceramics.lml` and the same command fails with a
+`:checksum_mismatch` error naming the file; change the digest in
+`lml-registry.json` without matching the manifest and loading the registry
+fails, because the registry pin and manifest digest must agree.
+
+== See also
+
+* link:../lml-tooling[LML formatter, linter, and language server]
+* link:../../references/lml-contract[LML contract reference]
+* link:../cli[The lutaml CLI]

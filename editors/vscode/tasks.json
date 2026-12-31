@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "LML: format file",
+      "type": "shell",
+      "command": "lutaml lml fmt ${file}",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "LML: check format (CI)",
+      "type": "shell",
+      "command": "lutaml lml fmt --check ${relativeFile}",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "LML: lint file",
+      "type": "shell",
+      "command": "lutaml lml lint ${file}",
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

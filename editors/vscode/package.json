@@ -1,0 +1,70 @@
+{
+  "name": "lutaml-lml",
+  "displayName": "LutaML LML",
+  "description": "LML language support backed by lutaml-lml-lsp",
+  "publisher": "lutaml",
+  "license": "BSD-2-Clause",
+  "version": "0.1.0",
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onLanguage:lml",
+    "onLanguage:lutaml"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "lml",
+        "aliases": [
+          "LML",
+          "lml"
+        ],
+        "extensions": [
+          ".lml"
+        ],
+        "configuration": "./language-configuration.json"
+      },
+      {
+        "id": "lutaml",
+        "aliases": [
+          "LutaML",
+          "lutaml"
+        ],
+        "extensions": [
+          ".lutaml"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "lml",
+        "scopeName": "source.lml",
+        "path": "./syntaxes/lml.tmLanguage.json"
+      },
+      {
+        "language": "lutaml",
+        "scopeName": "source.lml",
+        "path": "./syntaxes/lml.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "lutaml.lml.format",
+        "title": "LML: Format Document"
+      },
+      {
+        "command": "lutaml.lml.restart",
+        "title": "LML: Restart Language Server"
+      }
+    ]
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  }
+}
