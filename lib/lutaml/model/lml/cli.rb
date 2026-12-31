@@ -2,7 +2,6 @@
 
 require "optparse"
 require "lutaml/model"
-require "lutaml/lml"
 
 module Lutaml
   module Model
@@ -49,8 +48,8 @@ module Lutaml
                   "expected export, verify, import, generate-ruby, fmt, lint, resolve or package"
           end
           0
-        rescue RejectedError, ::Lutaml::Lml::Error, OptionParser::ParseError,
-               LoadError, NameError, SystemCallError => e
+        rescue RejectedError, OptionParser::ParseError, LoadError, NameError,
+               SystemCallError => e
           @err.puts(e.message.gsub(/\s+/, " ").strip)
           1
         end
@@ -58,6 +57,7 @@ module Lutaml
         private
 
         def fmt(args)
+          require "lutaml/lml"
           check = false
           OptionParser.new do |options|
             options.on("--check", "Report files that are not canonical; exit 1") do
@@ -88,6 +88,7 @@ module Lutaml
         end
 
         def lint(args)
+          require "lutaml/lml"
           OptionParser.new.parse!(args)
           files = targets(args)
           status = 0
@@ -101,6 +102,7 @@ module Lutaml
         end
 
         def resolve(args)
+          require "lutaml/lml"
           registry_dir = nil
           output = nil
           OptionParser.new do |options|
@@ -124,9 +126,13 @@ module Lutaml
             @out.write(rendered)
           end
           0
+        rescue ::Lutaml::Lml::Error => e
+          @err.puts(e.message.gsub(/\s+/, " ").strip)
+          1
         end
 
         def package(args)
+          require "lutaml/lml"
           subcommand = args.shift
           case subcommand
           when "pack" then package_pack(args)
@@ -138,6 +144,9 @@ module Lutaml
                   "expected package pack, verify or list"
           end
           0
+        rescue ::Lutaml::Lml::Error => e
+          @err.puts(e.message.gsub(/\s+/, " ").strip)
+          1
         end
 
         def package_pack(args)
