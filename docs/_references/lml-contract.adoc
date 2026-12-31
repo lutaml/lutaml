@@ -244,7 +244,12 @@ cards merge.
 | Available through the `lutaml-rs` WASM binding; the `lutaml-testsuite` Node/WASM runner exercises portable interop, LML canonicalization and JSON transfer.
 
 | Ruby CLI
-| Available as `lutaml-lml export`, `verify` and `import` (`exe/lutaml-lml`).
+| Available as `lutaml-lml export`, `verify`, `import`, `fmt`, `lint`, `resolve`
+  and `package` (`exe/lutaml-lml`), also reachable as `lutaml lml ...`.
+
+| LML authoring tooling
+| Canonical formatter, linter, language server (`lutaml-lml-lsp`), and package
+  registry resolution (see the LML tooling and package registry guides).
 |===
 
 `Lml.export` produces a supported v1 projection and `Lml.verify` checks that it

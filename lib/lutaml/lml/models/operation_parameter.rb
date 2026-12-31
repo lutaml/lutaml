@@ -1,10 +1,14 @@
 # frozen_string_literal: true
 
+require "lutaml/lml/positioned"
+
 require "lutaml/lml/models/namespace"
 
 module Lutaml
   module Lml
     class OperationParameter < Lutaml::Model::Serializable
+      include Lutaml::Lml::Positioned
+
       attribute :name, :string
       attribute :type, :string
       attribute :direction, :string, default: "in"

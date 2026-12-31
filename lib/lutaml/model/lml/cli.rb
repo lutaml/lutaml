@@ -6,7 +6,8 @@ require "lutaml/model"
 module Lutaml
   module Model
     module Lml
-      # Command-line entry point for the bundle APIs and the LML Ruby
+      # Command-line entry point for the bundle APIs, LML authoring
+      # tools (fmt, lint, LSP package resolution), and the LML Ruby
       # source generator. Import materializes classes in this process;
       # generate-ruby writes standalone Ruby model files.
       class Cli
@@ -16,6 +17,12 @@ module Lutaml
             verify <bundle.json>
             import <bundle.json> --namespace NS
             generate-ruby <source> --namespace NS -o DIR
+            fmt [--check] PATH...
+            lint PATH...
+            resolve FILE --registry DIR [-o FILE]
+            package pack DIR --name NAME --version V --namespace NS [--entry FILE]
+            package verify PATH
+            package list REGISTRY_DIR
         TEXT
 
         def initialize(out: $stdout, err: $stderr)
@@ -31,9 +38,14 @@ module Lutaml
           when "verify" then verify(args)
           when "import" then import(args)
           when "generate-ruby" then generate_ruby(args)
+          when "fmt" then return fmt(args)
+          when "lint" then return lint(args)
+          when "resolve" then return resolve(args)
+          when "package" then return package(args)
           when "-h", "--help" then @out.puts(USAGE)
           else
-            raise OptionParser::InvalidArgument, "expected export, verify or import"
+            raise OptionParser::InvalidArgument,
+                  "expected export, verify, import, generate-ruby, fmt, lint, resolve or package"
           end
           0
         rescue RejectedError, OptionParser::ParseError, LoadError, NameError,
@@ -43,6 +55,181 @@ module Lutaml
         end
 
         private
+
+        def fmt(args)
+          require "lutaml/lml"
+          check = false
+          OptionParser.new do |options|
+            options.on("--check", "Report files that are not canonical; exit 1") do
+              check = true
+            end
+          end.parse!(args)
+          files = targets(args)
+          status = 0
+          files.each do |path|
+            text = File.read(path)
+            begin
+              formatted = ::Lutaml::Lml.format(text)
+            rescue ::Lutaml::Lml::Error => e
+              @err.puts(::Lutaml::Lml::Linter.diagnostic_for(e, path).to_s)
+              status = 1
+              next
+            end
+            next if formatted == text
+
+            if check
+              @err.puts(format_diagnostic(path).to_s)
+              status = 1
+            else
+              File.write(path, formatted)
+            end
+          end
+          status
+        end
+
+        def lint(args)
+          require "lutaml/lml"
+          OptionParser.new.parse!(args)
+          files = targets(args)
+          status = 0
+          files.each do |path|
+            ::Lutaml::Lml::Linter.diagnostics(File.read(path), path: path).each do |diagnostic|
+              @err.puts(diagnostic.to_s)
+              status = 1 if diagnostic.severity == "error"
+            end
+          end
+          status
+        end
+
+        def resolve(args)
+          require "lutaml/lml"
+          registry_dir = nil
+          output = nil
+          OptionParser.new do |options|
+            options.on("--registry DIR") { |dir| registry_dir = dir }
+            options.on("-o", "--output FILE") { |file| output = file }
+          end.parse!(args)
+          raise OptionParser::MissingArgument, "--registry" unless registry_dir
+          if args.length != 1
+            raise OptionParser::InvalidArgument, "expected one source file"
+          end
+
+          path = args.first
+          source = File.read(path)
+          registry = ::Lutaml::Lml::PackageRegistry.load(registry_dir)
+          resolution = ::Lutaml::Lml::PackageResolver.new(registry: registry)
+            .resolve(source, path: File.expand_path(path))
+          rendered = ::Lutaml::Lml.format(resolution.document)
+          if output
+            File.write(output, rendered)
+          else
+            @out.write(rendered)
+          end
+          0
+        rescue ::Lutaml::Lml::Error => e
+          @err.puts(e.message.gsub(/\s+/, " ").strip)
+          1
+        end
+
+        def package(args)
+          require "lutaml/lml"
+          subcommand = args.shift
+          case subcommand
+          when "pack" then package_pack(args)
+          when "verify" then package_verify(args)
+          when "list" then package_list(args)
+          when "-h", "--help" then @out.puts(USAGE)
+          else
+            raise OptionParser::InvalidArgument,
+                  "expected package pack, verify or list"
+          end
+          0
+        rescue ::Lutaml::Lml::Error => e
+          @err.puts(e.message.gsub(/\s+/, " ").strip)
+          1
+        end
+
+        def package_pack(args)
+          name = version = namespace = entry = nil
+          force = false
+          OptionParser.new do |options|
+            options.on("--name NAME") { |value| name = value }
+            options.on("--version V") { |value| version = value }
+            options.on("--namespace NS") { |value| namespace = value }
+            options.on("--entry FILE") { |value| entry = value }
+            options.on("--force", "Overwrite an existing manifest") { force = true }
+          end.parse!(args)
+          if args.length != 1
+            raise OptionParser::InvalidArgument, "expected one package directory"
+          end
+
+          raise OptionParser::MissingArgument, "--name" unless name
+          raise OptionParser::MissingArgument, "--version" unless version
+          raise OptionParser::MissingArgument, "--namespace" unless namespace
+
+          ::Lutaml::Lml::ModelPackage.pack(
+            args.first,
+            name: name,
+            version: version,
+            namespace: namespace,
+            entry: entry,
+            force: force,
+          )
+        end
+
+        def package_verify(args)
+          OptionParser.new.parse!(args)
+          if args.length != 1
+            raise OptionParser::InvalidArgument, "expected one package or registry directory"
+          end
+
+          path = args.first
+          if File.file?(File.join(path, ::Lutaml::Lml::PackageRegistry::INDEX_FILE))
+            ::Lutaml::Lml::PackageRegistry.load(path)
+          else
+            ::Lutaml::Lml::ModelPackage.load(path)
+          end
+        end
+
+        def package_list(args)
+          OptionParser.new.parse!(args)
+          if args.length != 1
+            raise OptionParser::InvalidArgument, "expected one registry directory"
+          end
+
+          registry = ::Lutaml::Lml::PackageRegistry.load(args.first)
+          registry.packages.sort_by { |pkg| [pkg.name, pkg.version] }.each do |package|
+            @out.puts("#{package.name} #{package.version} #{package.digest} #{package.namespace}")
+          end
+        end
+
+        def targets(args)
+          raise OptionParser::MissingArgument, "PATH" if args.empty?
+
+          files = args.flat_map do |path|
+            if File.directory?(path)
+              Dir.glob(File.join(path, "**", "*.{lml,lutaml}"))
+            elsif File.file?(path)
+              [path]
+            else
+              raise OptionParser::InvalidArgument, "no such file or directory: #{path}"
+            end
+          end.uniq
+          raise OptionParser::InvalidArgument, "no .lml or .lutaml files found" if files.empty?
+
+          files
+        end
+
+        def format_diagnostic(path)
+          ::Lutaml::Lml::Diagnostic.build(
+            "format/LML-F01",
+            message: "document is not in canonical LML form",
+            file: path,
+            line: 1,
+            column: 1,
+            length: 1,
+          )
+        end
 
         def export(args)
           requires = []

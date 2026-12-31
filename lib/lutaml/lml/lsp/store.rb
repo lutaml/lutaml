@@ -41,26 +41,22 @@ module Lutaml
 
         def parse(entry)
           path = Conversions.uri_to_path(entry.uri)
-          entry.model = Lutaml::Lml.parse_document(entry.text)
+          entry.model = Lutaml::Lml.parse_document(entry.text, resolve_includes: false)
           entry.model.source_path = path
+          IncludeResolver.resolve(entry.model) unless entry.model.include_paths.empty?
           entry.diagnostics = Validator.diagnostics(entry.model)
+        rescue ::Lutaml::Lml::IncludeResolver::Error => e
+          entry.model = nil
+          entry.diagnostics = [
+            Diagnostic.build(
+              "parse/LML-003",
+              message: e.message.lines.first.to_s.strip,
+              file: path,
+            ),
+          ]
         rescue Lutaml::Lml::Error => e
           entry.model = nil
-          entry.diagnostics = [diagnostic_for(e, path)]
-        end
-
-        def diagnostic_for(error, path)
-          record = error.diagnostic
-          return record if record&.file
-
-          Diagnostic.build(
-            record&.code || "parse/LML-001",
-            message: record&.message || error.message.lines.first.to_s.strip,
-            file: path,
-            line: record&.line,
-            column: record&.column,
-            length: record&.length,
-          )
+          entry.diagnostics = [Linter.diagnostic_for(e, path)]
         end
       end
     end

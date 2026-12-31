@@ -35,6 +35,11 @@ Task-oriented guides for accomplishing specific goals with Lutaml::Model.
 * link:../gem-integration[Integrating lutaml in a Gem] - Dependency contract, adapter deferral, cross-adapter testing
 * link:../agent-contracts[Agent contracts, signed bundles and receipts] - JSON Schema 2020-12, MCP, ODCS v3.2, OpenAPI 3.1 and AsyncAPI 3 contracts; signed LML bundles; validation receipts; contract import and diff
 
+== LML authoring
+
+* link:../lml-tooling[LML formatter, linter, and language server] - Canonical style, diagnostics, LSP capabilities, VS Code and Neovim setup
+* link:../lml-package-registry[Reusable LML model packages and registries] - Package manifests, registry indexes, version constraints, checksum validation
+
 == Performance
 /
 * link:../native-engines[Native engines (leptris / yeptris / teptris)] - Drop-in XML/YAML/JSON/TOML engine upgrades via bundle opt-in

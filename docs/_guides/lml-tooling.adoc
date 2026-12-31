@@ -1,0 +1,212 @@
+= LML formatter, linter, and language server
+
+LML ships an authoring toolchain built on the same parser and validator as
+`Lutaml::Lml.compile`: a canonical formatter, a linter with structured
+diagnostics, and a language server speaking the Language Server Protocol over
+stdio. All three operate on the document model, so a formatted file and a
+linted file are checked against the same language rules the compiler enforces.
+
+== Canonical formatting
+
+`Lutaml::Lml.format` renders source in the canonical form used by
+`Lutaml::Formatter::Canonical`: declarations are grouped in a fixed order
+(namespaces, packages, classes, enums, data types, primitives, serialization
+mappings, associations, diagrams), indentation is two spaces, single-line
+blocks expand to brace blocks, and the file ends with exactly one newline.
+Formatting preserves the relative order of declarations within a group.
+`include` and `require` directives are preserved verbatim rather than expanded,
+so formatting is a source-to-source operation.
+
+Formatting is idempotent: formatting twice produces the same bytes, and
+re-parsing the formatted text yields the same document model. A document whose
+text already equals its canonical rendering is reported as clean by
+`lutaml lml fmt --check` and `lutaml lml lint`.
+
+[source,ruby]
+----
+require "lutaml/lml"
+
+canonical = Lutaml::Lml.format("class B { }\nclass A { }\n")
+puts canonical
+# class B {
+# }
+#
+# class A {
+# }
+----
+
+`Lutaml::Lml.format` raises `Lutaml::Lml::Error` for source that cannot be
+parsed; the error carries the structured `diagnostic` with a line, column, and
+remedy.
+
+== Linting and diagnostics
+
+`Lutaml::Lml.lint` returns an array of `Lutaml::Lml::Diagnostic` records and
+never raises on a broken document. Each diagnostic carries a stable code, a
+severity (`error` or `warning`), a file location, a message, and a remedy.
+Linting evaluates three groups of checks:
+
+* parse and include resolution errors (`parse/LML-001` .. `parse/LML-003`);
+* document validation rules (`validation/LML-V01` .. `validation/LML-V11`) and
+  forward-compatibility warnings (`contract/LML-C06`);
+* canonical formatting drift (`format/LML-F01`) when `check_format` is true
+  (the default).
+
+[source,ruby]
+----
+require "lutaml/lml"
+
+diagnostics = Lutaml::Lml.lint("class Tile { }\nclass Tile { }\n", path: "tiles.lml")
+diagnostics.each do |diagnostic|
+  puts diagnostic.to_s
+end
+# tiles.lml:1:7: [validation/LML-V01] 'Tile' is defined 2 times in the document root
+#   remedy: Rename or remove the duplicate definition.
+# tiles.lml:1:1: [format/LML-F01] document is not in canonical LML form
+#   remedy: Run 'lutaml lml fmt' on the file to restore the canonical form.
+----
+
+Pass `check_format: false` to report only parse and validation diagnostics.
+
+== Command-line usage
+
+The authoring commands are part of the `lutaml lml` command group and the
+`lutaml-lml` executable:
+
+[source,console]
+----
+$ lutaml lml fmt models.lml          # rewrite a file in canonical form
+$ lutaml lml fmt --check models/     # CI gate: exit 1 when a file is stale
+$ lutaml lml lint models/            # diagnostics; exit 1 on any error
+----
+
+Both commands accept one or more files or directories; directories are walked
+recursively for `.lml` and `.lutaml` files. `fmt` writes only files whose text
+changes. `fmt --check` never writes and reports every stale file as a
+`format/LML-F01` diagnostic. `lint` prints diagnostics to standard error and
+exits `1` when at least one diagnostic has error severity; warnings are printed
+without failing the run. A file that cannot be parsed emits the parser
+diagnostic and exit status `1`, and `fmt` leaves the file untouched.
+
+A typical CI step runs both gates:
+
+[source,yaml]
+----
+- name: Check LML formatting
+  run: lutaml lml fmt --check models/
+- name: Lint LML models
+  run: lutaml lml lint models/
+----
+
+== Language server
+
+The `lutaml-lml-lsp` executable starts a Language Server Protocol server on
+stdio (the LSP base protocol, `Content-Length` framed JSON-RPC 2.0). The server
+keeps one open-document store with full-document synchronization, re-parses on
+every change, and contains errors per message so a broken document never
+terminates the server.
+
+[source,console]
+----
+$ lutaml-lml-lsp
+----
+
+The advertised capabilities are:
+
+|===
+| Request | Behaviour
+
+| `initialize`, `shutdown`, `exit`
+| Standard lifecycle; exits `0` after a clean shutdown.
+
+| `textDocument/didOpen`, `didChange`, `didClose`
+| Full-document sync; publishes `textDocument/publishDiagnostics`.
+
+| `textDocument/diagnostic`
+| Pull diagnostics (`kind: "full"`) from the same validation rules as the CLI.
+
+| `textDocument/documentSymbol`
+| Classes, enums, data types, packages, namespaces, mappings, attributes, operations, enum members, and instances, with `SymbolKind` values.
+
+| `textDocument/definition`
+| Resolves a type, namespace, package, mapping target, mapping field, or declaration to its definition, including qualified names (`A::B`).
+
+| `textDocument/references`
+| Returns precise reference ranges (attribute type names, instance types, mapping targets and fields, namespace references) and the declaration when `context.includeDeclaration` is true.
+
+| `textDocument/hover`
+| Markdown summaries for classes, enums, attributes, instances, enum members, namespaces (URI and prefix), mappings (format, target, namespace, rules), and mapping format keywords.
+
+| `textDocument/completion`
+| Grammar keywords read from the compiled grammar artifact plus in-document classes, enums, data types, packages, namespaces, fields, and instances.
+
+| `textDocument/formatting`
+| Returns one edit with the canonical text when the document is not already canonical.
+
+| `textDocument/prepareRename`, `textDocument/rename`
+| Prepares and applies an identifier rename across the declaration and every indexed reference in the document.
+|===
+
+Rename covers class, enum, data type, package, namespace, and instance names,
+and attribute/field names (including mapping rule field references and instance
+attribute names). Renaming a qualified reference such as `IhoS102Check::Check`
+edits only the trailing segment. Rename is intentionally conservative: it
+matches identifiers of the resolved symbol kind in the open document and does
+not rewrite string literal values or comments.
+
+=== Supported and unsupported features
+
+Supported: diagnostics (push and pull), document symbols, definition,
+references, hover, completion, formatting, and rename with prepare.
+
+Not supported in this server version, and not advertised in capabilities:
+workspace-wide symbol search (`workspace/symbol`), cross-file go-to-definition
+or references, code actions and quick fixes, semantic tokens, signature help,
+incremental text synchronization, folding ranges, and rename of literal data
+values or prose. Diagnostics parse `include` directives relative to the open
+file when the included file is readable; package `require` directives are
+resolved by the CLI/API resolver, not by the language server.
+
+=== VS Code setup
+
+A minimal extension lives in `editors/vscode/` in the repository. It registers
+the `lml` and `lutaml` languages, launches `lutaml-lml-lsp`, and contributes
+format and restart commands.
+
+. Ensure the `lutaml` gem is installed so `lutaml-lml-lsp` is on `PATH` (or set
+  `LUTAML_LML_LSP` to an absolute path).
+. Copy `editors/vscode/` into your VS Code extensions directory (rename the
+  folder `lutaml.lutaml-lml-0.1.0`) or open it in VS Code and press `F5` to launch an
+  extension development host.
+. Run `npm install` inside the extension directory to install
+  `vscode-languageclient`.
+. Optionally copy `editors/vscode/tasks.json` to `.vscode/tasks.json` to add
+  format, format-check, and lint tasks.
+. Use `Format Document` (or a format-on-save rule) to apply
+  `textDocument/formatting`, which returns the canonical LML form.
+
+=== Neovim setup
+
+`editors/neovim/lml.lua` configures filetype detection, the language server,
+and format-on-save. Copy it into your Neovim configuration (for example as a
+`lazy.nvim` plugin `config` function, or a file under `lua/`).
+
+The configuration registers `lml` and `lutaml` filetypes for `.lml` and
+`.lutaml`, starts `lutaml-lml-lsp` with `lspconfig` when available (falling
+back to `vim.lsp.start`), and calls `vim.lsp.buf.format` on `BufWritePre` so
+saved files land in canonical form. The server root is the nearest ancestor
+containing `lml-package.json`, `lml-registry.json`, or `.git`.
+
+== Example and tests
+
+* Runnable example: link:https://github.com/lutaml/lutaml/tree/main/examples/lml-packages[examples/lml-packages]
+* Editor fixtures: link:https://github.com/lutaml/lutaml/tree/main/editors[editors/]
+* Specifications: `spec/lml/lutaml/lml/tooling_spec.rb` (formatter, linter, CLI)
+  and `spec/lml/lutaml/lml/lsp/server_spec.rb` (protocol handlers and fixtures,
+  including every RS 3001 corpus file).
+
+== See also
+
+* link:../lml-package-registry[Reusable LML model packages and registries]
+* link:../../references/lml-contract[LML contract reference]
+* link:../cli[The lutaml CLI]

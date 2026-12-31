@@ -13,12 +13,9 @@ module Lutaml
     class IncludeResolver
       class Error < ::Lutaml::Lml::Error; end
 
-      # The declaration collections a splice carries.
-      DECLARATIONS = %i[
-        classes data_types enums packages namespaces primitives
-        associations diagrams groups serialization_mappings
-        requires instances
-      ].freeze
+      COLLISION_TEMPLATE =
+        "duplicate declaration %<name>s (included from %<label>s); " \
+        "includes resolve into a flat namespace"
 
       class << self
         def resolve(document, chain: [])
@@ -53,14 +50,12 @@ module Lutaml
         end
 
         included = parse_included(path)
-        check_collisions(included, path)
-        DECLARATIONS.each do |collection|
-          target = @document.public_send(collection)
-          source = included.public_send(collection)
-          next if source.nil? || (source.respond_to?(:empty?) && source.empty?)
-
-          @document.public_send(:"#{collection}=", target.to_a + source.to_a)
-        end
+        DeclarationSplicer.splice!(
+          @document, included,
+          label: path,
+          collision_template: COLLISION_TEMPLATE,
+          error_class: Error
+        )
       end
 
       def parse_included(path)
@@ -69,21 +64,6 @@ module Lutaml
         end
       rescue SystemCallError => e
         raise Error, "cannot read include #{path}: #{e.message}"
-      end
-
-      # Flat namespace: the same named class or data declaration twice in
-      # a resolved document is a mistake, never an override.
-      def check_collisions(included, path)
-        %i[classes data_types enums].each do |collection|
-          existing = @document.public_send(collection).to_a.filter_map(&:name)
-          incoming = included.public_send(collection).to_a.filter_map(&:name)
-          duplicates = existing & incoming
-          next if duplicates.empty?
-
-          raise Error,
-                "duplicate declaration #{duplicates.first.inspect} " \
-                "(included from #{path}); includes resolve into a flat namespace"
-        end
       end
     end
   end

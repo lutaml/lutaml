@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "lutaml/lml/positioned"
+
 module Lutaml
   module Lml
     # A lutaml wire-name mapping declared inside an LML class:
@@ -7,6 +9,8 @@ module Lutaml
     # One entry per map line; `format` is the target serialization
     # (yaml, xml, json, toml, csv).
     class Mapping < Lutaml::Model::Serializable
+      include Lutaml::Lml::Positioned
+
       attribute :format, :string
       attribute :wire, :string
       attribute :to, :string
