@@ -25,7 +25,10 @@ RSpec.describe "Lutaml diagnostics encoding" do
   it "loads without reading files through a stubbed File.read" do
     lib = File.expand_path("../../../lib", __dir__)
     script = <<~RUBY
+      # Moxml has its own require-time profile read (moxml/moxml-ruby#953);
+      # preload it so this subprocess isolates Lutaml's lazy diagnostics load.
       require "precono"
+      require "moxml"
       module FileReadStub
         def read(*)
           "<CodeList></CodeList>"
@@ -52,7 +55,7 @@ RSpec.describe "Lutaml diagnostics encoding" do
       "../../../lib/lutaml/model/diagnostics/profile.json", __dir__
     )
     expect(JSON.parse(File.read(profile_path))).to eq(
-      JSON.parse(Lutaml::Model::Diagnostics::PROFILE_JSON)
+      JSON.parse(Lutaml::Model::Diagnostics::PROFILE_JSON),
     )
   end
 end
