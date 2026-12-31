@@ -24,6 +24,9 @@ Fundamental concepts, configuration, and essential features of Lutaml::Model.
 * link:xml-pipeline[The XML pipeline] - Reading and writing lanes, plan opt-outs, and the performance recipe
 * link:../incremental-projection[Incremental projection (delta put)] - Key-value delta emission and dirty-set tracking
 * link:xml-conformance[XML Standards Conformance] - W3C spec compliance status
+* link:../runtime-matrix[Runtime and package compatibility] - Runtimes, support window, platform tiers, native lanes
+* link:stack[Stack and Layers] - LutaML runtimes, Leptris engines, Moxml, Canon and Metaschema, and how to choose a layer
+* link:../release-process[Release train and compatibility] - Compatibility manifest, release gate, rollback and backport policy
 * link:troubleshooting[Troubleshooting] - Common issues and solutions
 
 == Getting started

@@ -24,8 +24,8 @@ The auto-detection order for each format:
 | Format | Detection order
 | XML | `:leptris` → `:nokogiri`
 | TOML | `:teptris` → `:tomlib` → `:toml_rb` (Windows: `:teptris` → `:toml_rb`)
-| JSON | `:standard` (always available)
-| YAML | `:standard` (always available)
+| JSON | `:yeptris` → `:standard`
+| YAML | `:yeptris` → `:standard`
 | Hash | `:standard` (always available)
 |===
 
@@ -80,8 +80,11 @@ When an adapter is needed for a format, `AdapterResolver` follows this chain:
 |===
 | Adapter | Description
 
-| `:standard` (default, aliases: `:standard_json`)
+| `:standard` (default when yeptris is absent, aliases: `:standard_json`)
 | Ruby standard library. No extra gems needed.
+
+| `:yeptris` (preferred when the gem is bundled)
+| Native JSON engine (libyeptris via FFI). Parsing targets `JSON.parse` semantics; generation stays on the `json` gem.
 
 | `:multi_json`
 | Common interface wrapper for multiple JSON libraries.
@@ -96,8 +99,11 @@ When an adapter is needed for a format, `AdapterResolver` follows this chain:
 |===
 | Adapter | Description
 
-| `:standard` (default, aliases: `:standard_yaml`)
+| `:standard` (default when yeptris is absent, aliases: `:standard_yaml`)
 | Psych (Ruby standard library). No extra gems needed.
+
+| `:yeptris` (preferred when the gem is bundled)
+| Native YAML engine (libyeptris via FFI) using the `compat_11` schema, so implicit typing matches Psych.
 |===
 
 === TOML adapters
@@ -223,8 +229,8 @@ end
 If not explicitly configured, Lutaml::Model auto-detects on first use:
 
 * XML: `:leptris` when available, else `:nokogiri` (moxml runtime default)
-* JSON: `:standard` (alias: `:standard_json`)
-* YAML: `:standard` (alias: `:standard_yaml`)
+* JSON: `:yeptris` when available, else `:standard` (alias: `:standard_json`)
+* YAML: `:yeptris` when available, else `:standard` (alias: `:standard_yaml`)
 * Hash: `:standard` (alias: `:standard_hash`)
 * TOML: `:teptris` if available, else `:tomlib` on non-Windows, `:toml_rb` on Windows
 

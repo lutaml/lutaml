@@ -2,6 +2,8 @@
 
 This document describes the architecture of the LutaML Model library, focusing on the type resolution system and global state management introduced in version 0.7+.
 
+The LutaML Model runtime is one layer of the LutaML stack. See [Stack and layers](_pages/stack.adoc) for the LutaML runtimes (Ruby, Rust, Python, TypeScript/Node, WASM) and the Leptris engine family, Moxml, Canon/canon-rs and Metaschema layers, and [Release train and compatibility](release-process.adoc) for the compatibility manifest and the cross-runtime release gate.
+
 ## Overview
 
 LutaML Model provides a declarative DSL for defining data models that can be serialized to and from multiple formats (XML, JSON, YAML, TOML, and others).

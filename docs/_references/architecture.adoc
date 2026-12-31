@@ -184,6 +184,8 @@ Every `Serializable` instance maintains optional metadata:
 
 == See also
 
+* link:../../stack[Stack and layers] - LutaML runtimes, Leptris engines, Moxml, Canon and Metaschema
+* link:../../release-process[Release train and compatibility] - Compatibility manifest, release gate, rollback and backport policy
 * link:../custom_adapters[Creating custom adapters]
 * link:../custom_registers[Custom registers]
 * link:../three-phase-namespace-architecture[Three-phase namespace architecture]

@@ -49,7 +49,8 @@ Adapters are resolved lazily on first use. If no adapter is explicitly configure
 
 * **XML**: `:leptris` → `:nokogiri`
 * **TOML**: `:teptris` → `:tomlib` → `:toml_rb` (Windows: `:teptris` → `:toml_rb`)
-* **JSON/YAML/Hash**: `:standard` (always available)
+* **YAML/JSON**: `:yeptris` → `:standard` (Psych for YAML, the `json` gem for JSON)
+* **Hash**: `:standard` (always available)
 
 The detection result is cached after the first probe, so it only runs once per format.
 
@@ -80,9 +81,9 @@ There are two ways to specify a configuration:
 
 There is a default configuration for adapters for commonly used formats:
 
-* XML: `:nokogiri` (auto-detected)
-* YAML: `:standard` (alias: `:standard_yaml`)
-* JSON: `:standard` (alias: `:standard_json`)
+* XML: `:leptris` if available, else `:nokogiri` (auto-detected)
+* YAML: `:yeptris` if available, else `:standard` (alias: `:standard_yaml`)
+* JSON: `:yeptris` if available, else `:standard` (alias: `:standard_json`)
 * Hash: `:standard` (alias: `:standard_hash`)
 * TOML: `:teptris` if available, else `:tomlib` on non-Windows, `:toml_rb` on Windows
 
@@ -233,10 +234,15 @@ end
 
 === YAML
 
-Lutaml::Model supports only one YAML adapter.
+Lutaml::Model supports the following YAML adapters:
 
-YAML::
-(default)
+Yeptris::
+(preferred when the `yeptris` gem is in the bundle)
+The native YAML engine (libyeptris via FFI), using the `compat_11` schema
+so implicit typing matches Psych. Requires the `yeptris` gem.
+
+Standard::
+(default when yeptris is absent)
 The Psych YAML parser and emitter for Ruby.
 Included in the Ruby standard library.
 
@@ -255,8 +261,13 @@ end
 
 Lutaml::Model supports the following JSON adapters:
 
+Yeptris::
+(preferred when the `yeptris` gem is in the bundle)
+The native JSON engine (libyeptris via FFI). Parsing targets `JSON.parse`
+semantics; generation stays on the `json` gem. Requires the `yeptris` gem.
+
 JSON::
-(default)
+(default when yeptris is absent)
 The standard JSON library for Ruby.
 Included in the Ruby standard library.
 
