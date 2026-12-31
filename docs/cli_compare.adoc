@@ -38,7 +38,8 @@ lutaml compare PATH_1 PATH_2 -m MODEL_FILE -r ROOT_CLASS
 ----
 
 The legacy `lutaml-model compare` entrypoint remains available as a
-deprecated alias; see `docs/deprecations.adoc`.
+deprecated compatibility shim with no scheduled removal; see
+link:deprecations.adoc[Deprecated APIs and compatibility policy].
 
 === Required Parameters
 

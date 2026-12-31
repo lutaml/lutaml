@@ -25,10 +25,17 @@ RSpec.describe "lutaml gem packaging" do
   it "ships runtime code and the native build fixture deterministically" do
     expect(gemspec.files).to include(
       "lib/lutaml/model.rb",
+      "exe/lutaml",
       "exe/lutaml-model",
       "ext/lutaml_rs_native/extconf.rb",
       "ext/lutaml_rs_native/fixtures/ruby_portable_interop.json",
     )
+  end
+
+  it "ships the unified lutaml and legacy lutaml-model executables" do
+    # lutaml/lutaml#2081 keeps exe/lutaml-model indefinitely as a
+    # compatibility shim, alongside the unified lutaml entrypoint.
+    expect(gemspec.executables).to include("lutaml", "lutaml-model")
   end
 
   describe "platform gem naming" do

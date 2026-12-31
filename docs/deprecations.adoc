@@ -1,6 +1,6 @@
 = Deprecated APIs and compatibility policy
 
-Status:: Active inventory (2026-12-23). Removal versions require owner approval;
+Status:: Active inventory (2026-12-31). Removal versions require owner approval;
 no removal is scheduled by this document.
 
 == Policy
@@ -19,9 +19,66 @@ owner together with the version number.
 | `Lutaml::Model::Schema::JsonSchema` | `Lutaml::Json::Schema::JsonSchema` | Constant alias.
 | `Lutaml::Model::Schema::YamlSchema` | `Lutaml::Yaml::Schema::YamlSchema` | Constant alias.
 | `Lutaml::KeyValue::Mapping#root`, `#no_root`, `#root_name`, `#no_root?` | `#key`, `#no_key?`, `#key_name` | Key-value wrapper is a key, not an XML root.
-| `exe/lutaml-model` legacy compare CLI | `lutaml compare` (root `lutaml` CLI) | The unified `lutaml compare` command now wraps the same implementation. The legacy executable remains installed for compatibility; removal timeline is undecided (lutaml/lutaml#1833).
+| `exe/lutaml-model` legacy compare CLI | `lutaml compare` (root `lutaml` CLI) | Deprecated for new code; kept indefinitely as a compatibility shim with no scheduled removal (lutaml/lutaml#2081). See <<legacy-lutaml-model-entrypoint>>.
 | `lutaml-model` gem name | `lutaml` gem (0.12 line) | See the migration announcement; compatibility shim depends on `lutaml`.
 |===
+
+[[legacy-lutaml-model-entrypoint]]
+== Legacy `lutaml-model` entrypoint
+
+Decision (lutaml/lutaml#2081): `exe/lutaml-model` is kept indefinitely as a
+compatibility shim. No removal version or date is scheduled, and the
+executable remains installed by the `lutaml` gem. Removing it would be a
+breaking change and, per the compatibility policy above, requires explicit
+owner approval together with a version number.
+
+The shim delegates to the same `Lutaml::Model::Cli` compare implementation as
+`lutaml compare` and prints no runtime deprecation warning, so existing
+scripts and their output stay unchanged. New scripts and documentation should
+use the unified `lutaml` command.
+
+=== Command mapping
+
+[cols="3,3,3",options="header"]
+|===
+| Legacy (`lutaml-model`) | Unified (`lutaml`) | Notes
+| `lutaml-model compare PATH_1 PATH_2 -m MODEL_FILE -r ROOT_CLASS` | `lutaml compare PATH_1 PATH_2 -m MODEL_FILE -r ROOT_CLASS` | Same implementation, arguments, options, output, and exit behavior.
+| `lutaml-model compare PATH_1 PATH_2 --model-file MODEL_FILE --root-class ROOT_CLASS` | `lutaml compare PATH_1 PATH_2 --model-file MODEL_FILE --root-class ROOT_CLASS` | Long options are identical; options may appear before or after the paths, in either `--option value` or `--option=value` form.
+| `lutaml-model help compare` | `lutaml help compare` | Help for the compare command.
+| `lutaml-model help` | `lutaml help` | Unified help also lists the root commands (`version`, `lml`, and registered family subcommands).
+|===
+
+=== Migration guidance
+
+* Migrate by replacing the executable name `lutaml-model` with `lutaml`; the
+  `compare` command, positional arguments (`PATH_1`, `PATH_2`), and options
+  (`-m`/`--model-file`, `-r`/`--root-class`) are unchanged.
+* Model files, supported formats (XML, JSON, YAML with `.yml` or `.yaml`,
+  TOML, and any format the model defines), output format, similarity scoring,
+  and strict XML parsing are unchanged.
+* Both entrypoints ship in the same `lutaml` gem; installing the gem provides
+  both `lutaml` and `lutaml-model`.
+* The shim is kept indefinitely, so existing scripts need not migrate. New
+  scripts and documentation should call `lutaml compare`.
+
+=== Unified CLI compare coverage
+
+The unified `lutaml compare` command covers every legacy compare flow:
+
+[cols="2,3",options="header"]
+|===
+| Flow | Coverage
+| Same-format comparison | XML with XML, JSON with JSON, YAML with YAML, TOML with TOML
+| Cross-format comparison | XML with JSON, XML with YAML, YAML with XML, XML with TOML, TOML with YAML
+| YAML extensions | `.yml` and `.yaml`
+| Identical files | 100% similarity score
+| Option forms | `-m`/`-r`, `--model-file`/`--root-class`, `--option=value`, options before or after paths
+| Error handling | Missing files, missing `-m`/`-r` options, nonexistent model file, undefined root class, malformed XML (strict parse), malformed YAML
+|===
+
+`spec/lutaml/cli_compare_spec.rb` exercises each flow through the unified
+entrypoint and asserts byte-identical output from `lutaml compare` and
+`lutaml-model compare`.
 
 == Migration references
 
