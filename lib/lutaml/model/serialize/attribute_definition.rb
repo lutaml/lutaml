@@ -930,6 +930,17 @@ module Lutaml
           @collection_consolidation_attributes = nil
           invalidate_state_defaults!
           define_attribute_methods(attr)
+          # The new attribute's descriptor is built before the class
+          # metadata is republished, at this frame's depth instead of
+          # inside the payload walk (a class-definition autoload chain
+          # can leave a thread's stack nearly full). An unserializable
+          # option keeps the previous snapshot, as it does in the
+          # publish below.
+          begin
+            ractor_attribute_descriptor(attr) if Lutaml::Context.main?
+          rescue StandardError
+            nil
+          end
           publish_ractor_metadata!
 
           attr
