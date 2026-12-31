@@ -23,7 +23,7 @@ Source of truth:: release workflows and gem manifests in each runtime repository
 
 | TypeScript / Node
 | `lutaml` (npm)
-| 0.1.x (current release 0.1.1)
+| 0.1.x (current release 0.1.2)
 | LML bundle/document validation, deterministic model generation, JSON/YAML/XML codec generation, exact-value helpers, artifact manifest generation/verification, and the `lutaml` CLI; portable-exact JSON profile (`portable-exact-json-v1`), Node >= 22. See `docs/runtime-surface.md` in `lutaml/lutaml-ts` for the supported surface and parity boundary against Rust and Python.
 
 | WASM
