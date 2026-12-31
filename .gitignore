@@ -39,6 +39,7 @@ Gemfile.lock
 /docs/.jekyll-cache
 
 *.md
+!/docs/store/src/pages/*.md
 old-docs/
 .kilocode/
 old/
