@@ -712,7 +712,22 @@ jobs:
         run: |
           set -e
           install_dir=$(mktemp -d)
-          gem install lutaml -v "$VERSION" --install-dir "$install_dir" --no-document
+          # RubyGems' compact index can lag the push API by a few seconds;
+          # poll before installing so the clean-install check observes the
+          # just-published version.
+          installed=0
+          for attempt in $(seq 1 30); do
+            if gem install lutaml -v "$VERSION" --install-dir "$install_dir" --no-document; then
+              installed=1
+              break
+            fi
+            echo "lutaml ${VERSION} not installable yet (${attempt}/30); retrying..."
+            sleep 10
+          done
+          if [ "$installed" -ne 1 ]; then
+            echo "::error::gem install did not see lutaml ${VERSION}"
+            exit 1
+          fi
           gem install tomlib toml-rb --install-dir "$install_dir" --no-document
           clean_gem_path="$install_dir:$(ruby -e 'puts Gem.path.join(":")')"
           GEM_HOME="$install_dir" GEM_PATH="$clean_gem_path" \
