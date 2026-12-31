@@ -41,6 +41,11 @@ end
 version, pkg_dir = ARGV
 abort "usage: verify_published_gems.rb VERSION PKG_DIR" if version.to_s.empty? || pkg_dir.to_s.empty?
 
+# A `bump_type=skip` release republishes an existing version; a rebuilt gem
+# can differ byte-for-byte from the artifact already on RubyGems, so SHA
+# equality is not expected there. Fresh releases still require it.
+allow_mismatch = ENV["ALLOW_REPUSH_MISMATCH"] == "true"
+
 expected_files = EXPECTED_PLATFORMS.to_h do |platform|
   filename =
     if platform == "ruby"
@@ -73,6 +78,11 @@ ATTEMPTS.times do |attempt|
       next unless entry["sha"] && entry["sha"] != local_shas[platform]
 
       "#{platform} (#{entry['sha']} != #{local_shas[platform]})"
+    end
+    if allow_mismatch && !mismatched.empty?
+      puts "repush/skip mode: published artifacts differ from rebuilt local " \
+           "gems (#{mismatched.size}); verifying presence only"
+      mismatched = []
     end
     if missing.empty? && yanked.empty? && mismatched.empty?
       puts "verified #{EXPECTED_PLATFORMS.size} published lutaml #{version} " \
