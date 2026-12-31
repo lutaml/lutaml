@@ -129,7 +129,7 @@ module Lutaml
           of(format, doc, options)
         end
 
-        # Explicit with-complement entry point (SOTA Rung 1): parse
+        # Explicit with-complement entry point (editing rung 1): parse
         # yields both the model and the complement that carries the
         # document's unmodeled residue. The same complement is also
         # available on the instance as `model.complement`.

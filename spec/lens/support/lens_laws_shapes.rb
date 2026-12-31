@@ -2,17 +2,17 @@
 
 require_relative "lens_laws"
 
-module SotaLensLaws
+module LensLaws
   # ---- namespaces ----
 
   class NsA < Lutaml::Xml::W3c::XmlNamespace
-    uri "urn:sota:a"
+    uri "urn:lens:a"
     prefix_default "a"
     element_form_default :qualified
   end
 
   class NsB < Lutaml::Xml::W3c::XmlNamespace
-    uri "urn:sota:b"
+    uri "urn:lens:b"
     prefix_default "w"
     element_form_default :qualified
   end
@@ -494,11 +494,11 @@ module SotaLensLaws
   module ShapeBuilders
     module_function
 
-    RESIDUE_COMMENT_OUTER = "<!--sota-outer-comment-->"
-    RESIDUE_COMMENT_INSIDE = "<!--sota-inside-comment-->"
-    RESIDUE_PI_OUTER = "<?sota-residue"
-    RESIDUE_UNKNOWN = "sota-unknown"
-    RESIDUE_MIXED_TEXT = "SOTA-MIXED-TEXT"
+    RESIDUE_COMMENT_OUTER = "<!--lens-outer-comment-->"
+    RESIDUE_COMMENT_INSIDE = "<!--lens-inside-comment-->"
+    RESIDUE_PI_OUTER = "<?lens-residue"
+    RESIDUE_UNKNOWN = "lens-unknown"
+    RESIDUE_MIXED_TEXT = "LENS-MIXED-TEXT"
 
     def doc(xml, features, edit_value, residue_tokens: [], metadata: {})
       GeneratedDoc.new(
@@ -523,7 +523,7 @@ module SotaLensLaws
       docs = []
       if features.include?(:comment_outer)
         docs << doc(
-          XmlBuild.inject_outer_comment(base, "sota-outer-comment"),
+          XmlBuild.inject_outer_comment(base, "lens-outer-comment"),
           [:comment_outer], edit_value,
           residue_tokens: [RESIDUE_COMMENT_OUTER],
           metadata: { label: "comment_outer" }
@@ -531,7 +531,7 @@ module SotaLensLaws
       end
       if features.include?(:pi_outer)
         docs << doc(
-          XmlBuild.inject_outer_pi(base, "sota-residue", "data"),
+          XmlBuild.inject_outer_pi(base, "lens-residue", "data"),
           [:pi_outer], edit_value,
           residue_tokens: [RESIDUE_PI_OUTER],
           metadata: { label: "pi_outer" }
@@ -539,7 +539,7 @@ module SotaLensLaws
       end
       if features.include?(:comment_inside)
         docs << doc(
-          XmlBuild.inject_inside_comment(base, "sota-inside-comment"),
+          XmlBuild.inject_inside_comment(base, "lens-inside-comment"),
           [:comment_inside], edit_value,
           residue_tokens: [RESIDUE_COMMENT_INSIDE],
           metadata: { label: "comment_inside" }
@@ -547,7 +547,7 @@ module SotaLensLaws
       end
       if features.include?(:unknown_inside)
         docs << doc(
-          XmlBuild.inject_inside_element(base, "sota-unknown", "residue"),
+          XmlBuild.inject_inside_element(base, "lens-unknown", "residue"),
           [:unknown_inside], edit_value,
           residue_tokens: [RESIDUE_UNKNOWN],
           metadata: { label: "unknown_inside" }
@@ -825,12 +825,12 @@ module SotaLensLaws
       capture = XmlBuild.build do
         element("wild") do
           element("label") { text(label) }
-          element("sota-wild-residue") { text("first-residue") }
-          element("sota-wild-extra") { text("second-residue") }
+          element("lens-wild-residue") { text("first-residue") }
+          element("lens-wild-extra") { text("second-residue") }
         end
       end.to_xml
       docs << doc(capture, [:wildcard_capture], edit_value,
-                  residue_tokens: ["sota-wild-residue", "sota-wild-extra"],
+                  residue_tokens: ["lens-wild-residue", "lens-wild-extra"],
                   metadata: { label: "wildcard_capture",
                               wildcard_attr: :others })
 
@@ -882,14 +882,14 @@ module SotaLensLaws
             element("text") { text(g1) }
           end
           element("component", { "type" => "unmatched-type" }) do
-            element("text") { text("SOTA-UNMATCHED") }
+            element("text") { text("LENS-UNMATCHED") }
           end
         end
       end.to_xml
       docs << doc(unmatched, [:when_unmatched], edit_value,
-                  residue_tokens: ["SOTA-UNMATCHED"],
+                  residue_tokens: ["LENS-UNMATCHED"],
                   metadata: { label: "unmatched",
-                              unmatched_token: "SOTA-UNMATCHED" })
+                              unmatched_token: "LENS-UNMATCHED" })
 
       docs.concat(
         with_generic_residues(base, edit_value, include: %i[
@@ -950,7 +950,7 @@ module SotaLensLaws
       XmlBuild.build do
         element(
           "foreign-residue",
-          { "xmlns" => "urn:sota:foreign", "kind" => "opaque" },
+          { "xmlns" => "urn:lens:foreign", "kind" => "opaque" },
         ) do
           element("inner") { text(inner) }
         end
@@ -960,7 +960,7 @@ module SotaLensLaws
           element("name") { text(name) }
           element(
             "foreign-residue",
-            { "xmlns" => "urn:sota:foreign", "kind" => "opaque" },
+            { "xmlns" => "urn:lens:foreign", "kind" => "opaque" },
           ) do
             element("inner") { text(inner) }
           end
@@ -1092,7 +1092,7 @@ module SotaLensLaws
       XmlBuild.build do
         element(
           "states",
-          { "xmlns:xsi" => SotaLensLaws::XSI_NAMESPACE },
+          { "xmlns:xsi" => LensLaws::XSI_NAMESPACE },
         ) do
           yield(self)
         end
@@ -1256,7 +1256,7 @@ module SotaLensLaws
       count = gen.range(1, 20)
       note = Seeded.token(gen, "note")
       edit_value = Seeded.token(gen, "edit")
-      extra_key = "sotaUnmodeled#{gen.range(1, 9)}"
+      extra_key = "lensUnmodeled#{gen.range(1, 9)}"
 
       full = {
         "name" => name, "age" => age, "tags" => tags,
@@ -1307,7 +1307,7 @@ module SotaLensLaws
       count = gen.range(1, 20)
       note = Seeded.token(gen, "note")
       edit_value = Seeded.token(gen, "edit")
-      extra_key = "sotaUnmodeled#{gen.range(1, 9)}"
+      extra_key = "lensUnmodeled#{gen.range(1, 9)}"
 
       full = {
         "name" => name, "age" => age, "tags" => tags,
@@ -1547,7 +1547,7 @@ module SotaLensLaws
     def ordered(model, value)
       old = model.alpha
       model.alpha = value
-      model.items = Array(model.items) + ["sota-appended-item"]
+      model.items = Array(model.items) + ["lens-appended-item"]
       { attr: :alpha, old: old, new: value, paths: %w[alpha items] }
     end
 
@@ -1567,9 +1567,9 @@ module SotaLensLaws
       content = Array(model.content)
       old = content.first
       model.content = content.empty? ? [value] : [value] + content[1..]
-      model.em = Array(model.em) + ["sota-appended-em"]
+      model.em = Array(model.em) + ["lens-appended-em"]
       { attr: :content, old: old, new: value, paths: %w[content em],
-        aux: "sota-appended-em" }
+        aux: "lens-appended-em" }
     end
 
     def content(model, value)

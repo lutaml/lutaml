@@ -73,7 +73,7 @@ module Lutaml
           }
         end
 
-        # Document-level residue outside the root element (SOTA Rung 1):
+        # Document-level residue outside the root element (editing rung 1):
         # comments, processing instructions and non-whitespace text
         # before or after the root, carried on the root element so the
         # model's complement can re-emit them on put.

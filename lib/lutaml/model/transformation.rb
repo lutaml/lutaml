@@ -57,7 +57,7 @@ module Lutaml
               "#{self.class}#transform must be implemented"
       end
 
-      # Incremental projection (SOTA Rung 3): key-value compiled lanes
+      # Incremental projection (editing rung 3): key-value compiled lanes
       # implement #emit_delta; all other lanes opt out explicitly with a
       # named clause rather than silently emitting a partial document.
       def delta_supported?

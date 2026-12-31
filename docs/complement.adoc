@@ -4,7 +4,7 @@
 == Overview
 
 Every parsed XML model instance carries a
-`Lutaml::Model::Complement` (SOTA Rung 1). The complement holds the
+`Lutaml::Model::Complement` (editing rung 1). The complement holds the
 document's *unmodeled residue* — the part outside the declared
 mappings:
 

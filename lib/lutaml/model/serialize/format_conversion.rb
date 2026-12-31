@@ -212,7 +212,7 @@ module Lutaml
             # rewrites :prefix to :use_prefix before this gate.
             options.key?(:prefix) || options.key?(:use_prefix)
 
-          # SOTA Rung 1: a complement requiring merge (residue or
+          # Editing rung 1: a complement requiring merge (residue or
           # namespace additions) cannot ride the compiled emission — it
           # records the exact complement capability clause and falls to
           # the interpretive serializer, which merges.
@@ -500,7 +500,7 @@ module Lutaml
         def to(format, instance, options = {})
           resolve_serialization_mapping_option(format, options)
 
-          # SOTA Rung 3: a full render of a key-value compiled lane is
+          # Editing rung 3: a full render of a key-value compiled lane is
           # the delta baseline — arm dirty tracking and retire stale
           # dirty entries before the conversion-cache key is computed so
           # the cached digest is stable across the render.

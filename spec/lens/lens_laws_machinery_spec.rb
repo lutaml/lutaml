@@ -3,17 +3,17 @@
 require "spec_helper"
 require_relative "support/lens_laws_shapes"
 
-RSpec.describe "SOTA lens laws machinery" do
-  include SotaLensLaws
+RSpec.describe "Lens laws machinery" do
+  include LensLaws
 
   def available_xml_engine
-    SotaLensLaws.available_xml_engines.first
+    LensLaws.available_xml_engines.first
   end
 
   def comment_document
-    SotaLensLaws::XmlBuild.build do
+    LensLaws::XmlBuild.build do
       element("record", { "id" => "id-1" }) do
-        comment("sota-comment")
+        comment("lens-comment")
         element("title") { text("Title") }
         element("note") { text("Note") }
       end
@@ -21,7 +21,7 @@ RSpec.describe "SOTA lens laws machinery" do
   end
 
   def reordered_document
-    SotaLensLaws::XmlBuild.build do
+    LensLaws::XmlBuild.build do
       element("record", { "id" => "id-1" }) do
         element("note") { text("Note") }
         element("title") { text("Title") }
@@ -30,9 +30,9 @@ RSpec.describe "SOTA lens laws machinery" do
   end
 
   def ordered_comment_document
-    SotaLensLaws::XmlBuild.build do
+    LensLaws::XmlBuild.build do
       element("container") do
-        comment("sota-comment")
+        comment("lens-comment")
         element("alpha") { text("A") }
         element("beta") { text("B") }
       end
@@ -40,14 +40,14 @@ RSpec.describe "SOTA lens laws machinery" do
   end
 
   def custom_shape(name, model_class, xml, features, edit:, **options)
-    token = features.include?(:comment_inside) ? "<!--sota-comment-->" : nil
-    document = SotaLensLaws::GeneratedDoc.new(
+    token = features.include?(:comment_inside) ? "<!--lens-comment-->" : nil
+    document = LensLaws::GeneratedDoc.new(
       xml: xml,
       features: features,
       residue_tokens: [token].compact,
       metadata: { edit_value: "edited-value" },
     )
-    SotaLensLaws::Shape.new(
+    LensLaws::Shape.new(
       name: name,
       kind: :xml,
       model_class: model_class,
@@ -60,7 +60,7 @@ RSpec.describe "SOTA lens laws machinery" do
     )
   end
 
-  describe SotaLensLaws::Registry do
+  describe LensLaws::Registry do
     it "records a validated opt-out and counts lookup hits" do
       registry = described_class.new
       entry = registry.opt_out!(
@@ -128,14 +128,14 @@ RSpec.describe "SOTA lens laws machinery" do
     end
   end
 
-  describe SotaLensLaws::Fallbacks do
+  describe LensLaws::Fallbacks do
     it "implements a fallback assertion for every registered clause" do
       expect(described_class.implemented_clauses)
-        .to match_array(SotaLensLaws::CLAUSES.keys)
+        .to match_array(LensLaws::CLAUSES.keys)
     end
   end
 
-  describe SotaLensLaws::Seeded do
+  describe LensLaws::Seeded do
     def draw(seed)
       described_class.with_rantly(seed) do |gen|
         Array.new(5) do
@@ -153,7 +153,7 @@ RSpec.describe "SOTA lens laws machinery" do
     end
   end
 
-  describe SotaLensLaws::XmlOracle do
+  describe LensLaws::XmlOracle do
     subject(:oracle) { described_class.new }
 
     it "ignores formatting whitespace but sees element order" do
@@ -189,7 +189,7 @@ RSpec.describe "SOTA lens laws machinery" do
     end
   end
 
-  describe SotaLensLaws::KvOracle do
+  describe LensLaws::KvOracle do
     it "compares JSON and YAML structures semantically" do
       expect(described_class.equivalent?(
                :json, '{"a":1,"b":[2,3]}', '{"b":[2,3],"a":1}'
@@ -203,18 +203,18 @@ RSpec.describe "SOTA lens laws machinery" do
     end
   end
 
-  describe SotaLensLaws::Shape do
+  describe LensLaws::Shape do
     it "uses StructuralDiff and same_as? on real KV model instances" do
-      shape = SotaLensLaws::Shapes.find(:kv_full)
-      oracle = SotaLensLaws::XmlOracle.new
-      base = SotaLensLaws::KvFullDoc.new(
+      shape = LensLaws::Shapes.find(:kv_full)
+      oracle = LensLaws::XmlOracle.new
+      base = LensLaws::KvFullDoc.new(
         name: "N", age: 1, tags: %w[a b],
-        child: SotaLensLaws::KvFullChild.new(label: "L", count: 2),
+        child: LensLaws::KvFullChild.new(label: "L", count: 2),
         note: "x"
       )
-      reversed = SotaLensLaws::KvFullDoc.new(
+      reversed = LensLaws::KvFullDoc.new(
         name: "N", age: 1, tags: %w[b a],
-        child: SotaLensLaws::KvFullChild.new(label: "L", count: 2),
+        child: LensLaws::KvFullChild.new(label: "L", count: 2),
         note: "x"
       )
 
@@ -224,7 +224,7 @@ RSpec.describe "SOTA lens laws machinery" do
         .to be(false)
 
       Lutaml::Model::Config.with_adapter(json: :standard) do
-        reparsed = SotaLensLaws::KvFullDoc.from_json(base.to_json)
+        reparsed = LensLaws::KvFullDoc.from_json(base.to_json)
         expect(reparsed.same_as?(base)).to be(true)
         expect(reparsed.diff(base)).to be_empty
         expect(shape.model_equivalent?(base, reparsed, oracle: oracle))
@@ -233,17 +233,17 @@ RSpec.describe "SOTA lens laws machinery" do
     end
 
     it "canonicalizes raw XML fragment attributes through the oracle" do
-      shape = SotaLensLaws::Shapes.find(:raw_element)
-      oracle = SotaLensLaws::XmlOracle.new
-      compact = SotaLensLaws::RawDoc.new(
+      shape = LensLaws::Shapes.find(:raw_element)
+      oracle = LensLaws::XmlOracle.new
+      compact = LensLaws::RawDoc.new(
         name: "N",
         foreign: "<foreign-residue><inner>x</inner></foreign-residue>",
       )
-      spaced = SotaLensLaws::RawDoc.new(
+      spaced = LensLaws::RawDoc.new(
         name: "N",
         foreign: "<foreign-residue>\n  <inner>x</inner>\n</foreign-residue>",
       )
-      changed = SotaLensLaws::RawDoc.new(
+      changed = LensLaws::RawDoc.new(
         name: "N",
         foreign: "<foreign-residue><inner>y</inner></foreign-residue>",
       )
@@ -255,13 +255,13 @@ RSpec.describe "SOTA lens laws machinery" do
     end
 
     it "compares absent-value marks only in strict state mode" do
-      shape = SotaLensLaws::Shapes.find(:empty_states)
-      oracle = SotaLensLaws::XmlOracle.new
+      shape = LensLaws::Shapes.find(:empty_states)
+      oracle = LensLaws::XmlOracle.new
       engine = available_xml_engine
       skip "no XML engine available" unless engine
       Lutaml::Model::Config.with_adapter(xml: engine) do
-        omitted = SotaLensLaws::StatesDoc.from_xml("<states><blank/></states>")
-        present = SotaLensLaws::StatesDoc.from_xml(
+        omitted = LensLaws::StatesDoc.from_xml("<states><blank/></states>")
+        present = LensLaws::StatesDoc.from_xml(
           '<states xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' \
           '<blank/><nilled xsi:nil="true"/></states>',
         )
@@ -277,8 +277,8 @@ RSpec.describe "SOTA lens laws machinery" do
     end
   end
 
-  describe SotaLensLaws::Laws do
-    let(:registry) { SotaLensLaws::Registry.new }
+  describe LensLaws::Laws do
+    let(:registry) { LensLaws::Registry.new }
     let(:runner) do
       described_class.new(registry: registry, sample_count: 1)
     end
@@ -290,8 +290,8 @@ RSpec.describe "SOTA lens laws machinery" do
       # violates get_put; output in mapping order rather than the document
       # order still does.
       shape = custom_shape(
-        :machinery_plain, SotaLensLaws::PlainDoc, reordered_document,
-        [:element_order], edit: SotaLensLaws::ShapeEdits.method(:plain)
+        :machinery_plain, LensLaws::PlainDoc, reordered_document,
+        [:element_order], edit: LensLaws::ShapeEdits.method(:plain)
       )
 
       violated = runner.run_xml(engine, [shape], laws: [:get_put])
@@ -314,9 +314,9 @@ RSpec.describe "SOTA lens laws machinery" do
       engine = available_xml_engine
       skip "no XML engine available" unless engine
       shape = custom_shape(
-        :machinery_ordered, SotaLensLaws::OrderedDoc,
+        :machinery_ordered, LensLaws::OrderedDoc,
         ordered_comment_document, [:comment_inside],
-        edit: SotaLensLaws::ShapeEdits.method(:ordered)
+        edit: LensLaws::ShapeEdits.method(:ordered)
       )
       registry.opt_out!(
         shape: :machinery_ordered, law: :get_put, feature: :comment_inside,
@@ -333,7 +333,7 @@ RSpec.describe "SOTA lens laws machinery" do
 
   describe "availability probes" do
     it "probes XML engines without failing on missing optional engines" do
-      engines = SotaLensLaws.available_xml_engines
+      engines = LensLaws.available_xml_engines
       skip "no XML engine available" if engines.empty?
 
       expect(engines & %i[leptris nokogiri]).not_to be_empty
@@ -347,8 +347,8 @@ RSpec.describe "SOTA lens laws machinery" do
     end
 
     it "probes key-value adapters and always includes the standard lane" do
-      expect(SotaLensLaws.available_kv_adapters(:json)).to include(:standard)
-      expect(SotaLensLaws.available_kv_adapters(:yaml)).to include(:standard)
+      expect(LensLaws.available_kv_adapters(:json)).to include(:standard)
+      expect(LensLaws.available_kv_adapters(:yaml)).to include(:standard)
     end
   end
 end

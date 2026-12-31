@@ -1,4 +1,4 @@
-name: SOTA lens laws
+name: Lens laws
 
 on:
   push:
@@ -29,5 +29,5 @@ jobs:
       - name: Install dependencies
         run: bundle install
 
-      - name: Run SOTA lens laws
-        run: bundle exec rake sota:laws
+      - name: Run lens laws
+        run: bundle exec rake lens:laws

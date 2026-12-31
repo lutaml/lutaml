@@ -3,7 +3,7 @@
 module Lutaml
   module Xml
     module Leptris
-      # SOTA Rung 1 on the compiled (leptris) lane: inspect the parsed
+      # Editing rung 1 on the compiled (leptris) lane: inspect the parsed
       # engine document against the compiled plan before hydrating.
       #
       # Root-level residue (unknown children, comments, processing

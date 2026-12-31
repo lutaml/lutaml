@@ -152,7 +152,7 @@ module Lutaml
           target.add_child(@doc.create_comment(comment_text.to_s))
         end
 
-        # Document-level complement residue (SOTA Rung 1): comments,
+        # Document-level complement residue (editing rung 1): comments,
         # processing instructions and text outside the root element.
         # `before_root: true` places the node before the root (or in
         # document order before it is created); otherwise after the root.

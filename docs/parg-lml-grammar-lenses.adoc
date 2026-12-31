@@ -92,7 +92,7 @@ model objects — the accessor: typed attributes, errors with spans
 documents — round-trippable; (v2) comment/trivia-preserving
 ----
 
-=== The pivot: the value tree (the contract that makes it SOTA)
+=== The pivot: the value tree (the contract behind the lens guarantees)
 
 The walker's output is the **value tree**: a plain, text-valued,
 shaped document.

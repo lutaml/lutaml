@@ -2,7 +2,7 @@
 
 module Lutaml
   module Model
-    # First-class Complement (SOTA Rung 1): the unmodeled residue of a
+    # First-class Complement (editing rung 1): the unmodeled residue of a
     # parsed document, carried beside the model instance so that a put
     # merges the model with its complement instead of replacing the
     # document.

@@ -3,7 +3,7 @@
 
 == Overview
 
-Incremental projection (SOTA Rung 3) avoids re-serializing a whole
+Incremental projection (editing rung 3) avoids re-serializing a whole
 document after a mutation. A full key-value render arms per-instance
 dirty-set tracking; subsequent writes record which attributes changed.
 `delta_put` re-renders only the affected subtrees and splices them into

@@ -2,7 +2,7 @@
 
 module Lutaml
   module KeyValue
-    # SOTA Rung 1 on the key-value lanes: unmodeled document keys are
+    # Editing rung 1 on the key-value lanes: unmodeled document keys are
     # captured into the instance's Complement (`unknown_fields`) on
     # parse and merged back on put (mapped keys win). A mapping that
     # declares `map_unmapped` keeps its declared catch-all attribute —

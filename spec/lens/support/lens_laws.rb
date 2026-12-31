@@ -6,7 +6,7 @@ require "moxml"
 require "rantly"
 require "yaml"
 
-# SOTA Rung 2 — executable lens-laws machinery.
+# Editing rung 2 — executable lens-laws machinery.
 #
 # The laws are stated over a shape (a model plus its generated
 # documents) and a lane (an XML engine or a key-value adapter):
@@ -21,7 +21,7 @@ require "yaml"
 # A lane that cannot honor a law records the actual degraded behavior via
 # opt_out!. The fallback assertion for that clause still runs in place of
 # the law, so an opt-out is a checked contract rather than a skip.
-module SotaLensLaws
+module LensLaws
   XSI_NAMESPACE = "http://www.w3.org/2001/XMLSchema-instance"
   XML_NAMESPACE = "http://www.w3.org/XML/1998/namespace"
   XML_PREFIX = "xml"
@@ -110,7 +110,7 @@ module SotaLensLaws
       ].freeze
     end
 
-    def token(gen, prefix = "sota")
+    def token(gen, prefix = "lens")
       "#{prefix}-#{gen.sized(gen.range(1, 5)) { gen.string(:alnum) }}"
     end
 
@@ -118,7 +118,7 @@ module SotaLensLaws
       gen.choose(*tokens)
     end
 
-    def text_or_token(gen, prefix = "sota")
+    def text_or_token(gen, prefix = "lens")
       choice = gen.range(0, 1)
       choice.zero? ? text(gen) : token(gen, prefix)
     end
@@ -1148,7 +1148,7 @@ module SotaLensLaws
         with_case(result, :edit_aware_put, engine, shape, doc) do
           original = shape.get(source, format: format)
           model = shape.get(source, format: format)
-          new_value = doc.metadata[:edit_value] || "sota-edited"
+          new_value = doc.metadata[:edit_value] || "lens-edited"
           edit = shape.apply_edit(model, new_value)
           output = shape.put(model, format: format)
           reparsed = shape.get(output, format: format)
@@ -1175,7 +1175,7 @@ module SotaLensLaws
         features = shape.sample_features(sample)
         opt = lookup(engine, shape, :edit_aware_put, features)
         with_case(result, :edit_aware_put, engine, shape, nil) do
-          new_value = "sota-edit-sample-#{index}"
+          new_value = "lens-edit-sample-#{index}"
           edit = shape.apply_edit(sample, new_value)
           output = shape.put(sample, format: format)
           reparsed = shape.get(output, format: format)
@@ -1208,7 +1208,7 @@ module SotaLensLaws
         with_case(result, :complement_stability, engine, shape, doc) do
           original = shape.get(source, format: format)
           model = shape.get(source, format: format)
-          new_value = doc.metadata[:edit_value] || "sota-edited"
+          new_value = doc.metadata[:edit_value] || "lens-edited"
           edit = shape.apply_edit(model, new_value)
           output = shape.put(model, format: format)
           reparsed = shape.get(output, format: format)
@@ -1438,7 +1438,7 @@ module SotaLensLaws
     end
 
     def model_sample_count
-      Integer(ENV.fetch("SOTA_LAWS_SAMPLES", "2"))
+      Integer(ENV.fetch("LENS_LAWS_SAMPLES", "2"))
     end
 
     # Availability probes: optional engines are skipped when they cannot be

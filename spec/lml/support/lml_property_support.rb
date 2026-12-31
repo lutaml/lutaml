@@ -6,7 +6,7 @@ require "rantly/rspec_extensions"
 require "rantly/shrinks"
 require "lutaml/lml/format"
 
-# Constants shared by the generative laws (TODO.next/sota/properties.md).
+# Constants shared by the generative laws.
 # Seeded and reproducible: the seed is printed before every property run,
 # and Rantly shrinks the generated tuple on failure. PR runs use a
 # reduced count and depth; the nightly workflow raises both through

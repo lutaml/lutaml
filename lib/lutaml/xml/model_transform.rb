@@ -211,7 +211,7 @@ module Lutaml
         parsed
       end
 
-      # SOTA Rung 1: attach the first-class complement carrying this
+      # Editing rung 1: attach the first-class complement carrying this
       # element's unmodeled residue (unknown children, text/comment/PI
       # residue, namespaces seen and prefix spellings).
       def attach_complement(instance, data, options, register)

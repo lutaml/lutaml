@@ -6,8 +6,7 @@ module Lutaml
   module Formatter
     # The canonical LML emitter (RS 3001 informative "Canonical form"):
     # a deterministic rendering of the document model. Canonicality is a
-    # formatting operation, not a validity constraint. The rules live in
-    # TODO.next/sota/canon.md.
+    # formatting operation, not a validity constraint.
     #
     # Laws: format(format(x)) == format(x) (idempotence), and
     # parse(format(parse(x))) equals parse(x) under the document-model

@@ -227,7 +227,7 @@ module Lutaml
                                                            :attribute_order)
           Lutaml::Model::Utils.add_accessor_if_not_defined(klass, :encoding)
           Lutaml::Model::Utils.add_accessor_if_not_defined(klass, :doctype)
-          # SOTA Rung 1: plain model classes carry the first-class
+          # Editing rung 1: plain model classes carry the first-class
           # complement accessor alongside the parse-state accessors.
           Lutaml::Model::Utils.add_accessor_if_not_defined(klass, :complement)
           # XML namespace metadata accessors for custom model classes

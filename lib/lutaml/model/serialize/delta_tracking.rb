@@ -4,7 +4,7 @@ module Lutaml
   module Model
     module Serialize
       # Per-instance dirty-set tracking for incremental projection
-      # (SOTA Rung 3). The compiled writers already route every value
+      # (editing rung 3). The compiled writers already route every value
       # write through {Builder#record_mutation} /
       # {Builder#record_mutation_collection}; these methods extend that
       # entry point with a plain `Array` of `[attribute, kind, index]`
