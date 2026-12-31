@@ -45,7 +45,7 @@ module Release
 
     module_function
 
-    def run_command(name, command, checks, chdir: ROOT)
+    def run_command?(name, command, checks, chdir: ROOT)
       stdout, stderr, status = Open3.capture3(*command, chdir: chdir)
       if status.success?
         last_line = stdout.lines.map(&:strip).reject(&:empty?).last
@@ -61,12 +61,12 @@ module Release
 
     def corpus_checks(inventory, checks)
       ok = true
-      ok &= run_command("lml_core_corpus_check",
+      ok &= run_command?("lml_core_corpus_check",
                         [RbConfig.ruby, "scripts/lml/export_conformance.rb", "--check"], checks)
-      ok &= run_command("lml_preservation_corpus_check",
+      ok &= run_command?("lml_preservation_corpus_check",
                         [RbConfig.ruby, "scripts/lml/export_preservation.rb", "--check"], checks)
       if inventory
-        ok &= run_command("lml_parity_corpus_check",
+        ok &= run_command?("lml_parity_corpus_check",
                           [RbConfig.ruby, "scripts/lml/export_parity_corpus.rb",
                            "--check", "--inventory", inventory], checks)
       else
@@ -76,20 +76,20 @@ module Release
           "detail" => "supply --parity-inventory PATH (a lutaml-rs checkout) to replay the parity corpus",
         }
       end
-      ok &= run_command("lml_contract_specs",
+      ok &= run_command?("lml_contract_specs",
                         [RbConfig.ruby, "-rrspec/core", "-e", RSPEC_RUNNER, "--", *CONFORMANCE_SPECS],
                         checks)
       ok
     end
 
-    def smoke_check(gem_file, version, checks)
+    def smoke_check?(gem_file, version, checks)
       command = ["bash", File.join(ROOT, "scripts/release/install_smoke.sh"), gem_file]
       command << version if version
-      run_command("clean_install_smoke", command, checks)
+      run_command?("clean_install_smoke", command, checks)
     end
 
     def load_reports(directory)
-      Dir.glob(File.join(directory, "*.json")).sort.map do |path|
+      Dir.glob(File.join(directory, "*.json")).map do |path|
         report = JSON.parse(File.read(path, encoding: "UTF-8"))
         report.merge("source" => File.basename(path))
       rescue JSON::ParserError => e
@@ -105,8 +105,11 @@ module Release
         matches = by_runtime.fetch(runtime, [])
         if matches.length != 1
           ok = false
-          detail = matches.empty? ? "missing runner report for #{runtime}" :
-                                   "duplicate runner reports for #{runtime}"
+          detail = if matches.empty?
+                     "missing runner report for #{runtime}"
+                   else
+                     "duplicate runner reports for #{runtime}"
+                   end
           warn "FAIL runtime_report_#{runtime}: #{detail}"
           checks << {
             "name" => "runtime_report_#{runtime}",
@@ -169,12 +172,12 @@ module Release
       end
 
       ok &= corpus_checks(options[:inventory], checks) if options[:corpus]
-      ok &= smoke_check(options[:gem_file], options[:version], checks) if options[:gem_file]
+      ok &= smoke_check?(options[:gem_file], options[:version], checks) if options[:gem_file]
 
       runtime_reports = []
       if options[:reports]
         reports_ok, runtime_reports = verify_reports(
-          options[:reports], manifest.fetch("conformance").fetch("required_reports"), checks,
+          options[:reports], manifest.fetch("conformance").fetch("required_reports"), checks
         )
         ok &&= reports_ok
         runtime_reports.each do |report|

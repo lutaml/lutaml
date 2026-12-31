@@ -46,6 +46,7 @@ expected_version = ENV.fetch("EXPECTED_LUTAML_VERSION", nil)
 if expected_version && expected_version != Lutaml::Model::VERSION
   raise "clean-install smoke FAIL: installed lutaml #{Lutaml::Model::VERSION}, expected #{expected_version}"
 end
+
 check.call(!Lutaml::Model::VERSION.empty?, "lutaml version present")
 
 model = CleanInstallSmoke::Entry.new(name: "entry", count: 3, tags: %w[a b])
