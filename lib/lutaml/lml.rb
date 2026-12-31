@@ -157,7 +157,7 @@ module Lutaml
     autoload :Quoting, "lutaml/lml/quoting"
     autoload :Diagnostic, "lutaml/lml/diagnostic"
     autoload :Linter, "lutaml/lml/linter"
-    autoload :ModelPackage, "lutaml/lml/package"
+    autoload :ModelPackage, "lutaml/lml/model_package"
     autoload :PackageRegistry, "lutaml/lml/package_registry"
     autoload :PackageResolver, "lutaml/lml/package_resolver"
     autoload :DeclarationSplicer, "lutaml/lml/declaration_splicer"

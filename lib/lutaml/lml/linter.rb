@@ -59,7 +59,7 @@ module Lutaml
         source = @input.read
         document = Pipeline.call(@input, resolve_includes: false)
         document.source_path = @path if @path
-        format_records = @check_format ? self.class.format_diagnostic(document, source, @path) : []
+        format_records = @check_format ? self.class.format_diagnostic(document, source, path: @path) : []
         resolve_includes(document)
         Validator.diagnostics(document) + format_records
       rescue ::Lutaml::Lml::IncludeResolver::Error => e

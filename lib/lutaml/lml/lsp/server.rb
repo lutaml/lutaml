@@ -435,7 +435,11 @@ module Lutaml
         end
 
         def symbol_sites(index, token, position)
-          positions = resolve(index, token, position).map(&:position) +
+          definitions = resolve(index, token, position)
+          if definitions.any? && definitions.all? { |symbol| symbol.kind == :field }
+            definitions = index.definitions(token).select { |symbol| symbol.kind == :field }
+          end
+          positions = definitions.map(&:position) +
             index.references_for(token).map(&:position)
           unique_positions(positions.compact)
         end

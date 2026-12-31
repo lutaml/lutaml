@@ -244,6 +244,9 @@ module Lutaml
         Array(ns.delete(:members)).each do |pair|
           pair.each { |key, value| ns[key] = unquote(value) }
         end
+        %i[uri prefix].each do |key|
+          ns[key] = unquote(ns[key]) if ns.key?(key)
+        end
       end
 
       # Grammar-declaration bodies arrive as keyword-line members
