@@ -648,6 +648,9 @@
             "null"
           ]
         },
+        "return_cardinality": {
+          "$ref": "#/$defs/Lutaml_Lml_Cardinality"
+        },
         "parameter_type": {
           "type": [
             "string",
