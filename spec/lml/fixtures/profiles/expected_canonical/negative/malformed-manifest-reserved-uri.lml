@@ -1,0 +1,57 @@
+lml "1.0"
+
+models primmel {
+  namespace PrimmelNamespace {
+    uri "urn:primmel:vocab:"
+    prefix primmel
+  }
+
+  class Profile {
+    attribute name {
+      type String
+      cardinality 1
+    }
+
+    attribute version {
+      type String
+      cardinality 1
+    }
+
+    attribute namespace {
+      type String
+      cardinality 1
+    }
+
+    attribute uri {
+      type String
+      cardinality 1
+    }
+
+    attribute evaluator, String
+
+    attribute constructs {
+      type String
+      cardinality 1..n
+    }
+  }
+
+  class Requirement {
+  }
+
+  class Check {
+  }
+}
+
+instance "primmel" primmel::Profile {
+  name = "primmel"
+
+  version = "1.0"
+
+  namespace = "primmel"
+
+  uri = "urn:wrong:primmel:"
+
+  evaluator = "primmel-runtime"
+
+  constructs = ["primmel::Requirement"]
+}

@@ -1,0 +1,12 @@
+lml "1.0"
+
+models Shop version "1.2.3" {
+  namespace shop {
+    uri "urn:example:shop"
+    prefix s
+  }
+
+  class Item {
+    attribute name, String
+  }
+}

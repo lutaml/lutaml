@@ -1,0 +1,26 @@
+lml "1.0"
+
+namespace ns {
+  uri "urn:example:ns"
+  prefix ex
+}
+
+class Mapped {
+  attribute name, String
+
+  attribute id, String
+
+  mapping json {
+    map_element "mapped-name" name
+    map_attribute "mapped-id" id
+    map_key to_instance id
+    map_value to_instance name
+  }
+
+  mapping xml {
+    element "mapped"
+    namespace ns
+    map mixed_content
+    map_content name
+  }
+}

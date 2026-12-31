@@ -156,6 +156,79 @@ module Lutaml
       PackageResolver.new(registry: resolved_registry).resolve(input, path: path)
     end
 
+    # The per-context profile registry, seeded with the ecosystem
+    # profiles (primmel, selm, selagraph). Profiles are data: register a
+    # manifest to declare a vocabulary's capability without changing the
+    # LML grammar.
+    def self.profile_registry
+      Lutaml::Context.local(:lml_profile_registry) { ProfileRegistry.builtin }
+    end
+
+    # Rebuild the per-context profile registry from the built-in
+    # manifests (testing and worker reset).
+    def self.reset_profile_registry!
+      Lutaml::Context.local_set(:lml_profile_registry, ProfileRegistry.builtin)
+    end
+
+    # Register a profile manifest (a Profile, a Document carrying a
+    # `<prefix>::Profile` instance, LML source, or a path to one) in the
+    # current profile registry.
+    def self.register_profile(source, registry: nil)
+      (registry || profile_registry).register(source)
+    end
+
+    # Parse a canonical LML profile manifest and validate it against the
+    # profile contract. Raises Lutaml::Lml::Profile::Error carrying the
+    # structured diagnostic when malformed.
+    def self.load_profile_manifest(input, require_manifest: true)
+      Profile.coerce(input, require_manifest: require_manifest)
+    end
+
+    # The profile requirements (`require "<profile>/<version>"`) of a
+    # document, parsed into ProfileRequirement records. Other requires
+    # (local files, packages) are ignored.
+    def self.profile_requirements(input)
+      document = input.is_a?(Document) ? input : parse_document(input)
+      Array(document.requires).filter_map { |raw| ProfileRequirement.parse(raw) }
+    end
+
+    # Resolve and validate the profile requirements of a document
+    # against a profile registry. Never executes profile semantics:
+    # unknown/foreign profiles produce a warning capability and stay
+    # preserved in the document. Returns a ProfileResolver::Resolution.
+    def self.validate_profiles(input, registry: nil, path: nil)
+      ProfileResolver.new(registry: registry || profile_registry)
+        .resolve(input, path: path)
+    end
+
+    # Query capabilities. Without a document, every registered profile;
+    # with a document, the capability declaration for each profile it
+    # requires (and any manifest it declares), with `available: false`
+    # for a foreign profile whose semantics are not registered.
+    def self.profile_capabilities(document = nil, registry: nil)
+      reg = registry || profile_registry
+      if document
+        ProfileResolver.new(registry: reg).resolve(document).capabilities
+      else
+        reg.capabilities
+      end
+    end
+
+    # The machine-readable LutaML Profile 1 capability record: the
+    # profiles this processor owns and the evaluator identifiers they name.
+    def self.profile_capability_declaration(registry: nil)
+      (registry || profile_registry).capability_declaration
+    end
+
+    # Check execution capability for a profile document (operation
+    # `execute`). Refuses unknown profiles and unknown evaluators with
+    # structured diagnostics; never executes foreign semantics. Explicit
+    # delegation is opt-in via `delegated_evaluators`.
+    def self.execute_profiles(input, registry: nil, delegated_evaluators: [])
+      ProfileResolver.new(registry: registry || profile_registry)
+        .check_execution(input, delegated_evaluators: delegated_evaluators)
+    end
+
     # Top-level autoloads
     autoload :Parser, "lutaml/lml/parser"
     autoload :Pipeline, "lutaml/lml/pipeline"
@@ -193,6 +266,10 @@ module Lutaml
     autoload :DeclarationSplicer, "lutaml/lml/declaration_splicer"
     autoload :SourcePosition, "lutaml/lml/source_position"
     autoload :Positioned, "lutaml/lml/positioned"
+    autoload :Profile, "lutaml/lml/profile"
+    autoload :ProfileRequirement, "lutaml/lml/profile"
+    autoload :ProfileRegistry, "lutaml/lml/profile"
+    autoload :ProfileResolver, "lutaml/lml/profile"
 
     # Type classes (Lutaml::Model::Type::Value subclasses, not models)
     autoload :LiteralValue, "lutaml/lml/literal_value"

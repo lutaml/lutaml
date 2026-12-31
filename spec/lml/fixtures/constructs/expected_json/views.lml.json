@@ -1,0 +1,1 @@
+{"name":"MyView","lml_version":"1.0","view_imports":[{"path":"other.view.lml"}],"show_filter":{"entity_names":["A","B"]},"hide_filter":{"entity_names":["C"]}}

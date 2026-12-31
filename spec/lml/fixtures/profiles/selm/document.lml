@@ -1,0 +1,21 @@
+lml "1.0"
+require "selagraph/1.0"
+
+namespace SelmNamespace {
+  uri "https://www.selagraph.org/ns/selm#"
+  prefix "selm"
+}
+
+instances "SelagraphGraph" {
+  instance "DOC_001" selm::Document {
+    id = "DOC_001"
+    title = "Sample Selagraph document"
+    sections = [ref:(SelagraphGraph.SECTION_001)]
+  }
+
+  instance "SECTION_001" selm::Section {
+    id = "SECTION_001"
+    type = "selm::Section"
+    title = "Scope"
+  }
+}

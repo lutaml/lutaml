@@ -1,0 +1,18 @@
+lml "1.0"
+
+require "acme/2.0"
+
+namespace AcmeNamespace {
+  uri "urn:acme:vocab:"
+  prefix acme
+}
+
+instances AcmeWidgets {
+  instance "ACME_001" acme::Widget {
+    id = "ACME_001"
+
+    label = "Preserved foreign widget"
+
+    flags = ["alpha", "beta"]
+  }
+}

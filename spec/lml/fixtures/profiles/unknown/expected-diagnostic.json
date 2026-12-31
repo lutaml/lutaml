@@ -1,0 +1,10 @@
+{
+  "code": "LML-PROF-UNKNOWN-PROFILE",
+  "severity": "error",
+  "operation": "execute",
+  "profile": "acme",
+  "version": "2.0",
+  "namespace": "acme",
+  "uri": "urn:acme:vocab:",
+  "message": "Profile acme/2.0 is not implemented by this processor; execution refused, document preserved."
+}

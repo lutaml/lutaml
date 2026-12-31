@@ -1,0 +1,21 @@
+lml "1.0"
+
+class Owner {
+  attribute name, String
+}
+
+class Member {
+  attribute name, String
+}
+
+association Has {
+  owner_type Owner
+
+  member_type Member
+}
+
+association Ends {
+  owner Owner#parts [0..n]
+
+  member Member#owner [1]
+}

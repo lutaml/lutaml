@@ -411,6 +411,9 @@ module Lutaml
 
       def normalize_operation_hash(operation)
         operation = operation.dup
+        if operation.key?(:cardinality) && !operation.key?(:return_cardinality)
+          operation[:return_cardinality] = operation.delete(:cardinality)
+        end
         if (vis = operation.delete(:visibility_modifier))
           operation[:visibility] = Transform::VISIBILITY_MAP.fetch(vis.to_s, "public")
         end

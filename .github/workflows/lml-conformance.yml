@@ -48,6 +48,9 @@ jobs:
       - name: Validate schema compatibility and fresh-process reconstruction
         run: |
           bundle exec ruby -rrspec/core -e 'RSpec.configure { |config| config.fail_if_no_examples = true }; exit RSpec::Core::Runner.run(ARGV)' -- spec/lutaml/model/lml_*_spec.rb
+      - name: Verify LML profile interchange conformance corpus
+        run: |
+          bundle exec ruby -rrspec/core -e 'RSpec.configure { |config| config.fail_if_no_examples = true }; exit RSpec::Core::Runner.run(ARGV)' -- spec/lml/lutaml/lml/profile_interchange_spec.rb
       - name: Verify available MML pilot packages
         run: |
           if [[ -f scripts/lml/export_mml.rb ]]; then

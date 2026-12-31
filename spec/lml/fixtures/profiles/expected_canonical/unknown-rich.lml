@@ -1,0 +1,65 @@
+lml "1.0"
+
+require "acme/2.0"
+
+** A widget in the foreign profile
+
+namespace AcmeNamespace {
+  uri "urn:acme:vocab:"
+  prefix acme
+}
+
+class acme::Widget {
+  definition "A widget"
+
+  attribute name, String
+
+  attribute label {
+    type String
+    cardinality 0..n
+  }
+
+  attribute origin {
+    type String
+    values { a, b }
+    default = "a"
+    pattern /[ab]+/
+  }
+
+  attribute related, acme::Widget
+
+  derive slug: String
+
+  string_format json {
+    root widget
+  }
+
+  mapping json {
+    map_element "widget-name" name
+    map_attribute "kind" label
+  }
+}
+
+instance "w1" acme::Widget {
+  # the first widget
+
+  name = "one"
+
+  label = ["x", "y"]
+
+  origin = "a"
+
+  related = ref:(Widgets.w0)
+
+  meta = { k = 1 s = "v" }
+}
+
+instances Widgets {
+  instance "w2" acme::Widget {
+    name = "two"
+  }
+
+  instance "w0" acme::Widget {
+    name = "zero"
+  }
+}

@@ -54,7 +54,7 @@ grammar Lml version "1.0.0" edition 2 {
   # `lml "1.0"` prologue: the grammar version a document speaks. It is
   # optional and, when present, comes before every other construct.
   atomic kw_lml_sp = "lml" 1*" "
-  lml_prologue = [ whitespace ] kw_lml_sp quoted_string as lml_version
+  lml_prologue = [ whitespace ] kw_lml_sp quoted_string as lml_version [ whitespace ]
   atomic kw_abstract_sp = "abstract" 1*" "
   atomic kw_collection_sp = "collection" 1*" "
   atomic kw_condition_sp = "condition" 1*" "

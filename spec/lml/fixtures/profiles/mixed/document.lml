@@ -1,0 +1,39 @@
+lml "1.0"
+require "primmel/1.0"
+require "selagraph/1.0"
+
+namespace PrimmelNamespace {
+  uri "urn:primmel:vocab:"
+  prefix "primmel"
+}
+
+namespace SelmNamespace {
+  uri "https://www.selagraph.org/ns/selm#"
+  prefix "selm"
+}
+
+instances "MixedGraph" {
+  instance "REQ_001" primmel::Requirement {
+    id = "REQ_001"
+    statement = "Every Selagraph section declares its type."
+    check = ref:(MixedGraph.CHK_001)
+  }
+
+  instance "CHK_001" primmel::Check {
+    id = "CHK_001"
+    expression = "section.type != null"
+    posture = "mandatory"
+  }
+
+  instance "DOC_001" selm::Document {
+    id = "DOC_001"
+    title = "Mixed profile document"
+    sections = [ref:(MixedGraph.SECTION_001)]
+  }
+
+  instance "SECTION_001" selm::Section {
+    id = "SECTION_001"
+    type = "selm::Section"
+    title = "Scope"
+  }
+}

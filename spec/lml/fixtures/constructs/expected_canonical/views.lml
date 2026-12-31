@@ -1,0 +1,12 @@
+lml "1.0"
+
+models MyView {
+}
+
+view MyView {
+  import "other.view.lml"
+
+  show A, B
+
+  hide C
+}

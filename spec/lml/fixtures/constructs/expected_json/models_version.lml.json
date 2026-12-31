@@ -1,0 +1,1 @@
+{"name":"Shop","lml_version":"1.0","classes":[{"name":"Item","attributes":[{"name":"name","type":"String"}]}],"namespaces":[{"name":"shop","uri":"urn:example:shop","prefix":"s"}],"model_versions":{"Shop":"1.2.3"}}

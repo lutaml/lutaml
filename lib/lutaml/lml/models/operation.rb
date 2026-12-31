@@ -20,6 +20,7 @@ module Lutaml
       # From Operation
       attribute :id, :string
       attribute :return_type, :string
+      attribute :return_cardinality, "Lutaml::Lml::Cardinality"
       attribute :parameter_type, :string
       attribute :is_static, :boolean, default: false
       attribute :is_abstract, :boolean, default: false
@@ -36,6 +37,7 @@ module Lutaml
         map_element "visibility", to: :visibility
         map_element "id", to: :id
         map_element "return_type", to: :return_type
+        map_element "return_cardinality", to: :return_cardinality
         map_element "parameter_type", to: :parameter_type
         map_element "is_static", to: :is_static
         map_element "is_abstract", to: :is_abstract

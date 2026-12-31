@@ -1,0 +1,1 @@
+{"name":"Ini","lml_version":"1.0","classes":[{"name":"Setting","attributes":[{"name":"key","type":"String","cardinality":{"min":"1"}},{"name":"value","type":"String"}]}],"grammars":[{"name":"ini","source":"ini.parg","root":"main","rule":["setting -> Setting"],"put":["settings \"{key} = {value}\\n\""]}]}

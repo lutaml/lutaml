@@ -1,0 +1,74 @@
+lml "1.0"
+
+require "acme/2.0"
+
+models acme {
+  namespace AcmeNamespace {
+    uri "urn:acme:vocab:"
+    prefix acme
+  }
+
+  class Profile {
+    definition "Profile manifest of the Acme language profile."
+
+    attribute name {
+      type String
+      cardinality 1
+    }
+
+    attribute version {
+      type String
+      cardinality 1
+    }
+
+    attribute namespace {
+      type String
+      cardinality 1
+    }
+
+    attribute uri {
+      type String
+      cardinality 1
+    }
+
+    attribute evaluator, String
+
+    attribute constructs {
+      type String
+      cardinality 1..n
+    }
+  }
+
+  class Widget {
+    definition "A foreign widget."
+
+    attribute id {
+      type String
+      cardinality 1
+    }
+
+    attribute label, String
+  }
+}
+
+instance "acme" acme::Profile {
+  name = "acme"
+
+  version = "2.0"
+
+  namespace = "acme"
+
+  uri = "urn:acme:vocab:"
+
+  evaluator = "acme-runtime"
+
+  constructs = ["acme::Widget"]
+}
+
+instances AcmeWidgets {
+  instance "ACME_001" acme::Widget {
+    id = "ACME_001"
+
+    label = "Preserved foreign widget"
+  }
+}
