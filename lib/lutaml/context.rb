@@ -239,31 +239,153 @@ module Lutaml
 
       # Build a deeply frozen, Ractor-shareable copy of configuration
       # state.
+      #
+      # The copy runs while model classes are defined, and a class
+      # definition's autoload chain can already have filled most of a
+      # thread's stack: the sts model graph does on the 1 MB Windows
+      # thread stack, where the recursive walk raised SystemStackError.
+      # The walk is therefore iterative — an explicit worklist builds
+      # the graph and an explicit stack finalizes it — and every
+      # container is keyed by identity, so shared references stay shared
+      # and a cyclic structure keeps its cycle instead of recursing
+      # without bound.
       def shareable_copy(value)
         return value unless available?
         return value if ::Ractor.shareable?(value)
 
-        copied = case value
-                 when ::Hash
-                   value.each_with_object({}) do |(key, item), hash|
-                     hash[shareable_copy(key)] = shareable_copy(item)
-                   end
-                 when ::Array
-                   value.map { |item| shareable_copy(item) }
-                 when ::String
-                   value.frozen? ? value : value.dup.freeze
-                 when ::Time
-                   value.dup.freeze
-                 when ::Proc
-                   ::Ractor.shareable?(value) ? value : ::Ractor.make_shareable(value)
-                 else
-                   unless ::Ractor.shareable?(value)
-                     raise TypeError, "cannot share #{value.class}"
-                   end
+        # A Hash holding only shareable values (a mapping snapshot, an
+        # empty container) needs a shallow copy: no worklist, no
+        # finalization stack.
+        if value.is_a?(::Hash)
+          flat = {}
+          value.each do |key, item|
+            unless ::Ractor.shareable?(key) && ::Ractor.shareable?(item)
+              flat = nil
+              break
+            end
+            flat[key] = item
+          end
+          return ::Ractor.make_shareable(flat) if flat
+        end
 
-                   value
-                 end
-        ::Ractor.make_shareable(copied)
+        copies = {}.compare_by_identity
+        created = {}.compare_by_identity
+        children = {}.compare_by_identity
+        work = []
+        root = shareable_child(value, copies, created, work, nil)
+        drain_shareable_work(copies, created, children, work)
+        finalize_shareable_tree(root, children)
+      end
+
+      private
+
+      # The copy of one source node: an already-shareable value as is,
+      # an earlier copy of a container by identity, a fresh container
+      # queued for filling, or a converted leaf. A container copy is
+      # recorded under `owner`, the children list of the container that
+      # holds it, so finalization walks only copied containers.
+      def shareable_child(source, copies, created, work, owner)
+        return source if ::Ractor.shareable?(source)
+
+        copy = copies[source]
+        if copy
+          owner << copy if owner
+          return copy
+        end
+
+        copy = case source
+               when ::Hash
+                 {}
+               when ::Array
+                 []
+               end
+        if copy
+          copies[source] = copy
+          created[copy] = true
+          work << source
+          owner << copy if owner
+          return copy
+        end
+
+        case source
+        when ::String
+          source.frozen? ? source : source.dup.freeze
+        when ::Time
+          source.dup.freeze
+        when ::Proc
+          ::Ractor.make_shareable(source)
+        else
+          raise TypeError, "cannot share #{source.class}"
+        end
+      end
+
+      # Expand every queued container: each child is converted once and
+      # a child container is queued instead of walked in place. A
+      # container key is completed before insertion because a Hash key's
+      # hash code depends on its contents.
+      def drain_shareable_work(copies, created, children, work)
+        until work.empty?
+          source = work.pop
+          destination = copies[source]
+          child_copies = []
+          children[destination] = child_copies
+          if source.is_a?(::Hash)
+            source.each do |key, item|
+              key_copy = shareable_child(
+                key, copies, created, work, child_copies
+              )
+              if (key_copy.is_a?(::Hash) || key_copy.is_a?(::Array)) &&
+                  created.key?(key_copy) && !work.empty?
+                drain_shareable_work(copies, created, children, work)
+              end
+              destination[key_copy] = shareable_child(
+                item, copies, created, work, child_copies
+              )
+            end
+          else
+            source.each do |item|
+              destination << shareable_child(
+                item, copies, created, work, child_copies
+              )
+            end
+          end
+        end
+      end
+
+      # Freeze and mark the copied containers shareable in post-order:
+      # a container is marked once its children are already shareable,
+      # so each make_shareable walk stays one level deep instead of
+      # recursing through the graph. A back edge (a cycle) is skipped,
+      # not followed.
+      def finalize_shareable_tree(root, children)
+        return root if children.empty?
+
+        order = []
+        state = {}.compare_by_identity
+        stack = [[root, false]]
+        until stack.empty?
+          node, leaving = stack.pop
+          if leaving
+            state[node] = :done
+            order << node
+            next
+          end
+          next unless state[node].nil?
+
+          state[node] = :visiting
+          stack << [node, true]
+          node_children = children[node]
+          next unless node_children
+
+          node_children.each do |child|
+            next if state[child] == :visiting
+
+            stack << [child, false] unless state[child] == :done
+          end
+        end
+
+        order.each { |node| ::Ractor.make_shareable(node) }
+        root
       end
     end
 

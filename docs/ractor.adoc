@@ -34,6 +34,14 @@ plan. `Lutaml::Context.available?` and `Lutaml::Context.main?` let integrations
 branch without referencing `Ractor` directly; engines without Ractor always
 run in the main context.
 
+`Lutaml::Context.publish` builds a published snapshot iteratively: the copy
+walks an explicit worklist and finalization stack and keys containers by
+identity, so shared references stay shared, cycles are preserved, and the
+copy does not recurse through the data. Model classes publish their metadata
+while the autoload chain that defines them may already fill a thread's
+stack (the sts model graph does on the 1 MB Windows thread stack), so the
+copy cost must stay flat in the stack.
+
 == What is shared
 
 * Configuration is per-Ractor and seeded from the main Ractor's shareable

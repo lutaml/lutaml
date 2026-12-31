@@ -1180,7 +1180,11 @@ module Lutaml
       # Serializable (lutaml#296). Undeclared types are left to
       # deferred-import resolution.
       def validate_mapped_attribute_types!(mapper_class)
-        (elements + attributes).each do |rule|
+        rules = elements + attributes
+        index = 0
+        while index < rules.length
+          rule = rules[index]
+          index += 1
           target = mapper_class.attributes[rule.to]
           next unless target
 

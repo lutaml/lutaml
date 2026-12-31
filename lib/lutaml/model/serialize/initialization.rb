@@ -12,6 +12,19 @@ module Lutaml
         RACTOR_CHOICES_SLOT = :__lutaml_model_ractor_choice_attributes__
         ENSURE_IMPORTS_DEPTH_SLOT = :__lutaml_model_ensure_imports_depth__
 
+        # The published metadata of a model with no attributes, choices or
+        # register records, and the published mappings of a model with no
+        # mappings. Class definition runs inside the autoload chain of the
+        # declaring file; the empty cases are the common class-header and
+        # first-attribute states, so they share these frozen snapshots
+        # instead of building and copy-publishing equivalent payloads.
+        EMPTY_RACTOR_METADATA = {
+          attributes: {}.freeze,
+          choice_attributes: [].freeze,
+          register_records: {}.freeze,
+        }.freeze
+        EMPTY_RACTOR_MAPPINGS = {}.freeze
+
         # Resolved at load time (this file loads in the main Ractor): on
         # Ruby 3.3 a worker cannot trigger an autoload require (#1866),
         # and the import contract error must be raisable from a worker.
@@ -119,7 +132,30 @@ module Lutaml
             @choice_attributes = source_class.class_choice_attributes
             @register_records = source_class.register_records
             @lutaml_cow_status = 0
-            lutaml_cow_mark_ancestors_shared!(source_class)
+            # The structures this class inherited are about to gain a
+            # second referencer (the new subclass). Every ancestor whose
+            # current object for a structure is the object being shared
+            # must flip from owned-private to owned-shared, or its next
+            # in-place mutation would leak into the new subclass. The
+            # loops are inline: this runs at every class header,
+            # including the innermost frame of a deep autoload chain.
+            structure_index = 0
+            while structure_index < LUTAML_COW_STRUCTURES.length
+              structure = LUTAML_COW_STRUCTURES[structure_index]
+              shared = lutaml_cow_structure(structure)
+              klass = source_class
+              while klass
+                if klass.lutaml_cow_structure(structure).equal?(shared) &&
+                    klass.lutaml_cow_status(structure) == 1
+                  klass.lutaml_cow_set_status!(structure, 2)
+                end
+                break unless klass.is_a?(Class)
+
+                klass = klass.superclass
+                break unless klass.include?(Lutaml::Model::Serialize)
+              end
+              structure_index += 1
+            end
             # A choice binds its owning class and stamps itself onto
             # the attribute options, so a subclass must rebind its
             # choices to itself. Models without choices — the vast
@@ -162,28 +198,6 @@ module Lutaml
           shift = LUTAML_COW_STRUCTURES.index(structure) * 2
           @lutaml_cow_status = ((@lutaml_cow_status || 0) & ~(3 << shift)) |
             (state << shift)
-        end
-
-        # The structures this class inherited are about to gain a second
-        # referencer (the new subclass). Every ancestor whose current
-        # object for a structure is the object being shared must flip
-        # from owned-private to owned-shared, or its next in-place
-        # mutation would leak into the new subclass.
-        def lutaml_cow_mark_ancestors_shared!(source_class)
-          LUTAML_COW_STRUCTURES.each do |structure|
-            shared = lutaml_cow_structure(structure)
-            klass = source_class
-            loop do
-              if klass.lutaml_cow_structure(structure).equal?(shared) &&
-                  klass.lutaml_cow_status(structure) == 1
-                klass.lutaml_cow_set_status!(structure, 2)
-              end
-              break unless klass.is_a?(Class)
-
-              klass = klass.superclass
-              break unless klass.include?(Lutaml::Model::Serialize)
-            end
-          end
         end
 
         def lutaml_cow_structure(structure)
@@ -307,9 +321,16 @@ module Lutaml
         def publish_ractor_metadata!
           return unless Lutaml::Context.main?
 
-          @__lutaml_ractor_metadata__ = Lutaml::Context.publish(
-            ractor_metadata_payload,
-          )
+          empty = (@attributes.nil? || @attributes.empty?) &&
+            (@choice_attributes.nil? || @choice_attributes.empty?) &&
+            (@register_records.nil? || @register_records.empty?)
+          @__lutaml_ractor_metadata__ = if empty
+                                          EMPTY_RACTOR_METADATA
+                                        else
+                                          Lutaml::Context.publish(
+                                            ractor_metadata_payload,
+                                          )
+                                        end
           publish_ractor_mappings!
         rescue StandardError
           nil
@@ -318,15 +339,25 @@ module Lutaml
         def publish_ractor_mappings!
           return unless Lutaml::Context.main?
 
+          @__lutaml_ractor_mappings__ = if @mappings.nil? || @mappings.empty?
+                                          EMPTY_RACTOR_MAPPINGS
+                                        else
+                                          ractor_mappings_snapshot
+                                        end
+        rescue StandardError
+          nil
+        end
+
+        def ractor_mappings_snapshot
           snapshot = {}
-          (@mappings || {}).each do |format, mapping|
+          @mappings.each do |format, mapping|
             snapshot[format] = Marshal.dump(mapping).freeze
           rescue StandardError
             next
           end
-          @__lutaml_ractor_mappings__ = Lutaml::Context.publish(snapshot)
-        rescue StandardError
-          nil
+          return EMPTY_RACTOR_MAPPINGS if snapshot.empty?
+
+          Lutaml::Context.publish(snapshot)
         end
 
         RACTOR_MAPPINGS_SLOT = :__lutaml_model_ractor_mappings__
@@ -350,8 +381,9 @@ module Lutaml
 
         def ractor_metadata_payload
           records = @register_records || {}
-          register_records = records.each_with_object({}) do |(rid, record), hash|
-            hash[rid] = {
+          register_records = {}
+          records.each do |rid, record|
+            register_records[rid] = {
               attributes: ractor_attribute_descriptors(record[:attributes] || {}),
               choice_attributes: ractor_choice_descriptor_list(record[:choice_attributes]),
             }
@@ -368,9 +400,11 @@ module Lutaml
         end
 
         def ractor_attribute_descriptors(attrs)
-          attrs.each_with_object({}) do |(name, attr), hash|
-            hash[name] = ractor_attribute_descriptor(attr)
+          descriptors = {}
+          attrs.each do |name, attr|
+            descriptors[name] = ractor_attribute_descriptor(attr)
           end
+          descriptors
         end
 
         # The shareable descriptor for one attribute. Every attribute
@@ -379,26 +413,28 @@ module Lutaml
         # on the attribute for the options content it was built from and
         # published once.
         def ractor_attribute_descriptor(attr)
-          attr.ractor_descriptor do
-            options = attr.options
-            # The implicit collection default is a lambda closing over the
-            # attribute object, which is not shareable. Drop it from the
-            # snapshot; reconstructing the Attribute re-installs an
-            # equivalent Ractor-local lambda.
-            options = options.except(:default) if attr.implicit_collection_default?
-            choice = options[:choice]
-            if choice.is_a?(Lutaml::Model::Choice)
-              options = options.except(:choice)
-              choice_payload = ractor_choice_descriptor(choice)
-            end
-            Lutaml::Context.publish(
-              {
-                type: ractor_attribute_type(attr),
-                options: options,
-                choice: choice_payload,
-              },
-            )
+          cached = attr.cached_ractor_descriptor
+          return cached if cached
+
+          options = attr.options
+          # The implicit collection default is a lambda closing over the
+          # attribute object, which is not shareable. Drop it from the
+          # snapshot; reconstructing the Attribute re-installs an
+          # equivalent Ractor-local lambda.
+          options = options.except(:default) if attr.implicit_collection_default?
+          choice = options[:choice]
+          if choice.is_a?(Lutaml::Model::Choice)
+            options = options.except(:choice)
+            choice_payload = ractor_choice_descriptor(choice)
           end
+          descriptor = Lutaml::Context.publish(
+            {
+              type: ractor_attribute_type(attr),
+              options: options,
+              choice: choice_payload,
+            },
+          )
+          attr.store_ractor_descriptor(descriptor)
         end
 
         def ractor_attribute_type(attr)

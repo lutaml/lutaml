@@ -612,18 +612,20 @@ module Lutaml
         @implicit_collection_default == true
       end
 
-      # The shareable Ractor metadata descriptor built for this attribute,
-      # memoized for the options content it was built from. A choice stamp
-      # or a restatement mutates the options hash in place, so a changed
-      # options hash rebuilds the descriptor.
-      def ractor_descriptor
-        state = @options.dup
-        return @ractor_descriptor if @ractor_descriptor_state == state
+      # The shareable Ractor metadata descriptor built for this attribute
+      # when it was built from the current options content, else nil. A
+      # choice stamp or a restatement mutates the options hash in place,
+      # so changed options invalidate the descriptor.
+      def cached_ractor_descriptor
+        @ractor_descriptor if @ractor_descriptor_state == @options
+      end
 
-        descriptor = yield
+      # Remember the shareable Ractor metadata descriptor for the current
+      # options content.
+      def store_ractor_descriptor(descriptor)
         unless frozen?
           @ractor_descriptor = descriptor
-          @ractor_descriptor_state = state
+          @ractor_descriptor_state = @options.dup
         end
         descriptor
       end
