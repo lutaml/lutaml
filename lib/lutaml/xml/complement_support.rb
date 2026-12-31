@@ -2,7 +2,7 @@
 
 module Lutaml
   module Xml
-    # XML side of the first-class Complement (SOTA Rung 1): captures the
+    # XML side of the first-class Complement (editing rung 1): captures the
     # unmodeled residue of a parsed element into a
     # {Lutaml::Model::Complement} and merges a complement back into the
     # DataModel tree on put.

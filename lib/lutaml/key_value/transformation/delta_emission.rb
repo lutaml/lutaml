@@ -3,7 +3,7 @@
 module Lutaml
   module KeyValue
     class Transformation
-      # Incremental projection (SOTA Rung 3) for the key-value compiled
+      # Incremental projection (editing rung 3) for the key-value compiled
       # lane. Given a previous emitted document tree (Hash) and a model
       # instance carrying a dirty set, re-emit only the affected subtrees
       # and splice them into the previous document, preserving the full

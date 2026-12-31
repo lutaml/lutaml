@@ -2,9 +2,9 @@
 
 require "spec_helper"
 require "canon"
-require_relative "../../sota/support/lens_laws"
+require_relative "../../lens/support/lens_laws"
 
-# SOTA Rung 1 — first-class Complement.
+# Editing rung 1 — first-class Complement.
 #
 # One Complement per model instance carries the document's unmodeled
 # residue (unknown children, text/comment/PI residue, namespaces seen
@@ -367,7 +367,7 @@ module ComplementSpec
   def self.canonical?(left, right)
     return true if left == right
 
-    SotaLensLaws::XmlOracle.new.equivalent?(left, right)
+    LensLaws::XmlOracle.new.equivalent?(left, right)
   rescue StandardError
     false
   end

@@ -2,7 +2,7 @@
 
 module Lutaml
   module Model
-    # SOTA Rung 3 — incremental projection (delta put).
+    # Editing rung 3 — incremental projection (delta put).
     #
     # The key-value compiled lanes (Hash, JSON, YAML, TOML) track which
     # attributes of an instance changed after a full render. A delta put

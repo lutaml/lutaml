@@ -3,10 +3,10 @@
 begin
   require "rspec/core/rake_task"
 
-  namespace :sota do
-    desc "Run the executable SOTA lens-laws property suite"
+  namespace :lens do
+    desc "Run the executable lens-laws property suite"
     RSpec::Core::RakeTask.new(:laws) do |task|
-      task.pattern = "spec/sota/**/*_spec.rb"
+      task.pattern = "spec/lens/**/*_spec.rb"
       task.verbose = false
     end
   end
