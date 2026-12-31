@@ -34,8 +34,11 @@ gem 'lutaml'
 
 [source,bash]
 ----
-lutaml-model compare PATH_1 PATH_2 -m MODEL_FILE -r ROOT_CLASS
+lutaml compare PATH_1 PATH_2 -m MODEL_FILE -r ROOT_CLASS
 ----
+
+The legacy `lutaml-model compare` entrypoint remains available as a
+deprecated alias; see `docs/deprecations.adoc`.
 
 === Required Parameters
 
@@ -92,7 +95,7 @@ Compare two XML files:
 
 [source,bash]
 ----
-lutaml-model compare data/file1.xml data/file2.xml \
+lutaml compare data/file1.xml data/file2.xml \
   -m models/document.rb \
   -r TermiumExtract
 ----
@@ -129,7 +132,7 @@ Compare an XML file with a JSON file:
 
 [source,bash]
 ----
-lutaml-model compare data/source.xml data/target.json \
+lutaml compare data/source.xml data/target.json \
   -m models/document.rb \
   -r TermiumExtract
 ----
@@ -138,7 +141,7 @@ Compare YAML with XML:
 
 [source,bash]
 ----
-lutaml-model compare config.yml data.xml \
+lutaml compare config.yml data.xml \
   -m models/document.rb \
   -r TermiumExtract
 ----
@@ -149,7 +152,7 @@ When files are identical (100% similarity):
 
 [source,bash]
 ----
-lutaml-model compare data/file1.xml data/file1.xml \
+lutaml compare data/file1.xml data/file1.xml \
   -m models/document.rb \
   -r TermiumExtract
 ----
@@ -171,12 +174,12 @@ When migrating data between formats:
 [source,bash]
 ----
 # Validate XML to JSON conversion
-lutaml-model compare original.xml converted.json \
+lutaml compare original.xml converted.json \
   -m models/schema.rb \
   -r MyModel
 
 # Check YAML to TOML migration
-lutaml-model compare config.yml config.toml \
+lutaml compare config.yml config.toml \
   -m models/config.rb \
   -r ConfigModel
 ----
@@ -186,7 +189,7 @@ lutaml-model compare config.yml config.toml \
 [source,bash]
 ----
 # Compare before and after data processing
-lutaml-model compare input/raw_data.xml output/processed_data.xml \
+lutaml compare input/raw_data.xml output/processed_data.xml \
   -m models/data_model.rb \
   -r DataRecord
 ----
@@ -196,7 +199,7 @@ lutaml-model compare input/raw_data.xml output/processed_data.xml \
 [source,bash]
 ----
 # Compare production vs development configs
-lutaml-model compare config/production.yml config/development.yml \
+lutaml compare config/production.yml config/development.yml \
   -m models/config.rb \
   -r AppConfig
 ----

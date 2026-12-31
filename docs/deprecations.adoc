@@ -19,7 +19,7 @@ owner together with the version number.
 | `Lutaml::Model::Schema::JsonSchema` | `Lutaml::Json::Schema::JsonSchema` | Constant alias.
 | `Lutaml::Model::Schema::YamlSchema` | `Lutaml::Yaml::Schema::YamlSchema` | Constant alias.
 | `Lutaml::KeyValue::Mapping#root`, `#no_root`, `#root_name`, `#no_root?` | `#key`, `#no_key?`, `#key_name` | Key-value wrapper is a key, not an XML root.
-| `exe/lutaml-model` legacy compare CLI | Root `lutaml` CLI (tracked in lutaml/lutaml#1833) | Executable remains installed while CLI convergence is in progress.
+| `exe/lutaml-model` legacy compare CLI | `lutaml compare` (root `lutaml` CLI) | The unified `lutaml compare` command now wraps the same implementation. The legacy executable remains installed for compatibility; removal timeline is undecided (lutaml/lutaml#1833).
 | `lutaml-model` gem name | `lutaml` gem (0.12 line) | See the migration announcement; compatibility shim depends on `lutaml`.
 |===
 

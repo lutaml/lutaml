@@ -109,7 +109,7 @@ otherwise: the leptris plan lane parses strictly (malformed input
 raises `InvalidFormatError`), while the standard pipeline recovers
 whatever its engine recovers — Nokogiri recovers most malformed input
 into a best-effort tree. `from_xml(xml, strict: true)` asks for the
-raising contract on every lane; the `lutaml-model compare` command
+raising contract on every lane; the `lutaml compare` command
 always parses strictly.
 
 Version floor note: leptris 1.9.320+ retains child-row namespace
