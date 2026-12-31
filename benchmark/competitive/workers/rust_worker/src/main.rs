@@ -386,7 +386,8 @@ fn run(job: &Value) -> Result<Value, String> {
         for spec in list {
             let kind = spec.get("kind").and_then(|v| v.as_str()).unwrap_or("");
             let outcome = match kind {
-                "lml" | "compile" => run_lml_case(spec, scratch_dir),
+                "lml" | "compile" | "json_parse_validate" | "json_roundtrip"
+                | "xml_roundtrip" => run_lml_case(spec, scratch_dir),
                 "capability_probe" => Ok(json!({
                     "id": spec.get("id").cloned().unwrap_or(Value::Null),
                     "status": "unsupported",
