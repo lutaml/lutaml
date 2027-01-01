@@ -16,6 +16,10 @@ module Lutaml
             register = Lutaml::Model::Config.default_register
             plan = PlanCompiler.compile(model_class, register)
             return nil unless plan
+            # A declared data class (`model DataClass`) is built by the
+            # interpretive construction path, not the Serializable-bound
+            # hydrator (#1208).
+            return nil if plan[:declared_model]
 
             document = ::Leptris::XML.parse(xml)
             root = document.root

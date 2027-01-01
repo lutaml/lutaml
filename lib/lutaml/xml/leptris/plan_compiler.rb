@@ -254,6 +254,20 @@ module Lutaml
 
             mapping = model_class.mappings_for(:xml, register)
             return nil unless mapping && compilable_mapping?(mapping)
+
+            # A mapping class delegating to a declared data class (the
+            # `model DataClass` macro; relaton's Bibdata/ItemData shape)
+            # still compiles for serialization, where the plan serializer
+            # walks the declared model class (delegated_model_plan_spec).
+            # Hydration stays interpretive for that child: the hydrator's
+            # construction machinery is Serializable-bound and would build
+            # the declaring class instead of the declared model class
+            # (#1208). The plan and its tree carry the declared class so
+            # the hydrator and the complement scanner defer the row.
+            declared_model = if model_class.respond_to?(:model)
+                               data_class = model_class.model
+                               data_class unless data_class.equal?(model_class)
+                             end
             # Ordered/mixed models ride the plan path while the flag is
             # on (the default): the per-node ordered hydration beats the
             # interpretive lane on time but allocates above the
@@ -279,15 +293,16 @@ module Lutaml
             return opt_out!(:all_attributes) if all_attributes_rule &&
               model_class.attributes(register)[all_attributes_rule.to].nil?
 
-            # map_all (map_all_content) under a declared element
-            # hydrates content nil on the plan lane: the engine
-            # materializes raw captures only for element-less models,
-            # so the shape silently dropped content (lutaml#1167).
-            # The interpretive path's scoped capture handles it;
-            # per-element raw captures (map_element with raw: :element)
-            # keep the fast lane.
-            return opt_out!(:element_with_raw) if mapping.element_name &&
-              mapping.raw_mapping
+            # map_all (map_all_content) hydrates content nil on the plan
+            # lane, for a declared-element model (lutaml#1167) and for
+            # a type-only (rootless) model embedded in a parent:
+            # the compiled raw row's name matches no element, so the
+            # engine walk captures nothing and the attribute stays nil
+            # while to_xml emits an empty element. The interpretive
+            # path's scoped capture handles the shape; per-element raw
+            # captures (map_element with raw: :element) keep the fast
+            # lane.
+            return opt_out!(:element_with_raw) if mapping.raw_mapping
 
             rows = []
             attr_rows = [] # [[rule, attr, row_name, delegate]] hydration metadata
@@ -666,10 +681,12 @@ module Lutaml
             # carries neither key.
             tree[:mapping] = mapping
             tree[:mapping_register] = register
+            tree[:declared_model] = declared_model if declared_model
 
             { descriptor: descriptor, tree: tree, rows: compiled,
               attr_rows: attr_rows, mapping: mapping,
               model_class: model_class,
+              declared_model: declared_model,
               row_tags: row_tags, namespaced: namespaced,
               shared_collections: shared_collections,
               all_attributes_rule: all_attributes_rule,
