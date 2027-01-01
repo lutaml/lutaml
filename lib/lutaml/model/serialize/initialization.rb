@@ -896,7 +896,9 @@ module Lutaml
         # class- or parent-defined initialize makes the owner the class.)
         def constructs_through_initialize?
           if Lutaml::Context.main?
-            @constructs_through_initialize ||=
+            return @constructs_through_initialize if defined?(@constructs_through_initialize)
+
+            @constructs_through_initialize =
               instance_method(:initialize).owner != Lutaml::Model::Serialize::Builder
           else
             cache = Lutaml::Context.local(:__lutaml_constructs_through_initialize__, {})
@@ -916,7 +918,9 @@ module Lutaml
         # through the seeded constructor.
         def constructs_through_custom_new?
           if Lutaml::Context.main?
-            @constructs_through_custom_new ||=
+            return @constructs_through_custom_new if defined?(@constructs_through_custom_new)
+
+            @constructs_through_custom_new =
               !constructs_through_initialize? && method(:new).owner != Class
           else
             cache = Lutaml::Context.local(:__lutaml_constructs_through_custom_new__, {})
