@@ -102,7 +102,8 @@ module Release
       if crate_versions != [ext["crate_version"]]
         errors << "Cargo.toml lutaml-rs dependency versions #{crate_versions} do not match #{ext['crate_version']}"
       end
-      magnus = cargo[/^magnus\s*=\s*"=([^"]+)"/, 1]
+      magnus = cargo[/^magnus\s*=\s*"=([^"]+)"/, 1] ||
+        cargo[/^magnus\s*=\s*\{\s*version\s*=\s*"=([^"]+)"/, 1]
       errors << "Cargo.toml magnus version #{magnus} does not match #{ext['magnus_version']}" unless magnus == ext["magnus_version"]
       rb_sys = cargo[/^rb-sys\s*=\s*\{\s*version\s*=\s*"=([^"]+)"/, 1]
       errors << "Cargo.toml rb-sys version #{rb_sys} does not match #{ext['rb_sys_version']}" unless rb_sys == ext["rb_sys_version"]

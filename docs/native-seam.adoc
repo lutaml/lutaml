@@ -616,6 +616,7 @@ matrix check; the native differential and benchmark gates run:
 ruby scripts/release/native_bridge.rb validate --docs
 bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb
 bundle exec rspec spec/lutaml/native_lml_differential_spec.rb
+bundle exec rspec spec/lutaml/native_stream_spec.rb
 bundle exec rake performance:native_kv
 bundle exec ruby -Ilib bench/bench_native_lml.rb
 ```

@@ -88,24 +88,35 @@
       "issue": "https://github.com/lutaml/lutaml/issues/2137"
     },
     {
+      "atom": "stream",
+      "status": "shipped",
+      "lane": "streaming",
+      "formats": [
+        "jsonl",
+        "yamls"
+      ],
+      "minimum_version": "0.1.0",
+      "issue": null
+    },
+    {
       "atom": "stream_jsonl",
-      "status": "planned",
+      "status": "shipped",
       "lane": "streaming",
       "formats": [
         "jsonl"
       ],
-      "minimum_version": null,
-      "issue": "https://github.com/lutaml/lutaml/issues/2138"
+      "minimum_version": "0.1.0",
+      "issue": null
     },
     {
       "atom": "stream_yamls",
-      "status": "planned",
+      "status": "shipped",
       "lane": "streaming",
       "formats": [
         "yamls"
       ],
-      "minimum_version": null,
-      "issue": "https://github.com/lutaml/lutaml/issues/2138"
+      "minimum_version": "0.1.0",
+      "issue": null
     },
     {
       "atom": "lml_parse",
@@ -195,16 +206,16 @@
     },
     {
       "id": "streaming",
-      "status": "planned",
+      "status": "shipped",
       "formats": [
         "jsonl",
         "yamls"
       ],
       "capabilities": [
+        "stream",
         "stream_jsonl",
         "stream_yamls"
-      ],
-      "issue": "https://github.com/lutaml/lutaml/issues/2138"
+      ]
     },
     {
       "id": "lml_grammar_canon",
@@ -240,13 +251,17 @@
       "kv_fused",
       "kv_hydrate",
       "lml_parse",
-      "registry"
+      "registry",
+      "stream",
+      "stream_jsonl",
+      "stream_yamls"
     ],
     "minimum_extension_version": "0.1.0",
     "documented_commands": [
       "ruby scripts/release/native_bridge.rb validate --docs",
       "bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb",
       "bundle exec rspec spec/lutaml/native_lml_differential_spec.rb",
+      "bundle exec rspec spec/lutaml/native_stream_spec.rb",
       "bundle exec rake performance:native_kv",
       "bundle exec ruby -Ilib bench/bench_native_lml.rb"
     ]
