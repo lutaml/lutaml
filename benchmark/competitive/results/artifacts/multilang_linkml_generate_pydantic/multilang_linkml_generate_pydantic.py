@@ -78,7 +78,7 @@ linkml_meta = LinkMLMeta({'default_prefix': 'pub',
                           'prefix_reference': 'https://example.org/lutaml/bench/publication'},
                   'xsd': {'prefix_prefix': 'xsd',
                           'prefix_reference': 'http://www.w3.org/2001/XMLSchema#'}},
-     'source_file': '/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/fixtures/linkml/publication.linkml.yaml'} )
+     'source_file': '/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/fixtures/linkml/publication.linkml.yaml'} )
 
 class Status(str, Enum):
     draft = "draft"

@@ -1,7 +1,7 @@
 # Competitive benchmark results
 
 Generated: 2026-12-31T15:58:45Z
-Commit: `fbf09d91b10cddc1cb0716c4fec2c2f72575bb6c` (sota-2103-bench)
+Commit: `fbf09d91b10cddc1cb0716c4fec2c2f72575bb6c` (lens-2103-bench)
 Host: Apple M1 Max (10 logical CPUs), Darwin 23.1.0 Darwin Kernel Version 23.1.0: Mon Oct  9 21:27:24 PDT 2023; root:xnu-10002.41.9~6/RELEASE_ARM64_T6000
 Load average: 266.29 269.18 258.25 (1m 5m 15m, recorded at start)
 Ruby: 4.0.7 (arm64-darwin23, YJIT=false)
@@ -28,7 +28,7 @@ LutaML library version: 0.12.74
 | LinkML | python | available | 1.12.2 | importlib.util.find_spec("linkml") |
 | xsdata | python | available | 26.10 | importlib.util.find_spec("xsdata") |
 | datamodel-code-generator | python | available | 0.92.0 | importlib.util.find_spec("datamodel_code_generator") |
-| LutaML TypeScript | node | available | 0.1.2 | package.json lookup in /Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.competitors/node_modules |
+| LutaML TypeScript | node | available | 0.1.2 | package.json lookup in /Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.competitors/node_modules |
 | PolyXML | node | available | 0.44.0 | package.json lookup for @polyxml/node or polyxml |
 | LutaML Rust (lutaml-rs =0.1.8) | rust | available | 0.1.8 | cargo/rustc: cargo 1.98.0 (797e8a9bc 2026-08-05) (Homebrew), rustc 1.98.0 (88d9e12ae 2026-08-18) (Homebrew) |
 | Fern (Fern-style API SDK generator) | node | not_applicable | - | Fern generates API SDKs from API definitions; it does not consume LML or XSD model schemas, so it has no comparable data-binding workload. |

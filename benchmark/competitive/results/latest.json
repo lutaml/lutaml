@@ -7,10 +7,10 @@
     "warmup": 1,
     "timeout_s": 1200,
     "only": null,
-    "python": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.venv/bin/python",
+    "python": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.venv/bin/python",
     "node": "node",
-    "node_modules": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.competitors/node_modules",
-    "rust_worker": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/workers/rust_worker/target/release/lutaml-bench-worker"
+    "node_modules": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.competitors/node_modules",
+    "rust_worker": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/workers/rust_worker/target/release/lutaml-bench-worker"
   },
   "environment": {
     "collected_at": "2026-12-31T15:53:06Z",
@@ -46,11 +46,11 @@
     },
     "git": {
       "commit": "fbf09d91b10cddc1cb0716c4fec2c2f72575bb6c",
-      "branch": "sota-2103-bench",
+      "branch": "lens-2103-bench",
       "tracked_changes": false
     },
     "python": {
-      "executable": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.venv/bin/python",
+      "executable": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.venv/bin/python",
       "version": "3.12.16",
       "packages": {
         "lutaml": {
@@ -85,34 +85,34 @@
           "version": "4.26.0"
         }
       },
-      "probe_command": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
+      "probe_command": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
     },
     "node": {
       "executable": "node",
       "version": "v24.24.0",
-      "node_modules": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.competitors/node_modules",
+      "node_modules": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.competitors/node_modules",
       "packages": {
         "lutaml": {
           "available": true,
           "version": "0.1.2",
-          "path": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.competitors/node_modules/lutaml/package.json"
+          "path": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.competitors/node_modules/lutaml/package.json"
         },
         "polyxml": {
           "available": true,
           "version": "0.23.0",
-          "path": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.competitors/node_modules/polyxml/package.json"
+          "path": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.competitors/node_modules/polyxml/package.json"
         },
         "@polyxml/node": {
           "available": true,
           "version": "0.44.0",
-          "path": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.competitors/node_modules/@polyxml/node/package.json"
+          "path": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.competitors/node_modules/@polyxml/node/package.json"
         }
       }
     },
     "rust": {
       "cargo": "cargo 1.98.0 (797e8a9bc 2026-08-05) (Homebrew)",
       "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18) (Homebrew)",
-      "worker_binary": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/workers/rust_worker/target/release/lutaml-bench-worker",
+      "worker_binary": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/workers/rust_worker/target/release/lutaml-bench-worker",
       "worker_built": true
     },
     "load_average": [
@@ -242,7 +242,7 @@
       "version": "0.1.4",
       "reason": null,
       "probe": "importlib.util.find_spec(\"lutaml\")",
-      "probe_command": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
+      "probe_command": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
     },
     {
       "tool": "pydantic",
@@ -252,7 +252,7 @@
       "version": "2.13.5",
       "reason": null,
       "probe": "importlib.util.find_spec(\"pydantic\")",
-      "probe_command": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
+      "probe_command": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
     },
     {
       "tool": "msgspec",
@@ -262,7 +262,7 @@
       "version": "0.22.0",
       "reason": null,
       "probe": "importlib.util.find_spec(\"msgspec\")",
-      "probe_command": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
+      "probe_command": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
     },
     {
       "tool": "linkml",
@@ -272,7 +272,7 @@
       "version": "1.12.2",
       "reason": null,
       "probe": "importlib.util.find_spec(\"linkml\")",
-      "probe_command": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
+      "probe_command": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
     },
     {
       "tool": "xsdata",
@@ -282,7 +282,7 @@
       "version": "26.10",
       "reason": null,
       "probe": "importlib.util.find_spec(\"xsdata\")",
-      "probe_command": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
+      "probe_command": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
     },
     {
       "tool": "datamodel_codegen",
@@ -292,7 +292,7 @@
       "version": "0.92.0",
       "reason": null,
       "probe": "importlib.util.find_spec(\"datamodel_code_generator\")",
-      "probe_command": "/Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
+      "probe_command": "/Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.venv/bin/python -c <package probe>"
     },
     {
       "tool": "lutaml-typescript",
@@ -301,7 +301,7 @@
       "status": "available",
       "version": "0.1.2",
       "reason": null,
-      "probe": "package.json lookup in /Users/mulgogi/src/wt/sota-2103-bench/benchmark/competitive/.competitors/node_modules",
+      "probe": "package.json lookup in /Users/mulgogi/src/wt/lens-2103-bench/benchmark/competitive/.competitors/node_modules",
       "probe_command": "node --version"
     },
     {
