@@ -375,6 +375,16 @@ module Lutaml
       def type(context_or_register = nil)
         return if unresolved_type.nil?
 
+        # The default-register resolution is memoized on the attribute and
+        # stable for its lifetime (the same cache the fast path below
+        # fills). Returning it first keeps the per-value cast path off the
+        # main-Ractor predicate; a worker's reconstructed Attribute does
+        # not carry this cache and takes the worker branch below.
+        if defined?(@cached_type_default) && @cached_type_default &&
+            (context_or_register.nil? || context_or_register == :default)
+          return @cached_type_default
+        end
+
         # A Class literal is already a type, but the main Ractor still
         # runs register type substitutions over it (a flavour replacing a
         # base model type). Non-main Ractors read the shareable attribute
@@ -659,22 +669,32 @@ module Lutaml
       # intermediate checks per value. Generation-guarded like
       # #type's register cache: a replaced register context flushes it.
       def fast_scalar_type(register)
-        generation = GlobalContext.context_generation
         cache = (@fast_scalar_types ||= {}.compare_by_identity)
+        # The default register's type resolution is cached for the
+        # attribute's lifetime (see #type), so its fast-scalar verdict is
+        # too; skip the generation read on the dominant scalar cast path.
+        if !register || register == :default
+          return cache[register] ||= fast_scalar_type_for(register)
+        end
+
+        generation = GlobalContext.context_generation
         if @fast_scalar_generation != generation
           cache.clear
           @fast_scalar_generation = generation
         end
 
-        cache[register] ||= begin
-          resolved = type(register)
-          resolved if resolved.is_a?(Class) &&
-            resolved < Lutaml::Model::Type::Value &&
-            resolved != Lutaml::Model::Type::Hash &&
-            !union? && !collection? && @options[:ref_model_class].nil? &&
-            !self.class.custom_from_probe?(resolved)
-        end
+        cache[register] ||= fast_scalar_type_for(register)
       end
+
+      def fast_scalar_type_for(register)
+        resolved = type(register)
+        resolved if resolved.is_a?(Class) &&
+          resolved < Lutaml::Model::Type::Value &&
+          resolved != Lutaml::Model::Type::Hash &&
+          !union? && !collection? && @options[:ref_model_class].nil? &&
+          !self.class.custom_from_probe?(resolved)
+      end
+      private :fast_scalar_type_for
 
       def cast_value(value, register)
         if value.is_a?(::String) && (fast = fast_scalar_type(register))

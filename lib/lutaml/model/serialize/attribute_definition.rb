@@ -146,7 +146,8 @@ module Lutaml
                 complex_names << name
               end
             end
-            [marks, simple_ivars, lazy_ivars, complex_names].freeze
+            [marks.freeze, simple_ivars.freeze, lazy_ivars.freeze,
+             complex_names.freeze].freeze
           end
         end
 
@@ -286,8 +287,20 @@ module Lutaml
           marks_line = if marks.empty?
                          "@using_default = {}"
                        else
-                         pairs = marks.map { |k, v| "#{k.inspect} => #{v}" }
-                         "@using_default = { #{pairs.join(', ')} }"
+                         # One frozen mark table per class and register,
+                         # shared by every walk-seeded instance: the
+                         # constructor-equivalent all-false state is the
+                         # same for all of them, and the writers copy it
+                         # on the first mark that differs. The generated
+                         # method reads the private constant directly, so
+                         # a seed pays no per-instance Hash allocation.
+                         marks_const = walk_state_marks_constant_name(register_id)
+                         if const_defined?(marks_const, false)
+                           remove_const(marks_const)
+                         end
+                         const_set(marks_const, marks)
+                         private_constant(marks_const)
+                         "@using_default = #{marks_const}"
                        end
           simple_lines = simple_ivars.map { |ivar| "#{ivar} = nil" }
           lazy_lines = lazy_ivars.map do |ivar|
@@ -307,6 +320,11 @@ module Lutaml
               #{complex_lines.join("\n")}
             end
           RUBY
+        end
+
+        def walk_state_marks_constant_name(register_id)
+          hex = register_id.to_s.unpack1("H*").upcase
+          :"LUTAML_INTERNAL_WALK_MARKS_X_#{hex}"
         end
 
         # Historical getter shape for punctuation-named attributes and
@@ -621,13 +639,14 @@ module Lutaml
           return if setter_defined && !enum_shorthand_names.include?(name.to_s)
 
           # class_eval'd bodies cannot close over locals; a hidden
-          # define_method accessor holds the Attribute handle.
+          # accessor resolves the Attribute handle for the register the
+          # setter already read once.
           attr_reader_method = :"__attribute_definition_#{name}"
           reader_defined = method_defined?(attr_reader_method, false)
           unless reader_defined
             class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
-              def #{attr_reader_method}
-                self.class.attributes(lutaml_register)[#{name.inspect}]
+              def #{attr_reader_method}(register)
+                self.class.attributes(register)[#{name.inspect}]
               end
             RUBY
           end
@@ -647,7 +666,8 @@ module Lutaml
             class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
               def #{name}=(value)
                 value_set_for(:#{name})
-                value = __attribute_definition_#{name}.cast_value(value, lutaml_register)
+                register = lutaml_register
+                value = __attribute_definition_#{name}(register).cast_value(value, register)
                 current = @#{name}
                 # Untouched: the shared sentinel, or — sparse seed — no
                 # ivar at all. A nil the caller stored is a state of its
@@ -688,7 +708,8 @@ module Lutaml
             class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
               def #{name}=(value)
                 value_set_for(:#{name})
-                value = __attribute_definition_#{name}.cast_value(value, lutaml_register)
+                register = lutaml_register
+                value = __attribute_definition_#{name}(register).cast_value(value, register)
                 @#{name} = value
                 record_mutation_collection(:#{name}, value)
               end
@@ -703,7 +724,8 @@ module Lutaml
             class_eval(<<~RUBY, __FILE__, __LINE__ + 1) # rubocop:disable Style/DocumentDynamicEvalDefinition
               def #{name}=(value)
                 value_set_for(:#{name})
-                value = __attribute_definition_#{name}.cast_value(value, lutaml_register)
+                register = lutaml_register
+                value = __attribute_definition_#{name}(register).cast_value(value, register)
                 @#{name} = value
                 record_mutation(:#{name}, value)
               end

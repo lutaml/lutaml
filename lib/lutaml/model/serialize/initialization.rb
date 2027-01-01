@@ -301,7 +301,7 @@ module Lutaml
             cached = (@merged_attributes_cache ||= {})[register_id]
             return cached if cached
 
-            ensure_imports!(register) if finalized?
+            ensure_imports!(register) if @finalized
             # ensure_imports! may re-entrantly run clear_cache (restrict /
             # import resolution), which nils @merged_attributes_cache —
             # compute the merge first and re-materialize the memo store
@@ -310,7 +310,7 @@ module Lutaml
             merged = @attributes.merge(@register_records[register_id][:attributes])
             (@merged_attributes_cache ||= {})[register_id] = merged
           else
-            ensure_imports!(register) if finalized?
+            ensure_imports!(register) if @finalized
             @attributes
           end
         end

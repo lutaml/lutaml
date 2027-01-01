@@ -291,7 +291,9 @@ module Lutaml
       # Worker-side application of the walk seed plan (#1003, #1853).
       def lutaml_seed_walk_state(plan)
         marks, simple_ivars, lazy_ivars, complex_names = plan
-        @using_default = marks.dup
+        # The plan's mark table is frozen shared content; the writers copy
+        # it before recording a mark that differs.
+        @using_default = marks
         simple_ivars.each { |ivar| instance_variable_set(ivar, nil) }
         lazy_ivars.each { |ivar| instance_variable_set(ivar, LAZY_EMPTY_COLLECTION) }
         complex_names.each do |name|
@@ -368,8 +370,13 @@ module Lutaml
         # (using_default? answers true without a hash). Writing a true
         # mark into that state is a no-op; allocating the hash just to
         # store the value the nil state already answers was paid per
-        # absent attribute on the sparse deserialization seed.
-        @using_default[attribute_name] = true if @using_default
+        # absent attribute on the sparse deserialization seed. The walk
+        # seed's shared mark table is frozen and is copied on first write.
+        marks = @using_default
+        return unless marks
+
+        marks = @using_default = marks.dup if marks.frozen?
+        marks[attribute_name] = true
       end
 
       # The absent-attribute seeding of instantiate's per-pair pass, for
@@ -472,14 +479,37 @@ module Lutaml
 
       def value_set_for(attribute_name)
         # Only allocate hash when transitioning from "all defaults" (nil)
-        # Hash.new(true) ensures unset keys still return true
-        @using_default ||= ::Hash.new(true)
-        @using_default[attribute_name] = false
+        # Hash.new(true) ensures unset keys still return true.
+        marks = @using_default
+        if marks
+          if marks.frozen?
+            # A shared walk-seed mark table already marks every declared
+            # attribute false: a false mark is a no-op, any other write
+            # copies the table first.
+            return if marks[attribute_name] == false
+
+            marks = @using_default = marks.dup
+          end
+          marks[attribute_name] = false
+        else
+          @using_default = ::Hash.new(true)
+          @using_default[attribute_name] = false
+        end
       end
 
       def values_set_for(attribute_names)
-        @using_default ||= ::Hash.new(true)
-        attribute_names.each { |name| @using_default[name] = false }
+        marks = @using_default
+        if marks
+          if marks.frozen?
+            return if attribute_names.all? { |name| marks[name] == false }
+
+            marks = @using_default = marks.dup
+          end
+          attribute_names.each { |name| marks[name] = false }
+        else
+          @using_default = ::Hash.new(true)
+          attribute_names.each { |name| @using_default[name] = false }
+        end
       end
 
       def using_default?(attribute_name)
