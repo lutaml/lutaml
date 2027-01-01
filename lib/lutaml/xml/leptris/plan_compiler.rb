@@ -237,6 +237,17 @@ module Lutaml
 
           private
 
+          # A mapping class that declares a separate instance model
+          # (`model ItemData`): the interpretive attribute cast constructs
+          # the declared class, while a compiled plan would hydrate the
+          # declaring mapping class. Such a child is hydrated through the
+          # interpretive island path and needs its source node.
+          def declared_model_class?(type)
+            type.is_a?(Class) &&
+              type.include?(::Lutaml::Model::Serialize) &&
+              (declared = type.model) && declared != type
+          end
+
           def build(model_class, register)
             return nil unless model_class.is_a?(Class) &&
               model_class.include?(::Lutaml::Model::Serialize)
@@ -436,6 +447,12 @@ module Lutaml
                   # — needs the node handed down (#1355 parity).
                   needs_nodes = true if child.nil? || child[:ordered] ||
                     child[:records_order]
+                  # A class declaring a separate instance model (`model
+                  # ItemData`) hydrates through the attribute's
+                  # interpretive cast on the source node (the plan
+                  # hydrator's island path), so the node buckets must
+                  # carry that child's element.
+                  needs_nodes = true if declared_model_class?(type)
                   compiled_entry, row = child_row_for(
                     rule, attr, type, child, delegate_ref, model_ns,
                     child_local_form(child, type, register, model_ns, rule,

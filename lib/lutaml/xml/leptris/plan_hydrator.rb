@@ -758,12 +758,14 @@ module Lutaml
                 # use), the subtree fragment-parses interpretively.
                 if buckets && row_memo[idx]
                   child_type, child_plan, child_register, contested = row_memo[idx]
-                  if child_plan.nil?
+                  if child_plan.nil? || delegated_model_type?(child_type)
                     # The child's plan opted out (its compile returned
-                    # nil — shared_collection_unsafe and friends): the
-                    # island path. Each source node casts through the
-                    # attribute's full interpretive machinery — the
-                    # child_deferred semantics on this row.
+                    # nil — shared_collection_unsafe and friends), or
+                    # the class declares a separate instance model
+                    # (`model ItemData`): the island path. Each source
+                    # node casts through the attribute's full
+                    # interpretive machinery — the child_deferred
+                    # semantics on this row.
                     contested_uri = if plan[:contested_names]&.include?(name)
                                       child_type_uri(attr, register)
                                     end
@@ -874,12 +876,14 @@ module Lutaml
                 spellings[[rule, attr]] << grouped[spelling.to_s].to_a
               when :nested
                 child_type, child_plan, child_register, contested = row_memo[idx]
-                if child_plan.nil?
+                if child_plan.nil? || delegated_model_type?(child_type)
                   # The child's plan opted out (its compile returned
-                  # nil — shared_collection_unsafe and friends): the
-                  # island path. Each source node casts through the
-                  # attribute's full interpretive machinery — the
-                  # child_deferred semantics on this row.
+                  # nil — shared_collection_unsafe and friends), or
+                  # the class declares a separate instance model
+                  # (`model ItemData`): the island path. Each source
+                  # node casts through the attribute's full
+                  # interpretive machinery — the child_deferred
+                  # semantics on this row.
                   contested_uri = if plan[:contested_names]&.include?(name)
                                     child_type_uri(attr, register)
                                   end
@@ -1175,6 +1179,17 @@ module Lutaml
               type.include?(::Lutaml::Model::Serialize)
 
             type.mappings_for(:xml, register)&.namespace_uri
+          end
+
+          # A mapping class declaring a separate instance model (`model
+          # ItemData`): the interpretive attribute cast builds the declared
+          # class, while hydrate() would build the declaring mapping class.
+          # Its child rows take the island path (attr.cast on the source
+          # node), exactly like a plan-less child.
+          def delegated_model_type?(type)
+            type.is_a?(Class) &&
+              type.include?(::Lutaml::Model::Serialize) &&
+              (declared = type.model) && declared != type
           end
 
           def contested_name?(plan, rule)
