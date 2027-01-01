@@ -1,6 +1,6 @@
 {
   "schema": "lutaml-sota-targets-v1",
-  "methodology": "Floor = the minimum competitive bar for the current release line; stretch = the SOTA target. Deterministic targets use Ruby allocation counts (total_allocated_objects), loaded feature/file counts, or per-unit allocations divided by the fixture's known element/object count, so they do not depend on CPU speed or host load. Ratio targets divide a LutaML case metric by a raw parser/serializer baseline (or a peer runtime lane) measured in the same run, so host load largely cancels; absolute wall times are deliberately not used as targets because shared hosts vary. Raw baselines are engine floors without schema binding, not equivalent work: ratio targets bound orchestration overhead while allocation targets carry the main SOTA bar. A target whose case/lane was not run (for example competitors unavailable without setup_competitors.sh, or the Rust lane without a built worker) reports no_data and is never estimated. Targets are aspirational and may report below_floor; the per-row status is the finding, not a gate that fails the run.",
+  "methodology": "Floor = the minimum competitive bar for the current release line; stretch = the SOTA target. Deterministic targets use Ruby allocation counts (total_allocated_objects), loaded feature/file counts, or per-unit allocations divided by the fixture's known element/object count, so they do not depend on CPU speed or host load. Ratio targets divide a LutaML case metric by a raw parser/serializer baseline (or a peer runtime lane) measured in the same run, so host load largely cancels; absolute wall times are deliberately not used as targets because shared hosts vary. Raw baselines are engine floors without schema binding, not equivalent work: ratio targets bound orchestration overhead while allocation targets carry the main SOTA bar. A target whose case/lane was not run (for example competitors unavailable without setup_competitors.sh, or the Rust lane without a built worker) reports no_data and is never estimated. Targets are aspirational and may report below_floor; the per-row status is the finding, not a gate that fails the run. External workload targets (ISO 10303 part41/SRL) evaluate wall time and peak process-tree RSS measured from the MXG build report/log or a live RSS-monitored staged build; they report no_data when those external artifacts are absent, and the harness prints the exact commands to obtain them.",
   "targets": [
     {
       "id": "xml-features-parse-allocs",
@@ -256,6 +256,36 @@
       "stretch": 15000,
       "unit": "allocations",
       "basis": "LML Ruby compile of publication.lml (1,657 bytes); warm compile (first compile adds grammar/autoload work)."
+    },
+    {
+      "id": "iso10303-part41-wall",
+      "suite": "iso10303",
+      "external_workload": "iso10303-part41",
+      "metric": "wall_s",
+      "floor": 60.0,
+      "stretch": 30.0,
+      "unit": "s",
+      "basis": "Owner target from metanorma/mxg#133 (next-graph t2b): the full ISO 10303 part41 staged build must complete in under 1 minute wall time. Current baseline: 721.79 s real (isolate-41.log) / 718.32 s report duration on a loaded host; an 89-line source expands to a 93,311-line/1.2 MB preprocessed document, 5.28 MB semantic XML, 13.14 MB presentation XML, and 5.1 MB HTML. Breakdown: parse 66.5 s, attach 31.6 s, part-html 465.1 s (semantic 126.3 s, presentation 292.6 s, html 26.2 s), schema-docs-html 70.6 s, preprocess 2.9 s."
+    },
+    {
+      "id": "iso10303-part41-peak-rss",
+      "suite": "iso10303",
+      "external_workload": "iso10303-part41",
+      "metric": "peak_rss_gb",
+      "floor": 4.5,
+      "stretch": 3.0,
+      "unit": "GB",
+      "basis": "Streaming/memory ceiling for the part41 staged build. Current baseline: 4.29 GB max RSS (4,287,332,352 bytes, /usr/bin/time -l in isolate-41.log); step peaks in the isolate report reach 4.19 GB (part-html) and 4.18 GB (schema-docs-html). Metric uses decimal GB (bytes / 1e9)."
+    },
+    {
+      "id": "iso10303-srl-peak-rss",
+      "suite": "iso10303",
+      "external_workload": "iso10303-srl",
+      "metric": "peak_rss_gb",
+      "floor": 8.0,
+      "stretch": 6.0,
+      "unit": "GB",
+      "basis": "Owner target from metanorma/mxg#133 (next-graph t2b): the full SRL build (43 descriptors) must stay at or below 8 GB RSS. Current reported worker RSS is ~10.3 GB; the target is evaluated only from a measured full-SRL peak artifact (ISO10303_SRL_PEAK_JSON or --iso10303-run-srl) and reports no_data otherwise."
     }
   ]
 }

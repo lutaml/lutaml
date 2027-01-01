@@ -52,6 +52,13 @@ In brief:
   floor and stretch values (deterministic allocation/per-unit/loaded-feature
   metrics or same-run ratios). Missing lanes report `no_data`; targets never
   cause the run to fail.
+* ISO 10303 external workloads (part41 staged build under 60 s wall, full
+  SRL at or below 8 GB RSS) are opt-in through `--iso10303` /
+  `--iso10303-run-part41` / `--iso10303-run-srl`; they ingest the MXG
+  report/log or run the exact staged MXG command under a process-tree RSS
+  monitor. Missing external artifacts report `unavailable` with the exact
+  command; see `benchmark/competitive/README.adoc` and
+  link:sota-performance-report.adoc[SOTA performance report].
 
 == Phase-level profiler
 

@@ -15,11 +15,13 @@ require_relative "format_fixtures"
 require_relative "baselines"
 require_relative "load_probes"
 require_relative "sota_targets"
+require_relative "iso10303"
 
 module CompetitiveBench
   class Runner
     SCHEMA = "lutaml-competitive-benchmark-v1"
     SUITES = %w[xml multilang standards formats].freeze
+    EXTRA_SELECTIONS = %w[iso10303].freeze
 
     LANE_META = {
       "lutaml-ruby-leptris" => {
@@ -92,6 +94,7 @@ module CompetitiveBench
           rust_worker: @options[:rust_worker],
         )
         @env["lutaml"] = { "library_version" => Environment.library_version }
+        @iso_probe = Iso10303.probe(iso_paths)
         @availability = build_availability
 
         suites = []
@@ -107,6 +110,17 @@ module CompetitiveBench
                  else
                    []
                  end
+        @external_workloads = if iso10303_requested?
+                                Iso10303.measure(
+                                  all_paths: iso_paths,
+                                  run_part41: @options[:iso10303_run_part41],
+                                  run_srl: @options[:iso10303_run_srl],
+                                  timeout: @options[:iso10303_timeout] || 1800,
+                                  workers: @options[:iso10303_workers] || 1,
+                                )
+                              else
+                                []
+                              end
 
         preserve_artifacts(suites)
         @env["load_average_end"] = ProcessStats.load_average
@@ -175,6 +189,15 @@ module CompetitiveBench
 
     def load_probes_enabled?
       @options[:only].nil? || @options[:only].include?("formats")
+    end
+
+    def iso10303_requested?
+      @options[:iso10303] || @options[:iso10303_run_part41] ||
+        @options[:iso10303_run_srl]
+    end
+
+    def iso_paths
+      Iso10303.paths(root: @options[:iso10303_root])
     end
 
     def availability_entry(tool, label, runtime, available, version: nil,
@@ -259,6 +282,32 @@ module CompetitiveBench
           probe: probe["probe"],
         )
       end
+
+      iso_probe = @iso_probe
+      part41_reason = if iso_probe.dig("part41", "status") != "available"
+                        iso_probe.dig("part41", "reason")
+                      elsif !iso10303_requested?
+                        "available; pass --iso10303 to ingest the report/log or " \
+                          "--iso10303-run-part41 to run the build"
+                      end
+      entries << availability_entry(
+        "iso10303-part41", "ISO 10303 part41 build (MXG, external)", "mxg",
+        iso_probe.dig("part41", "status") == "available",
+        reason: part41_reason,
+        probe: iso_probe.dig("part41", "command"),
+      )
+      srl_reason = if iso_probe.dig("srl", "status") != "available"
+                     iso_probe.dig("srl", "reason")
+                   elsif !iso10303_requested?
+                     "available; pass --iso10303 (with ISO10303_SRL_PEAK_JSON) or " \
+                       "--iso10303-run-srl to measure the full SRL build"
+                   end
+      entries << availability_entry(
+        "iso10303-srl", "ISO 10303 SRL build (MXG, external)", "mxg",
+        iso_probe.dig("srl", "status") == "available",
+        reason: srl_reason,
+        probe: iso_probe.dig("srl", "command"),
+      )
 
       python = @env["python"] || {}
       py_reason_base = "not installed in #{@options[:python]}"
@@ -2107,6 +2156,7 @@ module CompetitiveBench
         "fixtures" => @fixtures,
         "availability" => @availability,
         "loads" => Array(@loads),
+        "external_workloads" => Array(@external_workloads),
         "suites" => suites,
         "totals" => {
           "cases" => all_cases.length,

@@ -107,6 +107,48 @@ RSpec.describe "Competitive benchmark SOTA targets" do
     end
   end
 
+  it "evaluates external workload targets and reports no_data when unavailable" do
+    result = sample_result.merge(
+      "external_workloads" => [
+        { "id" => "iso10303-part41", "status" => "ok",
+          "metrics" => { "wall_s" => 721.79, "peak_rss_gb" => 4.287 } },
+        { "id" => "iso10303-srl", "status" => "unavailable",
+          "reason" => "no full SRL measurement artifact", "metrics" => {} },
+      ],
+    )
+    targets = [
+      { "id" => "part41-wall", "suite" => "iso10303",
+        "external_workload" => "iso10303-part41", "metric" => "wall_s",
+        "floor" => 60.0, "stretch" => 30.0, "unit" => "s" },
+      { "id" => "part41-rss", "suite" => "iso10303",
+        "external_workload" => "iso10303-part41", "metric" => "peak_rss_gb",
+        "floor" => 4.5, "stretch" => 3.0, "unit" => "GB" },
+      { "id" => "srl-rss", "suite" => "iso10303",
+        "external_workload" => "iso10303-srl", "metric" => "peak_rss_gb",
+        "floor" => 8.0, "stretch" => 6.0, "unit" => "GB" },
+      { "id" => "missing-external", "suite" => "iso10303",
+        "external_workload" => "not-run", "metric" => "wall_s",
+        "floor" => 60.0, "stretch" => 30.0 },
+    ]
+
+    Dir.mktmpdir do |dir|
+      evaluated = CompetitiveBench::SotaTargets.evaluate(
+        result, write_targets(dir, targets)
+      )
+      rows = evaluated["rows"].to_h { |row| [row["id"], row] }
+
+      expect(rows["part41-wall"]["actual"]).to eq(721.79)
+      expect(rows["part41-wall"]["status"]).to eq("below_floor")
+      expect(rows["part41-wall"]["external_workload"]).to eq("iso10303-part41")
+      expect(rows["part41-rss"]["actual"]).to eq(4.287)
+      expect(rows["part41-rss"]["status"]).to eq("floor")
+      expect(rows["srl-rss"]["status"]).to eq("no_data")
+      expect(rows["srl-rss"]["reason"]).to include("unavailable")
+      expect(rows["missing-external"]["status"]).to eq("no_data")
+      expect(rows["missing-external"]["reason"]).to include("--iso10303")
+    end
+  end
+
   it "defines a valid targets file and never estimates missing cases" do
     definitions = CompetitiveBench::SotaTargets.load_targets
     targets = definitions.fetch("targets")

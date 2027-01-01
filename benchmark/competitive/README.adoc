@@ -97,6 +97,9 @@ contains:
 * `loads` (fresh-process library-load probes: require CPU, process wall,
   loaded feature/file counts, per-gem file counts, allocations, RSS) when the
   formats suite or a full run executes them
+* `external_workloads` (ISO 10303 part41 and full SRL metrics from the MXG
+  build report/log or a live RSS-monitored staged build; unavailable entries
+  carry the exact command)
 * `targets` (SOTA target evaluation from `targets.json`: definitions,
   per-row actual/floor/stretch/status, and summary; missing lanes are
   `no_data`)
@@ -381,6 +384,79 @@ and CPU milliseconds as directional, allocation counts as deterministic, and
 same-run phase ratios as the reliable signal. On macOS without `/proc`,
 `peak_rss_kb` falls back to the current RSS (the profile records both current
 RSS and the process peak where `/proc` exposes `VmHWM`).
+
+== ISO 10303 part41 and full SRL (external MXG workloads)
+
+`lib/iso10303.rb` adds the ISO 10303 external workloads and their owner
+performance targets (metanorma/mxg#133 / next-graph t2b):
+
+* *part41*: full staged build under 60 s wall time, with a streaming/memory
+  ceiling target for peak RSS (floor 4.5 GB / stretch 3.0 GB). Baseline on
+  the available run: 721.79 s real (log) and 718.32 s report duration, peak
+  RSS 4.29 GB (4,287,332,352 bytes), from an 89-line source that expands to a
+  93,311-line/1.2 MB preprocessed document, 5.28 MB semantic XML, 13.14 MB
+  presentation XML, and 5.4 MB HTML.
+* *full SRL* (43 descriptors): peak RSS at or below 8 GB (floor 8.0 GB /
+  stretch 6.0 GB), measured across the worker process tree. The target
+  reports `no_data` until a full-SRL measurement artifact exists; the current
+  reported worker RSS is ~10.3 GB.
+
+The harness never fabricates an external result. Ingesting existing artifacts
+is read-only and opt-in:
+
+[source,sh]
+----
+# Ingest the existing part41 report/log (and SRL peak JSON if present)
+bundle exec ruby benchmark/competitive/run.rb --only iso10303 --iso10303 \
+  --output-dir /tmp/lutaml-iso10303
+
+# Live part41 build, wrapped in a process-tree RSS monitor
+bundle exec ruby benchmark/competitive/run.rb --only iso10303 \
+  --iso10303-run-part41 --iso10303-timeout 1800
+
+# Live full SRL build, wrapped in a process-tree RSS monitor
+bundle exec ruby benchmark/competitive/run.rb --only iso10303 \
+  --iso10303-run-srl --iso10303-workers 1 --iso10303-timeout 7200
+
+# Direct MXG commands (from the SRL data tree)
+RELATON_USE_API=0 BUNDLE_GEMFILE=/tmp/nextgraph-img-wt/Gemfile \
+BUNDLE_DISABLE_LOCAL_REVISION_CHECK=true \
+bundle exec ./mxg build input.yml --staged --staged-workers 1 \
+  --staged-shard-isolate iso-10303-41
+RELATON_USE_API=0 BUNDLE_GEMFILE=/tmp/nextgraph-img-wt/Gemfile \
+BUNDLE_DISABLE_LOCAL_REVISION_CHECK=true \
+bundle exec ./mxg build input.yml --staged --staged-workers 1
+----
+
+Path overrides: `ISO10303_SRL_ROOT` (or `--iso10303-root`), `MXG_WORKTREE`,
+`ISO10303_PART41_SOURCE_ROOT`, `ISO10303_PART41_LOG`, and
+`ISO10303_SRL_PEAK_JSON`. The live runner resolves MXG at
+`$MXG_WORKTREE/mxg` (default `/tmp/nextgraph-img-wt/mxg`) and passes an
+isolated `--out-root` so the external data tree is not mutated; the SRL peak
+JSON contract is `{"wall_s", "peak_rss_bytes" | "peak_rss_gb", "workers",
+"worker_peak_rss_bytes", "measured_at"}`. Missing paths/artifacts appear as
+`unavailable` entries with the exact command, and the two availability rows
+(`iso10303-part41`, `iso10303-srl`) report whether the external tree is
+reachable.
+
+`iso10303_profile.rb` profiles the Lutaml/Moxml layer share of the part41
+artifacts under the MXG stack lock:
+
+[source,sh]
+----
+RELATON_USE_API=0 BUNDLE_GEMFILE=/tmp/nextgraph-img-wt/Gemfile \
+BUNDLE_DISABLE_LOCAL_REVISION_CHECK=true \
+bundle exec ruby benchmark/competitive/iso10303_profile.rb \
+  --mode artifacts --root /private/tmp/mxg-iso10303-data/3-suma-iso-10303-srl-run1 \
+  --output-dir /tmp/iso10303-profile
+----
+
+Modes: `artifacts` (report/log summary), `ceradoc` (Ceradoc parse plus the
+Lutaml YAML cache fixed-point sequence), `semantic` (source parse, document
+model build, `root.to_xml`, plan eligibility), `moxml` (raw Moxml
+parse/emit of the semantic/presentation XML), and `all`. The measured
+breakdown and Rust-hook routing are in link:../../docs/sota-performance-report.adoc[SOTA
+performance report].
 
 == Method
 

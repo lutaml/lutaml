@@ -55,6 +55,10 @@ module CompetitiveBench
         lines.concat(load_table(result))
         lines << ""
       end
+      if Array(result["external_workloads"]).any?
+        lines.concat(external_section(result))
+        lines << ""
+      end
       (result["suites"] || []).each do |suite|
         lines.concat(render_suite(suite))
         lines << ""
@@ -145,6 +149,55 @@ module CompetitiveBench
       lines
     end
 
+    def external_section(result)
+      entries = Array(result["external_workloads"])
+      lines = ["## ISO 10303 external workloads (MXG/SRL)", ""]
+      lines << "External workloads run outside this repository (MXG worktree and " \
+               "ISO 10303 data tree). Measurements are read from the MXG build " \
+               "report/log or a live process-tree RSS-monitored run; missing " \
+               "artifacts report `unavailable` with the exact command."
+      lines << ""
+      lines << "| Workload | Status | Wall s | Peak RSS GB | Checks | Details / command |"
+      lines << "| --- | --- | --- | --- | --- | --- |"
+      entries.each do |entry|
+        metrics = entry["metrics"] || {}
+        checks = Array(entry["checks"]).map do |check|
+          state = check["passed"] ? "pass" : "fail"
+          "#{check['name']}=#{state} (#{num(check['actual'])} <= #{num(check['ceiling'])})"
+        end.join("; ")
+        details = []
+        if entry["status"] == "ok"
+          steps = %w[parse_s attach_s part_html_s semantic_s presentation_s html_s
+                     schema_docs_html_s schema_docs_compile_s preprocess_s]
+                  .filter_map do |key|
+                    next if metrics[key].nil?
+
+                    "#{key}=#{num(metrics[key])}"
+                  end
+          details << steps.join(", ") unless steps.empty?
+          bytes = %w[preprocessed_bytes semantic_xml_bytes presentation_xml_bytes
+                     html_bytes].filter_map do |key|
+            next if metrics[key].nil?
+
+            "#{key}=#{metrics[key]}"
+          end
+          details << "bytes: #{bytes.join(', ')}" unless bytes.empty?
+          source = entry["source"] || {}
+          details << "source: #{source.map { |k, v| "#{k}=#{v}" }.join(', ')}" unless source.empty?
+          if metrics["preprocessed_lines"]
+            details << "preprocessed_lines=#{metrics['preprocessed_lines']}"
+          end
+        else
+          details << "reason: #{entry['reason']}"
+          details << "command: `#{entry['command']}`"
+        end
+        lines << "| #{cell(entry['id'])} | #{cell(entry['status'])} | " \
+                 "#{num(metrics['wall_s'])} | #{num(metrics['peak_rss_gb'])} | " \
+                 "#{cell(checks.empty? ? '-' : checks)} | #{cell(details.join('; '))} |"
+      end
+      lines
+    end
+
     def render_suite(suite)
       lines = []
       lines << "## #{suite['title']}"
@@ -221,7 +274,8 @@ module CompetitiveBench
       targets["rows"].each do |row|
         actual = row["actual"].nil? ? "-" : format_target_value(row)
         basis = row["reason"] && row["status"] == "no_data" ? "no_data: #{row['reason']}" : row["basis"]
-        lines << "| `#{row['id']}` | #{cell(row['case_id'] || row['load_target'])} / " \
+        workload = row["case_id"] || row["load_target"] || row["external_workload"]
+        lines << "| `#{row['id']}` | #{cell(workload)} / " \
                  "#{cell(row['metric'])}#{row['ratio'] ? ' (ratio)' : ''} | #{cell(actual)} | " \
                  "#{cell(format_target_bound(row, row['floor']))} | " \
                  "#{cell(format_target_bound(row, row['stretch']))} | #{cell(row['status'])} | " \

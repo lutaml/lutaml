@@ -28,8 +28,9 @@ module CompetitiveBench
       definitions = load_targets(path)
       cases = index_cases(result)
       loads = index_loads(result)
+      external = index_external(result)
       rows = Array(definitions["targets"]).map do |target|
-        evaluate_target(target, cases, loads)
+        evaluate_target(target, cases, loads, external)
       end
       {
         "schema" => "lutaml-sota-targets-evaluation-v1",
@@ -38,6 +39,14 @@ module CompetitiveBench
         "summary" => summarize(rows),
         "rows" => rows,
       }
+    end
+
+    def index_external(result)
+      Array(result["external_workloads"]).each_with_object({}) do |entry, out|
+        next unless entry["id"]
+
+        out[entry["id"]] = entry
+      end
     end
 
     def index_cases(result)
@@ -58,7 +67,7 @@ module CompetitiveBench
       end
     end
 
-    def evaluate_target(target, cases, loads)
+    def evaluate_target(target, cases, loads, external = {})
       metric = target.fetch("metric")
       base = {
         "id" => target.fetch("id"),
@@ -75,10 +84,11 @@ module CompetitiveBench
         "baseline_case_id" => target["baseline_case_id"],
         "load_target" => target["load_target"],
         "baseline_load_target" => target["baseline_load_target"],
+        "external_workload" => target["external_workload"],
         "basis" => target["basis"],
       }
 
-      value, reason = resolve_value(target, cases, loads)
+      value, reason = resolve_value(target, cases, loads, external)
       if value.nil?
         return base.merge(
           "actual" => nil,
@@ -98,7 +108,24 @@ module CompetitiveBench
       )
     end
 
-    def resolve_value(target, cases, loads)
+    def resolve_value(target, cases, loads, external = {})
+      if target["external_workload"]
+        name = target["external_workload"]
+        entry = external[name]
+        if entry.nil?
+          return [nil, "external workload #{name.inspect} not measured in this run " \
+                       "(pass --iso10303 to the harness)"]
+        end
+        unless entry["status"] == "ok"
+          return [nil, "external workload #{name} is #{entry['status']}: #{entry['reason']}"]
+        end
+        metric = target.fetch("metric")
+        value = entry.dig("metrics", metric)
+        return [nil, "external workload metric #{metric} missing"] if value.nil?
+
+        return [value, nil]
+      end
+
       if target["load_target"]
         entry = loads[target["load_target"]]
         return [nil, "load target #{target['load_target'].inspect} not run"] if entry.nil?

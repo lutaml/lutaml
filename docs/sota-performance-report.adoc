@@ -645,6 +645,203 @@ leptris output path; fused YAML/TOML native KV source lanes; native LML
 compile/precompiled grammar; native/leaner Turtle parser.
 |===
 
+== ISO 10303 part41 and full SRL (external MXG workloads)
+
+The owner targets from next-graph t2b / metanorma/mxg#133 are a full ISO
+10303 part41 staged build under 60 seconds wall time and a full SRL build
+(43 descriptors) at or below 8 GB RSS. The workloads and new targets are
+wired into the competitive harness through
+`benchmark/competitive/lib/iso10303.rb`; they are opt-in because the MXG
+worktree and ISO 10303 data tree are external to this repository. Exact
+commands for the MXG versions measured here (worktree `/tmp/nextgraph-img-wt`
+at lock `e6d1b4ac6`, metanorma core `8a297c85c`, ceradoc 3.0.63, LutaML
+0.12.74, Moxml 0.6.97):
+
+[source,sh]
+----
+# from /private/tmp/mxg-iso10303-data/3-suma-iso-10303-srl-run1
+RELATON_USE_API=0 BUNDLE_GEMFILE=/tmp/nextgraph-img-wt/Gemfile \
+BUNDLE_DISABLE_LOCAL_REVISION_CHECK=true \
+bundle exec ./mxg build input.yml --staged --staged-workers 1 \
+  --staged-shard-isolate iso-10303-41
+RELATON_USE_API=0 BUNDLE_GEMFILE=/tmp/nextgraph-img-wt/Gemfile \
+BUNDLE_DISABLE_LOCAL_REVISION_CHECK=true \
+bundle exec ./mxg build input.yml --staged --staged-workers 1
+----
+
+Recorded artifact paths: descriptor
+`.../3-suma-iso-10303-srl-run1/documents/iso-10303-41/input.yml`, part41
+report `.../build/report-isolate-iso-10303-41.json`, log
+`/tmp/srl-run1-logs/isolate-41.log`, preprocessed document
+`.../build/targets/parts/iso-10303-41/preprocessed-document/document.adoc`,
+semantic XML `.../part-html/document.xml`, presentation XML
+`.../part-html/document.presentation.xml`, and HTML
+`.../part-html/document.html`. The data root currently does not contain a
+`./mxg` executable; the harness live runner resolves
+`/tmp/nextgraph-img-wt/mxg`, and the exact command text is recorded in the
+availability table.
+
+=== Baseline and target evaluation
+
+* **part41 wall**: 721.79 s real (`isolate-41.log`: 583.49 s user, 41.59 s
+  sys) and 718.32 s report duration; target floor 60 s / stretch 30 s; status
+  `below_floor` in the ingested run. The 89-line, 3.6 KB source expands to
+  93,311 lines / 1,196,309 bytes preprocessed; 5,279,397 bytes / 5,839 lines
+  semantic XML; 13,137,894 bytes presentation XML; 5,396,623 bytes HTML.
+* **part41 peak RSS**: 4,287,332,352 bytes = 4.287 GB decimal (3.993 GiB);
+  isolate report step peaks are 4.19 GB (`schema-docs-html`),
+  4.16 GB (`part-html`), and 2.12 GB (`attached-document`). Target floor
+  4.5 GB / stretch 3.0 GB (streaming/memory ceiling); status `floor` in the
+  ingested run.
+* **full SRL peak RSS**: target floor 8.0 GB / stretch 6.0 GB. The current
+  reported worker RSS from the next-graph run is ~10.3 GB; no full-SRL peak
+  artifact exists yet (`build/srl-peak.json` absent), so the harness reports
+  `iso10303-srl` as `unavailable` and the target as `no_data`. A measured
+  value comes from `ISO10303_SRL_PEAK_JSON` or `--iso10303-run-srl`, which
+  wraps the exact command with a process-tree RSS monitor and writes the
+  peak contract; nothing is estimated.
+
+Step breakdown from the part41 report and log (seconds):
+
+[cols="3,2,4"]
+|===
+| Step / stage | Duration | Notes
+
+| `part-html` (`metanorma.compile-documents`)
+| 465.08 (log compile total 446.6)
+| semantic 126.3, presentation 292.6, html 26.2, xml 0.4; document.adoc
+| `schema-docs-html`
+| 70.59 (sum of 24 doc compile totals 69.5)
+| 24 schema documents, ~2.4 to 3.9 s each
+| `parsed-document` (`ceradoc.parse`)
+| 66.50 | Ceradoc parse plus MXG graph work and Lutaml cache encoding
+| `attached-document` (`ceradoc.attach`)
+| 31.64 | Attach schema clauses; GraphCache encoding of the attached graph
+| `preprocessed-document`
+| 2.90 | metanorma.preprocess
+| `schema-collection` (part41)
+| 5.73 | expressir collection
+| `part-schemas/*/schema-collection`
+| ~50 total | 37 part schema collections (max 18.76 for iso-10303-50)
+|===
+
+=== Lutaml/Moxml-layer share (measured under the MXG lock)
+
+The `iso10303_profile.rb` tool reproduces these measurements (modes
+`ceradoc`, `semantic`, `moxml`, `artifacts`); the reported run used the MXG
+lock bundle on the loaded host.
+
+[cols="3,2,2,2,4"]
+|===
+| Measured phase | CPU ms | Wall ms | Allocations | Share / interpretation
+
+| `Ceradoc.parse_file(preprocessed)` | 30,323 | 37,829 | 6,560,454 | raw CoreModel parse
+| Lutaml YAML sequence (3 `to_yaml` + 2 `from_yaml`) | 17,043 | 19,603 | 8,988,012 | 36.0% CPU / 57.8% allocations of parse+roundtrip; 6,810,396 YAML bytes
+| MXG `parsed-document` stage total | 66,505 | - | - | includes parse, cache encode, needs/provides/report
+| Semantic `Builder::Source.parse` | 126,666 | 148,197 | 117,377,774 | 84.7% CPU / 92.1% allocations of semantic pieces
+| Semantic document builder | 14,445 | 75,213 | 6,707,154 | 9.7% CPU / 5.3% allocations
+| `root.to_xml` (5.28 MB semantic XML) | 8,049 | 10,880 | 3,321,197 | 5.4% CPU / 2.6% allocations; Lutaml XML hook
+| Raw Moxml leptris parse, semantic XML | 544 to 870 | 1,148 to 2,856 | 251,571 to 317,749 | <1% of 126.3 s semantic stage
+| Raw Moxml leptris parse, presentation XML | 1,121 to 1,217 | 2,473 to 4,738 | 790,162 to 790,277 | <0.5% of 292.6 s presentation stage; emit 40 to 42 ms
+|===
+
+The MXG GraphCache `encode_lutaml` path (`lib/next_graph/graph_cache.rb`)
+calls `to_yaml` on the model, parses it back, re-emits `canonical`, parses
+it again, and emits once more to check a fixed point. On part41 that is
+three full YAML serializations and two full YAML deserializations of a
+6.81 MB document, costing 17.0 s CPU and 9.0 million allocations (36% of the
+measured parse-plus-roundtrip CPU and 58% of its allocations). The
+`attached-document` stage (31.6 s) runs the same graph-cache encoding over
+the attached graph — whose children include the document model — so it is
+the second-largest Lutaml serialization surface after the semantic source
+parse. The semantic stage itself is dominated by `Builder::Source.parse`
+(126.7 s CPU, 117.4 million allocations), which includes Ceradoc's AsciiDoc
+parse and the registered plugin/source hooks; Lutaml document construction
+and XML serialization together are 15.0% of semantic CPU (7.9% of
+allocations), with `root.to_xml` alone at 8.05 s and 3.32 million
+allocations.
+
+=== Routing Rust hooks to mxg#133 targets
+
+* **XML fast lane (#247)** — hook: `Metanorma::Input::Document#process`
+  (`lib/metanorma/input/document.rb` in metanorma core `8a297c85c`) ends with
+  `root.to_xml(declaration: true, encoding: "UTF-8", escape_entities: true,
+  indent: 0)`, measured at 8.05 s CPU / 3.32 million allocations producing
+  5.28 MB. Blocker: `PlanCompiler.compile(Metanorma::Iso::Document::Root)`
+  returns a plan but `PlanSerializer.serializable?` is false, with plan stats
+  `element_with_raw=9, cycle=2836, content_raw=2, derived=3,
+  shared_collection_unsafe=1`; in current main the native XML emitter option
+  gate also rejects the declaration/encoding/escape_entities/indent options.
+  The measurable hook is a plan-serializer/native emitter path that accepts
+  the document root's options; the root mapping has 19 attributes and 19
+  rules, with 13 rows and 13 tree children compiled before the raw/cycle
+  opt-outs.
+* **XML streaming (#248)** — hooks: the 5.28 MB semantic XML string is
+  reparsed by `semantic_bibdata` (`Moxml.parse`) and by the presentation
+  converter; the 13.14 MB presentation XML string is parsed again for HTML.
+  Raw Moxml parse/emit is only 0.54 to 1.26 s of the 292.6 s presentation
+  stage, so replacing parse alone will not move the target: the 292.6 s is
+  Isodoc/Ruby DOM traversal and mutation. Streaming must remove the full
+  string and dual full-DOM retention (part41 peak 4.29 GB, SRL ceiling 8 GB)
+  and provide streaming-capable node access/XPath, because `Metanorma::
+  Presentation` rewrites nodes and queries across the whole tree. Blocker:
+  broad random-access Moxml/XPath/namespace mutation surface used by
+  Isodoc; section-level streaming would need a redesign of the presentation
+  and HTML legs rather than an adapter swap.
+* **Plan wire (#250/#249)** — hooks: MXG `GraphCache#encode_lutaml`
+  (`lib/next_graph/graph_cache.rb:427` and `:284`) for `.ceradoc:document@1`
+  cache entries (measured 17.0 s CPU / 8.99 M allocations in the triple
+  round-trip; `parsed-document` 66.5 s and `attached-document` 31.6 s), and
+  the Lutaml `root.to_xml` emission above. A plan-wire/native codec that
+  replaces YAML model round-trips with one serialization plus a digest (or a
+  native plan wire) removes most of the cache cost; the blocker is
+  `GraphCache`'s fixed-point contract (`klass.from_yaml`, byte-identical
+  `to_yaml`) over dynamically built Ceradoc CoreModel classes, plus the
+  ineligible `Metanorma::Iso::Document::Root` plan serializer for the XML
+  wire.
+* **moxml-rs (#128/#129)** — hooks: `Metanorma::Input::Document#validate`
+  (`Moxml.new(:leptris).parse(xml)`), `semantic_bibdata`, and the Isodoc
+  presentation/HTML DOM operations. Raw Moxml leptris parse/emit on the
+  semantic and presentation artifacts is fast (0.54 to 1.26 s parse, 20 to
+  42 ms emit) and allocation-light relative to the 292.6 s presentation
+  stage; value comes from accelerating node traversal, XPath, selection, and
+  mutation used by Isodoc, not parse alone. Blocker: Isodoc uses a wide
+  Moxml surface (XPath, namespace declarations, node replacement, fragments,
+  HTML rendering); moxml-rs must reach API parity on those operations and
+  keep the Leptris engine semantics, with a per-operation fallback during
+  migration.
+* **MXG/Ceradoc source parse** — the single largest measured contributor is
+  `Builder::Source.parse` (126.7 s CPU, 117.4 M allocations): Ceradoc
+  AsciiDoc parse plus plugin hooks in the semantic stage, not Lutaml XML or
+  Moxml. Any plan-wire or streaming work that only accelerates XML emission
+  leaves this 85% share untouched; routing this path needs Ceradoc-side
+  streaming/native parse or a leaner document-model build direct from the
+  native parser shape. The standalone `ceradoc.parse` MXG stage also parses
+  the same preprocessed document once more before compilation, so a shared
+  parsed model or streaming hand-off to `Metanorma::Input::Document` is a
+  measurable duplicate-work hook.
+
+=== Harness commands for these workloads
+
+[source,sh]
+----
+# Ingest existing artifacts (read-only); prints external_workloads + targets
+bundle exec ruby benchmark/competitive/run.rb --only iso10303 --iso10303 \
+  --output-dir /tmp/lutaml-iso10303
+
+# Live monitored runs (isolated --out-root under /tmp)
+bundle exec ruby benchmark/competitive/run.rb --only iso10303 \
+  --iso10303-run-part41 --iso10303-timeout 1800
+bundle exec ruby benchmark/competitive/run.rb --only iso10303 \
+  --iso10303-run-srl --iso10303-workers 1 --iso10303-timeout 7200
+
+# Lutaml/Moxml-layer profile under the MXG lock
+RELATON_USE_API=0 BUNDLE_GEMFILE=/tmp/nextgraph-img-wt/Gemfile \
+BUNDLE_DISABLE_LOCAL_REVISION_CHECK=true \
+bundle exec ruby benchmark/competitive/iso10303_profile.rb \
+  --mode all --output-dir /tmp/iso10303-profile
+----
+
 == Limitations and follow-ups
 
 * All timings in this report were collected on a heavily loaded host; only
@@ -653,6 +850,14 @@ compile/precompiled grammar; native/leaner Turtle parser.
 * The phase profiler's default run covers small and medium tiers; the large
   tier was run selectively for XML only (`--slow --only xml`), not for KV,
   LML, or Turtle large tiers.
+* ISO 10303 part41/SRL are external MXG workloads: the part41 baseline was
+  ingested from the existing report/log generated on the loaded host
+  (721.79 s, 4.29 GB), and the full SRL build was not run here, so
+  `iso10303-srl` reports `no_data` until a measured peak artifact exists.
+  The Lutaml/Moxml-layer profile numbers were measured under the MXG lock on
+  the loaded host; allocation counts and shares are deterministic, while
+  absolute CPU/wall times are directional. The MXG worktree and data tree
+  were only read; live runs write an isolated `--out-root`.
 * The full harness run used `--samples 1` and pinned competitor environments
   from the repository setup scripts; timing ratios involving very small raw
   baselines (for example raw leptris parse at 0.08 to 0.26 ms) are sensitive
