@@ -242,7 +242,7 @@ module Lutaml
               model_class.include?(::Lutaml::Model::Serialize)
 
             mapping = model_class.mappings_for(:xml, register)
-            return nil unless compilable_mapping?(mapping)
+            return nil unless mapping && compilable_mapping?(mapping)
             # Ordered/mixed models ride the plan path while the flag is
             # on (the default): the per-node ordered hydration beats the
             # interpretive lane on time but allocates above the
@@ -1071,6 +1071,8 @@ module Lutaml
           end
 
           def compilable_mapping?(mapping)
+            return false if mapping.nil?
+
             # Mapping's uniform interface: root_mappings defaults to
             # false on the base (KeyValue overrides with its own).
             #
@@ -1181,8 +1183,9 @@ module Lutaml
           # bound to the URI (#754 adoption semantics on the engine).
           def plan_namespace(_model_class, mapping, _register)
             # Mapping's uniform interface: namespace_class defaults
-            # to nil on the base (Xml overrides).
-            ns_class = mapping.namespace_class
+            # to nil on the base (Xml overrides). A deferred child may
+            # have no XML mapping yet (mappings_for returns nil).
+            ns_class = mapping&.namespace_class
             return nil unless ns_class&.uri
 
             { exact: ns_class.uri.to_s,
