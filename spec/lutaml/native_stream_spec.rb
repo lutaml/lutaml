@@ -128,6 +128,86 @@ module NativeStreamSpec
       city: London
   YAMLS
 
+  class PolyBase < Lutaml::Model::Serializable
+    attribute :kind, :string
+    attribute :name, :string
+
+    json do
+      map "kind", to: :kind
+      map "name", to: :name
+    end
+  end
+
+  class PolyDog < PolyBase
+    attribute :weight, :float
+
+    json do
+      map "kind", to: :kind
+      map "name", to: :name
+      map "weight", to: :weight
+    end
+  end
+
+  class PolyZoo < Lutaml::Model::Serializable
+    attribute :animal, PolyBase
+
+    json do
+      map "animal", to: :animal, polymorphic: {
+        attribute: "kind",
+        class_map: { "dog" => "NativeStreamSpec::PolyDog" },
+      }
+    end
+  end
+
+  class PolyDirectory < Lutaml::Model::Collection
+    instances :items, PolyZoo
+
+    jsonl { map_instances to: :items }
+  end
+
+  class PolyClassBase < Lutaml::Model::Serializable
+    attribute :_class, :string, polymorphic_class: true
+    attribute :name, :string
+
+    json do
+      map "_class", to: :_class, polymorphic_map: {
+        "NativeStreamSpec::PolyClassDog" => "NativeStreamSpec::PolyClassDog",
+        "NativeStreamSpec::PolyClassBase" => "NativeStreamSpec::PolyClassBase",
+      }
+      map "name", to: :name
+    end
+  end
+
+  class PolyClassDog < PolyClassBase
+    attribute :weight, :float
+
+    json do
+      map "_class", to: :_class
+      map "name", to: :name
+      map "weight", to: :weight
+    end
+  end
+
+  class PolyClassHolder < Lutaml::Model::Serializable
+    attribute :pet, PolyClassBase
+
+    json { map "pet", to: :pet }
+  end
+
+  class PolyClassDirectory < Lutaml::Model::Collection
+    instances :items, PolyClassHolder
+
+    jsonl { map_instances to: :items }
+  end
+
+  class UnsupportedPolymorphic < Lutaml::Model::Serializable
+    attribute :animals, :string, collection: true
+
+    json do
+      map "animals", to: :animals, polymorphic: true
+    end
+  end
+
   def self.person_tuple(record)
     [record.name, record.age, record.address&.city]
   end
@@ -698,6 +778,138 @@ RSpec.describe "Lutaml::Native streaming seam" do
            "--output", "json"],
         )
       end.to output(/"passed":true/).to_stdout
+    end
+  end
+
+  describe "polymorphic streams" do
+    before do
+      skip "lutaml_rs streaming extension is not available" unless native_streaming?
+    end
+
+    it "keeps polymorphic emission on the Ruby lane with case-plan types" do
+      directory = NativeStreamSpec::PolyDirectory.new(
+        [
+          NativeStreamSpec::PolyZoo.new(
+            animal: NativeStreamSpec::PolyDog.new(
+              kind: "dog", name: "d", weight: 2.5,
+            ),
+          ),
+        ],
+      )
+      ruby_output = begin
+        Lutaml::Model::Config.native_kv_lane = :ruby
+        directory.to_jsonl
+      ensure
+        Lutaml::Model::Config.native_kv_lane = :auto
+      end
+      output = directory.to_jsonl
+      expect(output).to eq(ruby_output)
+      expect(output).to include('"weight":2.5')
+      expect(output).not_to include('"weight":"2.5"')
+
+      sink = StringIO.new
+      emit_stats = Lutaml::Native.stream_emit(
+        NativeStreamSpec::PolyDirectory, :jsonl, directory.collection, sink
+      )
+      expect(emit_stats[:lane]).to eq(:ruby)
+      expect(emit_stats[:fallback]).to be(true)
+      expect(emit_stats[:fallback_reason]).to include("polymorphic")
+      expect(sink.string).to eq(output)
+
+      pipe_sink = StringIO.new
+      pipe_stats = Lutaml::Native.stream_pipe(
+        NativeStreamSpec::PolyDirectory, :jsonl, output, pipe_sink
+      )
+      expect(pipe_stats[:lane]).to eq(:ruby)
+      expect(pipe_stats[:fallback]).to be(true)
+      expect(pipe_sink.string).to eq(output)
+    end
+
+    it "raises FallbackError for polymorphic emission in strict mode" do
+      directory = NativeStreamSpec::PolyDirectory.new(
+        [
+          NativeStreamSpec::PolyZoo.new(
+            animal: NativeStreamSpec::PolyDog.new(
+              kind: "dog", name: "d", weight: 2.5,
+            ),
+          ),
+        ],
+      )
+      Lutaml::Model::Config.native_strict = true
+      expect { directory.to_jsonl }.to raise_error(
+        Lutaml::Native::FallbackError, /polymorphic/
+      )
+    end
+
+    it "resolves class-level polymorphic children on the Ruby fallback lane" do
+      input = '{"pet":{"_class":"NativeStreamSpec::PolyClassDog",' \
+              '"name":"d","weight":2.5}}'
+      ruby_records = ruby_lane_records(
+        NativeStreamSpec::PolyClassDirectory, :jsonl, input
+      )
+      native_records, stats = Lutaml::Native.stream_hydrate_all(
+        NativeStreamSpec::PolyClassDirectory, :jsonl, input
+      )
+      expect(stats[:lane]).to eq(:native)
+      expect(ruby_records.first.pet).to be_a(NativeStreamSpec::PolyClassDog)
+      expect(native_records.first.pet).to be_a(
+        NativeStreamSpec::PolyClassDog,
+      )
+      expect(native_records.first.pet.weight).to eq(2.5)
+      expect(ruby_records.first.pet.weight).to eq(2.5)
+    end
+
+    it "reports a specific polymorphic reason for stream-format plans" do
+      stats = Lutaml::Native.stream_hydrate(
+        NativeStreamSpec::UnsupportedPolymorphic, :jsonl, "{}"
+      ) { |_record| nil }
+      expect(stats[:lane]).to eq(:ruby)
+      expect(stats[:fallback_reason]).to include("unsupported polymorphic form")
+    end
+  end
+
+  describe "bounds and skipped records in collection hooks" do
+    before do
+      skip "lutaml_rs streaming extension is not available" unless native_streaming?
+    end
+
+    it "raises StreamBoundsError from collection hooks in auto and strict modes" do
+      expect do
+        NativeStreamSpec::Directory.from_jsonl(
+          NativeStreamSpec::JSONL_INPUT, max_records: 1
+        )
+      end.to raise_error(Lutaml::Native::StreamBoundsError) do |error|
+        expect(error.rule).to eq("stream.max_records")
+      end
+
+      Lutaml::Model::Config.native_strict = true
+      expect do
+        NativeStreamSpec::Directory.from_jsonl(
+          NativeStreamSpec::JSONL_INPUT, max_records: 1
+        )
+      end.to raise_error(Lutaml::Native::StreamBoundsError) do |error|
+        expect(error.rule).to eq("stream.max_records")
+      end
+    end
+
+    it "raises StreamBoundsError from collection emission bounds" do
+      records, = Lutaml::Native.stream_hydrate_all(
+        NativeStreamSpec::Directory, :jsonl, NativeStreamSpec::JSONL_INPUT
+      )
+      directory = NativeStreamSpec::Directory.new(records)
+      expect do
+        directory.to_jsonl(max_records: 1)
+      end.to raise_error(Lutaml::Native::StreamBoundsError) do |error|
+        expect(error.rule).to eq("stream.max_records")
+      end
+    end
+
+    it "raises FallbackError for skipped records in strict mode" do
+      input = "not json\n#{NativeStreamSpec::JSONL_INPUT}\n"
+      Lutaml::Model::Config.native_strict = true
+      expect do
+        NativeStreamSpec::Directory.from_jsonl(input)
+      end.to raise_error(Lutaml::Native::FallbackError, /skipped records/)
     end
   end
 end

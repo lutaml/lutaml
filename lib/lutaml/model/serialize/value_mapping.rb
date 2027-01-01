@@ -35,7 +35,13 @@ module Lutaml
             end
           end
 
-          mappings = mappings_for(format, register)
+          mapping_format = if %i[jsonl yamls].include?(format) &&
+              !model.mappings.key?(format)
+                             format == :jsonl ? :json : :yaml
+                           else
+                             format
+                           end
+          mappings = mappings_for(mapping_format, register)
 
           if mappings.polymorphic_mapping
             instance = if model.include?(Lutaml::Model::Serialize)
@@ -64,6 +70,9 @@ module Lutaml
 
           klass_key = doc[polymorphic_mapping.name]
           klass_name = polymorphic_mapping.polymorphic_map[klass_key]
+          if klass_name.nil? && !klass_key.nil?
+            klass_name = polymorphic_mapping.polymorphic_map[klass_key.to_s]
+          end
           klass = Object.const_get(klass_name)
 
           propagated = options.slice(*Lutaml::Model::Attribute::CHILD_PROPAGATION_KEYS)

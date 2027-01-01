@@ -31,7 +31,7 @@ module Lutaml
         # Rows whose nil/empty value may still render one element, per
         # the rule's value_map :to (render_nil / render_empty).
         PLACEHOLDER_KINDS = %i[scalar collection_native collection_cb
-                               nested ordered_deferred].freeze
+                               nested ordered_deferred child_deferred].freeze
         XML_NAMESPACE_URI = "http://www.w3.org/XML/1998/namespace"
 
         # Default-namespace scope of one element's children — the
@@ -790,9 +790,28 @@ module Lutaml
                 # A plan-less child carrying a value: the subtree is
                 # built through the interpretive transformation rule
                 # application in this element's namespace context (see
-                # #serialize_deferred_value?). Empty deferred rows ride
-                # the fast lane untouched.
-                next if ValueItems.item_count(value).zero?
+                # #serialize_deferred_value?). An empty deferred row
+                # renders its value_map placeholder leaf (xsi:nil or
+                # blank), matching the interpretive apply_rule contract,
+                # or nothing when the policy omits it.
+                if ValueItems.item_count(value).zero?
+                  placeholder = placeholder_for(rule, value)
+                  next unless placeholder
+
+                  name = row_name(rule, spelling)
+                  form = spelled_form(ns_index[name] || inherited_ns,
+                                      inherited_ns, plan)
+                  form = ns_ctx.row_form(name, form) if ns_ctx
+                  qualify!(add_leaf(element, spell(ns_ctx, name, form),
+                                    nil, doc,
+                                    attrs: rule.when_attribute,
+                                    xsi_nil: placeholder == :xsi_nil,
+                                    escape_entities: escape_entities),
+                           form, blank_row_form?(ns_index[name] || inherited_ns,
+                                                plan),
+                           scope, ns_ctx)
+                  next
+                end
 
                 return nil unless serialize_deferred_value?(
                   element, instance, rule, attr, value, doc, reg, ns_ctx,
@@ -1156,6 +1175,9 @@ module Lutaml
                 when :child_deferred
                   # One deferred child subtree per order entry (the walk
                   # consumes collection items as it goes, like :nested).
+                  # A nil/empty value emits its value_map placeholder
+                  # leaf once at the first order slot, like the nested
+                  # branch above.
                   if attr.collection?
                     index = element_indices[dispatch_key]
                     if index < ValueItems.item_count(value)
@@ -1167,11 +1189,27 @@ module Lutaml
                         element, instance, row_rule, attr, [item], doc, reg,
                         ns_ctx, scope, plan, element_ns_class, escape_entities
                       )
+                    elsif index.zero? &&
+                        (placeholder = placeholder_for(row_rule, value))
+                      element_indices[dispatch_key] += 1
+                      qualify!(add_leaf(element, spelled, nil, doc,
+                                        attrs: row_rule.when_attribute,
+                                        xsi_nil: placeholder == :xsi_nil,
+                                        escape_entities: escape_entities),
+                               row_ns, blank, scope, ns_ctx)
                     end
-                  else
-                    element_indices[dispatch_key] += 1 unless value.nil?
-                    next if value.nil?
+                  elsif value.nil? || ValueItems.item_count(value).zero?
+                    placeholder = placeholder_for(row_rule, value)
+                    next unless placeholder
 
+                    element_indices[dispatch_key] += 1
+                    qualify!(add_leaf(element, spelled, nil, doc,
+                                      attrs: row_rule.when_attribute,
+                                      xsi_nil: placeholder == :xsi_nil,
+                                      escape_entities: escape_entities),
+                             row_ns, blank, scope, ns_ctx)
+                  else
+                    element_indices[dispatch_key] += 1
                     return nil unless serialize_deferred_value?(
                       element, instance, row_rule, attr, value, doc, reg,
                       ns_ctx, scope, plan, element_ns_class, escape_entities
@@ -1459,7 +1497,8 @@ module Lutaml
                   end
                 when :child_deferred
                   return false unless serialize_deferred_value?(
-                    element, instance, row_rule, attr, [item], doc, reg,
+                    element, instance, row_rule, attr,
+                    attr.collection? ? [item] : item, doc, reg,
                     ns_ctx, scope, plan, element_ns_class, escape_entities
                   )
                 end
@@ -1833,6 +1872,15 @@ module Lutaml
           # nodes, comments/CDATA survive, malformed markup falls back
           # to literal text) and its top-level nodes are copied into
           # the plan document as leptris nodes.
+          #
+          # Named entity references are copied as moxml's marker text
+          # rather than leptris entity nodes: the leptris document
+          # serializer indents an element whose only child is a native
+          # EntityReference node, while marker text stays inline and
+          # #finalize restores the `&name;` spelling (matching the
+          # interpretive raw-fragment adoption). Attribute values read
+          # raw_value so a named entity in a raw attribute keeps its
+          # marker instead of being re-escaped to `&amp;name;`.
           def append_raw_fragment(node, content, doc)
             return if content.nil? || content.empty?
 
@@ -1847,7 +1895,11 @@ module Lutaml
           def append_fragment_node(parent, child, doc)
             case child
             when ::Moxml::EntityReference
-              parent.add_child(doc.create_entity_reference(child.name.to_s))
+              parent.add_child(
+                doc.create_text_node(
+                  ::Moxml.preprocess_entities("&#{child.name};"),
+                ),
+              )
             when ::Moxml::Cdata
               parent.add_child(doc.create_cdata(child.content.to_s))
             when ::Moxml::Comment
@@ -1866,7 +1918,7 @@ module Lutaml
               end
               child.attributes.each do |attr|
                 element.set_attribute(attr.qualified_name.to_s,
-                                      attr.value.to_s)
+                                      attr.raw_value.to_s)
               end
               child.children.each { |grand| append_fragment_node(element, grand, doc) }
               parent.add_child(element)
@@ -1965,7 +2017,7 @@ module Lutaml
             rule, attr, delegate = entry
             value = value_of(instance, attr, delegate)
             return if value.nil?
-            return unless rule.render?(value, instance)
+            return unless render_value?(rule, value, instance, delegate)
 
             value = attribute_list_value(value, rule)
             spelled = prefix ? "#{prefix}:#{name}" : name

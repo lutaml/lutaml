@@ -153,6 +153,51 @@ module ChildDeferredSerializationSpec
       map_element "leaf", to: :leaf
     end
   end
+
+  class NilLeafContainer < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :item, HashLeaf
+
+    xml do
+      element "container"
+      map_attribute "name", to: :name
+      map_element "leaf", to: :item, render_nil: true
+    end
+  end
+
+  class BlankCollectionContainer < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :items, HashLeaf, collection: true
+
+    xml do
+      element "container"
+      map_attribute "name", to: :name
+      map_element "leaves", to: :items, render_empty: :as_blank
+    end
+  end
+
+  class NilCollectionContainer < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :items, HashLeaf, collection: true
+
+    xml do
+      element "container"
+      map_attribute "name", to: :name
+      map_element "leaves", to: :items, render_nil: true
+    end
+  end
+
+  class OrderedNilContainer < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :item, HashLeaf
+
+    xml do
+      element "ordered-nil"
+      ordered
+      map_attribute "name", to: :name
+      map_element "leaf", to: :item, render_nil: true
+    end
+  end
 end
 
 RSpec.describe "child_deferred rows on the XML plan serializer" do
@@ -334,5 +379,59 @@ RSpec.describe "child_deferred rows on the XML plan serializer" do
     out = fast_to_xml(instance)
     expect(out).to include(%(<container xmlns="http://example.com/deferred/parent"))
     expect(out).to eq(interpretive_to_xml(instance))
+  end
+
+  it "renders a nil deferred child's render_nil placeholder" do
+    instance = ChildDeferredSerializationSpec::NilLeafContainer.new(name: "n")
+
+    expect(fast_to_xml(instance)).to eq(interpretive_to_xml(instance))
+    expect(fast_to_xml(instance)).to include(%(<leaf xsi:nil="true"/>))
+  end
+
+  it "renders empty and nil deferred collections with their render policy" do
+    blank = ChildDeferredSerializationSpec::BlankCollectionContainer.new(
+      name: "n", items: [],
+    )
+    expect(fast_to_xml(blank)).to eq(interpretive_to_xml(blank))
+    expect(fast_to_xml(blank)).to include("<leaves/>")
+
+    nil_coll = ChildDeferredSerializationSpec::NilCollectionContainer.new(
+      name: "n",
+    )
+    expect(fast_to_xml(nil_coll)).to eq(interpretive_to_xml(nil_coll))
+    expect(fast_to_xml(nil_coll)).to include(%(<leaves xsi:nil="true"/>))
+  end
+
+  it "renders an ordered deferred child's placeholder when its value was cleared" do
+    parsed = parse_interpretively(
+      ChildDeferredSerializationSpec::OrderedNilContainer,
+      %(<ordered-nil name="n"><leaf note="x"><lookup><k>v</k></lookup></leaf></ordered-nil>),
+    )
+    parsed.item = nil
+
+    expect(fast_to_xml(parsed)).to eq(interpretive_to_xml(parsed))
+    expect(fast_to_xml(parsed)).to include(%(<leaf xsi:nil="true"/>))
+  end
+
+  it "keeps named entities in raw deferred fragments inline and literal" do
+    option_sets = [
+      {},
+      { escape_entities: true },
+      { indent: 0, escape_entities: true },
+    ]
+    [
+      "<x>&nbsp;</x>",
+      %(<x a="&nbsp; &amp;">t&nbsp;u</x>),
+    ].each do |raw_markup|
+      raw = ChildDeferredSerializationSpec::RawLeaf.new(raw: raw_markup)
+      instance = ChildDeferredSerializationSpec::RawContainer.new(leaf: raw)
+
+      option_sets.each do |options|
+        out = fast_to_xml(instance, options)
+        expect(out).to eq(interpretive_to_xml(instance, options))
+        expect(out).to include(raw_markup)
+        expect(out).not_to include("&amp;nbsp;")
+      end
+    end
   end
 end

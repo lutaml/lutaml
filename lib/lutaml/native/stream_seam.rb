@@ -134,6 +134,7 @@ module Lutaml
         format = normalize_stream_format(format)
         options = normalize_stream_options(options)
         plan = stream_native_plan(model_class, format, options)
+        plan = polymorphic_emission_fallback(plan) if plan.is_a?(StreamPlan)
         if plan.is_a?(StreamPlan)
           call_options = native_write_options(options)
           begin
@@ -164,6 +165,7 @@ module Lutaml
         format = normalize_stream_format(format)
         options = normalize_stream_options(options)
         plan = stream_native_plan(model_class, format, options)
+        plan = polymorphic_emission_fallback(plan) if plan.is_a?(StreamPlan)
         if plan.is_a?(StreamPlan)
           call_options = native_write_options(options)
           begin
@@ -190,6 +192,14 @@ module Lutaml
         options = normalize_stream_options(options)
         native_options = options.except(*COLLECTION_INTERNAL_KEYS)
         plan = stream_native_plan(model_class, format, native_options)
+        if polymorphic_stream_plan?(plan)
+          fallback = StreamFallback.new(
+            clause: nil,
+            reason: "polymorphic model rows require the Ruby streaming emission lane",
+          )
+          raise_stream_fallback!(model_class, format, fallback) if stream_strict_fallback?
+          return NOT_HANDLED
+        end
         unless plan.is_a?(StreamPlan)
           raise_stream_fallback!(model_class, format, plan) if stream_strict_fallback?
           return NOT_HANDLED
@@ -202,10 +212,19 @@ module Lutaml
           stats = stream_read(plan.plan.handle, data, call_options) do |record|
             records << record
           end
+        rescue StreamBoundsError, StreamCancelledError
+          raise
         rescue StreamRefusalError, UnsupportedPlanShapeError, StreamError => e
           return stream_collection_fallback!(model_class, format, e)
         end
-        return NOT_HANDLED if stats[:skipped].to_i.positive?
+        if stats[:skipped].to_i.positive?
+          fallback = StreamFallback.new(
+            clause: nil,
+            reason: "stream contains skipped records; the Ruby lane owns diagnostics",
+          )
+          raise_stream_fallback!(model_class, format, fallback) if stream_strict_fallback?
+          return NOT_HANDLED
+        end
 
         collection_from(model_class, records, native_options[:register])
       end
@@ -220,6 +239,14 @@ module Lutaml
         options = normalize_stream_options(options)
         native_options = options.except(*COLLECTION_INTERNAL_KEYS)
         plan = stream_native_plan(model_class, format, native_options)
+        if polymorphic_stream_plan?(plan)
+          fallback = StreamFallback.new(
+            clause: nil,
+            reason: "polymorphic model rows require the Ruby streaming emission lane",
+          )
+          raise_stream_fallback!(model_class, format, fallback) if stream_strict_fallback?
+          return NOT_HANDLED
+        end
         unless plan.is_a?(StreamPlan)
           raise_stream_fallback!(model_class, format, plan) if stream_strict_fallback?
           return NOT_HANDLED
@@ -231,6 +258,8 @@ module Lutaml
             plan.plan.handle, instance.collection, sink,
             native_write_options(native_options)
           )
+        rescue StreamBoundsError, StreamCancelledError
+          raise
         rescue StreamRefusalError, UnsupportedPlanShapeError, StreamError => e
           return stream_collection_emit_fallback!(instance, format, e)
         end
@@ -391,6 +420,35 @@ module Lutaml
         elsif model_class.include?(::Lutaml::Model::Serialize)
           model_class
         end
+      end
+
+      # Whether any plan in the stream graph carries a polymorphic model
+      # row. The engine's streaming emitter converts child scalars through
+      # the declared child plan, which loses the concrete case plan's
+      # typing; emission therefore stays on the Ruby lane while hydration
+      # (which dispatches by discriminator correctly) keeps the native
+      # lane.
+      def polymorphic_stream_plan?(plan)
+        return false unless plan.is_a?(StreamPlan)
+
+        plans = plan.plan.result.graph[:plans]
+        return false unless plans.is_a?(::Hash)
+
+        plans.each_value.any? do |wire_plan|
+          rows = wire_plan.is_a?(::Hash) ? wire_plan[:rows] : nil
+          rows.is_a?(::Array) && rows.any? do |row|
+            row.is_a?(::Hash) && row[:polymorphic_map]
+          end
+        end
+      end
+
+      def polymorphic_emission_fallback(plan)
+        return plan unless polymorphic_stream_plan?(plan)
+
+        StreamFallback.new(
+          clause: nil,
+          reason: "polymorphic model rows require the Ruby streaming emission lane",
+        )
       end
 
       def collection_model?(klass)

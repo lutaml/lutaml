@@ -78,7 +78,12 @@ module Lutaml
           # model, apply the line ending, and transcode to the
           # requested encoding.
           def finalize(root_xml, doc)
-            xml = @escape_entities ? root_xml : ::Moxml.restore_entities(root_xml)
+            # Entity markers are always restored: regular text only
+            # carries them when escape_entities is off, while raw
+            # fragments adopt named entities as markers regardless of
+            # the text-escaping option; with escape_entities on and no
+            # markers the restore is an identity pass.
+            xml = ::Moxml.restore_entities(root_xml)
             if declaration?
               doc.xml_version = @declaration_version.to_s
               if @declaration_encoding

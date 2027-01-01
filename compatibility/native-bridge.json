@@ -95,7 +95,7 @@
         "jsonl",
         "yamls"
       ],
-      "minimum_version": "0.1.0",
+      "minimum_version": "0.1.11",
       "issue": null
     },
     {
@@ -105,7 +105,7 @@
       "formats": [
         "jsonl"
       ],
-      "minimum_version": "0.1.0",
+      "minimum_version": "0.1.11",
       "issue": null
     },
     {
@@ -115,7 +115,7 @@
       "formats": [
         "yamls"
       ],
-      "minimum_version": "0.1.0",
+      "minimum_version": "0.1.11",
       "issue": null
     },
     {
