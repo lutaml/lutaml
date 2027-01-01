@@ -92,7 +92,6 @@ module Lutaml
         # instead of one per raw fragment.
         RAW_CONTEXT_KEY = :lutaml_plan_serializer_raw_context
         RAW_CONTEXT_DEPTH_KEY = :lutaml_plan_serializer_raw_context_depth
-        RAW_CACHE_KEY = :lutaml_plan_serializer_raw_cache
         DOC_POOL_KEY = :lutaml_plan_serializer_doc_pool
         MAX_POOLED_DOCUMENT_BYTES = 131_072
         EMPTY_ATTRIBUTES = [].freeze
@@ -236,7 +235,6 @@ module Lutaml
             else
               Lutaml::Context.current.delete(RAW_CONTEXT_DEPTH_KEY)
               Lutaml::Context.current.delete(RAW_CONTEXT_KEY)
-              Lutaml::Context.current.delete(RAW_CACHE_KEY)
             end
           end
 
@@ -244,10 +242,6 @@ module Lutaml
             Lutaml::Context.current.fetch(RAW_CONTEXT_KEY) do
               ::Moxml::Context.new(:leptris)
             end
-          end
-
-          def raw_fragment_cache
-            Lutaml::Context.current.fetch(RAW_CACHE_KEY) { {} }
           end
 
           # Namespace spelling for namespaced plans (#847): every ns
@@ -2215,16 +2209,10 @@ module Lutaml
             return if content.nil? || content.empty?
 
             content = content.to_s unless content.is_a?(::String)
-            cache = raw_fragment_cache
-            children = cache[content]
-            unless children
-              parsed = raw_fragment_context.parse(
-                "<fragment>#{content}</fragment>",
-              )
-              children = parsed.root ? parsed.root.children.to_a : []
-              cache[content] = children
-            end
-            children.each do |child|
+            parsed = raw_fragment_context.parse(
+              "<fragment>#{content}</fragment>",
+            )
+            parsed.root&.children&.each do |child|
               append_fragment_node(node, child, doc)
             end
           rescue ::Moxml::ParseError

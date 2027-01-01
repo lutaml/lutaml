@@ -22,6 +22,20 @@ module Lutaml
     class NamespaceCollector
       PRESENCE_PARAMETERS_CACHE = :lutaml_namespace_presence_parameters
       ELEMENT_PARAMETERS_CACHE = :lutaml_namespace_element_parameters
+      MAX_CACHED_PARAMETER_ROWS = 4096
+
+      # Bounded per-Ractor mapping descriptor cache: entries are keyed
+      # by register, class and mapping; the row budget evicts a large
+      # model's descriptors instead of retaining them for the process.
+      class ParameterCache
+        attr_reader :by_register
+        attr_accessor :rows
+
+        def initialize
+          @by_register = {}
+          @rows = 0
+        end
+      end
 
       # Initialize collector with register for type resolution
       #
@@ -299,8 +313,8 @@ module Lutaml
       def presence_parameters_for(item_class, mapping)
         parameters_cache = Lutaml::Context.current.fetch(
           PRESENCE_PARAMETERS_CACHE,
-        ) { {} }
-        by_register = parameters_cache[@register] ||= {}
+        ) { ParameterCache.new }
+        by_register = parameters_cache.by_register[@register] ||= {}
         per_class = by_register[item_class] ||=
           {}.compare_by_identity
         attributes = item_class.attributes
@@ -329,8 +343,17 @@ module Lutaml
         end.each_with_index.map do |(attr_name, nested, child_mapping, _bit, skip_untouched), index|
           [attr_name, nested, child_mapping, 1 << index, skip_untouched]
         end.freeze
-        parameters_cache.clear if parameters_cache.size >= 1024
+        parameters_cache.rows -= entry[2].length if entry
+        if parameters_cache.rows + parameters.length >
+            MAX_CACHED_PARAMETER_ROWS
+          parameters_cache.by_register.clear
+          parameters_cache.rows = 0
+          by_register = parameters_cache.by_register[@register] ||= {}
+          per_class = by_register[item_class] ||=
+            {}.compare_by_identity
+        end
         per_class[mapping] = [elements, attributes, parameters]
+        parameters_cache.rows += parameters.length
         parameters
       end
 
@@ -342,8 +365,8 @@ module Lutaml
                                  attribute_register)
         parameters_cache = Lutaml::Context.current.fetch(
           ELEMENT_PARAMETERS_CACHE,
-        ) { {} }
-        by_register = parameters_cache[attribute_register] ||= {}
+        ) { ParameterCache.new }
+        by_register = parameters_cache.by_register[attribute_register] ||= {}
         per_class = by_register[mapper_class] ||=
           {}.compare_by_identity
         elements = mapping.elements
@@ -364,8 +387,17 @@ module Lutaml
             attr_def.delegate.nil? && !rule.render_default
           [rule, attr_def, skip_untouched]
         end.freeze
-        parameters_cache.clear if parameters_cache.size >= 1024
+        parameters_cache.rows -= entry[2].length if entry
+        if parameters_cache.rows + parameters.length >
+            MAX_CACHED_PARAMETER_ROWS
+          parameters_cache.by_register.clear
+          parameters_cache.rows = 0
+          by_register = parameters_cache.by_register[attribute_register] ||= {}
+          per_class = by_register[mapper_class] ||=
+            {}.compare_by_identity
+        end
         per_class[mapping] = [elements, attributes, parameters]
+        parameters_cache.rows += parameters.length
         parameters
       end
 
