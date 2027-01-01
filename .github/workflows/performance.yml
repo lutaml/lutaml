@@ -60,6 +60,8 @@ jobs:
         run: bundle install
 
       - name: Build the bundled native extension
+        env:
+          LUTAML_RS_NATIVE_FEATURES: "grammar,canon"
         run: bundle exec rake compile
 
       - name: Validate the native bridge manifest
