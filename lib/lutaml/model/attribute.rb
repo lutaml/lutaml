@@ -673,7 +673,10 @@ module Lutaml
         # The default register's type resolution is cached for the
         # attribute's lifetime (see #type), so its fast-scalar verdict is
         # too; skip the generation read on the dominant scalar cast path.
-        if !register || register == :default
+        # A worker's reconstructed Attribute has no default type cache,
+        # so it keeps the generation-guarded path below.
+        if (!register || register == :default) &&
+            defined?(@cached_type_default) && @cached_type_default
           return cache[register] ||= fast_scalar_type_for(register)
         end
 
