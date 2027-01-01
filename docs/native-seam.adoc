@@ -178,14 +178,44 @@ enable them, and the seam claims only the capabilities the loaded extension
 advertises (`Lutaml::Native.capabilities`).
 
 `ext/lutaml_rs_native` builds against the published Rust crate and
-bundles its fixtures; the extension and its `Cargo.lock` are pinned to
-`lutaml-rs` 0.1.11. The `release.yml` workflow builds the full precompiled platform
+bundles its fixtures. The pinned bridge stack is `lutaml-rs` 0.1.11,
+`magnus` 0.9.5 and `rb-sys` 0.9.130, recorded in
+`compatibility/native-bridge.json` and validated with
+`ruby scripts/release/native_bridge.rb validate --docs`.
+The `release.yml` workflow builds the full precompiled platform
 matrix (`aarch64-linux-gnu`, `aarch64-linux-musl`, `arm-linux-gnu`, `arm-linux-musl`,
 `x86_64-linux-gnu`, `x86_64-linux-musl`, `arm64-darwin`, `x86_64-darwin`,
 `x64-mingw-ucrt`, `aarch64-mingw-ucrt`), the lib-only `x64-mingw32` stub, and
 the source gem; smoke jobs verify installed gems on real runners before
 publishing through RubyGems OIDC trusted publishing. The gem version is the
 owner-selected version in `lutaml.gemspec`.
+
+== Machine-readable capability matrix
+
+`compatibility/native-bridge.json` is the machine-readable native bridge
+manifest (schema `schema/release/native-bridge.schema.json`). It records the
+extension package and version, the pinned `lutaml-rs` crate, `magnus` and
+`rb-sys` versions, shipped/optional/planned capabilities and lanes, and the
+commands that exercise them.
+
+`scripts/release/native_bridge.rb validate --docs` checks the schema, the
+extension `Cargo.toml` and `Cargo.lock`, `lib/lutaml/native.rb`
+`MIN_NATIVE_VERSION`, and this document. `report --out FILE` emits a JSON
+report of the loaded extension's version, advertised capabilities, and any
+missing shipped capabilities. Release and performance workflows run the
+matrix check; the native differential and benchmark gates run:
+
+```
+ruby scripts/release/native_bridge.rb validate --docs
+bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb
+bundle exec rake performance:native_kv
+```
+
+Version sync is a release gate: when the extension dependency changes, update
+`ext/lutaml_rs_native/Cargo.toml`, `Cargo.lock`, `compatibility/native-bridge.json`
+and this page in the same change. Rollback stays configuration-only:
+`Lutaml::Model::Config.native_kv_lane = :ruby` forces the pure-Ruby reference
+lane, and installing with `LUTAML_PURE_RUBY=1` omits the extension entirely.
 
 == Companion gems
 

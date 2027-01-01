@@ -54,6 +54,10 @@ on:
       - "scripts/release/**"
       - "spec/release/**"
       - "spec/fixtures/lml_conformance/**"
+      - "ext/lutaml_rs_native/Cargo.toml"
+      - "ext/lutaml_rs_native/Cargo.lock"
+      - "lib/lutaml/native.rb"
+      - "docs/native-seam.adoc"
       - ".github/workflows/release-train.yml"
 
 permissions:
@@ -85,8 +89,10 @@ jobs:
         run: bundle install
       - name: Validate the compatibility manifest, runtime matrix and stack docs
         run: bundle exec ruby scripts/release/compatibility_manifest.rb validate --docs
+      - name: Validate the native bridge manifest and docs
+        run: bundle exec ruby scripts/release/native_bridge.rb validate --docs
       - name: Run the manifest specs
-        run: bundle exec rspec spec/release/compatibility_manifest_spec.rb
+        run: bundle exec rspec spec/release/compatibility_manifest_spec.rb spec/release/native_bridge_spec.rb
       - name: Export the conformance pins
         id: pins
         run: ruby scripts/release/compatibility_manifest.rb pins >> "$GITHUB_OUTPUT"
