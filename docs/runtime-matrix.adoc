@@ -13,7 +13,7 @@ link:release-process.adoc[Release train and compatibility] for the gate and roll
 
 | Ruby
 | `lutaml` (RubyGems)
-| 0.12.x (current release 0.12.77)
+| 0.12.x (current release 0.12.78)
 | Declarative `Lutaml::Model` DSL, XML/JSON/YAML/TOML/Hash/YAMLS serialization, complement preservation, incremental projection, path/LML, schema generation/import, validation, LML, unified `lutaml` CLI, bundled Rust native KV lane.
 
 | Rust
