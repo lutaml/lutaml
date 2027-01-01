@@ -1,8 +1,10 @@
-//! Grammar-lens and LML-parse entries (compiled only with `--features grammar`).
+//! Grammar-lens and LML-parse entries (compiled with the `grammar` feature).
 //!
-//! The default build stays parsanol-free: this module is behind
-//! `#[cfg(feature = "grammar")]` and is only declared when the extension's
-//! optional `grammar` feature (which enables `lutaml-rs/grammar`) is on.
+//! The bundled extension enables `grammar` by default (lutaml/lutaml#2139),
+//! which turns on `lutaml-rs/grammar` and with it parsanol; a build with
+//! `--no-default-features` omits this module.
+
+#![allow(clippy::result_large_err)] // the lutaml-rs grammar errors are large by design
 
 use std::collections::BTreeMap;
 use std::path::Path;
