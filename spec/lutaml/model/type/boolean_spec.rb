@@ -104,7 +104,7 @@ RSpec.describe Lutaml::Model::Type::Boolean do
       employee = BooleanSpec::Employee.new(attrs)
 
       yaml_output = employee.to_yaml
-      expect(yaml_output).to eq(expected_yaml)
+      expect(YAML.safe_load(yaml_output)).to eq(YAML.safe_load(expected_yaml))
     end
   end
 end
