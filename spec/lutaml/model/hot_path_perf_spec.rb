@@ -18,6 +18,48 @@ module HotPathPerfSpec
     end
   end
 
+  class Item < Lutaml::Model::Serializable
+    attribute :name, :string
+
+    json do
+      map "name", to: :name
+    end
+  end
+
+  class ItemHolder < Lutaml::Model::Serializable
+    attribute :items, Item, collection: true
+
+    json do
+      map "items", to: :items
+    end
+  end
+
+  class CastItem < Lutaml::Model::Serializable
+    attribute :value, :string
+
+    json do
+      map "value", to: :value
+    end
+
+    def self.cast(value)
+      if value.is_a?(self)
+        return value if value.value == "ready"
+
+        return new(value: "#{value.value}-cast")
+      end
+
+      new(value: value.to_s)
+    end
+  end
+
+  class CastHolder < Lutaml::Model::Serializable
+    attribute :items, CastItem, collection: true
+
+    json do
+      map "items", to: :items
+    end
+  end
+
   class Record < Lutaml::Model::Serializable
     attribute :name, :string
     attribute :count, :integer, default: 5
@@ -103,5 +145,55 @@ RSpec.describe "Walk hydration hot-path caching" do
     end
 
     expect(calls).to eq(0)
+  end
+
+  it "copies model collections without per-item casts" do
+    attr = HotPathPerfSpec::ItemHolder.attributes[:items]
+    attr.type(:default)
+    holder = HotPathPerfSpec::ItemHolder.new
+    items = [
+      HotPathPerfSpec::Item.new(name: "a"),
+      HotPathPerfSpec::Item.new(name: "b"),
+    ]
+    holder.items = items
+
+    expect(holder.items).to eq(items)
+    expect(holder.items).not_to equal(items)
+    expect(holder.items.first).to equal(items.first)
+
+    cast_calls = 0
+    trace = TracePoint.new(:call) do |tp|
+      cast_calls += 1 if tp.method_id == :cast_element
+    end
+    trace.enable { holder.items = items }
+    expect(cast_calls).to eq(0)
+  end
+
+  it "keeps a model class's custom cast for collection elements" do
+    item = HotPathPerfSpec::CastItem.new(value: "raw")
+    holder = HotPathPerfSpec::CastHolder.new
+    holder.items = [item]
+
+    expect(holder.items.first.value).to eq("raw-cast")
+    expect(holder.items.first).not_to equal(item)
+  end
+
+  it "passes already-String values through the preset String cast" do
+    attr = HotPathPerfSpec::Record.attributes[:name]
+    attr.type(:default)
+    instance = HotPathPerfSpec::Record.allocate_for_walk(:default)
+    instance.name = "warm"
+
+    string_casts = 0
+    trace = TracePoint.new(:call) do |tp|
+      if tp.method_id == :cast &&
+          tp.defined_class == Lutaml::Model::Type::String.singleton_class
+        string_casts += 1
+      end
+    end
+    trace.enable { 10.times { instance.name = "value" } }
+
+    expect(instance.name).to eq("value")
+    expect(string_casts).to eq(0)
   end
 end

@@ -701,6 +701,13 @@ module Lutaml
 
       def cast_value(value, register)
         if value.is_a?(::String) && (fast = fast_scalar_type(register))
+          # An already-String value under the preset String cast is the
+          # identity: skip the cast frame's option/uninitialized checks.
+          if fast.equal?(Lutaml::Model::Type::String) &&
+              Lutaml::Model::Type::String.white_space_mode == :preserve
+            return value
+          end
+
           return fast.cast(value)
         end
 
@@ -750,7 +757,32 @@ module Lutaml
       def cast_items(value, register)
         return value.to_a if custom_collection?
 
+        if (!register || register == :default) &&
+            defined?(@cached_type_default) && @cached_type_default &&
+            (model_type = fast_model_collection_type) &&
+            value.all?(model_type)
+          return value.dup
+        end
+
         value.map { |v| cast_element(v, register) }
+      end
+
+      # The declared model type of a collection whose element cast is the
+      # Serializable pass-through, or nil. Memoized on the attribute once
+      # the default-register type is resolved; a custom model `.cast` or a
+      # reference/union attribute keeps the full per-item cast.
+      def fast_model_collection_type
+        return @fast_model_collection_type if defined?(@fast_model_collection_type)
+
+        resolved = @cached_type_default
+        @fast_model_collection_type =
+          if collection? && !union? && !reference_type? &&
+              resolved.is_a?(Class) &&
+              resolved < ::Lutaml::Model::Serializable &&
+              resolved.singleton_class.instance_method(:cast).owner ==
+                  ::Lutaml::Model::Serialize::Initialization
+            resolved
+          end
       end
 
       # Cast the value a derived reader just recomputed.
