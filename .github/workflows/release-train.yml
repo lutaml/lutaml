@@ -217,7 +217,8 @@ jobs:
           mkdir -p runtime-reports
           cargo run --manifest-path testsuite/runners/rust/Cargo.toml \
             | tee "$RUNNER_TEMP/rust-runner.out"
-          grep '^{"runtime":"rust"' "$RUNNER_TEMP/rust-runner.out" | tail -n 1 > runtime-reports/rust.json
+          grep -F '"runtime":"rust"' "$RUNNER_TEMP/rust-runner.out" | tail -n 1 > runtime-reports/rust.json
+          test -s runtime-reports/rust.json
           cat runtime-reports/rust.json
       - uses: actions/upload-artifact@v4
         with:
@@ -389,7 +390,8 @@ jobs:
           mkdir -p runtime-reports
           (cd testsuite && bash runners/node/build.sh)
           node testsuite/runners/node/run.mjs | tee "$RUNNER_TEMP/node-wasm.out"
-          grep '^{"runtime":"node-wasm"' "$RUNNER_TEMP/node-wasm.out" | tail -n 1 > runtime-reports/node-wasm.json
+          grep -F '"runtime":"node-wasm"' "$RUNNER_TEMP/node-wasm.out" | tail -n 1 > runtime-reports/node-wasm.json
+          test -s runtime-reports/node-wasm.json
           cat runtime-reports/node-wasm.json
       - uses: actions/upload-artifact@v4
         with:
