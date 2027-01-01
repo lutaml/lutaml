@@ -98,6 +98,17 @@ policy means the documented Ruby default; it is not inferred from truthiness.
 Aliases and sequence members preserve their declared order. JSON and YAML
 mappings use key rules plus typed neutral `root_mappings` and `child_mappings`.
 
+XML element rules and key-value rules may partition occurrences of a shared
+wire name with `when_attribute`, an object mapping non-empty wire attribute or
+key names to expected string values (several pairs are AND). A plain rule
+without `when_attribute` on the same wire name claims the unclaimed
+complement. `unmatched` is `"drop"` (the omitted default) or `"raise"`, which
+rejects an occurrence that no rule claims with `UnknownDiscriminatorError`;
+`"raise"` requires `when_attribute`. The grouped Ruby DSL form expands at
+definition time, so the exported document always carries the expanded per-rule
+form. `when_attribute` is refused on XML attribute and content rules and in
+combination with key-value custom hooks or keyed/child mappings.
+
 Ordinary declarative ordered and mixed content are supported by the contract.
 Per-instance order uses the reserved `__lml_content` member, version 1. Its
 tokens refer to a member and collection index, or carry literal text/CDATA.

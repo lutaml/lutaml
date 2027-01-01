@@ -383,13 +383,37 @@ module Lutaml
           end
 
           def element_rule_extras(rule)
-            { "discriminator" => discriminator_field(rule) }
+            { "discriminator" => discriminator_field(rule),
+              "when_attribute" => when_attribute_field(rule),
+              "unmatched" => unmatched_field(rule) }
           end
 
           def key_value_rule_extras(rule)
             { "root_mappings" => rule_root_mappings_field(rule),
               "custom" => custom_field(rule),
-              "discriminator" => discriminator_field(rule) }
+              "discriminator" => discriminator_field(rule),
+              "when_attribute" => when_attribute_field(rule),
+              "unmatched" => unmatched_field(rule) }
+          end
+
+          # lutaml#88: the expanded per-rule discriminator pairs of a
+          # `when_attribute` partition (the grouped DSL form expanded at
+          # definition time, so every exported rule carries one pair set).
+          def when_attribute_field(rule)
+            pairs = rule.when_attribute
+            return nil unless pairs.is_a?(::Hash) && pairs.any?
+
+            pairs.to_h { |name, value| [name.to_s, value.to_s] }
+          end
+
+          # The unmatched policy travels only when it departs from the default
+          # `:drop`; `:raise` fails the parse on an unclaimed occurrence.
+          def unmatched_field(rule)
+            return nil unless rule.is_a?(::Lutaml::Xml::MappingRule) ||
+              rule.is_a?(::Lutaml::KeyValue::MappingRule)
+            return nil unless rule.unmatched == :raise
+
+            "raise"
           end
 
           # The hook names of a rule's `with: {to:, from:}`; the methods are

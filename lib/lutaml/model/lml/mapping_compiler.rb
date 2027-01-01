@@ -32,9 +32,9 @@ module Lutaml
                              sequence].freeze
         KEY_VALUE_FORMAT_KEYS = %w[namespace rules].freeze
         XML_RULE_KEYS = %w[kind name to namespace cdata render
-                           discriminator].freeze
+                           discriminator when_attribute unmatched].freeze
         KEY_VALUE_RULE_KEYS = %w[key to custom render child_mappings
-                                 discriminator].freeze
+                                 discriminator when_attribute unmatched].freeze
         XML_KINDS = %w[attribute element content any_attribute].freeze
         RENDER_KEYS = %w[nil empty default].freeze
         # Render policy name -> map_* option, per slot. The slot's
@@ -207,11 +207,39 @@ module Lutaml
         end
 
         def reject_content_extras!(id, rule, where)
-          extras = %w[name discriminator namespace].select { |key| rule.key?(key) }
+          extras = %w[name discriminator namespace when_attribute unmatched].select { |key| rule.key?(key) }
           return if extras.empty?
 
           fail!(:unsupported_mapping, "#{where}: content rule cannot carry #{extras.join(', ')}", id,
                 format: "xml")
+        end
+
+        # lutaml#88: a rule's expanded `when_attribute` pairs and `unmatched`
+        # policy become the Ruby DSL options of the same name.
+        def when_attribute_options(id, rule, where, format)
+          options = {}
+          pairs = rule["when_attribute"]
+          if rule.key?("when_attribute")
+            unless pairs.is_a?(::Hash) && !pairs.empty? &&
+                pairs.all? { |name, value| name.is_a?(::String) && !name.empty? && value.is_a?(::String) }
+              fail!(:unsupported_mapping,
+                    "#{where}: when_attribute must map non-empty attribute names to string values", id,
+                    format: format)
+            end
+            options[:when_attribute] = pairs
+          end
+          if rule.key?("unmatched")
+            policy = rule["unmatched"]
+            unless %w[drop raise].include?(policy)
+              fail!(:unsupported_mapping, "#{where}: unmatched must be drop or raise", id, format: format)
+            end
+            if policy == "raise" && !(pairs.is_a?(::Hash) && !pairs.empty?)
+              fail!(:unsupported_mapping, "#{where}: unmatched: raise requires when_attribute", id,
+                    format: format)
+            end
+            options[:unmatched] = policy.to_sym
+          end
+          options
         end
 
         def rule_step(id, rule, kind, options, where, namespaced: false, parent_namespace: nil)
@@ -219,10 +247,15 @@ module Lutaml
           if kind == "attribute"
             fail!(:unsupported_mapping, "#{where}: cdata on an attribute", id, format: "xml") if rule["cdata"]
             fail!(:unsupported_mapping, "#{where}: discriminator on an attribute", id, format: "xml") if rule["discriminator"]
+            if rule.key?("when_attribute") || rule.key?("unmatched")
+              fail!(:unsupported_mapping, "#{where}: when_attribute applies only to XML element rules",
+                    id, format: "xml")
+            end
           else
             options[:cdata] = true if rule["cdata"]
             poly = polymorphic(id, rule["discriminator"], where, "xml")
             options[:polymorphic] = poly if poly
+            options.merge!(when_attribute_options(id, rule, where, "xml"))
           end
           namespace_option(id, rule["namespace"], where, options,
                            attribute: kind == "attribute", parent_namespace: parent_namespace)
@@ -329,6 +362,16 @@ module Lutaml
           options.merge!(render_options(id, rule["render"], where, format))
           poly = polymorphic(id, rule["discriminator"], where, format)
           options[:polymorphic] = poly if poly
+          when_options = when_attribute_options(id, rule, where, format)
+          if hooks && when_options[:when_attribute]
+            fail!(:unsupported_mapping, "#{where}: when_attribute cannot be combined with custom hooks",
+                  id, format: format)
+          end
+          if rule["child_mappings"] && when_options[:when_attribute]
+            fail!(:unsupported_mapping, "#{where}: when_attribute cannot be combined with keyed/child mappings",
+                  id, format: format)
+          end
+          options.merge!(when_options)
           options[:child_mappings] = symbolize(rule["child_mappings"]) if rule["child_mappings"]
           [:map, [names_of(id, rule["key"], where, format)], options]
         end
