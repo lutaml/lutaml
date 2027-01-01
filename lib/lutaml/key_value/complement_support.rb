@@ -204,11 +204,18 @@ module Lutaml
       end
 
       def rule_claims_key?(rule, key)
+        names = rule.name
         if rule.is_a?(::Lutaml::Model::MappingRule)
-          return rule.name_strings.include?(key)
+          # A String name is already its wire spelling; multi-name and
+          # symbol rules use the rule's memoized normalized array.
+          return names == key if names.is_a?(::String)
+
+          strings = rule.name_strings
+          return strings[0] == key if strings.length == 1
+
+          return strings.include?(key)
         end
 
-        names = rule.name
         if names.is_a?(::Array)
           names.any? { |name| name.to_s == key }
         else
