@@ -89,7 +89,8 @@ module Lutaml
         ATTRIBUTE_KEYS = %w[name type required collection default
                             initialize_empty values discriminator].freeze
         RULE_KEYS = %w[kind name key to custom namespace prefix cdata render
-                       discriminator members min max child_mappings root_mappings polymorphic_map].freeze
+                       discriminator members min max child_mappings root_mappings polymorphic_map
+                       when_attribute unmatched].freeze
         FORMAT_KEYS = %w[root namespace rules root_mappings child_mappings
                          ordered mixed_content sequence].freeze
         COMPOSITOR_KINDS = %w[sequence choice].freeze
@@ -536,6 +537,17 @@ module Lutaml
 
             expect_array(mapping["rules"], "#{loc}/rules")
             mapping["rules"].each_with_index { |rule, i| rule_v2(rule, "#{loc}/rules/#{i}", id, format) }
+            keyed = MAPPING_OBJECT_KEYS.any? do |key|
+              mapping[key].is_a?(::Hash) && !mapping[key].empty?
+            end
+            if keyed
+              mapping["rules"].each_with_index do |rule, i|
+                next unless rule.is_a?(::Hash) && rule["when_attribute"].is_a?(::Hash) && !rule["when_attribute"].empty?
+
+                fail!(:unsupported_mapping, "when_attribute cannot be combined with keyed/child mappings",
+                      "#{loc}/rules/#{i}/when_attribute", model_id: id, format: format)
+              end
+            end
             any_attribute_rules(mapping["rules"], loc, id, format, attributes)
           end
         end
@@ -645,6 +657,63 @@ module Lutaml
           custom_hooks(rule["custom"], "#{at}/custom", id, format) if rule.key?("custom")
           render(rule["render"], "#{at}/render", id, format) if rule.key?("render")
           discriminator_shape(rule["discriminator"], "#{at}/discriminator", id) if rule.key?("discriminator")
+          when_attribute(rule, at, id, format) if rule.key?("when_attribute") || rule.key?("unmatched")
+        end
+
+        # lutaml#88: attribute-value dispatch on a shared wire name. The
+        # canonical portable spelling is the expanded per-rule form Ruby's
+        # DSL produces: `when_attribute` maps non-empty wire attribute/key
+        # names to string values (several pairs are AND), and `unmatched` is
+        # `drop` (default) or `raise`. Only XML element and key-value rules
+        # carry either declaration.
+        def when_attribute(rule, at, id, format)
+          pairs = rule["when_attribute"]
+          if rule.key?("when_attribute")
+            expect_hash(pairs, at + pointer("when_attribute"))
+            if pairs.empty?
+              fail!(:unsupported_mapping, "when_attribute must declare at least one attribute/value pair",
+                    at + pointer("when_attribute"), model_id: id, format: format)
+            end
+            pairs.each do |name, value|
+              loc = at + pointer("when_attribute") + pointer(name)
+              expect_string(name, loc)
+              unless value.is_a?(::String)
+                fail!(:invalid_document, "when_attribute maps non-empty attribute names to string values",
+                      loc, model_id: id, format: format)
+              end
+            end
+            if format == "xml" && rule.key?("kind") && rule["kind"] != "element"
+              fail!(:unsupported_mapping, "when_attribute applies only to XML element rules",
+                    at + pointer("when_attribute"), model_id: id, format: format)
+            end
+          end
+          if rule.key?("unmatched")
+            policy = rule["unmatched"]
+            unless %w[drop raise].include?(policy)
+              fail!(:unsupported_mapping, "unmatched must be drop or raise",
+                    at + pointer("unmatched"), model_id: id, format: format)
+            end
+            if format == "xml" && rule.key?("kind") && rule["kind"] != "element"
+              fail!(:unsupported_mapping, "unmatched applies only to XML element rules",
+                    at + pointer("unmatched"), model_id: id, format: format)
+            end
+            if policy == "raise" && !(pairs.is_a?(::Hash) && !pairs.empty?)
+              fail!(:unsupported_mapping, "unmatched: raise requires a when_attribute declaration",
+                    at + pointer("unmatched"), model_id: id, format: format)
+            end
+          end
+          return if format == "xml" || !(pairs.is_a?(::Hash) && !pairs.empty?)
+
+          if rule.key?("custom")
+            fail!(:unsupported_mapping, "when_attribute cannot be combined with custom hooks in key-value mappings",
+                  at + pointer("when_attribute"), model_id: id, format: format)
+          end
+          %w[child_mappings root_mappings].each do |key|
+            next unless rule.key?(key)
+
+            fail!(:unsupported_mapping, "when_attribute cannot be combined with keyed/child mappings",
+                  at + pointer("when_attribute"), model_id: id, format: format)
+          end
         end
 
         # `custom`: names of hand-written serialization hooks (never bodies)
