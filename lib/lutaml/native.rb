@@ -51,11 +51,14 @@ module Lutaml
     autoload :KvInstantiator, "#{__dir__}/native/kv_instantiator"
     autoload :KvEmitter, "#{__dir__}/native/kv_emitter"
     autoload :LmlSeam, "#{__dir__}/native/lml_seam"
+    autoload :StreamSeam, "#{__dir__}/native/stream_seam"
+    autoload :StreamReport, "#{__dir__}/native/stream_report"
 
     KV_FORMATS = %i[json yaml toml hash].freeze
 
     class << self
       include LmlSeam
+      include StreamSeam
 
       # --- Capability probe ------------------------------------------------
 

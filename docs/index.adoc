@@ -85,7 +85,7 @@ Fundamental concepts, configuration, and essential features.
 * link:yamls_sequence.adoc[YAMLS Sequence -- Heterogeneous YAML Stream Support]
 * link:incremental-projection.adoc[Incremental projection (delta put) -- Rung 3]
 * link:complement.adoc[First-class Complement (residue preservation) -- Rung 1]
-* link:native-seam.adoc[Native key-value lane and the lutaml-rs extension]
+* link:native-seam.adoc[Native key-value and streaming lanes and the lutaml-rs extension]
 * link:ractor.adoc[Ractor support]
 * link:key_value_data_model.adoc[KeyValueDataModel architecture]
 * link:conversion_caching.adoc[Conversion caching]

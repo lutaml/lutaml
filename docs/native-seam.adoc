@@ -233,13 +233,342 @@ by the `native-kv` job in the performance workflow.
 classes match the Ruby lane: `JSON::GeneratorError` for non-finite/invalid
 UTF-8, `ArgumentError` for malformed input/bad plan, `CyclicModelError` for
 cycles, and `UnsupportedPlanShapeError` for refused shapes.
+
+| Native streaming (JSONL and YAMLS)
+| native, named fallback
+| `Lutaml::Native` binds `lutaml_rs::stream` record readers and writers for
+JSONL and YAMLS (`:stream`, `:stream_jsonl`, `:stream_yamls` capabilities),
+with bounds, cooperative cancellation, pull backpressure and structured
+refusal clauses. `Collection.from_jsonl`/`from_yamls` and
+`#to_jsonl`/`#to_yamls` take the native fast path when eligible; single-record
+streams, skipped-record inputs and ineligible shapes fall back to the Ruby
+lane with the refusal clause or plan reason recorded.
+
+| Streaming memory, closure and GVL release
+| parity
+| Pure-Rust parse, hydration and emission run per record with the GVL
+released. Ruby IO is read and written through `rb_thread_call_with_gvl` from
+inside the released region; the IO object, the warning callback and any
+captured Ruby exception are rooted in `rb_gc_register_address` slots so GC
+compaction cannot move them. Ruby exceptions raised by a source or sink are
+re-raised unchanged. `CancelToken` is a shared atomic flag usable from
+another thread. `bench/bench_native_stream.rb` and `lutaml stream-report`
+measure process RSS growth against a ceiling and check byte parity with the
+Ruby lane.
 |===
+
+== Native streaming (JSONL and YAMLS)
+
+The bundled extension binds the `lutaml_rs::stream` lanes
+(lutaml/lutaml#2138). The Rust engine owns record framing, bounds, warnings,
+cancellation checks, plan hydration/emission and the JSON/YAML emitters; the
+Ruby seam contributes plan compilation, model construction, IO ownership and
+the fallback policy.
+
+=== Capabilities and refusal clauses
+
+`Lutaml::Native.capabilities` adds `:stream`, `:stream_jsonl` and
+`:stream_yamls`. The YAMLS lane compiles because the extension enables the
+`lutaml-rs/yaml` feature in `ext/lutaml_rs_native/Cargo.toml` (the `yeptris`
+crate is already in the extension lockfile through `moxml` and built
+vendored). The XML streaming lane is not enabled in the shipped extension, so
+`stream_capabilities` reports it as unavailable with
+`stream.lane-unavailable`.
+
+`Lutaml::Native.native_stream_capabilities` returns the engine's per-format
+probe (and `[]` when the extension is absent); the extension's
+`stream_capabilities` returns the same rows:
+
+[source,ruby]
+----
+Lutaml::Native.native_stream_capabilities
+# => [
+#   {format: :jsonl, lane: :host,     available: true,  shape: "jsonl-record-stream",          refused_clause: nil},
+#   {format: :yamls, lane: :yeptris,  available: true,  shape: "yaml-document-stream",         refused_clause: nil},
+#   {format: :xml,   lane: :leptris,  available: false, shape: "xml-record-element-stream",    refused_clause: "stream.lane-unavailable"},
+#   {format: :json,  lane: nil,       available: false, shape: "single-document",             refused_clause: "stream.full-tree-required"},
+#   ...
+# ]
+Lutaml::Native.native_stream_refusal_clauses.map { |c| c[:id] }
+# => ["stream.full-tree-required", "stream.lane-unavailable",
+#     "stream.xml.unsupported-root-content", "stream.xml.wrapper-emit"]
+Lutaml::Native.stream_available?(:jsonl) # => true
+Lutaml::Native.stream_available?(:xml)   # => false
+----
+
+The four streaming clauses are the engine's stable catalogue. A refusal
+raises `Lutaml::Native::StreamRefusalError` whose `#clause` returns the clause
+id and whose message carries `refused clause <id>: <detail>`.
+
+=== Extension entry points
+
+The extension exposes plan-handle entry points on `Lutaml::Native`:
+
+[cols="1.6,1,2.6",options="header"]
+|===
+| Method
+| Arguments
+| Behavior
+
+| `stream_read`
+| `(handle, source, options = {}) { |record| ... }`
+| Pull records in order from a Ruby `String` (whole stream) or IO-like source
+(`readpartial`, falling back to `read`). Yields `ModelValue` records, or real
+model instances when `model:` / `model_class:` names a class. Returning `:stop`
+from the block ends the stream with `stopped: true`; `break` also ends the
+iteration. Returns the stats Hash.
+
+| `stream_write`
+| `(handle, records, sink, options = {})`
+| Push records from an Array or Enumerable (`each` order) to a writable Ruby
+sink (`write`). Records may be model instances, `ModelValue`s or
+attribute-keyed Hashes. Each record is emitted through the plan executor and
+checked against `max_record_bytes` before any byte is written. Returns stats.
+
+| `stream_roundtrip`
+| `(handle, source, sink, options = {})`
+| Pipe a source through the plan to a sink without materializing records in
+Ruby; reports combined input/output statistics.
+
+| `CancelToken.new`, `#cancel`, `#cancelled?`
+| -
+| Cooperative cancellation token shared with the Rust stream's atomic flag.
+The stream checks it between records and inside bounded reads, raising
+`StreamCancelledError` (`rule == "stream.cancelled"`).
+
+| `stream_capabilities`, `stream_refusal_clauses`
+| -
+| Engine per-format probe rows and the refusal catalogue described above.
+
+|===
+
+`options` accepts `max_record_bytes`, `max_records`, `max_total_bytes`,
+`max_duration_ms` (all non-negative Integers) and `cancel:` (a
+`CancelToken`); `stream_read` additionally accepts `model:` / `model_class:`,
+`register:` and `on_warning:` (a callable receiving each skipped-record
+warning string). Unknown options and negative bounds raise `ArgumentError`.
+
+`stream_read` and `stream_roundtrip` return a stats Hash with symbol keys:
+`records`, `skipped`, `input_bytes`, `output_bytes`, `peak_record_bytes`,
+`elapsed_ms` and `stopped`.
+
+Errors are structured and match the engine clauses:
+
+[cols="1.5,2.5",options="header"]
+|===
+| Class
+| Meaning
+
+| `Lutaml::Native::StreamRefusalError`
+| `Refused` / `LaneUnavailable`; `#clause` holds the stable clause id (for
+example `stream.full-tree-required` or `stream.lane-unavailable`).
+
+| `Lutaml::Native::StreamBoundsError`
+| A bound was exceeded; `#rule` names it (`stream.max_record_bytes`,
+`stream.max_records`, `stream.max_total_bytes`, `stream.max_duration`).
+
+| `Lutaml::Native::StreamCancelledError`
+| The stream was cancelled; `#rule` is `stream.cancelled`.
+
+| `Lutaml::Native::StreamInputError`
+| Invalid input, configuration, IO or plan format.
+
+|===
+
+All four inherit `Lutaml::Native::StreamError` (itself a
+`Lutaml::Native::Error`). Ruby exceptions raised by a source or sink (for
+example `IOError` from a failing `readpartial` or `write`) are re-raised as
+the original exception object, not wrapped.
+
+=== Ruby model streaming seam
+
+The Ruby seam turns a model class into a streaming plan for its record class
+and drives the extension entry points:
+
+[source,ruby]
+----
+# Collection class: records are its instance type; record model class: itself.
+records, stats = Lutaml::Native.stream_hydrate_all(
+  Directory, :jsonl, jsonl_text
+)                                  # => stats[:lane] == :native
+
+Lutaml::Native.stream_hydrate(Directory, :jsonl, io) do |person|
+  # person is a MyNamespace::Person instance
+end
+
+out = Lutaml::Native.stream_emit_string(Directory, :jsonl, records)
+Lutaml::Native.stream_emit(Directory, :jsonl, records, sink_io)
+
+Lutaml::Native.stream_pipe(Directory, :jsonl, source_io, sink_io)
+----
+
+`Lutaml::Native.stream_hydrate` yields real record model instances. The
+stream plan compiles from the model's JSON/YAML mapping unless a dedicated
+`jsonl` / `yamls` mapping is declared (matching the Ruby JSONL/YAMLS
+transforms). `Collection.from_jsonl` / `from_yamls` and `#to_jsonl` /
+`#to_yamls` use the same native fast path when eligible, and return to the
+Ruby lane when the stream skips records (so Ruby diagnostics and edge
+semantics stay exact), when options require the Ruby lane, or when the plan
+is ineligible.
+
+Every high-level call returns the stats Hash with the extension keys plus:
+
+[cols="1.4,3",options="header"]
+|===
+| Key
+| Meaning
+
+| `:lane`
+| `:native` or `:ruby`.
+
+| `:fallback`
+| `true` when the Ruby lane executed.
+
+| `:refusal_clause`
+| The engine clause id when the fallback was a capability refusal
+(`stream.full-tree-required`, `stream.lane-unavailable`, ...), else `nil`.
+
+| `:fallback_reason`
+| The named plan/hook reason for other ineligible shapes (for example
+`model ... defines a custom initialize (construction hook)` or
+`options require the Ruby lane: :adapter`).
+
+|===
+
+Ineligible streams therefore fall back with a named refusal clause or reason
+rather than failing: a single-document format (`:json`, `:yaml`, `:toml`,
+`:hash`) reports `stream.full-tree-required` and parses through the Ruby batch
+lane; `:xml` reports `stream.lane-unavailable`; an eligible format with an
+ineligible plan reports the plan builder's reason. In strict mode
+(`Lutaml::Model::Config.native_strict = true`) the fallback raises
+`Lutaml::Native::FallbackError` naming the clause or reason. Setting
+`Lutaml::Model::Config.native_kv_lane = :ruby` forces the Ruby lane without
+raising, as for the KV lanes.
+
+=== Complements and the record plan
+
+Streaming plans built for Ruby models capture record keys outside the mapping
+in a plan-level unmapped field (`PlanBuilder::STREAM_UNMAPPED_TARGET`). The
+extension hands those keys to the model's `Complement` on hydration and merges
+them back on emission, so unknown records survive a native streaming round
+trip exactly as in the Ruby lane, for both `jsonl` and `yamls`. Models that
+declare `map_unmapped` keep their declared target attribute. Portable
+`ModelValue` views carry only the mapped attributes; use a model class (or
+`stream_roundtrip`) when the complement must be preserved.
+
+=== IO ownership, GC safety, GVL release and Ractors
+
+* Pure-Rust work for each record (line/document framing, parse, cast,
+  hydration, emission, serialization) runs with the GVL released through
+  `rb_thread_call_without_gvl`. Another Ruby thread can run during a large
+  record; `ext/lutaml_rs_native/spec/stream_spec.rb` asserts this for both
+  hydration and emission.
+* Ruby IO is touched only from `rb_thread_call_with_gvl` callbacks inside the
+  released region: `readpartial` (chunked, at most 64 KiB buffered) fills the
+  engine's `BufRead`; the sink is drained in 64 KiB chunks plus at record
+  boundaries, reusing one pinned Ruby String buffer so a long stream does not
+  leave a garbage String per chunk. `RW` buffers are owned Rust byte vectors;
+  no Ruby `VALUE` escapes a callback.
+* The source IO, sink IO, warning callback and any captured Ruby exception
+  are pinned in `rb_gc_register_address` slots for the duration of the call,
+  so GC marking and compaction cannot move or collect them while the GVL is
+  held by another thread. `rb_gc_unregister_address` runs when the call
+  returns.
+* A Ruby exception raised by a source or sink is rooted in the pinned
+  exception slot inside the GVL callback and re-raised unchanged after the
+  GVL returns (class, message and backtrace preserved).
+* The streaming seam is main-Ractor only, matching the KV lanes. In a worker
+  Ractor the high-level Ruby seam falls back to the Ruby lane with reason
+  `native streaming runs only in the main Ractor`; strict `:native` mode
+  raises `FallbackError`. `CancelToken` is safe to cancel from another thread.
+* YAMLS keeps the engine's documented memory shape: the whole stream bytes are
+  supplied as one slice (bounded by `max_total_bytes` when set), retained heap
+  memory is bounded by the largest document, and records are dropped one at a
+  time.
+
+=== Bounds, cancellation and backpressure
+
+[cols="1.4,3",options="header"]
+|===
+| Control
+| Behavior
+
+| `max_record_bytes`
+| A record exceeding the cap fails with `stream.max_record_bytes` before it
+is delivered (reader) or written (writer). JSONL enforces the cap while
+reading chunks, before the line buffer grows past it.
+
+| `max_records`
+| The record beyond the cap is not delivered/written; fails with
+`stream.max_records`.
+
+| `max_total_bytes`
+| Cumulative input bytes (JSONL bytes read, YAMLS/XML input length) exceeding
+the cap fails with `stream.max_total_bytes`.
+
+| `max_duration_ms`
+| Wall-clock bound checked between records and inside bounded reads; fails
+with `stream.max_duration`. `0` expires immediately.
+
+| `cancel:`
+| A `CancelToken`; `#cancel` from a block or another thread stops the stream
+at the next check point with `StreamCancelledError`.
+
+| Backpressure
+| Readers are pull-based: the block runs between records and returning
+`:stop` ends the stream (`stopped: true`) without pulling another record.
+Writers consume the record Enumerable one value at a time and drain the Ruby
+sink in bounded 64 KiB chunks (flushing pending records before a failure).
+|===
+
+=== Parity, memory ceiling and reporting
+
+`spec/lutaml/native_stream_spec.rb` checks byte parity between the native
+lane and the Ruby lane over the JSONL and YAMLS corpus fixtures
+(`spec/fixtures/streaming/corpus.jsonl`, `corpus.yamls`), complement and
+`map_unmapped` preservation, invalid input, bounds, cancellation, concurrent
+threads, worker Ractors and a 5,000-record file-to-file stream with bounded
+Ruby heap growth. `ext/lutaml_rs_native/spec/stream_spec.rb` covers the
+extension surface: capabilities, refusal clauses, record order, chunked IO,
+GC/exception preservation, bounds, cancellation from another thread and GVL
+release during large hydration/emission.
+
+The large-document benchmark/report is `bench/bench_native_stream.rb`
+(`bundle exec ruby -Ilib bench/bench_native_stream.rb`, with `RECORDS`,
+`RECORD_BYTES` and `MEMORY_CAP_BYTES` overrides). It generates the fixture on
+the fly, pipes it file-to-file with `stream_pipe`, measures process peak RSS
+growth through the extension's `getrusage` probe
+(`Lutaml::Native.native_peak_rss_bytes`, with a `/proc/self/status` fallback),
+checks output bytes and SHA-256 against the Ruby lane, and exits non-zero on
+a parity mismatch, memory-cap breach or non-native lane. The same report is
+available through the CLI:
+
+[source,sh]
+----
+bundle exec exe/lutaml stream-report --records 2000 --record-bytes 256 --output table
+bundle exec exe/lutaml stream-report --output json
+----
+
+A local run on macOS arm64 (Ruby 4.0.7) over 20,000 records of 256 bytes
+(5,139,999 bytes) reported `parity: true`, native peak RSS growth 6.69 MiB
+against the 16 MiB ceiling, and Ruby batch growth 39.95 MiB.
+
+The report Hash exposes `capabilities`, `refusal_clauses`, `stats`,
+`parity`, `sha256`, `rss_measured`, `peak_rss_bytes`, `rss_growth_bytes`,
+`batch_rss_growth_bytes`, `memory_cap_bytes`, `memory_cap_ok` and `passed`.
+The memory ceiling is checked against the native run's peak RSS growth; the
+Ruby batch lane's growth is reported alongside it. On platforms without
+`getrusage` or `/proc/self/status`, the report records `rss_measured: false`
+and checks the record cap instead of an RSS ceiling. A warm-up pass loads the
+Ruby seam, plan builder and plan cache before the measured runs so lazy file
+loading is not counted as streaming memory.
 
 == Extension distribution and CHECKSUMS
 
 The shipped platform gems build `ext/lutaml_rs_native` with the KV plan
-lanes, graph and registry capabilities plus the `canon` and `grammar`
-features (`canon = ["lutaml-rs/canon"]` is a default feature;
+lanes, graph and registry capabilities, the streaming lanes (JSONL always;
+YAMLS through the enabled `lutaml-rs/yaml` feature), plus the `canon` and
+`grammar` features (`canon = ["lutaml-rs/canon"]` is a default feature;
 `grammar = ["lutaml-rs/grammar"]` is enabled by the release cross-build
 through `LUTAML_RS_NATIVE_FEATURES=grammar,canon`), which compile the native
 LML parser, grammar-lens entries, constrained decoder and canon-rs canonical
@@ -287,6 +616,7 @@ matrix check; the native differential and benchmark gates run:
 ruby scripts/release/native_bridge.rb validate --docs
 bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb
 bundle exec rspec spec/lutaml/native_lml_differential_spec.rb
+bundle exec rspec spec/lutaml/native_stream_spec.rb
 bundle exec rake performance:native_kv
 bundle exec ruby -Ilib bench/bench_native_lml.rb
 ```

@@ -68,6 +68,16 @@ RSpec.describe Release::NativeBridge do
     end
   end
 
+  it "rejects magnus version drift in an inline table" do
+    with_native_tree do |root|
+      cargo = File.join(root, "ext/lutaml_rs_native/Cargo.toml")
+      File.write(cargo, File.read(cargo).sub('magnus = { version = "=0.9.5"',
+                                             'magnus = { version = "=0.9.4"'))
+      expect(validate(root: root, docs: false).join("\n"))
+        .to include("Cargo.toml magnus version 0.9.4 does not match 0.9.5")
+    end
+  end
+
   it "rejects Cargo.lock drift against the manifest" do
     with_native_tree do |root|
       lock = File.join(root, "ext/lutaml_rs_native/Cargo.lock")

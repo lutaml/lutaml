@@ -19,6 +19,7 @@ mod grammar_api;
 mod graph_api;
 mod host;
 mod plan_api;
+mod stream_api;
 
 #[cfg(feature = "canon")]
 mod canon_api;
@@ -181,10 +182,20 @@ fn version() -> String {
 }
 
 fn capabilities(ruby: &Ruby) -> Result<RArray, Error> {
-    #[cfg(any(feature = "grammar", feature = "canon"))]
-    let mut names: Vec<&str> = vec!["kv_hydrate", "kv_emit", "kv_fused", "graph", "registry"];
-    #[cfg(not(any(feature = "grammar", feature = "canon")))]
-    let names: Vec<&str> = vec!["kv_hydrate", "kv_emit", "kv_fused", "graph", "registry"];
+    let mut names: Vec<&str> = vec![
+        "kv_hydrate",
+        "kv_emit",
+        "kv_fused",
+        "graph",
+        "registry",
+        "stream",
+        "stream_jsonl",
+    ];
+    if lutaml_rs::stream::capabilities().iter().any(|capability| {
+        capability.format == lutaml_rs::plan::PlanFormat::Yamls && capability.available
+    }) {
+        names.push("stream_yamls");
+    }
     #[cfg(feature = "grammar")]
     names.extend(["lml_parse", "grammar_lens", "constrained_decoding"]);
     #[cfg(feature = "canon")]
@@ -218,6 +229,11 @@ fn define_lutaml_native(ruby: &Ruby) -> Result<(), Error> {
     native.define_error("ParseError", error)?;
     native.define_error("ArtifactError", error)?;
     native.define_error("GraphError", error)?;
+    let stream_error = native.define_error("StreamError", error)?;
+    native.define_error("StreamRefusalError", stream_error)?;
+    native.define_error("StreamBoundsError", stream_error)?;
+    native.define_error("StreamCancelledError", stream_error)?;
+    native.define_error("StreamInputError", stream_error)?;
 
     // Ruby owns the plan cache: the module instance variable roots every
     // cached PlanHandle, so GC marking and compaction are handled by Ruby.
@@ -256,6 +272,7 @@ fn define_lutaml_native(ruby: &Ruby) -> Result<(), Error> {
 
     plan_api::init(ruby, native)?;
     graph_api::init(ruby, native)?;
+    stream_api::init(ruby, native)?;
     #[cfg(feature = "grammar")]
     grammar_api::init(ruby, native)?;
     #[cfg(feature = "canon")]

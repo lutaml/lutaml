@@ -13,6 +13,7 @@ contributed by their family gems through a registration seam.
 $ lutaml --help          # command list (bare `lutaml` behaves the same)
 $ lutaml version         # prints "lutaml <version>"
 $ lutaml compare FILE1 FILE2 -m MODEL_FILE -r ROOT_CLASS  # compare two data files
+$ lutaml stream-report --records 2000 --record-bytes 256  # native streaming parity and memory report
 $ lutaml lml --help      # LML bundle commands
 $ lutaml export --help   # contract exports (JSON Schema, MCP, ODCS, OpenAPI, AsyncAPI)
 $ lutaml contract --help # contract import, validate and diff

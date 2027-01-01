@@ -19,6 +19,16 @@ module Lutaml
     class PlanBuilder
       PLAN_VERSION = 1
       KV_FORMATS = %i[json yaml toml hash].freeze
+      # Streaming plan formats. A JSONL/YAMLS plan compiles its rows from
+      # the model's JSON/YAML mapping unless the model declares a dedicated
+      # `jsonl` / `yamls` mapping (lutaml/lutaml#2138).
+      STREAM_FORMATS = %i[jsonl yamls].freeze
+      # Plan-level target that captures record keys outside the mapping for
+      # streaming plans. The extension hands these keys to the Ruby model
+      # complement seam during hydration and merges them back on emission
+      # (lutaml/lutaml#2138). Keep in sync with STREAM_UNMAPPED_TARGET in
+      # ext/lutaml_rs_native/src/stream_api.rs.
+      STREAM_UNMAPPED_TARGET = "__lutaml_native_stream_complement__"
       PLAN_REF_KINDS = %i[model child_map].freeze
 
       # Ruby value types that map to a portable builtin identifier the
@@ -94,7 +104,7 @@ module Lutaml
       end
 
       def build
-        unless KV_FORMATS.include?(@format)
+        unless KV_FORMATS.include?(@format) || STREAM_FORMATS.include?(@format)
           return BuildFailure.new("format #{@format.inspect} is not a key-value format")
         end
 
@@ -204,6 +214,7 @@ module Lutaml
           return
         end
 
+        rows = stream_rows_with_unmapped(rows)
         meta_rows = []
         unmapped = nil
         wire_rows = []
@@ -248,6 +259,27 @@ module Lutaml
           unmapped: unmapped,
           wire_rows: wire_rows,
         )
+      end
+
+      # Streaming plans capture unclaimed record keys in a synthetic
+      # unmapped row so Ruby model hydration and emission can preserve the
+      # complement (`Lutaml::Model::Complement`) for models that do not
+      # declare `map_unmapped`.
+      def stream_rows_with_unmapped(rows)
+        return rows unless STREAM_FORMATS.include?(@format)
+        return rows if rows.any? { |row| row[2] == :unmapped }
+
+        claimed = {}
+        rows.each do |row|
+          rule = row[0]
+          next unless rule
+
+          Array(rule.name).each do |name|
+            claimed[name.to_s] = true if name
+          end
+        end
+        rows + [[nil, nil, :unmapped, STREAM_UNMAPPED_TARGET, claimed,
+                 nil, nil, nil]]
       end
 
       def node_wire(node)
