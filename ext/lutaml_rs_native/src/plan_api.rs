@@ -146,9 +146,13 @@ fn parse_format(ruby: &Ruby, value: Value) -> Result<PlanFormat, Error> {
         "xml" => Ok(PlanFormat::Xml),
         "toml" => Ok(PlanFormat::Toml),
         "hash" => Ok(PlanFormat::Hash),
+        "jsonl" => Ok(PlanFormat::Jsonl),
+        "yamls" => Ok(PlanFormat::Yamls),
         other => Err(argument(
             ruby,
-            format!("unknown plan format {other:?}; expected json, yaml, xml, toml, or hash"),
+            format!(
+                "unknown plan format {other:?}; expected json, yaml, jsonl, yamls, xml, toml, or hash"
+            ),
         )),
     }
 }
@@ -890,7 +894,10 @@ fn push_model_actions<'a>(
     actions: &mut Vec<RubyAction<'a>>,
 ) {
     actions.push(RubyAction::BuildModel(node));
-    for (_, field) in document.node(node).fields.iter().rev() {
+    for (attribute, field) in document.node(node).fields.iter().rev() {
+        if attribute == crate::stream_api::STREAM_UNMAPPED_TARGET {
+            continue;
+        }
         if let FieldValue::Value(value) = field {
             actions.push(RubyAction::Visit(value));
         }
@@ -946,12 +953,18 @@ fn model_to_ruby(ruby: &Ruby, document: &HydratedDocument, node: usize) -> Resul
                 let fields = &document.node(node).fields;
                 let value_count = fields
                     .iter()
-                    .filter(|(_, field)| matches!(field, FieldValue::Value(_)))
+                    .filter(|(attribute, field)| {
+                        attribute != crate::stream_api::STREAM_UNMAPPED_TARGET
+                            && matches!(field, FieldValue::Value(_))
+                    })
                     .count();
                 let start = results.len() - value_count;
                 let hash = ruby.hash_new();
                 let mut cursor = start;
                 for (attribute, field) in fields {
+                    if attribute == crate::stream_api::STREAM_UNMAPPED_TARGET {
+                        continue;
+                    }
                     match field {
                         FieldValue::Absent => {}
                         FieldValue::Null => {
@@ -1044,8 +1057,20 @@ pub(crate) struct ModelValueHandle {
     node: usize,
 }
 
+/// Wrap a hydrated document as a root `ModelValue` handle.
+pub(crate) fn wrap_model_value(
+    ruby: &Ruby,
+    document: Arc<HydratedDocument>,
+) -> Obj<ModelValueHandle> {
+    let node = document.root;
+    ruby.obj_wrap(ModelValueHandle { document, node })
+}
+
 impl ModelValueHandle {
     fn field(&self, name: &str) -> Option<&FieldValue> {
+        if name == crate::stream_api::STREAM_UNMAPPED_TARGET {
+            return None;
+        }
         self.document
             .node(self.node)
             .fields
@@ -1069,6 +1094,9 @@ impl ModelValueHandle {
         let fields = &this.document.node(this.node).fields;
         let array = ruby.ary_new_capa(fields.len());
         for (attribute, field) in fields {
+            if attribute == crate::stream_api::STREAM_UNMAPPED_TARGET {
+                continue;
+            }
             if !field.is_absent() {
                 array.push(ruby.to_symbol(attribute))?;
             }

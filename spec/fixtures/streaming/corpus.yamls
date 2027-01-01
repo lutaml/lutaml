@@ -1,0 +1,21 @@
+---
+full_name: Ada Lovelace
+age: 36
+address:
+  city: London
+---
+full_name: Grace Hopper
+age: 85
+address:
+  city: New York
+---
+full_name: Katherine Johnson
+age: 101
+address:
+  city: White Sulphur Springs
+note: complement
+---
+full_name: "Québec \"quoted\""
+age: 7
+address:
+  city: Montréal

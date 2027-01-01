@@ -131,6 +131,7 @@ The unified `lutaml` executable ships with the gem:
 lutaml --help
 lutaml version
 lutaml compare FILE1 FILE2 -m MODEL_FILE -r ROOT_CLASS
+lutaml stream-report --records 2000 --record-bytes 256
 lutaml lml --help
 lutaml lml fmt --check models/
 lutaml lml lint models/

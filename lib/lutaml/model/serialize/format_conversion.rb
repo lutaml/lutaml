@@ -169,6 +169,15 @@ module Lutaml
               # This ensures the entire model tree is finalized before parsing
               ensure_child_imports_resolved!(register)
 
+              if %i[jsonl yamls].include?(format) &&
+                  self < ::Lutaml::Model::Collection &&
+                  data.is_a?(::String) && adapter_override.nil?
+                native = Lutaml::Native.stream_hydrate_collection(
+                  self, format, data, options
+                )
+                next native unless native.equal?(Lutaml::Native::NOT_HANDLED)
+              end
+
               if format == :json && adapter_override.nil? && data.is_a?(::String)
                 native = Lutaml::Native.hydrate_json_source(
                   self, register, data, options
@@ -758,6 +767,12 @@ module Lutaml
         def serialize_to_value(format, instance, options, generator_state)
           adapter_override = options.delete(:adapter)
           options[:_adapter_override] = true if adapter_override
+          if %i[jsonl yamls].include?(format) &&
+              adapter_override.nil? &&
+              instance.is_a?(::Lutaml::Model::Collection)
+            fast = Lutaml::Native.stream_emit_collection(instance, format, options)
+            return fast unless fast.equal?(Lutaml::Native::NOT_HANDLED)
+          end
           if format == :json && generator_state.nil? &&
               adapter_override.nil? &&
               instance.is_a?(Lutaml::Model::Serialize)

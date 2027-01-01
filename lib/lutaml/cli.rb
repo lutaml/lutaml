@@ -87,6 +87,32 @@ module Lutaml
       puts "lutaml #{Lutaml::Model::VERSION}"
     end
 
+    desc "stream-report",
+         "Run the native streaming parity and memory report over a generated JSONL corpus"
+    option :records, type: :numeric, default: 2000,
+                     desc: "Number of JSONL records to generate"
+    option :record_bytes, type: :numeric, default: 256,
+                          desc: "Approximate bytes per generated record"
+    option :memory_cap_bytes, type: :numeric, default: 4 * 1024 * 1024,
+                              desc: "Peak RSS growth ceiling for the streaming run, in bytes"
+    option :output, aliases: "-o", type: :string, default: "table",
+                    enum: %w[table json], desc: "Report format: table or json"
+    def stream_report
+      require "lutaml/model"
+      require "lutaml/native/stream_report"
+      report = Lutaml::Native::StreamReport.run(
+        records: options[:records].to_i,
+        record_bytes: options[:record_bytes].to_i,
+        memory_cap_bytes: options[:memory_cap_bytes].to_i,
+      )
+      if options[:output] == "json"
+        puts JSON.generate(report)
+      else
+        puts Lutaml::Native::StreamReport.format_table(report)
+      end
+      exit 1 unless report[:passed]
+    end
+
     desc "lml COMMAND ...", "LML commands: export, verify, import, fmt, lint, resolve, package"
     def lml(*args)
       require "lutaml/model/lml/cli"

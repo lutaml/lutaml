@@ -260,11 +260,26 @@ module Lutaml
         built
       end
 
+      # The mapping a compiled plan reads for a format. JSONL and YAMLS
+      # records fall back to the JSON / YAML mapping when the model declares
+      # no format-specific stream mapping, mirroring the Ruby JSONL/YAMLS
+      # transforms (lutaml/lutaml#2138).
+      def self.kv_mapping_format(model_class, format)
+        case format
+        when :jsonl
+          model_class.mappings[:jsonl] ? :jsonl : :json
+        when :yamls
+          model_class.mappings[:yamls] ? :yamls : :yaml
+        else
+          format
+        end
+      end
+
       def self.build_kv_group_plan(model_class, format, register, rows = [])
         return false unless model_class.is_a?(Class) &&
           model_class.include?(Lutaml::Model::Serialize)
 
-        mapping = model_class.mappings_for(format, register)
+        mapping = model_class.mappings_for(kv_mapping_format(model_class, format), register)
         return false if mapping.nil?
 
         attrs = model_class.attributes(register)
@@ -369,7 +384,8 @@ module Lutaml
             # seventh slot is the child's class-level discriminator rule
             # (polymorphic_map:), if any: the concrete class comes from
             # each document, so these rows serve the fallthrough case.
-            poly = type.mappings_for(format, child_register)&.polymorphic_mapping
+            poly = type.mappings_for(kv_mapping_format(type, format), child_register)
+              &.polymorphic_mapping
             rows << [rule, attr, :model, type, child_rows, child_register, poly,
                      kv_absent_action(attr, :model)]
           elsif type.is_a?(Class) && type < Lutaml::Model::Type::Value &&
@@ -447,7 +463,9 @@ module Lutaml
       # timing for declaration errors).
       def self.compile_group_child_plan(child_class, format, register,
 child_mappings)
-        child_rules = child_class.mappings_for(format, register)
+        child_rules = child_class.mappings_for(
+          kv_mapping_format(child_class, format), register
+        )
         wire_names = {}
         paths = {}
         child_mappings.each do |attr_name, path|

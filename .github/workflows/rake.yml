@@ -84,10 +84,11 @@ jobs:
       - name: Run the extension Ruby specs
         run: bundle exec rspec ext/lutaml_rs_native/spec
 
-      # The fused-lane examples in these specs skip when the extension is
-      # not loaded; run them on the leg that compiles it (lutaml/lutaml#1991).
+      # The fused-lane and streaming examples in these specs skip when the
+      # extension is not loaded; run them on the leg that compiles it
+      # (lutaml/lutaml#1991, #2138).
       - name: Run the native lane specs
-        run: bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb spec/lutaml/native_lml_differential_spec.rb
+        run: bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb spec/lutaml/native_lml_differential_spec.rb spec/lutaml/native_stream_spec.rb
 
   pure-ruby:
     runs-on: ubuntu-latest

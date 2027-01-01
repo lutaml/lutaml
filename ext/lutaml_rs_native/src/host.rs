@@ -31,7 +31,7 @@ use magnus::{
 use crate::convert::{
     neutral_to_ruby, ruby_key_to_string, ruby_string, ruby_wire_to_neutral, scalar_text_to_ruby,
 };
-use crate::errors::{argument, json_generator_error, native_error};
+use crate::errors::{argument, json_generator_error, native_error, unsupported_plan_shape};
 use crate::plan_api::PlanEntry;
 
 // ---- Ruby constant / error helpers -----------------------------------------
@@ -905,6 +905,9 @@ pub(crate) fn hydrate_models(
                 if matches!(field, FieldValue::Absent) {
                     continue;
                 }
+                if attribute == crate::stream_api::STREAM_UNMAPPED_TARGET {
+                    continue;
+                }
                 let is_unmapped = unmapped_target.as_deref() == Some(attribute.as_str());
                 if !node.is_present(attribute) && !is_unmapped {
                     // Absent rows are constructor-owned on the custom-new seam.
@@ -956,6 +959,9 @@ pub(crate) fn hydrate_models(
             }
             for (attribute, field) in &node.fields {
                 if matches!(field, FieldValue::Absent) {
+                    continue;
+                }
+                if attribute == crate::stream_api::STREAM_UNMAPPED_TARGET {
                     continue;
                 }
                 let is_unmapped = unmapped_target.as_deref() == Some(attribute.as_str());
@@ -1026,7 +1032,61 @@ pub(crate) fn hydrate_models(
         let assign_id = cache.id(ruby, "assign_unknown_fields");
         attach_complements(ruby, entry, document, built, raw, assign_id)?;
     }
+    attach_stream_complements(ruby, entry, document, built)?;
     Ok(root)
+}
+
+/// Attach the unknown record keys captured in a streaming plan's synthetic
+/// unmapped field to each model's complement. Streaming hydration has no raw
+/// document tree to scan, so the engine's unmapped rows carry the residue.
+fn attach_stream_complements(
+    ruby: &Ruby,
+    entry: &PlanEntry,
+    document: &HydratedDocument,
+    built: RArray,
+) -> Result<(), Error> {
+    let Some(complementable) = nested_constant(ruby, &["Lutaml", "Model", "Complementable"])
+        .and_then(|value| RModule::try_convert(value).ok())
+    else {
+        return Ok(());
+    };
+    let Some(support) = nested_constant(ruby, &["Lutaml", "KeyValue", "ComplementSupport"]) else {
+        return Ok(());
+    };
+    for node_id in 0..document.nodes.len() {
+        let node = document.node(node_id);
+        let Some(plan) = entry.graph.plan(&node.plan_id) else {
+            continue;
+        };
+        let Some(unmapped) = plan.unmapped_row() else {
+            continue;
+        };
+        if unmapped.target != crate::stream_api::STREAM_UNMAPPED_TARGET {
+            continue;
+        }
+        let Some((_, FieldValue::Value(HydratedValue::Raw(Neutral::Object(map))))) = node
+            .fields
+            .iter()
+            .find(|(attribute, _)| attribute == &unmapped.target)
+        else {
+            continue;
+        };
+        if map.entries().is_empty() {
+            continue;
+        }
+        let instance = built.entry::<Value>(node_id as isize)?;
+        if instance.is_nil() || !instance.is_kind_of(complementable) {
+            continue;
+        }
+        let data = neutral_to_ruby(ruby, &Neutral::Object(map.clone()))?;
+        let empty_claimed = ruby.hash_new();
+        let format_symbol = ruby.to_symbol(plan.format.as_str());
+        support.funcall::<_, _, Value>(
+            "assign_unknown_fields",
+            (instance, data, empty_claimed, format_symbol),
+        )?;
+    }
+    Ok(())
 }
 
 fn attach_complements(
@@ -1179,7 +1239,7 @@ fn unroll_type_wrapper(
     let Some(type_class) = type_value else {
         return Ok(value);
     };
-    if !RClass::try_convert(type_class).is_ok() {
+    if RClass::try_convert(type_class).is_err() {
         return Ok(value);
     }
     let instance_of = value
@@ -2098,6 +2158,78 @@ fn build_model_document(
         None
     };
     Ok((document, complements, originals))
+}
+
+/// Lower a real Ruby model instance to the document a streaming writer
+/// emits. Complement fields outside the plan's rows can only ride a plan
+/// with an `unmapped` row; otherwise the Ruby lane must merge them.
+pub(crate) fn stream_model_document(
+    ruby: &Ruby,
+    entry: &PlanEntry,
+    instance: Value,
+    format: PlanFormat,
+) -> Result<HydratedDocument, Error> {
+    let (mut document, complements, _originals) =
+        build_model_document(ruby, entry, instance, format, false, None)?;
+    if !complements.is_empty() {
+        merge_stream_complements(ruby, entry, &mut document, &complements)?;
+    }
+    Ok(document)
+}
+
+fn merge_stream_complements(
+    ruby: &Ruby,
+    entry: &PlanEntry,
+    document: &mut HydratedDocument,
+    complements: &ModelComplements,
+) -> Result<(), Error> {
+    for (&node_id, extras) in complements {
+        let plan_id = document.node(node_id).plan_id.clone();
+        let target = entry
+            .graph
+            .plan(&plan_id)
+            .and_then(|plan| plan.unmapped_row().map(|row| row.target.clone()));
+        let Some(target) = target else {
+            let keys: Vec<&str> = extras.iter().map(|(key, _)| key.as_str()).collect();
+            return Err(unsupported_plan_shape(
+                ruby,
+                format!(
+                    "model carries complement fields ({}) that require an unmapped row for streaming emission",
+                    keys.join(", ")
+                ),
+            ));
+        };
+        let Some(node) = document.nodes.get_mut(node_id) else {
+            return Err(argument(
+                ruby,
+                format!("stream document node {node_id} is missing"),
+            ));
+        };
+        let mut merged = match node
+            .fields
+            .iter()
+            .find(|(attribute, _)| attribute == &target)
+        {
+            Some((_, FieldValue::Value(HydratedValue::Raw(Neutral::Object(map))))) => map.clone(),
+            _ => ObjectMap::new(),
+        };
+        for (key, value) in extras {
+            if !merged.contains_key(key) {
+                merged.insert(key.clone(), value.clone());
+            }
+        }
+        let field = FieldValue::Value(HydratedValue::Raw(Neutral::Object(merged)));
+        if let Some((_, slot)) = node
+            .fields
+            .iter_mut()
+            .find(|(attribute, _)| attribute == &target)
+        {
+            *slot = field;
+        } else {
+            node.fields.push((target, field));
+        }
+    }
+    Ok(())
 }
 
 fn merge_complements_into_wire(
