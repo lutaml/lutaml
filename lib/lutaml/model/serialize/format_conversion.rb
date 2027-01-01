@@ -234,7 +234,7 @@ module Lutaml
               return nil
             end
           end
-          if instance.is_a?(Lutaml::Model::Complementable) && instance.complement&.merge_required?
+          if instance.respond_to?(:complement) && instance.complement&.merge_required?
             record_complement_serialize_clauses(instance.complement)
             return nil
           end
