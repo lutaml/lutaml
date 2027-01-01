@@ -1,6 +1,7 @@
 ---
 capabilities:
 - json
+- rdf
 - toml
 - xml
 - yaml
@@ -77,6 +78,249 @@ models:
             nil: omit
           to: active
     model: LmlParityCorpus::PersonScalars
+    register: default
+  LmlParityCorpus::RdfConcept@default:
+    attributes:
+    - collection: false
+      default:
+        present: false
+      initialize_empty: false
+      name: code
+      required: false
+      type:
+        kind: builtin
+        name: string
+    - collection: false
+      default:
+        present: false
+      initialize_empty: false
+      name: name
+      required: false
+      type:
+        kind: builtin
+        name: string
+    lml: 2
+    mappings:
+      rdf:
+        namespaces:
+        - prefix: skos
+          uri: http://www.w3.org/2004/02/skos/core#
+        - prefix: ex
+          uri: http://example.org/
+        predicates:
+        - kind: plain
+          namespace: skos
+          predicate: notation
+          to: code
+        - kind: plain
+          namespace: skos
+          predicate: prefLabel
+          to: name
+        subject:
+          template: http://example.org/concept/{code}
+        types:
+        - skos:Concept
+        version: 1
+    model: LmlParityCorpus::RdfConcept
+    register: default
+  LmlParityCorpus::RdfMemberChild@default:
+    attributes:
+    - collection: false
+      default:
+        present: false
+      initialize_empty: false
+      name: cid
+      required: false
+      type:
+        kind: builtin
+        name: string
+    - collection: false
+      default:
+        present: false
+      initialize_empty: false
+      name: label
+      required: false
+      type:
+        kind: builtin
+        name: string
+    lml: 2
+    mappings:
+      rdf:
+        namespaces:
+        - prefix: skos
+          uri: http://www.w3.org/2004/02/skos/core#
+        - prefix: ex
+          uri: http://example.org/
+        predicates:
+        - kind: plain
+          namespace: skos
+          predicate: prefLabel
+          to: label
+        subject:
+          template: http://example.org/item/{cid}
+        types:
+        - skos:Concept
+        version: 1
+    model: LmlParityCorpus::RdfMemberChild
+    register: default
+  LmlParityCorpus::RdfMemberGroup@default:
+    attributes:
+    - collection: false
+      default:
+        present: false
+      initialize_empty: false
+      name: name
+      required: false
+      type:
+        kind: builtin
+        name: string
+    - collection:
+        max:
+        min: 0
+      default:
+        present: false
+      initialize_empty: false
+      name: children
+      required: false
+      type:
+        id: LmlParityCorpus::RdfMemberChild@default
+        kind: model
+    lml: 2
+    mappings:
+      rdf:
+        members:
+        - attr: children
+          link:
+            namespace: skos
+            predicate: member
+        namespaces:
+        - prefix: skos
+          uri: http://www.w3.org/2004/02/skos/core#
+        - prefix: ex
+          uri: http://example.org/
+        predicates:
+        - kind: plain
+          namespace: skos
+          predicate: prefLabel
+          to: name
+        subject:
+          template: http://example.org/group/{name}
+        types:
+        - skos:Collection
+        version: 1
+    model: LmlParityCorpus::RdfMemberGroup
+    register: default
+  LmlParityCorpus::RdfTyped@default:
+    attributes:
+    - collection: false
+      default:
+        present: false
+      initialize_empty: false
+      name: label
+      required: false
+      type:
+        kind: builtin
+        name: string
+    - collection: false
+      default:
+        present: false
+      initialize_empty: false
+      name: count
+      required: false
+      type:
+        kind: builtin
+        name: integer
+    - collection: false
+      default:
+        present: false
+      initialize_empty: false
+      name: active
+      required: false
+      type:
+        kind: builtin
+        name: boolean
+    - collection: false
+      default:
+        present: false
+      initialize_empty: false
+      name: price
+      required: false
+      type:
+        kind: builtin
+        name: float
+    lml: 2
+    mappings:
+      rdf:
+        namespaces:
+        - prefix: skos
+          uri: http://www.w3.org/2004/02/skos/core#
+        predicates:
+        - kind: plain
+          namespace: skos
+          predicate: prefLabel
+          to: label
+        - kind: plain
+          namespace: skos
+          predicate: notation
+          to: count
+        - kind: plain
+          namespace: skos
+          predicate: note
+          to: active
+        - kind: plain
+          namespace: skos
+          predicate: price
+          to: price
+        subject:
+          template: http://example.org/1
+        types:
+        - skos:Concept
+        version: 1
+    model: LmlParityCorpus::RdfTyped
+    register: default
+  LmlParityCorpus::RdfUriConcept@default:
+    attributes:
+    - collection: false
+      default:
+        present: false
+      initialize_empty: false
+      name: name
+      required: false
+      type:
+        kind: builtin
+        name: string
+    - collection: false
+      default:
+        present: false
+      initialize_empty: false
+      name: related
+      required: false
+      type:
+        kind: builtin
+        name: string
+    lml: 2
+    mappings:
+      rdf:
+        namespaces:
+        - prefix: skos
+          uri: http://www.w3.org/2004/02/skos/core#
+        - prefix: ex
+          uri: http://example.org/
+        predicates:
+        - kind: plain
+          namespace: ex
+          predicate: name
+          to: name
+        - kind: uri_reference
+          namespace: skos
+          predicate: related
+          to: related
+        subject:
+          template: http://example.org/concept/{name}
+        types:
+        - skos:Concept
+        version: 1
+    model: LmlParityCorpus::RdfUriConcept
     register: default
   SampleModel@default:
     attributes:
@@ -553,6 +797,10 @@ provenance:
   source_revision: 93248625632808726fa4a55e2c6bf051cb467faa
 roots:
 - LmlParityCorpus::PersonScalars@default
+- LmlParityCorpus::RdfConcept@default
+- LmlParityCorpus::RdfMemberGroup@default
+- LmlParityCorpus::RdfTyped@default
+- LmlParityCorpus::RdfUriConcept@default
 - SampleModel@default
 - Vase@default
 value_types: {}

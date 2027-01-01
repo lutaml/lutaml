@@ -19,6 +19,44 @@ RSpec.describe Lutaml::Rdf::Transform do
       result = transform.resolve_subject_uri(mapping, "test")
       expect(result).to eq("http://example.org/test")
     end
+
+    it "interpolates a template string over the instance attributes" do
+      klass = Class.new(Lutaml::Model::Serializable) do
+        attribute :code, :string
+      end
+      mapping = Lutaml::Rdf::Mapping.new
+      mapping.subject("http://example.org/concept/{code}")
+
+      transform = described_class.new(nil)
+      expect(transform.resolve_subject_uri(mapping, klass.new(code: "2119")))
+        .to eq("http://example.org/concept/2119")
+    end
+
+    it "uses Ruby to_s for template scalar values" do
+      klass = Class.new(Lutaml::Model::Serializable) do
+        attribute :name, :string
+        attribute :count, :integer
+        attribute :active, :boolean
+      end
+      mapping = Lutaml::Rdf::Mapping.new
+      mapping.subject("http://example.org/{name}/{count}/{active}")
+
+      transform = described_class.new(nil)
+      expect(transform.resolve_subject_uri(mapping, klass.new(name: nil, count: 42, active: true)))
+        .to eq("http://example.org//42/true")
+    end
+
+    it "refuses a template naming an attribute the model does not declare" do
+      klass = Class.new(Lutaml::Model::Serializable) do
+        attribute :name, :string
+      end
+      mapping = Lutaml::Rdf::Mapping.new
+      mapping.subject("http://example.org/{missing}")
+
+      transform = described_class.new(nil)
+      expect { transform.resolve_subject_uri(mapping, klass.new(name: "x")) }
+        .to raise_error(Lutaml::Rdf::Error, /subject template attribute "missing" is missing/)
+    end
   end
 
   describe "#resolve_single_type_uri" do

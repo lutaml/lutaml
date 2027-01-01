@@ -31,6 +31,8 @@ module Lutaml
         XML_FORMAT_KEYS = %w[root namespace rules ordered mixed_content
                              sequence].freeze
         KEY_VALUE_FORMAT_KEYS = %w[namespace rules].freeze
+        RDF_MAPPING_KEYS = %w[version namespaces subject types predicates
+                              members context].freeze
         XML_RULE_KEYS = %w[kind name to namespace cdata render
                            discriminator when_attribute unmatched].freeze
         KEY_VALUE_RULE_KEYS = %w[key to custom render child_mappings
@@ -44,7 +46,7 @@ module Lutaml
                        "as_empty" => :as_empty, "as_blank" => :as_blank }.freeze
         RENDER_EMPTY = { "omit" => false, "as_empty" => true,
                          "as_nil" => :as_nil, "as_blank" => :as_blank }.freeze
-        FORMATS = %w[xml json yaml toml].freeze
+        FORMATS = %w[xml json yaml toml rdf].freeze
 
         Plan = Struct.new(:id, :klass, :format, :steps)
 
@@ -60,6 +62,8 @@ module Lutaml
           @model_map = model_map
           @bundle = bundle.respond_to?(:to_h) ? bundle.to_h : bundle
           @namespaces = {}
+          @rdf_namespaces = {}
+          @rdf_uri_namespaces = {}
           @hooks = ::Hash.new { |table, id| table[id] = {} }
         end
 
@@ -122,6 +126,8 @@ module Lutaml
 
           steps = if format == "xml"
                     xml_steps(id, document, mapping)
+                  elsif format == "rdf"
+                    rdf_steps(id, document, mapping)
                   else
                     key_value_steps(id, document, mapping, format)
                   end
@@ -340,6 +346,165 @@ module Lutaml
                   format: format)
           end
           to.to_sym
+        end
+
+        # -- RDF / linked-data --------------------------------------------
+
+        def ensure_rdf_formats!
+          [Lutaml::JsonLd, Lutaml::YamlLd, Lutaml::Turtle]
+        end
+
+        def rdf_namespace_class(uri, prefix)
+          @rdf_namespaces[[uri, prefix]] ||= Class.new(Lutaml::Rdf::Namespace) do
+            uri(uri)
+            prefix(prefix)
+          end
+        end
+
+        # A predicate/member namespace stated only by URI is not part of the
+        # mapping's declared namespace set; no prefix is assigned so a
+        # re-export keeps the `namespace_uri` spelling.
+        def rdf_uri_namespace_class(uri)
+          @rdf_uri_namespaces[uri] ||= Class.new(Lutaml::Rdf::Namespace) do
+            uri(uri)
+          end
+        end
+
+        def rdf_namespace_reference(id, node, prefixes, where)
+          if node.key?("namespace")
+            prefix = node["namespace"]
+            return prefixes.fetch(prefix) do
+              fail!(:dangling_reference, "#{where}: namespace prefix #{RejectedError.show(prefix)} is not declared",
+                    id, format: "rdf")
+            end
+          end
+          if node.key?("namespace_uri")
+            uri = node["namespace_uri"]
+            unless uri.is_a?(::String) && !uri.empty?
+              fail!(:invalid_document, "#{where}: namespace_uri must be a non-empty string", id, format: "rdf")
+            end
+            return rdf_uri_namespace_class(uri)
+          end
+          fail!(:invalid_document, "#{where}: namespace is required", id, format: "rdf")
+        end
+
+        def rdf_steps(id, document, mapping)
+          only_keys!(id, mapping, RDF_MAPPING_KEYS, "rdf", "mapping")
+          ensure_rdf_formats!
+          if mapping.key?("context")
+            fail!(:unsupported_mapping,
+                  "mapping: explicit RDF context transforms have no Ruby mapping DSL reconstruction",
+                  id, format: "rdf")
+          end
+          known = attribute_names(document)
+          prefixes = {}
+          namespace_classes = []
+          mapping.fetch("namespaces", []).each_with_index do |entry, index|
+            where = "namespaces/#{index}"
+            only_keys!(id, entry, %w[prefix uri], "rdf", where)
+            prefix = entry["prefix"]
+            uri = entry["uri"]
+            unless prefix.is_a?(::String) && !prefix.empty? &&
+                uri.is_a?(::String) && !uri.empty?
+              fail!(:invalid_document, "#{where}: namespace requires prefix and uri strings",
+                    id, format: "rdf")
+            end
+            next if prefixes.key?(prefix)
+
+            namespace_class = rdf_namespace_class(uri, prefix)
+            prefixes[prefix] = namespace_class
+            namespace_classes << namespace_class
+          end
+          steps = []
+          steps << [:namespace, namespace_classes, {}] unless namespace_classes.empty?
+          types = mapping["types"]
+          if types.is_a?(::Array) && !types.empty?
+            unless types.all? { |value| value.is_a?(::String) && !value.empty? }
+              fail!(:invalid_document, "types: RDF types must be non-empty strings", id, format: "rdf")
+            end
+            steps << [:types, types, {}]
+          end
+          steps << rdf_subject_step(id, mapping["subject"]) if mapping.key?("subject")
+          mapping.fetch("predicates", []).each_with_index do |rule, index|
+            steps << rdf_predicate_step(id, rule, index, known, prefixes)
+          end
+          mapping.fetch("members", []).each_with_index do |rule, index|
+            steps << rdf_member_step(id, rule, index, known, prefixes)
+          end
+          steps
+        end
+
+        def rdf_subject_step(id, node)
+          only_keys!(id, node, %w[template host], "rdf", "subject")
+          if node.key?("host")
+            fail!(:unsupported_mapping,
+                  "subject: host binding #{RejectedError.show(node['host'])} has no Ruby reconstruction " \
+                  "without a trusted binding", id, format: "rdf")
+          end
+          template = node["template"]
+          unless template.is_a?(::String) && !template.empty?
+            fail!(:invalid_document, "subject requires a template string", id, format: "rdf")
+          end
+          [:subject, [template], {}]
+        end
+
+        def rdf_predicate_step(id, rule, index, known, prefixes)
+          where = "predicates/#{index}"
+          only_keys!(id, rule, %w[predicate namespace namespace_uri to kind
+                                  lang_tagged uri_reference], "rdf", where)
+          name = rule["predicate"]
+          to = rule["to"]
+          unless name.is_a?(::String) && !name.empty? &&
+              to.is_a?(::String) && !to.empty?
+            fail!(:invalid_document, "#{where}: predicate requires predicate and to", id, format: "rdf")
+          end
+          unless known.include?(to)
+            fail!(:dangling_reference, "#{where}: `to` #{RejectedError.show(to)} is not an attribute of the model",
+                  id, format: "rdf")
+          end
+          namespace = rdf_namespace_reference(id, rule, prefixes, where)
+          kind = rule["kind"]
+          lang_tagged = kind == "lang_tagged" || rule["lang_tagged"] == true
+          uri_reference = kind == "uri_reference" || rule["uri_reference"] == true
+          [:predicate, [name.to_sym],
+           { namespace: namespace, to: to.to_sym,
+             lang_tagged: lang_tagged, uri_reference: uri_reference }]
+        end
+
+        def rdf_member_step(id, rule, index, known, prefixes)
+          where = "members/#{index}"
+          only_keys!(id, rule, %w[attr link], "rdf", where)
+          attr_name = rule["attr"]
+          unless attr_name.is_a?(::String) && !attr_name.empty? && known.include?(attr_name)
+            fail!(:dangling_reference,
+                  "#{where}: member #{RejectedError.show(attr_name)} is not an attribute of the model",
+                  id, format: "rdf")
+          end
+          options = {}
+          if rule.key?("link")
+            link = rule["link"]
+            case link
+            when ::String
+              fail!(:invalid_document, "#{where}: member link must not be empty", id, format: "rdf") if link.empty?
+              options[:link] = link
+            when ::Hash
+              only_keys!(id, link, %w[predicate namespace namespace_uri host], "rdf", "#{where}/link")
+              if link.key?("host")
+                fail!(:unsupported_mapping,
+                      "#{where}: host binding #{RejectedError.show(link['host'])} has no Ruby " \
+                      "reconstruction without a trusted binding", id, format: "rdf")
+              end
+              predicate = link["predicate"]
+              unless predicate.is_a?(::String) && !predicate.empty?
+                fail!(:invalid_document, "#{where}: member link requires predicate", id, format: "rdf")
+              end
+              options[:predicate_name] = predicate.to_sym
+              options[:namespace] = rdf_namespace_reference(id, link, prefixes, "#{where}/link")
+            else
+              fail!(:invalid_document, "#{where}: member link must be a string or object", id, format: "rdf")
+            end
+          end
+          [:members, [attr_name.to_sym], options]
         end
 
         # -- key-value ----------------------------------------------------

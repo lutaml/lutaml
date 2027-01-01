@@ -4,6 +4,9 @@ require "bigdecimal"
 require "pathname"
 require_relative "lml_conformance"
 require "lutaml/lml/format"
+require "lutaml/jsonld"
+require "lutaml/yamlld"
+require "lutaml/turtle"
 require_relative "test_namespaces"
 require_relative "../fixtures/address"
 require_relative "../fixtures/ceramic"
@@ -31,6 +34,89 @@ module LmlParityCorpus
       map "lastLogin", to: :last_login
       map "wakeupTime", to: :wakeup_time
       map "active", to: :active
+    end
+  end
+
+  class RdfSkos < Lutaml::Rdf::Namespace
+    uri "http://www.w3.org/2004/02/skos/core#"
+    prefix "skos"
+  end
+
+  class RdfEx < Lutaml::Rdf::Namespace
+    uri "http://example.org/"
+    prefix "ex"
+  end
+
+  class RdfConcept < Lutaml::Model::Serializable
+    attribute :code, :string
+    attribute :name, :string
+
+    rdf do
+      namespace RdfSkos, RdfEx
+
+      subject "http://example.org/concept/{code}"
+      type "skos:Concept"
+      predicate :notation, namespace: RdfSkos, to: :code
+      predicate :prefLabel, namespace: RdfSkos, to: :name
+    end
+  end
+
+  class RdfTyped < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :count, :integer
+    attribute :active, :boolean
+    attribute :price, :float
+
+    rdf do
+      namespace RdfSkos
+
+      subject "http://example.org/1"
+      type "skos:Concept"
+      predicate :prefLabel, namespace: RdfSkos, to: :label
+      predicate :notation, namespace: RdfSkos, to: :count
+      predicate :note, namespace: RdfSkos, to: :active
+      predicate :price, namespace: RdfSkos, to: :price
+    end
+  end
+
+  class RdfMemberChild < Lutaml::Model::Serializable
+    attribute :cid, :string
+    attribute :label, :string
+
+    rdf do
+      namespace RdfSkos, RdfEx
+
+      subject "http://example.org/item/{cid}"
+      type "skos:Concept"
+      predicate :prefLabel, namespace: RdfSkos, to: :label
+    end
+  end
+
+  class RdfMemberGroup < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :children, RdfMemberChild, collection: true
+
+    rdf do
+      namespace RdfSkos, RdfEx
+
+      subject "http://example.org/group/{name}"
+      type "skos:Collection"
+      predicate :prefLabel, namespace: RdfSkos, to: :name
+      members :children, predicate_name: :member, namespace: RdfSkos
+    end
+  end
+
+  class RdfUriConcept < Lutaml::Model::Serializable
+    attribute :name, :string
+    attribute :related, :string
+
+    rdf do
+      namespace RdfSkos, RdfEx
+
+      subject "http://example.org/concept/{name}"
+      type "skos:Concept"
+      predicate :name, namespace: RdfEx, to: :name
+      predicate :related, namespace: RdfSkos, to: :related, uri_reference: true
     end
   end
 
@@ -71,6 +157,64 @@ module LmlParityCorpus
       role: admin
     YAML
     person_json = '{"birthdate":"1990-01-01","lastLogin":"2023-06-08T10:00:00+00:00","wakeupTime":"07:00:00","active":true}'
+    rdf_concept_jsonld = '{"@context":{"skos":"http://www.w3.org/2004/02/skos/core#","ex":"http://example.org/","notation":"http://www.w3.org/2004/02/skos/core#notation","prefLabel":"http://www.w3.org/2004/02/skos/core#prefLabel"},"@type":"skos:Concept","@id":"http://example.org/concept/2119","notation":"2119","prefLabel":"component"}'
+    rdf_concept_yamlld = <<~YAML
+      "@context":
+        skos: "http://www.w3.org/2004/02/skos/core#"
+        ex: "http://example.org/"
+      "@type": skos:Concept
+      "@id": http://example.org/concept/2119
+      notation: "2119"
+      prefLabel: component
+    YAML
+    rdf_concept_turtle = <<~TURTLE
+      @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+      @prefix ex: <http://example.org/> .
+
+      <http://example.org/concept/2119> a skos:Concept;
+        skos:notation "2119";
+        skos:prefLabel "component" .
+    TURTLE
+    rdf_typed_jsonld = '{"@context":{"skos":"http://www.w3.org/2004/02/skos/core#","prefLabel":"http://www.w3.org/2004/02/skos/core#prefLabel","notation":"http://www.w3.org/2004/02/skos/core#notation","note":"http://www.w3.org/2004/02/skos/core#note","price":"http://www.w3.org/2004/02/skos/core#price"},"@type":"skos:Concept","@id":"http://example.org/1","prefLabel":"test","notation":42,"note":true,"price":12.5}'
+    rdf_typed_yamlld = <<~YAML
+      "@context":
+        skos: http://www.w3.org/2004/02/skos/core#
+      "@type": skos:Concept
+      "@id": http://example.org/1
+      prefLabel: test
+      notation: 42
+      note: true
+      price: 12.5
+    YAML
+    rdf_typed_turtle = <<~TURTLE
+      @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+      <http://example.org/1> a skos:Concept;
+        skos:notation 42;
+        skos:note true;
+        skos:prefLabel "test";
+        skos:price 1.25e1 .
+    TURTLE
+    rdf_member_jsonld = '{"@context":{"skos":"http://www.w3.org/2004/02/skos/core#","ex":"http://example.org/","prefLabel":"http://www.w3.org/2004/02/skos/core#prefLabel","member":{"@id":"http://www.w3.org/2004/02/skos/core#member","@type":"@id"}},"@graph":[{"@type":"skos:Collection","@id":"http://example.org/group/grp1","prefLabel":"grp1","member":[{"@id":"http://example.org/item/a"}]},{"@type":"skos:Concept","@id":"http://example.org/item/a","prefLabel":"Alpha"}]}'
+    rdf_member_turtle = <<~TURTLE
+      @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+      @prefix ex: <http://example.org/> .
+
+      <http://example.org/group/grp1> a skos:Collection;
+        skos:member <http://example.org/item/a>;
+        skos:prefLabel "grp1" .
+
+      <http://example.org/item/a> a skos:Concept;
+        skos:prefLabel "Alpha" .
+    TURTLE
+    rdf_uri_turtle = <<~TURTLE
+      @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+      @prefix ex: <http://example.org/> .
+
+      <http://example.org/concept/one> a skos:Concept;
+        ex:name "one";
+        skos:related skos:other .
+    TURTLE
     [
       ["vase-json", Vase, "json", vase_json, %w[format.json type.float type.string]],
       ["vase-hash", Vase, "hash", vase_hash, %w[format.hash format.key-value]],
@@ -82,6 +226,15 @@ module LmlParityCorpus
       ["sample-yaml", SampleModel, "yaml", sample_yaml, %w[format.yaml type.integer type.decimal type.hash collections]],
       ["sample-defaults", SampleModel, "yaml", "{}\n", %w[defaults]],
       ["person-scalars-json", PersonScalars, "json", person_json, %w[type.date type.date-time type.time-without-date type.boolean]],
+      ["rdf-concept-jsonld", RdfConcept, "jsonld", rdf_concept_jsonld, %w[format.jsonld format.rdf]],
+      ["rdf-concept-yamlld", RdfConcept, "yamlld", rdf_concept_yamlld, %w[format.yamlld format.rdf]],
+      ["rdf-concept-turtle", RdfConcept, "turtle", rdf_concept_turtle, %w[format.turtle format.rdf]],
+      ["rdf-typed-jsonld", RdfTyped, "jsonld", rdf_typed_jsonld, %w[format.jsonld format.rdf]],
+      ["rdf-typed-yamlld", RdfTyped, "yamlld", rdf_typed_yamlld, %w[format.yamlld format.rdf]],
+      ["rdf-typed-turtle", RdfTyped, "turtle", rdf_typed_turtle, %w[format.turtle format.rdf]],
+      ["rdf-member-jsonld", RdfMemberGroup, "jsonld", rdf_member_jsonld, %w[format.jsonld format.rdf]],
+      ["rdf-member-turtle", RdfMemberGroup, "turtle", rdf_member_turtle, %w[format.turtle format.rdf]],
+      ["rdf-uri-turtle", RdfUriConcept, "turtle", rdf_uri_turtle, %w[format.turtle format.rdf]],
     ]
   end
 
@@ -96,18 +249,9 @@ module LmlParityCorpus
         "detail" => "Portable declarations have collection bounds but no Ruby collection class." },
       { "feature_id" => "liquid", "reason" => "unsupported_format",
         "detail" => "LML bundles do not describe Liquid templates." },
-    ] + format_refusals
-  end
-
-  def format_refusals
-    {
-      "format.jsonld" => "LML v2 cannot declare JSON-LD contexts and linked-data mappings.",
-      "format.yamlld" => "LML v2 cannot declare YAML-LD contexts and linked-data mappings.",
-      "format.rdf" => "LML v2 cannot declare RDF graph and predicate mappings.",
-      "format.turtle" => "Turtle needs RDF graph and predicate mappings, which LML v2 cannot declare.",
-    }.map do |id, detail|
-      { "feature_id" => id, "reason" => "unsupported_format", "detail" => detail }
-    end
+      { "feature_id" => "format.serialization-profile", "reason" => "unsupported_format",
+        "detail" => "LML v2 does not declare named mapping profiles." },
+    ]
   end
 
   def refusal(model, feature)

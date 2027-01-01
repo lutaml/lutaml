@@ -4,7 +4,14 @@ module Lutaml
   module Rdf
     class Transform < Lutaml::Model::Transform
       def resolve_subject_uri(mapping, instance)
-        mapping.rdf_subject&.call(instance)
+        subject = mapping.rdf_subject
+        return nil if subject.nil?
+
+        if subject.is_a?(::Proc)
+          subject.call(instance)
+        else
+          Lutaml::Rdf::SubjectTemplate.resolve(subject, instance)
+        end
       end
 
       def resolve_single_type_uri(mapping, type_value)

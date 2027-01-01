@@ -40,7 +40,7 @@ module Lutaml
         # canonical spelling (see float_wire).
         FLOAT_WIRE = /\A-?\d+\.\d+(?:e-?\d+)?\z/
         UNSUPPORTED_BUILTINS = %w[double].freeze
-        FORMATS = %w[xml json yaml toml].freeze
+        FORMATS = %w[xml json yaml toml rdf].freeze
         NAMESPACE_MODES = %w[inherit unqualified uri].freeze
         MANIFEST_TARGETS = %w[ruby ts rust wasm].freeze
         XML_RULE_KINDS = %w[attribute element content any_attribute sequence choice].freeze
@@ -93,6 +93,19 @@ module Lutaml
                        when_attribute unmatched].freeze
         FORMAT_KEYS = %w[root namespace rules root_mappings child_mappings
                          ordered mixed_content sequence].freeze
+        RDF_PREFIX = /\A[A-Za-z_][A-Za-z0-9_.:-]*\z/
+        RDF_MAPPING_KEYS = %w[version namespaces subject types predicates
+                              members context].freeze
+        RDF_NAMESPACE_KEYS = %w[prefix uri].freeze
+        RDF_SUBJECT_KEYS = %w[template host].freeze
+        RDF_PREDICATE_KEYS = %w[predicate namespace namespace_uri to kind
+                                lang_tagged uri_reference].freeze
+        RDF_PREDICATE_KINDS = %w[plain lang_tagged uri_reference].freeze
+        RDF_MEMBER_KEYS = %w[attr link].freeze
+        RDF_MEMBER_LINK_KEYS = %w[predicate namespace namespace_uri host].freeze
+        RDF_CONTEXT_KEYS = %w[vocab language base terms].freeze
+        RDF_TERM_KEYS = %w[name id type container language reverse].freeze
+        RDF_TERM_STRING_KEYS = %w[id type container language].freeze
         COMPOSITOR_KINDS = %w[sequence choice].freeze
         HOOK_NAME = /\A[A-Za-z_][A-Za-z0-9_]*\z/
         HOOK_KEYS = %w[to from].freeze
@@ -525,6 +538,10 @@ module Lutaml
           mappings.each do |format, mapping|
             loc = "#{at}/mappings#{pointer(format)}"
             fail!(:unsupported_format, "format #{format}", loc, model_id: id, format: format) unless FORMATS.include?(format)
+            if format == "rdf"
+              rdf_mapping_v2(mapping, loc, id, attributes)
+              next
+            end
             expect_hash(mapping, loc)
             only_keys(mapping, FORMAT_KEYS, loc, :unsupported_mapping)
             namespace(mapping["namespace"], "#{loc}/namespace", id, format) if mapping.key?("namespace")
@@ -549,6 +566,255 @@ module Lutaml
               end
             end
             any_attribute_rules(mapping["rules"], loc, id, format, attributes)
+          end
+        end
+
+        # -- RDF / linked-data mapping (`mappings.rdf`) ----------------
+
+        def rdf_mapping_v2(node, at, id, attributes)
+          expect_hash(node, at)
+          only_keys(node, RDF_MAPPING_KEYS, at, :unsupported_mapping)
+          check_version(node, "version", [1], at)
+          prefixes = rdf_namespaces_v2(node, at + pointer("namespaces"), id)
+          names = attributes.map { |attribute| attribute["name"] }
+          rdf_subject_v2(node["subject"], "#{at}/subject", id, names) if node.key?("subject")
+          if node.key?("types")
+            expect_array(node["types"], "#{at}/types")
+            node["types"].each_with_index do |value, i|
+              expect_string(value, "#{at}/types/#{i}")
+            end
+          end
+          if node.key?("predicates")
+            expect_array(node["predicates"], "#{at}/predicates")
+            node["predicates"].each_with_index do |rule, i|
+              rdf_predicate_v2(rule, names, prefixes, "#{at}/predicates/#{i}", id)
+            end
+          end
+          if node.key?("members")
+            expect_array(node["members"], "#{at}/members")
+            node["members"].each_with_index do |rule, i|
+              rdf_member_v2(rule, names, prefixes, "#{at}/members/#{i}", id)
+            end
+          end
+          rdf_context_v2(node["context"], "#{at}/context", id) if node.key?("context")
+        end
+
+        def rdf_namespaces_v2(node, at, id)
+          return {} unless node.key?("namespaces")
+
+          expect_array(node["namespaces"], at)
+          prefixes = {}
+          node["namespaces"].each_with_index do |entry, i|
+            loc = "#{at}/#{i}"
+            expect_hash(entry, loc)
+            only_keys(entry, RDF_NAMESPACE_KEYS, loc, :unsupported_mapping)
+            require_keys(entry, RDF_NAMESPACE_KEYS, loc)
+            prefix = entry["prefix"]
+            uri = entry["uri"]
+            expect_string(prefix, "#{loc}/prefix")
+            expect_string(uri, "#{loc}/uri")
+            unless RDF_PREFIX.match?(prefix)
+              fail!(:invalid_document, "namespace prefix #{RejectedError.show(prefix)} is not an identifier",
+                    "#{loc}/prefix", model_id: id, format: "rdf")
+            end
+            existing = prefixes[prefix]
+            if existing && existing != uri
+              fail!(:invalid_document, "Prefix '#{prefix}' conflicts: #{existing} vs #{uri}",
+                    "#{loc}/prefix", model_id: id, format: "rdf")
+            end
+            prefixes[prefix] = uri
+          end
+          prefixes
+        end
+
+        def rdf_subject_v2(node, at, id, names)
+          expect_hash(node, at)
+          only_keys(node, RDF_SUBJECT_KEYS, at, :unsupported_mapping)
+          has_template = node.key?("template")
+          has_host = node.key?("host")
+          if has_template && has_host
+            fail!(:invalid_document, "subject declares both template and host", at, model_id: id, format: "rdf")
+          elsif has_template
+            template = node["template"]
+            expect_string(template, "#{at}/template")
+            rdf_template_placeholders(template, names, "#{at}/template", id)
+          elsif has_host
+            host = node["host"]
+            expect_string(host, "#{at}/host")
+            return if RDF_PREFIX.match?(host)
+
+            fail!(:invalid_document, "host binding name #{RejectedError.show(host)} is not an identifier",
+                  "#{at}/host", model_id: id, format: "rdf")
+          else
+            fail!(:invalid_document, "subject requires template or host", at, model_id: id, format: "rdf")
+          end
+        end
+
+        def rdf_template_placeholders(template, names, at, id)
+          rest = template
+          loop do
+            open = rest.index("{")
+            close = rest.index("}")
+            return if open.nil? && close.nil?
+
+            if close && (open.nil? || close < open)
+              fail!(:invalid_document, "subject template has an unmatched '}'", at, model_id: id, format: "rdf")
+            end
+            after = rest[(open + 1)..]
+            close = after.index("}")
+            unless close
+              fail!(:invalid_document, "subject template has an unclosed placeholder", at, model_id: id, format: "rdf")
+            end
+            attribute = after[0, close]
+            if attribute.empty? || attribute.include?("{") || attribute.include?("}")
+              fail!(:invalid_document, "subject template placeholder is malformed", at, model_id: id, format: "rdf")
+            end
+            unless names.include?(attribute)
+              fail!(:dangling_reference, "subject template names unknown attribute #{RejectedError.show(attribute)}",
+                    at, model_id: id, format: "rdf")
+            end
+            rest = after[(close + 1)..]
+          end
+        end
+
+        def rdf_namespace_reference_v2(node, prefixes, at, id, missing)
+          has_namespace = node.key?("namespace")
+          has_uri = node.key?("namespace_uri")
+          if has_namespace && has_uri
+            fail!(:invalid_document, "namespace and namespace_uri are mutually exclusive",
+                  at, model_id: id, format: "rdf")
+          elsif has_namespace
+            prefix = node["namespace"]
+            expect_string(prefix, "#{at}/namespace")
+            return if prefixes.key?(prefix)
+
+            fail!(:dangling_reference, "namespace prefix #{RejectedError.show(prefix)} is not declared",
+                  "#{at}/namespace", model_id: id, format: "rdf")
+          elsif has_uri
+            expect_string(node["namespace_uri"], "#{at}/namespace_uri")
+          else
+            fail!(:invalid_document, missing, at, model_id: id, format: "rdf")
+          end
+        end
+
+        def rdf_predicate_v2(node, names, prefixes, at, id)
+          expect_hash(node, at)
+          only_keys(node, RDF_PREDICATE_KEYS, at, :unsupported_mapping)
+          require_keys(node, %w[predicate to], at)
+          expect_string(node["predicate"], "#{at}/predicate")
+          to = node["to"]
+          expect_string(to, "#{at}/to")
+          unless names.include?(to)
+            fail!(:dangling_reference, "mapping target attribute missing",
+                  "#{at}/to", model_id: id, format: "rdf")
+          end
+          rdf_namespace_reference_v2(node, prefixes, at, id, "namespace or namespace_uri is required")
+          kind = if node.key?("kind")
+                   value = node["kind"]
+                   unless RDF_PREDICATE_KINDS.include?(value)
+                     fail!(:invalid_document, "unknown RDF predicate kind #{RejectedError.show(value)}",
+                           "#{at}/kind", model_id: id, format: "rdf")
+                   end
+                   value
+                 end
+          %w[lang_tagged uri_reference].each do |flag|
+            expect_bool(node[flag], "#{at}/#{flag}") if node.key?(flag)
+          end
+          lang_tagged = node["lang_tagged"] == true
+          uri_reference = node["uri_reference"] == true
+          if lang_tagged && uri_reference
+            fail!(:invalid_document, "lang_tagged and uri_reference are mutually exclusive",
+                  at, model_id: id, format: "rdf")
+          end
+          flagged = node.key?("lang_tagged") || node.key?("uri_reference")
+          flag_kind = if lang_tagged then "lang_tagged"
+                      elsif uri_reference then "uri_reference"
+                      else "plain"
+                      end
+          return unless kind && flagged && kind != flag_kind
+
+          fail!(:invalid_document, "predicate kind conflicts with lang_tagged/uri_reference",
+                at, model_id: id, format: "rdf")
+        end
+
+        def rdf_member_v2(node, names, prefixes, at, id)
+          expect_hash(node, at)
+          only_keys(node, RDF_MEMBER_KEYS, at, :unsupported_mapping)
+          require_keys(node, %w[attr], at)
+          attr_name = node["attr"]
+          expect_string(attr_name, "#{at}/attr")
+          unless names.include?(attr_name)
+            fail!(:dangling_reference, "member attribute missing", "#{at}/attr", model_id: id, format: "rdf")
+          end
+          return unless node.key?("link")
+
+          link = node["link"]
+          loc = "#{at}/link"
+          case link
+          when ::String
+            expect_string(link, loc)
+          when ::Hash
+            rdf_member_link_v2(link, prefixes, loc, id)
+          else
+            fail!(:invalid_document, "member link must be a string or object", loc, model_id: id, format: "rdf")
+          end
+        end
+
+        def rdf_member_link_v2(link, prefixes, at, id)
+          only_keys(link, RDF_MEMBER_LINK_KEYS, at, :unsupported_mapping)
+          has_host = link.key?("host")
+          has_predicate = link.key?("predicate")
+          if has_host && has_predicate
+            fail!(:invalid_document, "predicate_name and link are mutually exclusive",
+                  at, model_id: id, format: "rdf")
+          elsif has_host
+            if link.key?("namespace") || link.key?("namespace_uri")
+              fail!(:invalid_document, "host binding cannot carry a predicate namespace",
+                    at, model_id: id, format: "rdf")
+            end
+            host = link["host"]
+            expect_string(host, "#{at}/host")
+            return if RDF_PREFIX.match?(host)
+
+            fail!(:invalid_document, "host binding name #{RejectedError.show(host)} is not an identifier",
+                  "#{at}/host", model_id: id, format: "rdf")
+          elsif has_predicate
+            expect_string(link["predicate"], "#{at}/predicate")
+            rdf_namespace_reference_v2(link, prefixes, at, id,
+                                       "namespace is required when predicate_name is provided")
+          else
+            fail!(:invalid_document, "member link requires predicate or host",
+                  at, model_id: id, format: "rdf")
+          end
+        end
+
+        def rdf_context_v2(node, at, id)
+          expect_hash(node, at)
+          only_keys(node, RDF_CONTEXT_KEYS, at, :unsupported_mapping)
+          %w[vocab language base].each do |key|
+            expect_string(node[key], "#{at}/#{key}") if node.key?(key)
+          end
+          return unless node.key?("terms")
+
+          expect_array(node["terms"], "#{at}/terms")
+          node["terms"].each_with_index do |term, i|
+            loc = "#{at}/terms/#{i}"
+            expect_hash(term, loc)
+            only_keys(term, RDF_TERM_KEYS, loc, :unsupported_mapping)
+            require_keys(term, %w[name], loc)
+            expect_string(term["name"], "#{loc}/name")
+            RDF_TERM_STRING_KEYS.each do |key|
+              next unless term.key?(key)
+
+              value = term[key]
+              expect_string(value, "#{loc}/#{key}")
+              if key == "container" && value.start_with?("@")
+                fail!(:invalid_document,
+                      "container is a bare term-container token (language, set, list, index, id, type, graph, none, direction)",
+                      "#{loc}/container", model_id: id, format: "rdf")
+              end
+            end
+            expect_bool(term["reverse"], "#{loc}/reverse") if term.key?("reverse")
           end
         end
 

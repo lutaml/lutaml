@@ -122,6 +122,8 @@ module Lutaml
           def polymorphic_rule_target?(attr_name)
             @klass.mappings.keys.any? do |format|
               mapping = @klass.mappings_for(format, @register)
+              next false if defined?(Lutaml::Rdf::Mapping) && mapping.is_a?(Lutaml::Rdf::Mapping)
+
               mapping.respond_to?(:mappings) && !mapping.respond_to?(:root_element) &&
                 mapping.mappings.any? { |rule| rule.to == attr_name && rule.polymorphic.is_a?(::Hash) }
             end
