@@ -76,8 +76,16 @@ module Lutaml
         :default, :empty_collection_default, :child_class,
         :child_plan_id, :child_instance_register, :child_register,
         :child_mappings, :wire_names, :paths, :keys_only, :attr_type,
-        :root, keyword_init: true
+        :root, :polymorphic_plan_ids, :polymorphic_child_plan_ids,
+        keyword_init: true
       )
+
+      # A compiled polymorphic row: the plan-wire `polymorphic_map`, the
+      # referenced case plan ids (recursion guard), and the concrete class
+      # -> plan id table the Ruby seam uses to follow a runtime child
+      # through its case plan (size gate).
+      PolymorphicWire = ::Struct.new(:wire, :class_plan_ids, :plan_ids,
+                                     keyword_init: true)
 
       Result = Struct.new(
         :graph, :root_plan_id, :root_node, :nodes, :model_id, :format,
@@ -113,7 +121,10 @@ module Lutaml
 
         rows = Lutaml::KeyValue::Transform.kv_group_plan(@model_class, @format, @register)
         unless rows
-          return BuildFailure.new("model #{model_name(@model_class)} is not eligible for the compiled key-value lane")
+          reason = polymorphic_ineligibility_reason
+          return BuildFailure.new(
+            reason || "model #{model_name(@model_class)} is not eligible for the compiled key-value lane",
+          )
         end
 
         model_id = model_id_for(@model_class)
@@ -383,7 +394,7 @@ module Lutaml
         child_plan_id = plan_id_for(child_model_id, child_register)
         enqueue(child_rows, child_type, child_register, child_model_id, child_plan_id)
         polymorphic_wire = build_polymorphic_wire(
-          poly, attr, child_type, child_register, child_plan_id
+          poly, attr, child_type, register, child_register, child_plan_id
         )
         return if @failure
 
@@ -414,7 +425,7 @@ module Lutaml
         wire[:render_nil] = render_nil unless render_nil == "omit"
         wire[:render_empty] = render_empty.to_s unless render_empty == :omitted
         wire[:render_default] = true if rule.render_default?
-        wire[:polymorphic_map] = polymorphic_wire if polymorphic_wire
+        wire[:polymorphic_map] = polymorphic_wire.wire if polymorphic_wire
 
         meta = Row.new(
           kind: :model,
@@ -432,75 +443,200 @@ module Lutaml
           child_plan_id: child_plan_id,
           child_instance_register: child_register,
           child_register: child_register,
+          polymorphic_plan_ids: polymorphic_wire&.plan_ids,
+          polymorphic_child_plan_ids: polymorphic_wire&.class_plan_ids,
         )
         { wire: wire, meta: meta }
       end
 
-      # Compile the class-level discriminator carried by a model row.
-      # Returns the plan-wire `polymorphic_map` hash or nil when the row has
-      # no class map. Concrete case plans are enqueued alongside the declared
-      # plan; the fused native lane resolves the discriminator per document.
-      def build_polymorphic_wire(poly, attr, child_type, child_register,
-                                 child_plan_id)
+      # Compile the polymorphic dispatch carried by a model row into the
+      # plan-wire `polymorphic_map`. Value-level rule configs
+      # (`polymorphic: { attribute:, class_map: }`) name a discriminator
+      # that is a field of each child object and fall back to the declared
+      # plan when the value is missing or unmapped, matching
+      # Attribute#resolve_polymorphic_class; class-level `polymorphic_map:`
+      # rules keep their strict missing/unknown behavior. Concrete case
+      # plans are enqueued alongside the declared plan; the fused native
+      # lane resolves the discriminator per document.
+      def build_polymorphic_wire(poly, attr, child_type, context_register,
+                                 child_register, child_plan_id)
         return nil if poly.nil?
         return nil if poly.is_a?(::Hash) && poly.empty?
 
-        discriminator, class_map = polymorphic_parts(poly)
+        value_level =
+          poly.is_a?(::Lutaml::KeyValue::Transform::ValuePolymorphic)
+        config = polymorphic_config(poly)
+        unless config
+          @failure = "attribute #{attr.name} carries an unsupported polymorphic_mapping form"
+          return nil
+        end
+        discriminator, class_map, fallback_to_declared = config
         if discriminator.nil? || class_map.nil? || class_map.empty?
           @failure = "attribute #{attr.name} carries an unsupported polymorphic_mapping form"
           return nil
         end
 
         cases = {}
+        case_plan_ids = {}.compare_by_identity
+        case_plan_ids[child_type] = child_plan_id
         class_map.each do |key, target|
-          klass = resolve_polymorphic_class(target)
+          case_key = key.to_s
+          klass = if value_level
+                    resolve_value_polymorphic_class(
+                      attr, target, context_register
+                    )
+                  else
+                    resolve_polymorphic_class(target)
+                  end
           if klass.nil?
             @failure = "polymorphic case #{target.inspect} for attribute #{attr.name} cannot be resolved"
             return nil
           end
-          if klass.equal?(child_type)
-            cases[key.to_s] = child_plan_id
-            next
-          end
+          plan_id = if klass.equal?(child_type)
+                      child_plan_id
+                    else
+                      concrete_polymorphic_plan_id(
+                        klass, attr,
+                        value_level ? context_register : child_register
+                      )
+                    end
+          return nil if @failure
 
-          reason = construction_unsupported_reason(klass)
-          if reason
-            @failure = reason
+          if cases.key?(case_key) && cases[case_key] != plan_id
+            @failure = "polymorphic class_map key #{key.inspect} for attribute #{attr.name} resolves to conflicting classes"
             return nil
           end
-          klass_register = Lutaml::Model::Register.resolve_for_child(
-            klass, child_register
-          )
-          klass_rows = Lutaml::KeyValue::Transform.kv_group_plan(
-            klass, @format, klass_register
-          )
-          unless klass_rows
-            @failure = "polymorphic case #{model_name(klass)} for attribute #{attr.name} is not eligible for the compiled key-value lane"
-            return nil
-          end
-          klass_model_id = model_id_for(klass)
-          klass_plan_id = plan_id_for(klass_model_id, klass_register)
-          enqueue(klass_rows, klass, klass_register, klass_model_id, klass_plan_id)
-          cases[key.to_s] = klass_plan_id
+          cases[case_key] = plan_id
+          case_plan_ids[klass] = plan_id
         end
 
         @requires_fused = true
-        { discriminator: discriminator, cases: cases }
+        wire = { discriminator: discriminator, cases: cases }
+        wire[:fallthrough] = child_plan_id if fallback_to_declared
+        PolymorphicWire.new(
+          wire: wire,
+          class_plan_ids: case_plan_ids.freeze,
+          plan_ids: cases.values.uniq.freeze,
+        )
       end
 
-      def polymorphic_parts(poly)
-        if poly.is_a?(::Lutaml::Model::MappingRule)
-          map = poly.polymorphic_map
-          return [nil, nil] unless map.is_a?(::Hash) && !map.empty?
+      def concrete_polymorphic_plan_id(klass, attr, child_register)
+        reason = construction_unsupported_reason(klass)
+        if reason
+          @failure = reason
+          return nil
+        end
+        klass_register = Lutaml::Model::Register.resolve_for_child(
+          klass, child_register
+        )
+        klass_rows = Lutaml::KeyValue::Transform.kv_group_plan(
+          klass, @format, klass_register
+        )
+        unless klass_rows
+          @failure = "polymorphic case #{model_name(klass)} for attribute #{attr.name} is not eligible for the compiled key-value lane"
+          return nil
+        end
+        klass_model_id = model_id_for(klass)
+        klass_plan_id = plan_id_for(klass_model_id, klass_register)
+        enqueue(klass_rows, klass, klass_register, klass_model_id, klass_plan_id)
+        klass_plan_id
+      end
 
-          [poly.name.to_s, map]
-        elsif poly.is_a?(::Hash)
+      # Name the first unsupported polymorphic declaration when the group
+      # plan refuses the model, so array forms, a missing class_map, a
+      # model-typed polymorphic list with scalar members, or a
+      # model-typed polymorphic_class attribute without a map report a
+      # specific reason instead of the generic ineligibility verdict. The
+      # scan follows model-typed attributes into nested classes so a root
+      # model refused by a descendant's polymorphic shape names the chain.
+      def polymorphic_ineligibility_reason
+        seen = {}.compare_by_identity
+        polymorphic_ineligibility_reason_for(@model_class, @register, seen)
+      end
+
+      def polymorphic_ineligibility_reason_for(model_class, register, seen)
+        return nil if seen[model_class]
+
+        seen[model_class] = true
+        mapping = model_class.mappings_for(@format, register)
+        return nil unless mapping
+
+        attrs = model_class.attributes(register)
+        rules = mapping.mappings(register)
+        child_types = []
+        rules.each do |rule|
+          raw = rule.polymorphic
+          present = !(raw.nil? || raw.equal?(false) ||
+            (raw.is_a?(::Hash) && raw.empty?) ||
+            (raw.is_a?(::Array) && raw.empty?))
+          config = if present
+                     Lutaml::KeyValue::Transform
+                       .kv_value_polymorphic_config(rule)
+                   end
+          if config.equal?(Lutaml::KeyValue::Transform::UNSUPPORTED_POLYMORPHIC)
+            return "attribute #{rule.to} carries an unsupported polymorphic " \
+                   "form (expected { attribute:, class_map: })"
+          end
+
+          attr = attrs[rule.to]
+          type = attr&.type(register)
+          model_type = attr && type.is_a?(Class) &&
+            type.include?(::Lutaml::Model::Serialize)
+          scalar_list = model_type &&
+            Lutaml::KeyValue::Transform.kv_scalar_polymorphic_member?(
+              attr, register
+            )
+          if scalar_list
+            return "attribute #{rule.to} declares a polymorphic list with " \
+                   "scalar members, which the native KV lane cannot represent"
+          end
+          child_types << [rule.to, type] if model_type
+          if config && !model_type
+            return "attribute #{rule.to} carries a polymorphic map on a " \
+                   "non-model type"
+          end
+
+          next unless attr&.polymorphic?
+
+          next if type.is_a?(Class) &&
+            type < ::Lutaml::Model::Type::Value
+
+          if config.nil?
+            return "attribute #{rule.to} is marked polymorphic_class but " \
+                   "its rule carries no polymorphic class map"
+          end
+        end
+
+        child_types.each do |wire, type|
+          child_register = Lutaml::Model::Register.resolve_for_child(
+            type, register
+          )
+          reason = polymorphic_ineligibility_reason_for(
+            type, child_register, seen
+          )
+          if reason
+            return "attribute #{wire} (type #{model_name(type)}): #{reason}"
+          end
+        end
+        nil
+      end
+
+      def polymorphic_config(poly)
+        case poly
+        when ::Lutaml::KeyValue::Transform::ValuePolymorphic
+          [poly.discriminator.to_s, poly.class_map, true]
+        when ::Lutaml::Model::MappingRule
+          map = poly.polymorphic_map
+          return nil unless map.is_a?(::Hash) && !map.empty?
+
+          [poly.name.to_s, map, false]
+        when ::Hash
           map = poly[:polymorphic_map] || poly["polymorphic_map"]
           discriminator = poly[:discriminator] || poly["discriminator"] ||
             poly[:name] || poly["name"]
-          return [nil, nil] unless map.is_a?(::Hash) && !map.empty?
+          return nil unless map.is_a?(::Hash) && !map.empty?
 
-          [discriminator&.to_s, map]
+          [discriminator&.to_s, map, false]
         end
       end
 
@@ -509,6 +645,16 @@ module Lutaml
 
         Object.const_get(target.to_s)
       rescue NameError
+        nil
+      end
+
+      def resolve_value_polymorphic_class(attr, target, register)
+        return target if target.is_a?(Class)
+
+        Lutaml::KeyValue::Transform.kv_resolve_value_polymorphic_class(
+          attr, target, register
+        )
+      rescue NameError, Lutaml::Model::UnknownTypeError
         nil
       end
 
@@ -840,6 +986,10 @@ module Lutaml
 
           child_id = row.child_plan_id
           return true if plan_cycle?(child_id, state)
+
+          row.polymorphic_plan_ids&.each do |case_id|
+            return true if plan_cycle?(case_id, state)
+          end
         end
         state[id] = :done
         false

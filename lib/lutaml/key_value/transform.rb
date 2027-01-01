@@ -2,6 +2,21 @@ module Lutaml
   module KeyValue
     MISSING = Object.new.freeze
     class Transform < Lutaml::Model::Transform
+      # Value-level polymorphic dispatch authored on a mapping rule:
+      # `polymorphic: { attribute: "type", class_map: { value => class } }`.
+      # The discriminator is a field of the child object itself; a missing
+      # or unmapped discriminator hydrates the declared type, mirroring
+      # Attribute#resolve_polymorphic_class. `class_map` keys are normalized
+      # to Strings (the wire spelling); values stay Class or String until
+      # the plan resolves them.
+      ValuePolymorphic = ::Struct.new(:discriminator, :class_map,
+                                      keyword_init: true)
+
+      # Sentinel for a rule whose `polymorphic:` option is not an eligible
+      # value-level `{ attribute:, class_map: }` hash. Such rules keep the
+      # whole model on the interpretive walk.
+      UNSUPPORTED_POLYMORPHIC = Object.new.freeze
+
       def data_to_model(data, format, options = {})
         # Use child's own default register if it has one
         # This ensures versioned schemas (e.g., MML v2 with lutaml_default_register = :mml_v2)
@@ -295,16 +310,14 @@ module Lutaml
                 "declared attribute of #{model_class}"
         end
         mapping.mappings(register).each do |rule|
+          value_poly = kv_value_polymorphic_config(rule)
+          return false if value_poly.equal?(UNSUPPORTED_POLYMORPHIC)
+
           eligible = !rule.name.nil? && !rule.multiple_mappings? &&
             rule.delegate.nil? &&
             !rule.has_custom_method_for_deserialization? &&
             !rule.raw_mapping? &&
             rule.when_attribute.empty? &&
-            !(if rule.polymorphic.is_a?(::Hash)
-                !rule.polymorphic.empty?
-              else
-                !!rule.polymorphic
-              end) &&
             rule.transform.is_a?(::Hash) && rule.transform.empty? &&
             rule.value_map(:from) ==
               Lutaml::Model::Serialize::DEFAULT_VALUE_MAP
@@ -320,15 +333,20 @@ module Lutaml
           return false if attr.union? || attr.custom_collection?
 
           type = attr.type(register)
-          # A polymorphic VALUE attribute (a model-typed attribute whose
-          # concrete class the walk resolves) owns its cast on the walk.
           # A polymorphic_class flag on a SCALAR attribute marks the
           # class's discriminator (`_class`): it is a plain scalar here —
           # with or without the map on this rule, exactly as the walk
           # reads it — and the concrete child class comes from each
           # document at build time (kv_group_child_class).
-          return false if attr.polymorphic? &&
-            !(type.is_a?(Class) && type < Lutaml::Model::Type::Value)
+          #
+          # On a MODEL-typed attribute the flag declares heterogeneous
+          # children, whose dispatch comes from the rule's value-level
+          # `polymorphic:` config; without that config the group lanes
+          # cannot resolve the concrete class and keep the walk.
+          polymorphic_scalar = type.is_a?(Class) &&
+            type < Lutaml::Model::Type::Value
+          return false if attr.polymorphic? && !polymorphic_scalar &&
+            value_poly.nil?
           return false if Lutaml::Model::GlobalContext.context(register)
             .substitution_for(type).any?
 
@@ -373,6 +391,13 @@ module Lutaml
           end
 
           if type.is_a?(Class) && type.include?(Lutaml::Model::Serialize)
+            # A model-typed attribute whose attribute-level polymorphic
+            # list admits scalar members (`[Type::String, SomeModel]`)
+            # cannot be a native model row: the executor requires object
+            # documents for every item. The scalar-member cast stays on
+            # the walk so mixed collections keep working.
+            return false if kv_scalar_polymorphic_member?(attr, register)
+
             child_register = Lutaml::Model::Register
               .resolve_for_child(type, register)
             child_rows = kv_group_plan(type, format, child_register)
@@ -381,13 +406,23 @@ module Lutaml
             # child_register rides the row: the plan was BUILT under it,
             # and rebuilding the resolution per model row per document
             # cost a Concurrent::Map hop each time (TODO.perf 14). The
-            # seventh slot is the child's class-level discriminator rule
-            # (polymorphic_map:), if any: the concrete class comes from
-            # each document, so these rows serve the fallthrough case.
-            poly = type.mappings_for(kv_mapping_format(type, format), child_register)
-              &.polymorphic_mapping
+            # seventh slot is the row's polymorphic dispatch, if any: a
+            # rule-level value map (`ValuePolymorphic`, whose discriminator
+            # is a field of each child object and whose unmapped/missing
+            # value falls back to the declared type), else the declared
+            # child type's class-level discriminator rule (polymorphic_map:).
+            # The concrete class comes from each document, so these rows
+            # serve the fallthrough case.
+            poly = value_poly ||
+              type.mappings_for(kv_mapping_format(type, format),
+                                child_register)&.polymorphic_mapping
             rows << [rule, attr, :model, type, child_rows, child_register, poly,
                      kv_absent_action(attr, :model)]
+          elsif value_poly
+            # Value-level polymorphic dispatch applies to model objects
+            # only; a rule carrying it on a non-model attribute stays on
+            # the interpretive walk.
+            return false
           elsif type.is_a?(Class) && type < Lutaml::Model::Type::Value &&
               !attr.value_policy.whole_value?(type) &&
               !Lutaml::Model::Attribute.custom_from_probe?(type)
@@ -432,15 +467,116 @@ module Lutaml
         end
       end
 
-      # The concrete class behind a :model row whose declared type carries
-      # a class-level discriminator (polymorphic_map:), read from one
-      # document the way resolve_polymorphic reads it — the discriminator
-      # key, the map entry, Object.const_get — with an entry that resolves
-      # to the declared type itself falling through to the row's own rows.
+      # Normalize a rule's value-level `polymorphic:` option into a
+      # ValuePolymorphic descriptor. nil means the rule carries no
+      # value-level config; UNSUPPORTED_POLYMORPHIC means the option is
+      # present in a form the compiled lanes cannot represent (an array or
+      # any non-Hash form, a missing discriminator, or a missing/empty/
+      # invalid class_map), keeping the model on the interpretive walk.
+      def self.kv_value_polymorphic_config(rule)
+        raw = rule.polymorphic
+        return nil if raw.nil? || raw.equal?(false)
+        return nil if raw.is_a?(::Hash) && raw.empty?
+        return nil if raw.is_a?(::Array) && raw.empty?
+        return UNSUPPORTED_POLYMORPHIC unless raw.is_a?(::Hash)
+
+        attribute = raw[:attribute] || raw["attribute"]
+        class_map = raw[:class_map] || raw["class_map"]
+        unless attribute.is_a?(::String) || attribute.is_a?(::Symbol)
+          return UNSUPPORTED_POLYMORPHIC
+        end
+        unless class_map.is_a?(::Hash) && !class_map.empty?
+          return UNSUPPORTED_POLYMORPHIC
+        end
+
+        normalized = {}
+        class_map.each do |key, target|
+          unless key.is_a?(::String) || key.is_a?(::Symbol)
+            return UNSUPPORTED_POLYMORPHIC
+          end
+          unless target.is_a?(::Class) || target.is_a?(::String)
+            return UNSUPPORTED_POLYMORPHIC
+          end
+
+          key_s = key.to_s
+          if normalized.key?(key_s) && normalized[key_s] != target
+            return UNSUPPORTED_POLYMORPHIC
+          end
+
+          normalized[key_s] = target
+        end
+        ValuePolymorphic.new(
+          discriminator: attribute.to_s,
+          class_map: normalized.freeze,
+        ).freeze
+      end
+
+      # Whether a model-typed attribute's attribute-level `polymorphic:`
+      # list admits scalar members (`[Type::String, SomeModel]`). The
+      # native KV model row cannot carry scalar items, so such attributes
+      # stay on the interpretive walk.
+      def self.kv_scalar_polymorphic_member?(attr, register)
+        list = attr.options[:polymorphic]
+        return false unless list.is_a?(::Array) && !list.empty?
+
+        attr.polymorphic_members(register).any? do |member|
+          member.is_a?(Class) && member < Lutaml::Model::Type::Value
+        end
+      end
+
+      # Resolve a value-level class_map target the way
+      # Attribute#resolve_class_name does: Class values verbatim, string
+      # names through the type registries and the declaring attribute's
+      # namespace, then Object.const_get. Raises NameError when nothing
+      # resolves; the walk owns the error for a bad class_map entry.
+      def self.kv_resolve_value_polymorphic_class(attr, target, register)
+        return target if target.is_a?(Class)
+
+        name = target.to_s
+        begin
+          attr.resolve_type_name(name, attr.normalize_context(register))
+        rescue Lutaml::Model::UnknownTypeError
+          Object.const_get(name)
+        end
+      end
+
+      # The concrete class behind a :model row, read from one document the
+      # way the walk resolves it. Two discriminator shapes ride the seventh
+      # row slot:
+      #
+      # * ValuePolymorphic (value-level `polymorphic:` on the rule): the
+      #   discriminator is a field of the child object itself; a missing
+      #   or unmapped value resolves to the declared type (fallthrough).
+      # * MappingRule (class-level `polymorphic_map:` on the declared
+      #   child's mapping): the discriminator is the rule's wire name and
+      #   the map's values are class names; a missing entry leaves the
+      #   row to the walk, which owns the error.
+      #
       # Returns [class, rows, register]: the concrete class hydrates through
       # its own cached plan; nil when that plan is ineligible, so the node
-      # takes the walk (which owns the error for a missing discriminator).
-      def self.kv_group_child_class(type, rows, poly, doc, format, register)
+      # takes the walk.
+      def self.kv_group_child_class(attr, type, rows, poly, doc, format,
+register, context_register = nil)
+        context_register ||= register
+        if poly.is_a?(ValuePolymorphic)
+          discriminator = doc[poly.discriminator]
+          discriminator = doc[poly.discriminator.to_sym] if discriminator.nil?
+          klass_name = discriminator ? poly.class_map[discriminator.to_s] : nil
+          return [type, rows, register] if klass_name.nil?
+
+          klass = kv_resolve_value_polymorphic_class(attr, klass_name,
+                                                     context_register)
+          return [type, rows, register] if klass == type
+
+          klass_register = Lutaml::Model::Register.resolve_for_child(
+            klass, context_register
+          )
+          klass_rows = kv_group_plan(klass, format, klass_register)
+          return nil unless klass_rows
+
+          return [klass, klass_rows, klass_register]
+        end
+
         key = doc[poly.name]
         klass_name = key && poly.polymorphic_map[key]
         return nil unless klass_name
@@ -742,9 +878,10 @@ child_mappings)
 
         row = frame.rows[frame.pending_index]
         if (poly = row[6])
-          resolved = self.class.kv_group_child_class(row[3], row[4], poly,
-                                                     document, frame.format,
-                                                     row[5])
+          resolved = self.class.kv_group_child_class(row[1], row[3], row[4],
+                                                     poly, document,
+                                                     frame.format, row[5],
+                                                     frame.register)
           return :fallback unless resolved
 
           frame.request_transform = self.class.cached_transform(resolved[0],

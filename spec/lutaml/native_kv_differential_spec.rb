@@ -569,4 +569,42 @@ RSpec.describe "Native KV differential corpus" do
       )
     end
   end
+
+  it "keeps value-level polymorphic maps on the fused lane without fallback" do
+    instance = NativeKvDifferentialSpec::PolyDoc.new(
+      source: NativeKvDifferentialSpec::PolyMac.new(
+        kind: "mac", label: "m", arch: "arm64",
+      ),
+      sources: [
+        NativeKvDifferentialSpec::PolyWin.new(
+          kind: "win", label: "w", edition: "11",
+        ),
+      ],
+    )
+    plan = Lutaml::Native.plan_for(
+      NativeKvDifferentialSpec::PolyDoc, :json, :default
+    )
+    expect(plan).to be_a(Lutaml::Native::PlanEntry)
+    expect(plan.result.requires_fused).to be(true)
+    expect(plan.emit_fusible).to be(true)
+    row = plan.result.graph[:plans]["NativeKvDifferentialSpec::PolyDoc@default"][:rows]
+      .find { |item| item[:wire] == "sources" }
+    expect(row[:polymorphic_map][:discriminator]).to eq("kind")
+    expect(row[:polymorphic_map][:fallthrough]).to eq(
+      "NativeKvDifferentialSpec::PolySource@default",
+    )
+
+    ruby = render_in(:ruby, instance)
+    use_lane(:auto) do
+      Lutaml::Model::Config.native_strict = true
+      expect(instance.to_json).to eq(ruby[:json])
+      hydrated = NativeKvDifferentialSpec::PolyDoc.from_json(ruby[:json])
+      expect(hydrated.source).to be_a(NativeKvDifferentialSpec::PolyMac)
+      expect(hydrated.source.arch).to eq("arm64")
+      expect(hydrated.sources.map(&:class)).to eq(
+        [NativeKvDifferentialSpec::PolyWin],
+      )
+      expect(hydrated.sources.first.edition).to eq("11")
+    end
+  end
 end

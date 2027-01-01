@@ -1780,13 +1780,20 @@ instance_object = nil)
       def resolve_polymorphic_class(type, value, options, register = nil)
         return type unless polymorphic_map_defined?(options, value)
 
-        val = value[options[:polymorphic][:attribute]]
-        class_map = options[:polymorphic][:class_map]
+        poly = options[:polymorphic]
+        attribute = poly[:attribute] || poly["attribute"]
+        val = polymorphic_discriminator(attribute, value)
+        class_map = poly[:class_map] || poly["class_map"]
+        return type unless class_map.is_a?(::Hash)
+
         # Adapter element lookups of the discriminator return the
         # element, not the scalar; the class map is string-keyed and a
         # key it does not know keeps the declared type instead of
         # crashing resolve_class_name(nil) (#1292 loader lane).
         name = class_map[val] || class_map[val.to_s]
+        # A symbol-keyed class map against a string discriminator (the
+        # document spelling) resolves like the string-keyed form.
+        name = class_map[val.to_sym] if name.nil? && val.is_a?(::String)
         return type if name.nil?
 
         resolve_class_name(name, register)
@@ -1805,10 +1812,30 @@ instance_object = nil)
       end
 
       def polymorphic_map_defined?(polymorphic_options, value)
-        !value.nil? &&
-          polymorphic_options[:polymorphic] &&
-          !polymorphic_options[:polymorphic].empty? &&
-          value[polymorphic_options[:polymorphic][:attribute]]
+        poly = polymorphic_options[:polymorphic]
+        return false unless poly.is_a?(::Hash) && !poly.empty?
+
+        attribute = poly[:attribute] || poly["attribute"]
+        !!polymorphic_discriminator(attribute, value)
+      end
+
+      # The discriminator field of the document value. A symbol attribute
+      # name also reads a string key and a string name a symbol key, so
+      # this lane and the native plan lane (whose neutral keys are strings)
+      # dispatch the same document the same way. Only Hash documents get
+      # the alternate-key lookup; adapter element objects and scalar
+      # members keep the original single lookup.
+      def polymorphic_discriminator(attribute, value)
+        return nil if attribute.nil? || value.nil?
+
+        found = value[attribute]
+        return found unless found.nil? && value.is_a?(::Hash)
+
+        if attribute.is_a?(::String)
+          value[attribute.to_sym]
+        elsif attribute.is_a?(::Symbol)
+          value[attribute.to_s]
+        end
       end
 
       def castable?(value, format)
