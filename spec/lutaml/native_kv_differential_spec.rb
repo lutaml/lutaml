@@ -49,6 +49,18 @@ module NativeKvDifferentialSpec
     end
   end
 
+  class ProcDefault < Lutaml::Model::Serializable
+    attribute :flag, :boolean, default: -> { false }
+    attribute :count, :integer, default: -> { 0 }
+    attribute :label, :string
+
+    key_value do
+      map "flag", to: :flag
+      map "count", to: :count
+      map "label", to: :label
+    end
+  end
+
   class Leaf < Lutaml::Model::Serializable
     attribute :label, :string
     attribute :count, :integer
@@ -567,6 +579,76 @@ RSpec.describe "Native KV differential corpus" do
           NativeKvDifferentialSpec::PolyMapBase,
         ],
       )
+    end
+  end
+
+  it "keeps value-level polymorphic maps on the fused lane without fallback" do
+    instance = NativeKvDifferentialSpec::PolyDoc.new(
+      source: NativeKvDifferentialSpec::PolyMac.new(
+        kind: "mac", label: "m", arch: "arm64",
+      ),
+      sources: [
+        NativeKvDifferentialSpec::PolyWin.new(
+          kind: "win", label: "w", edition: "11",
+        ),
+      ],
+    )
+    plan = Lutaml::Native.plan_for(
+      NativeKvDifferentialSpec::PolyDoc, :json, :default
+    )
+    expect(plan).to be_a(Lutaml::Native::PlanEntry)
+    expect(plan.result.requires_fused).to be(true)
+    expect(plan.emit_fusible).to be(true)
+    row = plan.result.graph[:plans]["NativeKvDifferentialSpec::PolyDoc@default"][:rows]
+      .find { |item| item[:wire] == "sources" }
+    expect(row[:polymorphic_map][:discriminator]).to eq("kind")
+    expect(row[:polymorphic_map][:fallthrough]).to eq(
+      "NativeKvDifferentialSpec::PolySource@default",
+    )
+
+    ruby = render_in(:ruby, instance)
+    use_lane(:auto) do
+      Lutaml::Model::Config.native_strict = true
+      expect(instance.to_json).to eq(ruby[:json])
+      hydrated = NativeKvDifferentialSpec::PolyDoc.from_json(ruby[:json])
+      expect(hydrated.source).to be_a(NativeKvDifferentialSpec::PolyMac)
+      expect(hydrated.source.arch).to eq("arm64")
+      expect(hydrated.sources.map(&:class)).to eq(
+        [NativeKvDifferentialSpec::PolyWin],
+      )
+      expect(hydrated.sources.first.edition).to eq("11")
+    end
+  end
+
+  it "omits unencoded proc defaults on emission like the Ruby lane" do
+    instance = NativeKvDifferentialSpec::ProcDefault.new
+    ruby = render_in(:ruby, instance)
+    expect(ruby[:json]).not_to include("flag")
+    expect(ruby[:json]).not_to include("count")
+    use_lane(:auto) do
+      Lutaml::Model::Config.native_strict = true
+      expect(instance.to_json).to eq(ruby[:json])
+      expect(instance.to_hash).to eq(ruby[:hash])
+    end
+
+    assigned = NativeKvDifferentialSpec::ProcDefault.new
+    assigned.label = "l"
+    ruby_assigned = render_in(:ruby, assigned)
+    use_lane(:auto) do
+      Lutaml::Model::Config.native_strict = true
+      expect(assigned.to_json).to eq(ruby_assigned[:json])
+      expect(assigned.to_hash).to eq(ruby_assigned[:hash])
+    end
+
+    hydrated = hydrate_in(
+      :ruby, NativeKvDifferentialSpec::ProcDefault, '{"label":"x"}'
+    )
+    ruby_hydrated = render_in(:ruby, hydrated)
+    expect(ruby_hydrated[:json]).to include('"flag":false')
+    use_lane(:auto) do
+      Lutaml::Model::Config.native_strict = true
+      expect(hydrated.to_json).to eq(ruby_hydrated[:json])
+      expect(hydrated.to_hash).to eq(ruby_hydrated[:hash])
     end
   end
 end

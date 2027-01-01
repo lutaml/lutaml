@@ -21,7 +21,9 @@ use lutaml_rs::contracts::BuiltinType;
 use lutaml_rs::executor::{
     Executor, FieldValue, HydratedDocument, HydratedModel, HydratedValue, NodeId, ScalarValue,
 };
-use lutaml_rs::plan::{ChildMapPath, KvRow, PlanFormat, PlanGraph, PolymorphicMap};
+use lutaml_rs::plan::{
+    AbsentAction, ChildMapPath, KvRow, PlanFormat, PlanGraph, PolymorphicMap, RenderNil,
+};
 use lutaml_rs::value::{ObjectMap, Value as Neutral};
 use magnus::{
     prelude::*, r_hash::ForEach, value::Id, Error, Float, Integer, KwArgs, RArray, RClass, RHash,
@@ -46,20 +48,30 @@ fn lookup_constant(ruby: &Ruby, name: &str) -> Option<Value> {
         .ok()
         .filter(|value| !value.is_nil())?;
     for segment in segments {
-        let module = RModule::try_convert(current).ok()?;
-        current = module
-            .const_get::<_, Value>(segment)
-            .ok()
-            .filter(|value| !value.is_nil())?;
+        current = constant_child(current, segment)?;
     }
     Some(current)
+}
+
+/// Walk one nested constant on either a module or a class: a namespaced
+/// model class can live inside another class
+/// (`Ceradoc::Mirror::Node::Paragraph`), whose constant table belongs to
+/// `RClass`, not `RModule`.
+fn constant_child(current: Value, name: &str) -> Option<Value> {
+    let child = if let Some(module) = RModule::from_value(current) {
+        module.const_get::<_, Value>(name).ok()
+    } else if let Some(class) = RClass::from_value(current) {
+        class.const_get::<_, Value>(name).ok()
+    } else {
+        None
+    };
+    child.filter(|value| !value.is_nil())
 }
 
 fn nested_constant(ruby: &Ruby, path: &[&str]) -> Option<Value> {
     let mut current = lookup_constant(ruby, path.first()?)?;
     for name in &path[1..] {
-        let module = RModule::try_convert(current).ok()?;
-        current = module.const_get::<_, Value>(*name).ok()?;
+        current = constant_child(current, name)?;
     }
     Some(current)
 }
@@ -1458,7 +1470,19 @@ fn should_render_row_attribute(
     row: &KvRow,
 ) -> Result<bool, Error> {
     if let Some(actual) = value {
-        if !actual.is_nil() && row.default_value().is_none() && !row.empty_collection_default() {
+        // A row whose declaration needed the interpretive absent path
+        // (`absent_action = walk`) carries an unencodable default (a proc
+        // default, for example); its value may be non-nil while still
+        // `using_default?`, so the Ruby render policy below must decide.
+        // Empty collections whose render_empty policy keeps them on the
+        // wire still render under that policy.
+        let unencoded_default = matches!(row.absent_action(), Some(AbsentAction::Walk))
+            && (!collection || matches!(row.render_empty(), RenderNil::Omit));
+        if !actual.is_nil()
+            && row.default_value().is_none()
+            && !row.empty_collection_default()
+            && !unencoded_default
+        {
             return Ok(true);
         }
     }

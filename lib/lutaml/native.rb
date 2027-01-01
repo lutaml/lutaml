@@ -133,7 +133,8 @@ module Lutaml
           built = PlanBuilder.build(model_class, format, register)
           entry = if built.is_a?(PlanBuilder::BuildFailure)
                     PlanFailure.new(kind: :ineligible, reason: built.reason)
-                  elsif built.requires_fused && !fused_kv_lane?
+                  elsif built.requires_fused &&
+                      (!fused_kv_lane? || !fusible_plan?(built))
                     PlanFailure.new(
                       kind: :ineligible,
                       reason: "polymorphic_mapping plans require the fused native KV lane",
@@ -696,10 +697,32 @@ mapping_override: nil)
             root_map = row.kind == :child_map && row.root
             next unless row.kind == :model || root_map
 
-            child_node = entry.nodes.fetch(row.child_plan_id)
             value = object.public_send(row.attribute)
             next if value.nil?
 
+            if row.kind == :model && row.polymorphic_child_plan_ids
+              if row.collection
+                items = value.is_a?(::Array) ? value : [value]
+                count += items.length
+                if count >= limit
+                  @small_emit_gate_cache = [cache_key, model_class, limit, false]
+                  return false
+                end
+              else
+                items = [value]
+              end
+              items.each do |child|
+                next if child.nil?
+
+                child_plan_id =
+                  row.polymorphic_child_plan_ids[child.class] ||
+                  row.child_plan_id
+                stack << [entry.nodes.fetch(child_plan_id), child]
+              end
+              next
+            end
+
+            child_node = entry.nodes.fetch(row.child_plan_id)
             items = if row.collection || root_map
                       value.is_a?(::Array) ? value : [value]
                     end

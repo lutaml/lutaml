@@ -67,6 +67,8 @@ module NativeStreamSpec
   class CustomInitialize < Lutaml::Model::Serializable
     attribute :name, :string
 
+    attr_reader :initialized
+
     json { map "name", to: :name }
     jsonl { map "name", to: :name }
 
@@ -78,6 +80,23 @@ module NativeStreamSpec
 
   class CustomDirectory < Lutaml::Model::Collection
     instances :items, CustomInitialize
+
+    jsonl { map_instances to: :items }
+  end
+
+  class CustomNew < Lutaml::Model::Serializable
+    attribute :name, :string
+
+    json { map "name", to: :name }
+    jsonl { map "name", to: :name }
+
+    def self.new(**attrs)
+      super
+    end
+  end
+
+  class CustomNewDirectory < Lutaml::Model::Collection
+    instances :items, CustomNew
 
     jsonl { map_instances to: :items }
   end
@@ -203,6 +222,30 @@ RSpec.describe "Lutaml::Native streaming seam" do
       expect(records).to all(be_a(NativeStreamSpec::Person))
       expect(records.map { |r| NativeStreamSpec.person_tuple(r) })
         .to eq(expected.map { |r| NativeStreamSpec.person_tuple(r) })
+    end
+
+    it "hydrates custom-initialize records on the native lane with constructor state" do
+      input = %({"name":"a"}\n{"name":"b"})
+      expected = ruby_lane_records(
+        NativeStreamSpec::CustomDirectory, :jsonl, input
+      )
+      records, stats = Lutaml::Native.stream_hydrate_all(
+        NativeStreamSpec::CustomDirectory, :jsonl, input
+      )
+      expect(stats[:lane]).to eq(:native)
+      expect(stats[:fallback]).to be(false)
+      expect(records.map(&:name)).to eq(%w[a b])
+      expect(records).to all(be_a(NativeStreamSpec::CustomInitialize))
+      expect(records.map(&:initialized)).to eq([true, true])
+      expect(expected.map(&:initialized)).to eq([true, true])
+
+      expected_bytes = ruby_lane_output(
+        NativeStreamSpec::CustomDirectory, :jsonl, input
+      )
+      output = Lutaml::Native.stream_emit_string(
+        NativeStreamSpec::CustomDirectory, :jsonl, records
+      )
+      expect(output).to eq(expected_bytes)
     end
 
     it "emits byte-identical JSONL through the native lane" do
@@ -392,14 +435,14 @@ RSpec.describe "Lutaml::Native streaming seam" do
       input = %({"name":"a"}\n{"name":"b"})
       records = []
       stats = Lutaml::Native.stream_hydrate(
-        NativeStreamSpec::CustomDirectory, :jsonl, input
+        NativeStreamSpec::CustomNewDirectory, :jsonl, input
       ) { |record| records << record }
       expect(stats[:lane]).to eq(:ruby)
       expect(stats[:fallback]).to be(true)
       expect(stats[:refusal_clause]).to be_nil
-      expect(stats[:fallback_reason]).to include("custom initialize")
+      expect(stats[:fallback_reason]).to include("custom self.new")
       expect(records.map(&:name)).to eq(%w[a b])
-      expect(records).to all(be_a(NativeStreamSpec::CustomInitialize))
+      expect(records).to all(be_a(NativeStreamSpec::CustomNew))
     end
 
     it "falls back for options that only the Ruby lane interprets" do
@@ -626,8 +669,8 @@ RSpec.describe "Lutaml::Native streaming seam" do
     it "raises FallbackError from collection hooks in strict mode" do
       Lutaml::Model::Config.native_strict = true
       expect do
-        NativeStreamSpec::CustomDirectory.from_jsonl(%({"name":"a"}\n))
-      end.to raise_error(Lutaml::Native::FallbackError, /custom initialize/)
+        NativeStreamSpec::CustomNewDirectory.from_jsonl(%({"name":"a"}\n))
+      end.to raise_error(Lutaml::Native::FallbackError, /custom self\.new/)
     end
 
     it "produces a passing parity and memory report" do

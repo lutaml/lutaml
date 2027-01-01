@@ -107,7 +107,10 @@ module NativeSeamSpec
 
     key_value { map "name", to: :name }
 
+    attr_reader :constructed
+
     def initialize(**attrs)
+      @constructed = true
       super
     end
   end
@@ -439,12 +442,12 @@ RSpec.describe "Lutaml::Native key-value seam" do
       )
     end
 
-    it "refuses custom construction hooks with a named reason" do
+    it "compiles a custom initialize and refuses a custom self.new with a named reason" do
       init_result = Lutaml::Native::PlanBuilder.build(
         NativeSeamSpec::CustomInitialize, :json, :default
       )
-      expect(init_result).to be_a(Lutaml::Native::PlanBuilder::BuildFailure)
-      expect(init_result.reason).to include("custom initialize")
+      expect(init_result).to be_a(Lutaml::Native::PlanBuilder::Result)
+      expect(init_result.wire_keys).to include("name")
 
       new_result = Lutaml::Native::PlanBuilder.build(
         NativeSeamSpec::CustomNew, :json, :default
@@ -771,14 +774,17 @@ RSpec.describe "Lutaml::Native key-value seam" do
         .to eq('{"name":"w","part":{"label":"p"},"note":"d","nil_rendered":null}')
     end
 
-    it "raises in strict mode for unsupported construction shapes" do
+    it "runs a custom initialize and raises in strict mode for unsupported construction shapes" do
       Lutaml::Model::Config.native_strict = true
-      expect { NativeSeamSpec::CustomInitialize.from_json('{"name":"x"}') }
-        .to raise_error(Lutaml::Native::FallbackError, /custom initialize/)
+      model = NativeSeamSpec::CustomInitialize.from_json('{"name":"x"}')
+      expect(model.name).to eq("x")
+      expect(model.constructed).to be(true)
+      expect(NativeSeamSpec::CustomInitialize.to_json(model))
+        .to eq('{"name":"x"}')
       expect { NativeSeamSpec::CustomNew.from_json('{"name":"x"}') }
         .to raise_error(Lutaml::Native::FallbackError, /custom self\.new/)
-      model = NativeSeamSpec::CustomSerialization.from_json('{"name":"x"}')
-      expect { NativeSeamSpec::CustomSerialization.to_json(model) }
+      built = NativeSeamSpec::CustomSerialization.from_json('{"name":"x"}')
+      expect { NativeSeamSpec::CustomSerialization.to_json(built) }
         .to raise_error(Lutaml::Native::FallbackError, /custom serialization/)
     end
 
@@ -817,9 +823,27 @@ RSpec.describe "Lutaml::Native key-value seam" do
       expect(model.value).to eq(150)
     end
 
-    it "falls back cleanly for construction-hook model classes" do
-      expect(NativeSeamSpec::CustomInitialize.from_json('{"name":"x"}').name)
-        .to eq("x")
+    it "hydrates and emits a custom-initialize model on the native lane" do
+      model = nil
+      expect do
+        Lutaml::Model::Config.native_strict = true
+        model = NativeSeamSpec::CustomInitialize.from_json('{"name":"x"}')
+      end.not_to output.to_stderr
+      expect(model).to be_a(NativeSeamSpec::CustomInitialize)
+      expect(model.name).to eq("x")
+      expect(model.constructed).to be(true)
+      expect(NativeSeamSpec::CustomInitialize.to_json(model))
+        .to eq('{"name":"x"}')
+      plan = Lutaml::Native.plan_for(
+        NativeSeamSpec::CustomInitialize, :json, :default
+      )
+      expect(plan).to be_a(Lutaml::Native::PlanEntry)
+    end
+
+    it "handles construction-hook model classes" do
+      custom_init = NativeSeamSpec::CustomInitialize.from_json('{"name":"x"}')
+      expect(custom_init.name).to eq("x")
+      expect(custom_init.constructed).to be(true)
       expect(NativeSeamSpec::CustomNew.from_json('{"name":"x"}').name)
         .to eq("x")
       expect(NativeSeamSpec::CustomSerialization.to_json(
