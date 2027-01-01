@@ -27,6 +27,19 @@ RSpec.describe "require load order" do
     end
   end
 
+  it "does not eagerly load concurrent-ruby when requiring lutaml/model or lutaml/lml" do
+    lib = File.expand_path("../../lib", __dir__)
+    script = <<~'RUBY'
+      require "lutaml/model"
+      require "lutaml/lml"
+      loaded = $LOADED_FEATURES.select { |f| f.include?("/concurrent") }
+      abort("concurrent-ruby loaded eagerly: #{loaded.first(5).join(', ')}") unless loaded.empty?
+    RUBY
+    _, stderr, status = Open3.capture3(RbConfig.ruby, "-I", lib, "-e", script)
+
+    expect(status).to be_success, stderr
+  end
+
   it "loads lutaml/model with no circular-require warnings under -w" do
     output = `bundle exec ruby -w -e 'require "lutaml/model"' 2>&1`
     circular = output.lines.count { |l| l.include?("circular require considered harmful") }
