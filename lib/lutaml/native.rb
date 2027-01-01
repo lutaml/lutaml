@@ -144,11 +144,12 @@ module Lutaml
         end
         entry = plan_entries[key]
         unless entry
+          xml = xml_format?(format)
           built = build_plan(model_class, format, register)
           entry = if built.is_a?(PlanBuilder::BuildFailure) ||
               built.is_a?(XmlPlanBuilder::BuildFailure)
                     PlanFailure.new(kind: :ineligible, reason: built.reason)
-                  elsif built.requires_fused &&
+                  elsif !xml && built.requires_fused &&
                       (!fused_kv_lane? || !fusible_plan?(built))
                     PlanFailure.new(
                       kind: :ineligible,
@@ -168,7 +169,6 @@ module Lutaml
                         built.graph,
                       )
                       (@plan_model_ids ||= {})[built.model_id] = model_class
-                      xml = xml_format?(format)
                       PlanEntry.new(
                         handle: handle,
                         result: built,

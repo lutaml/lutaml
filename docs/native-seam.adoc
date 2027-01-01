@@ -215,7 +215,7 @@ the interpretive lane instead of losing the subclass attributes.
 
 | Native XML plan lane
 | parity (MVP slice)
-| `Lutaml::Xml::PlanBuilder` lowers the compiled Ruby XML plan
+| `Lutaml::Native::XmlPlanBuilder` lowers the compiled Ruby XML plan
 (`Lutaml::Xml::Leptris::PlanCompiler`) into the versioned XML row graph
 (`attribute`, `scalar`, `collection_native`, `spelling`, `nested`) and
 registers it through `register_plan` with format `xml`. `hydrate_xml` parses
