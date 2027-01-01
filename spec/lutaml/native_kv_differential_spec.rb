@@ -139,6 +139,51 @@ module NativeKvDifferentialSpec
     end
   end
 
+  # Class-level discriminator (`polymorphic_map:`) on a model row.
+  class PolyMapBase < Lutaml::Model::Serializable
+    attribute :_class, :string, polymorphic_class: true
+    attribute :name, :string
+
+    key_value do
+      map "_class", to: :_class, polymorphic_map: {
+        "NativeKvDifferentialSpec::PolyMapCircle" => "NativeKvDifferentialSpec::PolyMapCircle",
+        "NativeKvDifferentialSpec::PolyMapSquare" => "NativeKvDifferentialSpec::PolyMapSquare",
+        "NativeKvDifferentialSpec::PolyMapBase" => "NativeKvDifferentialSpec::PolyMapBase",
+      }
+      map "name", to: :name
+    end
+  end
+
+  class PolyMapCircle < PolyMapBase
+    attribute :radius, :integer
+
+    key_value do
+      map "_class", to: :_class
+      map "name", to: :name
+      map "radius", to: :radius
+    end
+  end
+
+  class PolyMapSquare < PolyMapBase
+    attribute :side, :integer
+
+    key_value do
+      map "_class", to: :_class
+      map "name", to: :name
+      map "side", to: :side
+    end
+  end
+
+  class PolyMapDoc < Lutaml::Model::Serializable
+    attribute :shape, PolyMapBase
+    attribute :shapes, PolyMapBase, collection: true
+
+    key_value do
+      map "shape", to: :shape
+      map "shapes", to: :shapes
+    end
+  end
+
   # Root mapping shapes (#144): the whole document is the keyed map,
   # executed natively through the plan's root child_map row.
   class RootEntry < Lutaml::Model::Serializable
@@ -313,6 +358,19 @@ module NativeKvDifferentialSpec
        PolyDoc.new(
          source: PolyMac.new(kind: "mac", label: "m", arch: "arm64"),
          sources: [PolyWin.new(kind: "win", label: "w", edition: "11")],
+       )
+     }],
+    ["class-level polymorphic map", PolyMapDoc,
+     lambda {
+       PolyMapDoc.new(
+         shape: PolyMapCircle.new(_class: "NativeKvDifferentialSpec::PolyMapCircle",
+                                  name: "c", radius: 2),
+         shapes: [
+           PolyMapSquare.new(_class: "NativeKvDifferentialSpec::PolyMapSquare",
+                             name: "s", side: 3),
+           PolyMapBase.new(_class: "NativeKvDifferentialSpec::PolyMapBase",
+                           name: "bare"),
+         ],
        )
      }],
     ["root mapping key-only", RootKeyOnly,

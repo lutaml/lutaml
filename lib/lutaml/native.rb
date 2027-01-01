@@ -127,6 +127,11 @@ module Lutaml
           built = PlanBuilder.build(model_class, format, register)
           entry = if built.is_a?(PlanBuilder::BuildFailure)
                     PlanFailure.new(kind: :ineligible, reason: built.reason)
+                  elsif built.requires_fused && !fused_kv_lane?
+                    PlanFailure.new(
+                      kind: :ineligible,
+                      reason: "polymorphic_mapping plans require the fused native KV lane",
+                    )
                   else
                     begin
                       if (existing = (@plan_model_ids || {})[built.model_id]) &&
