@@ -702,3 +702,23 @@ mapping already writes that key):
 Items are grouped by rule in mapping-declaration order — object
 documents carry no interleaving to preserve. `when_attribute` cannot be
 combined with `with:` or `delegate:` in key-value mappings.
+
+`child_mappings:` and `root_mappings:` rules can partition their keyed map
+entries as well: each entry value is an occurrence, and the discriminator
+pairs match keys inside that value. A plain keyed rule claims the unclaimed
+entries; serialization merges one keyed object per wire key in declaration
+order and stamps each entry value with its rule's pairs unless the value's own
+mapping already writes them. Keyed and item rules cannot partition the same
+wire key together.
+
+[source,ruby]
+----
+json do
+  map "component", to: :guidance,
+                   when_attribute: { "type" => "guidance" },
+                   child_mappings: { id: :key, text: :text }
+  map "component", to: :purpose,
+                   when_attribute: { "type" => "purpose" },
+                   child_mappings: { id: :key, text: :text }
+end
+----

@@ -1305,6 +1305,10 @@ child_mappings)
       # occurrences no discriminator claimed (single-capture, mirroring
       # the XML side).
       def apply_kv_when_attribute(value, rule, entry, attr = nil)
+        if kv_keyed_rule?(rule)
+          return apply_kv_keyed_when_attribute(value, rule, entry)
+        end
+
         if rule.when_attribute.empty?
           return kv_partition_value(value, attr) do |item|
             entry[:discriminators].none? { |s| kv_item_matches?(item, s) }
@@ -1316,6 +1320,46 @@ child_mappings)
           check_unclaimed_kv_items!(value, rule, entry)
         end
         kv_partition_value(value, attr) { |item| kv_item_matches?(item, rule) }
+      end
+
+      # lutaml#88: keyed/child mappings (`child_mappings:` and
+      # `root_mappings:`) map a hash of child entries rather than an
+      # array of sibling-key items. When such a rule declares
+      # `when_attribute`, the occurrence unit is each entry's value
+      # hash: discriminator pairs match keys inside the value, a plain
+      # keyed rule claims the unclaimed entries, and the filtered map is
+      # translated by the child mappings.
+      def kv_keyed_rule?(rule)
+        !rule.hash_mappings.nil? || rule.root_mapping?
+      end
+
+      def apply_kv_keyed_when_attribute(value, rule, entry)
+        return value unless value.is_a?(::Hash)
+
+        plain_sibling = entry[:rules].any? do |candidate|
+          kv_keyed_rule?(candidate) && candidate.when_attribute.empty?
+        end
+        if rule.when_attribute.empty?
+          return value.reject do |_key, item|
+            entry[:discriminators].any? { |s| kv_item_matches?(item, s) }
+          end
+        end
+
+        if rule.unmatched == :raise && !plain_sibling
+          check_unclaimed_kv_keyed_items!(value, rule, entry)
+        end
+        value.select { |_key, item| kv_item_matches?(item, rule) }
+      end
+
+      def check_unclaimed_kv_keyed_items!(value, rule, entry)
+        tested = entry[:discriminators].flat_map { |s| s.when_attribute.keys }
+          .uniq.map(&:to_s)
+        value.each_value do |item|
+          next if entry[:discriminators].any? { |s| kv_item_matches?(item, s) }
+
+          raise_kv_unmatched!(rule, item, tested)
+        end
+        nil
       end
 
       def kv_item_matches?(item, rule)
@@ -1358,18 +1402,22 @@ child_mappings)
         items.each do |item|
           next if entry[:discriminators].any? { |s| kv_item_matches?(item, s) }
 
-          values = tested.filter_map do |name|
-            v = item.is_a?(::Hash) &&
-              Lutaml::Model::Utils.fetch_str_or_sym(item, name)
-            "#{name}=#{v.inspect}" if v
-          end
-          raise ::Lutaml::Model::UnknownDiscriminatorError,
-                "Item at <#{kv_partition_key(rule)}> (#{values.join(', ')}) " \
-                "is claimed by no rule: it matches no when_attribute " \
-                "discriminator and no plain rule shares the key. Cover the " \
-                "value, add a plain rule, or opt out with unmatched: :drop"
+          raise_kv_unmatched!(rule, item, tested)
         end
         nil
+      end
+
+      def raise_kv_unmatched!(rule, item, tested)
+        values = tested.filter_map do |name|
+          v = item.is_a?(::Hash) &&
+            Lutaml::Model::Utils.fetch_str_or_sym(item, name)
+          "#{name}=#{v.inspect}" if v
+        end
+        raise ::Lutaml::Model::UnknownDiscriminatorError,
+              "Item at <#{kv_partition_key(rule)}> (#{values.join(', ')}) " \
+              "is claimed by no rule: it matches no when_attribute " \
+              "discriminator and no plain rule shares the key. Cover the " \
+              "value, add a plain rule, or opt out with unmatched: :drop"
       end
 
       # Serialize a partitioned key as one wire value: every rule on the
@@ -1377,6 +1425,11 @@ child_mappings)
       # its rule's discriminator pairs (unless the item already carries
       # the key — the value's own mapping wins).
       def process_partition_group!(instance, group, hash, format, options)
+        if group[:rules].all? { |rule| kv_keyed_rule?(rule) }
+          return process_keyed_partition_group!(instance, group, hash, format,
+                                                options)
+        end
+
         wire = rule_from_name(group[:rules].first)
         items = []
         present = false
@@ -1396,6 +1449,40 @@ child_mappings)
         return unless present
 
         hash[wire] = items
+      end
+
+      # Serialize one keyed (child_mappings/root_mappings) partition: every
+      # rule contributes its keyed child map in declaration order, each
+      # entry's value stamped with the rule's discriminator pairs unless the
+      # entry already carries them.
+      def process_keyed_partition_group!(instance, group, hash, format, options)
+        root = group[:rules].any?(&:root_mapping?)
+        merged = {}
+        present = false
+        group[:rules].each do |rule|
+          next unless valid_mapping?(rule, options)
+
+          scratch = {}
+          process_mapping_for_instance(instance, scratch, format, rule, options)
+          entries = root ? scratch : scratch[rule_from_name(rule)]
+          next unless entries.is_a?(::Hash)
+
+          present = true
+          entries.each do |key, item|
+            merged[key.to_s] = if rule.when_attribute.empty?
+                                 item
+                               else
+                                 kv_stamp_discriminator(item, rule)
+                               end
+          end
+        end
+        return unless present
+
+        if root
+          hash.merge!(merged)
+        else
+          hash[rule_from_name(group[:rules].first)] = merged
+        end
       end
 
       def kv_stamp_discriminator(item, rule)

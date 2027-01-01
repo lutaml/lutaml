@@ -93,6 +93,49 @@ module LmlWhenAttributeFixtures
       map "item", to: :plain
     end
   end
+
+  class Entry < Lutaml::Model::Serializable
+    attribute :id, :string
+    attribute :text, :string
+
+    json do
+      map "id", to: :id
+      map "text", to: :text
+    end
+
+    hsh do
+      map "id", to: :id
+      map "text", to: :text
+    end
+  end
+
+  class KeyedChild < Lutaml::Model::Serializable
+    attribute :guidance, Entry, collection: true
+    attribute :purpose, Entry, collection: true
+
+    json do
+      map "component", to: :guidance, when_attribute: { "type" => "guidance" },
+                       child_mappings: { id: :key, text: :text }
+      map "component", to: :purpose, when_attribute: { "type" => "purpose" },
+                       child_mappings: { id: :key, text: :text }
+    end
+
+    hsh do
+      map "component", to: :guidance, when_attribute: { "type" => "guidance" },
+                       child_mappings: { id: :key, text: :text }
+      map "component", to: :purpose, when_attribute: { "type" => "purpose" },
+                       child_mappings: { id: :key, text: :text }
+    end
+  end
+
+  class KeyedRoot < Lutaml::Model::Serializable
+    attribute :entries, Entry, collection: true
+
+    key_value do
+      map to: :entries, root_mappings: { id: :key, text: :text },
+          when_attribute: { "type" => "guidance" }
+    end
+  end
 end
 
 RSpec.describe "LML v2 when_attribute declarations" do
@@ -154,6 +197,67 @@ RSpec.describe "LML v2 when_attribute declarations" do
         .to eq([{ "type" => "guidance" }, { "type" => "purpose" }])
       reexported = Lutaml::Model::Lml.verify_materialization(requirement_bundle)
       expect(reexported.checksum).to eq(requirement_bundle.checksum)
+    end
+  end
+
+  describe "keyed when_attribute rules" do
+    let(:child_bundle) do
+      Lutaml::Model::Lml.export_bundle(LmlWhenAttributeFixtures::KeyedChild)
+    end
+
+    it "projects and validates child_mappings with when_attribute" do
+      document = Lutaml::Model::Lml::Exporter.project(LmlWhenAttributeFixtures::KeyedChild)
+      rule = document["mappings"]["json"]["rules"].find { |r| r["to"] == "guidance" }
+      expect(rule).to include(
+        "when_attribute" => { "type" => "guidance" },
+        "child_mappings" => { "id" => "key", "text" => "text" },
+      )
+      validated = Lutaml::Model::Lml::DocumentValidator.validate!(child_bundle.to_h, kind: :bundle)
+      expect(validated["models"]["LmlWhenAttributeFixtures::KeyedChild@default"]
+        .dig("mappings", "json", "rules").map { |r| r["child_mappings"] })
+        .to eq([{ "id" => "key", "text" => "text" }, { "id" => "key", "text" => "text" }])
+      reexported = Lutaml::Model::Lml.verify_materialization(child_bundle)
+      expect(reexported.checksum).to eq(child_bundle.checksum)
+    end
+
+    it "imports and executes child_mappings partitions" do
+      imported = Lutaml::Model::Lml.import_bundle(
+        child_bundle, namespace: stub_const("LmlKeyedWhenImported", Module.new)
+      )["LmlWhenAttributeFixtures::KeyedChild@default"]
+      input = {
+        "component" => {
+          "g1" => { "type" => "guidance", "text" => "G1" },
+          "p1" => { "type" => "purpose", "text" => "P1" },
+        },
+      }.to_json
+      record = imported.from_json(input)
+      expect(record.guidance.map(&:text)).to eq(["G1"])
+      expect(record.purpose.map(&:text)).to eq(["P1"])
+      expect(JSON.parse(record.to_json)["component"]).to eq(
+        "g1" => { "text" => "G1", "type" => "guidance" },
+        "p1" => { "text" => "P1", "type" => "purpose" },
+      )
+    end
+
+    it "projects, validates and imports root_mappings with when_attribute" do
+      bundle = Lutaml::Model::Lml.export_bundle(LmlWhenAttributeFixtures::KeyedRoot)
+      document = Lutaml::Model::Lml::Exporter.project(LmlWhenAttributeFixtures::KeyedRoot)
+      rule = document["mappings"]["json"]["rules"].first
+      expect(rule).to include(
+        "when_attribute" => { "type" => "guidance" },
+        "root_mappings" => { "id" => "key", "text" => "text" },
+      )
+      Lutaml::Model::Lml::DocumentValidator.validate!(bundle.to_h, kind: :bundle)
+      reexported = Lutaml::Model::Lml.verify_materialization(bundle)
+      expect(reexported.checksum).to eq(bundle.checksum)
+      imported = Lutaml::Model::Lml.import_bundle(
+        bundle, namespace: stub_const("LmlKeyedWhenRootImported", Module.new)
+      )["LmlWhenAttributeFixtures::KeyedRoot@default"]
+      record = imported.from_json('{"g1":{"type":"guidance","text":"G1"}}')
+      expect(record.entries.map(&:text)).to eq(["G1"])
+      expect(JSON.parse(record.to_json)).to eq(
+        "g1" => { "text" => "G1", "type" => "guidance" },
+      )
     end
   end
 
@@ -300,10 +404,34 @@ RSpec.describe "LML v2 when_attribute declarations" do
       expect(error.reason).to eq(:unsupported_mapping)
     end
 
-    it "refuses when_attribute combined with keyed rule descriptors" do
-      error = refusal(document_with("when_attribute" => { "type" => "a" },
-                                    "child_mappings" => { "value" => "key" }))
+    it "refuses when_attribute mixing keyed and item rules on one wire key" do
+      document = {
+        "lml" => 2,
+        "model" => "Example::Item",
+        "register" => "default",
+        "attributes" => [
+          { "name" => "a", "type" => { "kind" => "builtin", "name" => "string" },
+            "collection" => { "min" => 0, "max" => nil },
+            "default" => { "present" => false }, "initialize_empty" => false },
+          { "name" => "b", "type" => { "kind" => "builtin", "name" => "string" },
+            "collection" => { "min" => 0, "max" => nil },
+            "default" => { "present" => false }, "initialize_empty" => false },
+        ],
+        "mappings" => {
+          "json" => {
+            "rules" => [
+              { "key" => ["item"], "to" => "a",
+                "when_attribute" => { "type" => "a" },
+                "child_mappings" => { "value" => "key" } },
+              { "key" => ["item"], "to" => "b",
+                "when_attribute" => { "type" => "b" } },
+            ],
+          },
+        },
+      }
+      error = refusal(document)
       expect(error.reason).to eq(:unsupported_mapping)
+      expect(error.detail).to include("cannot mix keyed/child-mapping")
     end
 
     it "refuses when_attribute on an XML attribute rule" do
