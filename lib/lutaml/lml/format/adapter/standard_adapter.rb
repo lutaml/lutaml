@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "stringio"
+
 require "lutaml/lml/quoting"
 
 module Lutaml
