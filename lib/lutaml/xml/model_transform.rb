@@ -45,35 +45,25 @@ module Lutaml
       # rules — attribute, derived/valid flags, and #765 group-skip —
       # keyed on the mapping's finalize version so late changes rebuild.
       # The loop body used to re-derive these per parsed instance.
-      # Class identity keys; lazily initialized so requiring lutaml/model
-      # does not load concurrent-ruby at startup.
-      def self.rule_records_cache_store
-        @rule_records_cache_store ||= begin
-          Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-          Concurrent::Map.new # rubocop:disable Lint/HashCompareByIdentity
-        end
-      end
+      # Concurrent::Map; class identity keys.
+      # Concurrent is required here (not at boot) so its first load never
+      # happens inside RubyGems' unresolved-tree resolution (see
+      # TransformationRegistry#initialize).
+      RULE_RECORDS =
+        Lutaml::Model::RuntimeCompatibility::LazyConcurrentMap.new
 
       # Namespaced rule name -> [local_name, rule_uri]. Pure string
       # splitting, deterministic per spelling, shared across parses.
-      def self.namespaced_name_parts_cache
-        @namespaced_name_parts_cache ||= begin
-          Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-          Concurrent::Map.new
-        end
-      end
+      NAMESPACED_NAME_PARTS =
+        Lutaml::Model::RuntimeCompatibility::LazyConcurrentMap.new
 
       # Rule name -> its local suffix after the last colon. The
       # cross-namespace fallback probes this suffix per rule name per
       # child per element (11M substring mints on a 2M-node parse);
       # the suffix is static per spelling, so it is shared here with
-      # the same backing as namespaced_name_parts_cache.
-      def self.rule_local_names_cache
-        @rule_local_names_cache ||= begin
-          Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-          Concurrent::Map.new
-        end
-      end
+      # the same backing as NAMESPACED_NAME_PARTS.
+      RULE_LOCAL_NAMES =
+        Lutaml::Model::RuntimeCompatibility::LazyConcurrentMap.new
       include NestedCollectionAttribute
 
       # Performance: Frozen empty hash to reduce allocations
@@ -85,7 +75,7 @@ module Lutaml
 
       def namespaced_name_parts_cache
         if Lutaml::Context.main?
-          Lutaml::Xml::ModelTransform.namespaced_name_parts_cache
+          NAMESPACED_NAME_PARTS
         else
           Lutaml::Context.local(:__lutaml_namespaced_name_parts__, {})
         end
@@ -93,7 +83,7 @@ module Lutaml
 
       def rule_local_names_cache
         if Lutaml::Context.main?
-          Lutaml::Xml::ModelTransform.rule_local_names_cache
+          RULE_LOCAL_NAMES
         else
           Lutaml::Context.local(:__lutaml_rule_local_names__, {})
         end
@@ -101,7 +91,7 @@ module Lutaml
 
       def rule_records_cache_store
         if Lutaml::Context.main?
-          Lutaml::Xml::ModelTransform.rule_records_cache_store
+          RULE_RECORDS
         else
           Lutaml::Context.local(:__lutaml_xml_rule_records__, {})
         end
