@@ -45,11 +45,14 @@ Requiring `lutaml/model` loads the core model layer and the format
 registration metadata only. The XML engine stack (leptris, ffi, the moxml
 adapter lane and Precono diagnostics), format adapters and mapping
 implementations, built-in type classes, format type serializers, attribute
-metadata, stringio, digest and concurrent-ruby each load on first use. The
-lenient Moxml namespace-validation setting is applied on the first XML
-operation; `Lutaml.warm_for_ractors!` resolves the lazy autoloads, registers
-the format type serializers on the main Ractor and publishes the Moxml
-configuration so worker Ractors can use them.
+metadata, stringio, digest and concurrent-ruby each load on first use (on
+Ruby 3.4+; moxml preloads its own Config, Diagnostics/Precono and global
+content on Ruby < 3.4 when it loads). The lenient Moxml
+namespace-validation setting is applied on the first XML operation;
+`Lutaml.warm_for_ractors!` resolves the lazy autoloads, registers the
+format type serializers, resolves the registered format adapters on the
+main Ractor and publishes the Moxml configuration so worker Ractors can
+use them.
 
 The following table compares the cold-start measurements before this change
 and after it. The environment was macOS arm64 with Ruby 4.0.7; the one-shot

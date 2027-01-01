@@ -547,6 +547,9 @@ module Lutaml
         #
         # @return [Symbol] adapter type name
         def detect_xml_adapter
+          # Apply the lenient namespace setting before moxml's config is
+          # read; the setting is deferred from require time.
+          Lutaml::Xml.configure_moxml!
           # In a non-main Ractor moxml's per-Ractor capability probe
           # cannot run (Ruby < 3.4 refuses `require` there), so it
           # answers :broken and falls back to nokogiri, which then

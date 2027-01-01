@@ -7,7 +7,9 @@
 
 # Ensure base model is loaded
 
-# XML requires moxml for parsing
+# XML requires moxml for parsing. The gem's lazy load keeps Config,
+# Diagnostics/Precono and the adapter lane deferred on Ruby 3.4+; Ruby
+# < 3.4 preloads its global content itself (moxml.rb).
 require "moxml"
 
 module Lutaml
