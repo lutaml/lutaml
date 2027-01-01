@@ -139,7 +139,7 @@ allocates 8,510 objects and executes 190,227 method calls.
 | 6
 | KV Ruby lane has a false-memoization bug and per-node complement allocations
 | `constructs_through_initialize?` and `constructs_through_custom_new?` use
-`@ivar ||= false`, which never caches false; every instance re-runs
+`@ivar \|\|= false`, which never caches false; every instance re-runs
 `instance_method(:initialize)` reflection. On the medium fixture this accounts
 for 1,274 allocations at `initialization.rb:900` and 637 at `:920` (1,911 of
 8,510 parse allocations, 22%). `ComplementSupport` allocates a `claimed` hash
