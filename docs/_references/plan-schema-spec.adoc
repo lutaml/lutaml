@@ -288,8 +288,10 @@ once per plan
 | `PlanSerializer::SERIALIZABLE_KINDS`
 | compiled rows
 | `scalar collection_native collection_cb nested ordered_deferred raw
-content content_deferred` — the plan is serialize-shaped when every row
-is one of these
+content content_deferred child_deferred` — the plan is serialize-shaped
+when every row is one of these; a `child_deferred` subtree is written
+through the interpretive transformation rule in the parent element's
+namespace context
 
 | `PlanSerializer::CONTENT_KINDS`
 | compiled rows
@@ -335,9 +337,12 @@ declared.
 
 `PlanSerializer::SERIALIZABLE_KINDS` is the serialize-shaped subset of
 the compiled kinds, not the whole vocabulary: a plan carrying a
-`spelling`, `wildcard_any`, `custom_method`, `polymorphic` or
-`child_deferred` row reads natively and writes through the Ruby
-serializer. Shapes the XML lane routes away from the plan lane
+`spelling`, `wildcard_any`, `custom_method` or `polymorphic` row reads
+natively and writes through the Ruby serializer. A `child_deferred` row
+is serialize-shaped: its plan-less subtree is serialized through the
+interpretive transformation rule application (the ops lane still
+refuses a valued `child_deferred` row and routes the document to the
+DOM lane). Shapes the XML lane routes away from the plan lane
 altogether — the opt-out clauses of `PlanCompiler#build` — are
 **refusal gates** (<<gates>>), not wire surface; they are tabulated in
 link:../../xml-pipeline#opt-outs[The XML pipeline].

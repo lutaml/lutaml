@@ -671,7 +671,8 @@ module Lutaml
             plan[:emission_cyclic] = verdict
           end
 
-          def emit(instance, plan, register)
+          def emit(instance, plan, register, output = nil)
+            output ||= DocumentOutput::Options.new
             # A cyclic plan has no descriptor: nil is the caller's
             # DOM-lane fallback.
             return nil if cyclic_emission?(plan, register)
@@ -693,10 +694,10 @@ module Lutaml
               root_index = graph[graph.tree_for(plan, register)]
               len = if plan[:ordered] && !instance.element_order.nil?
                       emit_ordered(context, buf, len + 1, instance, plan,
-                                   register, root_index, graph)
+                                   register, root_index, graph, output)
                     else
                       emit_element(context, buf, len + 1, instance, plan,
-                                   register, root_index, graph)
+                                   register, root_index, graph, output)
                     end
               # A nil walk is the bail signal: a valued cycle-point or
               # type-only row the ops lane cannot spell (#1130).
@@ -739,8 +740,10 @@ module Lutaml
                   len = base
                 end
                 if compact
-                  result = ::Leptris::XML.parse(compact).to_xml(indent: 2,
-                                                                no_decl: true)
+                  parsed = ::Leptris::XML.parse(compact)
+                  root_xml = parsed.to_xml(indent: output.indent,
+                                           no_decl: true)
+                  result = output.finalize(root_xml, parsed)
                 end
               end
             ensure
@@ -863,8 +866,8 @@ module Lutaml
           # (unique-name lenient, contested (URI, local) strict with
           # URI-less fallback) and push the same element/scalar ops
           # the declaration-order walk pushes.
-          def emit_ordered(context, buf, len, instance, plan, register, plan_index,
-                           graph = nil)
+          def emit_ordered(context, buf, len, instance, plan, register,
+                           plan_index, graph = nil, output = nil)
             # Same-name when_attribute rows share one dispatch slot here
             # too: nil hands the instance back for the fallback.
             return nil if PlanSerializer.shared_name_partition?(plan)
@@ -916,7 +919,7 @@ module Lutaml
                 buf[len][:kind] = :scalar
                 buf[len][:plan_index] = my_index
                 buf[len][:row_index] = content_row_index
-                buf[len][:value] = text
+                buf[len][:value] = output ? output.text(text) : text
                 len += 1
               when "Element"
                 name = object.name
@@ -944,7 +947,8 @@ module Lutaml
 
                   element_indices[dispatch_key] = index + 1
                   len = scalar_op(context, buf, len, my_index, row_index, attr,
-                                  ValueItems.item_at(value, index), register)
+                                  ValueItems.item_at(value, index), register,
+                                  output)
                 when :nested, :ordered_deferred
                   item = if attr.collection?
                            index = element_indices[dispatch_key]
@@ -978,11 +982,11 @@ module Lutaml
                   buf[len][:row_index] = row_index
                   len += 1
                   len = if PlanSerializer.ordered_walk?(child_plan, item)
-                          emit_ordered(context, buf, len, item, child_plan, register,
-                                       child_index, graph)
+                          emit_ordered(context, buf, len, item, child_plan,
+                                       register, child_index, graph, output)
                         else
-                          emit_element(context, buf, len, item, child_plan, register,
-                                       child_index, graph)
+                          emit_element(context, buf, len, item, child_plan,
+                                       register, child_index, graph, output)
                         end
                   return nil if len.nil?
 
@@ -1016,7 +1020,7 @@ module Lutaml
                   end
                 when :scalar
                   len = scalar_op(context, buf, len, my_index, row_index, attr,
-                                  value, register)
+                                  value, register, output)
                 end
               end
             end
@@ -1064,8 +1068,8 @@ module Lutaml
           # once — collection members share that slot — so child flat
           # indices come from a static per-plan layout (relative to
           # this plan's index), never from a runtime counter.
-          def emit_element(context, buf, len, instance, plan, register, plan_index,
-                           graph = nil)
+          def emit_element(context, buf, len, instance, plan, register,
+                           plan_index, graph = nil, output = nil)
             my_index = plan_index
             layout = flat_layout_for(plan, instance, register)
 
@@ -1083,16 +1087,16 @@ module Lutaml
                 if value.is_a?(::Array)
                   value.each do |item|
                     len = scalar_op(context, buf, len, my_index, row_index, attr, item,
-                                  register)
+                                  register, output)
                   end
                 else
                   len = scalar_op(context, buf, len, my_index, row_index, attr, value,
-                                register)
+                                register, output)
                 end
               when :collection_native, :collection_cb
                 ValueItems.each_item(value) do |item|
                   len = scalar_op(context, buf, len, my_index, row_index, attr, item,
-                                register)
+                                register, output)
                 end
               when :child_deferred
                 # leptris#1941: a VALUED cycle-point row serializes
@@ -1136,7 +1140,7 @@ module Lutaml
                   buf[len][:kind] = :scalar
                   buf[len][:plan_index] = my_index
                   buf[len][:row_index] = row_index
-                  buf[len][:value] = run.to_s
+                  buf[len][:value] = output ? output.text(run.to_s) : run.to_s
                   len += 1
                 end
               when :nested, :ordered_deferred
@@ -1159,11 +1163,11 @@ module Lutaml
                   buf[len][:row_index] = row_index
                   len += 1
                   len = if PlanSerializer.ordered_walk?(child_plan, item)
-                          emit_ordered(context, buf, len, item, child_plan, register,
-                                       child_index, graph)
+                          emit_ordered(context, buf, len, item, child_plan,
+                                       register, child_index, graph, output)
                         else
                           emit_element(context, buf, len, item, child_plan,
-                                       register, child_index, graph)
+                                       register, child_index, graph, output)
                         end
                   return nil if len.nil?
 
@@ -1341,12 +1345,14 @@ module Lutaml
             plan[:attr_row_indices] = indices
           end
 
-          def scalar_op(context, buf, len, plan_index, row_index, attr, value, register)
+          def scalar_op(context, buf, len, plan_index, row_index, attr, value,
+                        register, output = nil)
             op_slot(context, buf, len)
             buf[len][:kind] = :scalar
             buf[len][:plan_index] = plan_index
             buf[len][:row_index] = row_index
-            buf[len][:value] = attr.serialize(value, :xml, register).to_s
+            text = attr.serialize(value, :xml, register).to_s
+            buf[len][:value] = output ? output.text(text) : text
             len + 1
           end
 

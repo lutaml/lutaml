@@ -67,7 +67,7 @@ RSpec.describe "derived attributes on the XML plan lane" do
   it "compiles a model carrying derived attributes" do
     expect(plan).not_to be_nil
     expect(plan[:rows].map { |row| [row[0].name, row[2]] }).to include(
-      ["tag", :collection_native], ["computed", :scalar],
+      ["tag", :collection_native], ["computed", :scalar]
     )
     expect(plan[:attr_rows].map { |row| [row[0].name, row[2]] }).to include(
       ["schema-version", "schema-version"],

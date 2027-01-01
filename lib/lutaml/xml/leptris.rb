@@ -48,6 +48,7 @@ module Lutaml
 
       autoload :ComplementScanner,
                "lutaml/xml/leptris/complement_scanner"
+      autoload :DocumentOutput, "lutaml/xml/leptris/document_output"
       autoload :NativeEmission, "lutaml/xml/leptris/native_emission"
       autoload :PlanCompiler, "lutaml/xml/leptris/plan_compiler"
       autoload :PlanHydrator, "lutaml/xml/leptris/plan_hydrator"

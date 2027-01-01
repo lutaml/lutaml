@@ -25,7 +25,7 @@ module Lutaml
       module PlanSerializer
         SERIALIZABLE_KINDS = %i[scalar collection_native collection_cb
                                 nested ordered_deferred raw content
-                                content_deferred].freeze
+                                content_deferred child_deferred].freeze
         PLAN_SERIALIZABLE_KINDS = SERIALIZABLE_KINDS
         CONTENT_KINDS = %i[content content_deferred].freeze
         # Rows whose nil/empty value may still render one element, per
@@ -89,7 +89,10 @@ module Lutaml
           # plan: the compiler's entry for instance's class. pretty:
           # the to_xml option — it selects the first-child-only form of
           # the blank-namespace rule, as the interpretive writer's does.
-          def call(instance, plan, register = nil, pretty: false)
+          # options: the to_xml options hash; DocumentOutput::Options
+          # normalizes declaration/encoding/indent/escape_entities and
+          # the other supported serialization options.
+          def call(instance, plan, register = nil, pretty: false, options: nil)
             # The child model's declared lutaml_default_register takes
             # precedence over the ambient register — the resolve_for_child
             # contract (#876); without it, child plans and attribute
@@ -99,6 +102,11 @@ module Lutaml
               register || Lutaml::Model::Config.default_register,
             )
             return nil if plan[:ordered] && instance.element_order.nil?
+
+            output = DocumentOutput::Options.new(options, pretty: pretty)
+            pretty = output.pretty?
+            escape_entities = output.escape_entities?
+            root_ns_class = plan[:mapping]&.namespace_class
 
             # The native lane first: purely namespace-less trees emit
             # through the engine's result builder and writers, all-C
@@ -111,7 +119,7 @@ module Lutaml
             # tracked one (#977) serializes through the ordered walk
             # below, not the flat schema-order native ops layout — the
             # native gate refuses those instances.
-            return NativeEmission.emit(instance, plan, register) if
+            return NativeEmission.emit(instance, plan, register, output) if
               NativeEmission.compatible?(plan, instance, register)
 
             doc = ::Leptris::XML::Document.create
@@ -135,14 +143,19 @@ module Lutaml
             end
             built = if ordered_walk?(plan, instance)
                       build_ordered(root, instance, plan, doc, register, ns_ctx,
-                                    scope: ns_ctx.root_scope(pretty))
+                                    scope: ns_ctx.root_scope(pretty),
+                                    escape_entities: escape_entities,
+                                    element_ns_class: root_ns_class)
                     else
                       build(root, instance, plan, doc, register, ns_ctx,
-                            scope: ns_ctx.root_scope(pretty))
+                            scope: ns_ctx.root_scope(pretty),
+                            escape_entities: escape_entities,
+                            element_ns_class: root_ns_class)
                     end
             return nil unless built
 
-            doc.to_xml(indent: 2, no_decl: true)
+            root_xml = doc.to_xml(indent: output.indent, no_decl: true)
+            output.finalize(root_xml, doc)
           end
 
           # Namespace spelling for namespaced plans (#847): every ns
@@ -420,6 +433,10 @@ module Lutaml
             def root_prefix_for(klass, child_plan)
               mapping = child_plan[:mapping]
               uri = child_plan[:tree][:ns][:exact]
+              root_prefix_for_mapping(klass, mapping, uri)
+            end
+
+            def root_prefix_for_mapping(klass, mapping, uri)
               needs = Lutaml::Xml::NamespaceCollector.new(@register).collect(
                 nil, mapping, mapper_class: klass
               )
@@ -427,6 +444,55 @@ module Lutaml
                 klass, mapping, needs, options: {}
               )
               declared.root_node&.hoisted_declarations&.key(uri)
+            end
+
+            # The namespace form of a deferred child element (one whose
+            # model has no compiled plan): the same hoisted-first /
+            # recorded-prefix / class-root-decision contract as
+            # #nested_form, with the element's own form option
+            # overriding the format per ElementFormOptionRule. Returns
+            # nil when a parsed source's prefix cannot be spelled (the
+            # caller falls back to the interpretive writer).
+            def deferred_form(item, klass, xml_element)
+              mapping = klass&.mappings_for(:xml, @register)
+              ns_class = mapping&.namespace_class || xml_element&.namespace_class
+              return nil unless ns_class
+
+              uri = ns_class.uri.to_s
+              form = { exact: uri, prefix: ns_class.prefix_default&.to_s }
+              return form if @hoisted.key?(uri)
+
+              form_option = xml_element&.form
+              if form_option == :unqualified
+                return { exact: uri, prefix: nil, nested: true }
+              elsif form_option == :qualified
+                prefix = xml_element.xml_namespace_prefix
+                prefix = ns_class.prefix_default if prefix.to_s.empty?
+                prefix = nil if prefix.to_s.empty?
+                return { exact: uri, prefix: prefix, nested: true }
+              end
+
+              recorded = if item.is_a?(::Lutaml::Model::Serialize)
+                           item.xml_namespace_prefix
+                         end
+              if recorded && !recorded.empty?
+                return form if recorded == form[:prefix].to_s
+                return nil if @parsed && !form[:prefix].to_s.empty?
+
+                return { exact: uri, prefix: recorded, nested: true }
+              end
+
+              prefix = if klass
+                         (@deferred_prefixes ||= {}.compare_by_identity)[klass] ||=
+                           root_prefix_for_mapping(klass, mapping, uri)
+                       elsif ns_class.attribute_form_default == :qualified
+                         ns_class.prefix_default&.to_s
+                       end
+              prefix = nil if prefix.to_s.empty?
+              return form if prefix.to_s == form[:prefix].to_s
+              return nil if @parsed && !form[:prefix].to_s.empty?
+
+              { exact: uri, prefix: prefix, nested: true }
             end
 
             # The wire spelling for a local name under this form: the
@@ -553,7 +619,8 @@ module Lutaml
           end
 
           def build(element, instance, plan, doc, reg = nil, ns_ctx = nil,
-                    inherited_ns = nil, scope: nil)
+                    inherited_ns = nil, scope: nil, escape_entities: false,
+                    element_ns_class: nil)
             reg ||= register
             write_attributes(element, instance, plan, reg, ns_ctx)
             ns_index = ns_index_for(plan)
@@ -562,6 +629,7 @@ module Lutaml
             # Declared outside the row loop: a variable first assigned
             # inside the block would be block-local, reset per iteration.
             emitted = nil
+            # rubocop:disable-next Metrics/BlockLength -- row-kind dispatch table
             plan[:rows].each do |rule, attr, kind, spelling, delegate|
               value = value_of(instance, attr, delegate)
               next unless render_value?(rule, value, instance)
@@ -582,18 +650,21 @@ module Lutaml
                 if placeholder
                   qualify!(add_leaf(element, spelled, nil, doc,
                                     attrs: rule.when_attribute,
-                                    xsi_nil: placeholder == :xsi_nil),
+                                    xsi_nil: placeholder == :xsi_nil,
+                                    escape_entities: escape_entities),
                            form, blank, scope, ns_ctx)
                 elsif !value.is_a?(::Array)
                   qualify!(add_leaf(element, spelled,
                                     scalar_text(value, attr, reg), doc,
-                                    attrs: rule.when_attribute, cdata: rule.cdata),
+                                    attrs: rule.when_attribute, cdata: rule.cdata,
+                                    escape_entities: escape_entities),
                            form, blank, scope, ns_ctx)
                 else
                   value.each do |item|
                     qualify!(add_leaf(element, spelled,
                                       scalar_text(item, attr, reg), doc,
-                                      attrs: rule.when_attribute, cdata: rule.cdata),
+                                      attrs: rule.when_attribute, cdata: rule.cdata,
+                                      escape_entities: escape_entities),
                              form, blank, scope, ns_ctx)
                   end
                 end
@@ -613,7 +684,8 @@ module Lutaml
                 emit_collection(element, spell(ns_ctx, name, form), form,
                                 blank_row_form?(ns_index[name] || inherited_ns,
                                                 plan),
-                                rule, attr, value, doc, reg, scope, ns_ctx)
+                                rule, attr, value, doc, reg, scope, ns_ctx,
+                                escape_entities: escape_entities)
               when :nested, :ordered_deferred
                 name = row_name(rule, spelling)
                 placeholder = placeholder_for(rule, value) if
@@ -623,7 +695,8 @@ module Lutaml
                                       inherited_ns, plan)
                   form = ns_ctx.row_form(name, form) if ns_ctx
                   qualify!(add_leaf(element, spell(ns_ctx, name, form),
-                                    nil, doc, xsi_nil: placeholder == :xsi_nil),
+                                    nil, doc, xsi_nil: placeholder == :xsi_nil,
+                                              escape_entities: escape_entities),
                            form, blank_row_form?(ns_index[name] || inherited_ns,
                                                 plan),
                            scope, ns_ctx)
@@ -637,6 +710,9 @@ module Lutaml
                   # [class, name] pair minted one Array per emitted
                   # nested item (round-9 emission audit, #1359).
                   child_plan = nested_child_plan(nested_plans, item.class, reg)
+                  # A value whose own class has no compiled plan (an
+                  # ad-hoc subclass, a shape that opted out) cannot ride
+                  # the nested row: keep the whole model interpretive.
                   return nil unless child_plan
 
                   row_ns = nested_child_ns(child_plan, ns_index[name],
@@ -657,13 +733,20 @@ module Lutaml
                              scope, ns_ctx),
                   )
                   ns_ctx&.collect(child_plan[:tree])
+                  child_ns = child_effective_ns_class(
+                    child_plan, item, rule, element_ns_class, reg
+                  )
                   if ordered_walk?(child_plan, item)
                     build_ordered(child, item, child_plan,
                                   doc, reg, ns_ctx, form,
-                                  scope: child_scope) || return
+                                  scope: child_scope,
+                                  escape_entities: escape_entities,
+                                  element_ns_class: child_ns) || return
                   else
                     build(child, item, child_plan, doc, reg, ns_ctx, form,
-                          scope: child_scope) || return
+                          scope: child_scope,
+                          escape_entities: escape_entities,
+                          element_ns_class: child_ns) || return
                   end
                 end
               when :raw
@@ -671,21 +754,28 @@ module Lutaml
                   element.add_child(raw.to_s)
                 end
               when :child_deferred
-                # A plan-less child carrying a value (a cycle point
-                # with data, e.g. bibliography's Author → author):
-                # the interpretive serializer owns the model — the
-                # plan lane has no faithful spelling for it. Empty
-                # deferred rows ride the fast lane untouched.
-                return nil unless ValueItems.item_count(value).zero?
+                # A plan-less child carrying a value: the subtree is
+                # built through the interpretive transformation rule
+                # application in this element's namespace context (see
+                # #serialize_deferred_value?). Empty deferred rows ride
+                # the fast lane untouched.
+                next if ValueItems.item_count(value).zero?
+
+                return nil unless serialize_deferred_value?(
+                  element, instance, rule, attr, value, doc, reg, ns_ctx,
+                  scope, plan, element_ns_class, escape_entities
+                )
               when :content, :content_deferred
                 if value.is_a?(::Array)
                   # The interpretive apply_mixed_content: the runs
                   # interleave with the element children emitted so far
                   # — the first before the first element, each next one
                   # after an element, a trailing run appended.
-                  interleave_runs(element, value, doc, cdata: rule.cdata)
+                  interleave_runs(element, value, doc, cdata: rule.cdata,
+                                                       escape_entities: escape_entities)
                 else
-                  append_text(element, value.to_s, doc, cdata: rule.cdata)
+                  append_text(element, value.to_s, doc, cdata: rule.cdata,
+                                                        escape_entities: escape_entities)
                 end
               end
             end
@@ -804,10 +894,13 @@ module Lutaml
           # without element_order (built by Ruby, not parsed) falls
           # back to declaration order — the interpretive behavior.
           def build_ordered(element, instance, plan, doc, reg = nil,
-                            ns_ctx = nil, inherited_ns = nil, scope: nil)
+                            ns_ctx = nil, inherited_ns = nil, scope: nil,
+                            escape_entities: false, element_ns_class: nil)
             if instance.element_order.nil?
               return build(element, instance, plan, doc, reg, ns_ctx,
-                           inherited_ns, scope: scope)
+                           inherited_ns, scope: scope,
+                                         escape_entities: escape_entities,
+                                         element_ns_class: element_ns_class)
             end
             return nil if shared_name_partition?(plan)
 
@@ -860,6 +953,7 @@ module Lutaml
             content_cdata = content_entry && content_entry[0].cdata
             text_node_index = 0
 
+            # rubocop:disable-next Metrics/BlockLength -- order-entry dispatch table
             order.each do |object|
               # element_order is a public accessor: entries that are not
               # order entries (no #type) exist in the wild and are
@@ -884,7 +978,10 @@ module Lutaml
                 # Mixed content keeps whitespace; ordered-only skips it
                 next if content_attr.nil? && text.strip.empty?
 
-                element.add_child(content_cdata ? doc.create_cdata(text) : doc.create_text_node(text))
+                element.add_child(
+                  text_node(doc, text, content_cdata,
+                            escape_entities: escape_entities),
+                )
               when "Comment"
                 element.add_child(doc.create_comment(object.text_content))
               when "Element"
@@ -908,13 +1005,15 @@ module Lutaml
 
                     qualify!(add_leaf(element, spelled,
                                       scalar_text(ValueItems.item_at(value, index), attr, reg), doc,
-                                      attrs: row_rule.when_attribute, cdata: row_rule.cdata),
+                                      attrs: row_rule.when_attribute, cdata: row_rule.cdata,
+                                      escape_entities: escape_entities),
                              row_ns, blank, scope, ns_ctx)
                   elsif index.zero? && (placeholder = placeholder_for(row_rule, value))
                     element_indices[dispatch_key] += 1
                     qualify!(add_leaf(element, spelled, nil, doc,
                                       attrs: row_rule.when_attribute,
-                                      xsi_nil: placeholder == :xsi_nil),
+                                      xsi_nil: placeholder == :xsi_nil,
+                                      escape_entities: escape_entities),
                              row_ns, blank, scope, ns_ctx)
                   end
                 when :nested, :ordered_deferred
@@ -927,7 +1026,8 @@ module Lutaml
                                (placeholder = placeholder_for(row_rule, value))
                              element_indices[dispatch_key] += 1
                              qualify!(add_leaf(element, spelled, nil, doc,
-                                               xsi_nil: placeholder == :xsi_nil),
+                                               xsi_nil: placeholder == :xsi_nil,
+                                               escape_entities: escape_entities),
                                       row_ns, blank, scope, ns_ctx)
                              next
                            end
@@ -941,7 +1041,8 @@ module Lutaml
                     next unless placeholder
 
                     qualify!(add_leaf(element, spelled, nil, doc,
-                                      xsi_nil: placeholder == :xsi_nil),
+                                      xsi_nil: placeholder == :xsi_nil,
+                                      escape_entities: escape_entities),
                              row_ns, blank, scope, ns_ctx)
                     next
                   end
@@ -965,13 +1066,20 @@ module Lutaml
                     qualify!(child, child_ns, own_ns ? false : blank,
                              scope, ns_ctx),
                   )
+                  child_ns = child_effective_ns_class(
+                    child_plan, item, row_rule, element_ns_class, reg
+                  )
                   if ordered_walk?(child_plan, item)
                     return nil unless build_ordered(child, item, child_plan,
                                                     doc, reg, ns_ctx, child_ns,
-                                                    scope: child_scope)
+                                                    scope: child_scope,
+                                                    escape_entities: escape_entities,
+                                                    element_ns_class: child_ns)
                   else
                     build(child, item, child_plan, doc, reg, ns_ctx, child_ns,
-                          scope: child_scope) || return
+                          scope: child_scope,
+                          escape_entities: escape_entities,
+                          element_ns_class: child_ns) || return
                   end
                 when :raw
                   # One captured fragment per order entry — the
@@ -987,9 +1095,29 @@ module Lutaml
                   raw = items[index]
                   element.add_child(raw.to_s) unless raw.nil? || raw.to_s.empty?
                 when :child_deferred
-                  # Valued cycle-point children: interpretive lane (see
-                  # build).
-                  return nil unless ValueItems.item_count(value).zero?
+                  # One deferred child subtree per order entry (the walk
+                  # consumes collection items as it goes, like :nested).
+                  if attr.collection?
+                    index = element_indices[dispatch_key]
+                    if index < ValueItems.item_count(value)
+                      element_indices[dispatch_key] += 1
+                      item = ValueItems.item_at(value, index)
+                      next if item.nil? && nil_omitted?(row_rule)
+
+                      return nil unless serialize_deferred_value?(
+                        element, instance, row_rule, attr, [item], doc, reg,
+                        ns_ctx, scope, plan, element_ns_class, escape_entities
+                      )
+                    end
+                  else
+                    element_indices[dispatch_key] += 1 unless value.nil?
+                    next if value.nil?
+
+                    return nil unless serialize_deferred_value?(
+                      element, instance, row_rule, attr, value, doc, reg,
+                      ns_ctx, scope, plan, element_ns_class, escape_entities
+                    )
+                  end
                 when :scalar
                   placeholder = placeholder_for(row_rule, value)
                   next if placeholder.nil? && value.nil?
@@ -997,12 +1125,14 @@ module Lutaml
                   element_indices[dispatch_key] += 1
                   if placeholder
                     qualify!(add_leaf(element, spelled, nil, doc,
-                                      xsi_nil: placeholder == :xsi_nil),
+                                      xsi_nil: placeholder == :xsi_nil,
+                                      escape_entities: escape_entities),
                              row_ns, blank, scope, ns_ctx)
                   else
                     qualify!(add_leaf(element, spelled,
                                       scalar_text(value, attr, reg), doc,
-                                      cdata: row_rule.cdata),
+                                      cdata: row_rule.cdata,
+                                      escape_entities: escape_entities),
                              row_ns, blank, scope, ns_ctx)
                   end
                 end
@@ -1011,7 +1141,9 @@ module Lutaml
             return nil if !fallback_rules.empty? &&
               !emit_uncovered_values(element, instance, plan, fallback_rules,
                                      doc, reg, ns_ctx, inherited_ns,
-                                     scope: scope)
+                                     scope: scope,
+                                     escape_entities: escape_entities,
+                                     element_ns_class: element_ns_class)
 
             true
           end
@@ -1180,7 +1312,9 @@ module Lutaml
           # appended, the ordinary way (the interpretive
           # apply_remaining_rules contract for the plan row model).
           def emit_uncovered_values(element, instance, plan, fallback, doc,
-                                    reg, ns_ctx, inherited_ns, scope: nil)
+                                    reg, ns_ctx, inherited_ns, scope: nil,
+                                    escape_entities: false,
+                                    element_ns_class: nil)
             by_attr = {}
             plan[:rows].each { |row| by_attr[row[1].name] ||= row if row[1] }
             ns_index = ns_ctx && ns_index_for(plan)
@@ -1203,7 +1337,8 @@ module Lutaml
               placeholder = placeholder_for(row_rule, value)
               if placeholder
                 qualify!(add_leaf(element, spelled, nil, doc,
-                                  xsi_nil: placeholder == :xsi_nil),
+                                  xsi_nil: placeholder == :xsi_nil,
+                                  escape_entities: escape_entities),
                          ns_form, blank, scope, ns_ctx)
                 next
               end
@@ -1216,7 +1351,8 @@ module Lutaml
                   qualify!(add_leaf(element, spelled,
                                     scalar_text(item, attr, reg), doc,
                                     attrs: row_rule.when_attribute,
-                                    cdata: row_rule.cdata),
+                                    cdata: row_rule.cdata,
+                                    escape_entities: escape_entities),
                            ns_form, blank, scope, ns_ctx)
                 when :nested, :ordered_deferred
                   next if item.nil?
@@ -1240,26 +1376,412 @@ module Lutaml
                     scope, qualify!(child, child_ns, own_ns ? false : blank,
                                     scope, ns_ctx)
                   )
+                  child_element_ns = child_effective_ns_class(
+                    child_plan, item, row_rule, element_ns_class, reg
+                  )
                   if ordered_walk?(child_plan, item)
                     return nil unless build_ordered(child, item, child_plan,
                                                     doc, reg, ns_ctx, child_ns,
-                                                    scope: child_scope)
+                                                    scope: child_scope,
+                                                    escape_entities: escape_entities,
+                                                    element_ns_class: child_element_ns)
                   else
                     built = build(child, item, child_plan, doc, reg, ns_ctx,
-                                  child_ns, scope: child_scope)
+                                  child_ns, scope: child_scope,
+                                            escape_entities: escape_entities,
+                                            element_ns_class: child_element_ns)
                     return nil unless built
                   end
+                when :child_deferred
+                  return false unless serialize_deferred_value?(
+                    element, instance, row_rule, attr, [item], doc, reg,
+                    ns_ctx, scope, plan, element_ns_class, escape_entities
+                  )
                 end
               end
-              # Valued cycle-point rows keep the walk's contract.
-              return nil if kind == :child_deferred &&
-                !ValueItems.item_count(value).zero?
             end
             true
           end
 
           def compiled_rules_for(klass, reg)
             klass.transformation_for(:xml, reg)&.compiled_rules
+          end
+
+          # The namespace class of a nested plan element as the
+          # interpretive transformation leaves it: the child mapping's
+          # namespace, cleared when an explicitly :unqualified parent
+          # form swallows an element in the same namespace.
+          def child_effective_ns_class(child_plan, _item, rule, parent_ns_class,
+                                       _reg)
+            child_mapping = if child_plan
+                              child_plan[:mapping]
+                            end
+            ns = child_mapping&.namespace_class
+            return nil unless ns
+
+            parent_form = if parent_ns_class&.element_form_default_set?
+                            parent_ns_class.element_form_default
+                          end
+            if rule.form != :qualified && parent_form == :unqualified &&
+                parent_ns_class && ns == parent_ns_class
+              return nil
+            end
+
+            ns
+          end
+
+          # -- child_deferred serialization -----------------------------
+
+          # Serialize a plan-less child subtree for one deferred row.
+          # The interpretive transformation builds the child elements
+          # through the parent's own compiled element rule (element name,
+          # namespace, form, collection/nil handling and nested
+          # transformation all come from the interpretive machinery), and
+          # the resulting XmlElement subtree is rendered into the plan
+          # document under this element's namespace scope. Returns false
+          # when the row cannot be served (the caller falls back to the
+          # interpretive writer for the whole model).
+          def serialize_deferred_value?(element, instance, rule, attr, value,
+                                       doc, reg, ns_ctx, scope, plan,
+                                       element_ns_class, escape_entities)
+            compiled = compiled_rule_for_deferred(instance, rule, attr, reg)
+            return false unless compiled
+            # A custom `to:` method writes through the parent element
+            # directly; the interpretive writer owns that shape.
+            return false if compiled.custom_methods[:to]
+
+            if compiled.value_transformer
+              value = compiled.transform_value(value, :export)
+            end
+            transformation = instance.class.transformation_for(:xml, reg)
+            return false unless transformation.is_a?(::Lutaml::Xml::Transformation)
+
+            dummy = deferred_parent_element(instance, plan, element_ns_class)
+            transformation.apply_element_rule(
+              dummy, compiled, value, { current_model: instance },
+              instance.class, reg, reg
+            )
+            items = ValueItems.items(value)
+            root_klass = deferred_root_class(items, attr, reg)
+            render_deferred_children?(
+              dummy.children, element, doc, ns_ctx, scope, reg,
+              escape_entities, deferred_unqualified?(element_ns_class),
+              items, root_klass
+            )
+          end
+
+          def deferred_root_class(items, attr, reg)
+            classes = items.filter_map do |item|
+              item.class if item.is_a?(::Lutaml::Model::Serialize)
+            end.uniq
+            return classes.first if classes.length == 1
+
+            type = begin
+              attr.type(reg)
+            rescue StandardError
+              nil
+            end
+            type.is_a?(Class) ? type : nil
+          end
+
+          def compiled_rule_for_deferred(instance, rule, attr, reg)
+            rules = compiled_rules_for(instance.class, reg)
+            return nil unless rules
+
+            name = rule.name.to_s
+            candidates = rules.select do |cr|
+              cr.option(:mapping_type) == :element &&
+                cr.attribute_name == attr.name &&
+                cr.serialized_name == name
+            end
+            return candidates.first if candidates.length <= 1
+
+            candidates.find do |cr|
+              cr.options[:delegate_from] == rule.delegate &&
+                cr.form == rule.form &&
+                cr.option(:when_attribute) == rule.when_attribute
+            end || candidates.first
+          end
+
+          def deferred_parent_element(instance, plan, element_ns_class)
+            dummy = ::Lutaml::Xml::DataModel::XmlElement.new(
+              plan[:tree][:name].to_s, element_ns_class
+            )
+            if instance.is_a?(::Lutaml::Model::Serialize)
+              prefix = instance.xml_namespace_prefix
+              dummy.xml_namespace_prefix = prefix if prefix && !prefix.empty?
+            end
+            dummy
+          end
+
+          def deferred_unqualified?(ns_class)
+            !ns_class.nil? && ns_class.element_form_default_set? &&
+              ns_class.element_form_default == :unqualified
+          end
+
+          def render_deferred_children?(children, parent_node, doc, ns_ctx,
+                                        scope, reg, escape_entities,
+                                        parent_unqualified, root_items = nil,
+                                        root_klass = nil)
+            elements = children.grep(::Lutaml::Xml::DataModel::XmlElement)
+            items = root_items if root_items && root_items.length == elements.length
+            elements.each_with_index do |child, index|
+              item = items && items[index]
+              klass = (item.class if item.is_a?(::Lutaml::Model::Serialize)) ||
+                root_klass
+              return false unless render_deferred_element?(
+                child, parent_node, doc, ns_ctx, scope, reg,
+                escape_entities, parent_unqualified, item, klass
+              )
+            end
+            true
+          end
+
+          def render_deferred_element?(xml_element, parent_node, doc, ns_ctx,
+                                      scope, reg, escape_entities,
+                                      parent_unqualified, item = nil,
+                                      klass = nil)
+            ns_class = xml_element.namespace_class
+            block = ns_class.nil?
+            form = if block
+                     :none
+                   elsif ns_ctx
+                     ns_ctx.deferred_form(item, klass, xml_element)
+                   else
+                     deferred_namespace_form(xml_element, ns_class)
+                   end
+            return false if form.nil?
+
+            name = xml_element.name.to_s
+            form = ns_ctx.row_form(name, form) if ns_ctx
+            node = parent_node.create_child(spell(ns_ctx, name, form))
+            if block
+              local = write_deferred_attributes(node, xml_element, ns_ctx,
+                                                scope)
+              write_deferred_xsi_nil(node, xml_element, doc)
+              changed = nil
+              if xml_element.needs_xmlns_blank || !parent_unqualified
+                changed = qualify!(node, :none, true, scope, ns_ctx)
+              end
+              child_scope = deferred_child_scope(scope, changed, local)
+            else
+              changed = qualify!(node, form, false, scope, ns_ctx)
+              local = write_deferred_attributes(node, xml_element, ns_ctx,
+                                                changed || scope)
+              write_deferred_xsi_nil(node, xml_element, doc)
+              merged = deferred_scope_with_prefixes(changed || scope, local)
+              child_scope = subtree_scope(
+                scope, merged.equal?(scope) ? nil : merged
+              )
+            end
+            render_deferred_content?(
+              xml_element, node, doc, ns_ctx, child_scope, reg,
+              escape_entities, deferred_unqualified?(ns_class)
+            )
+          end
+
+          def deferred_namespace_form(xml_element, ns_class)
+            uri = ns_class.uri.to_s
+            prefix = xml_element.xml_namespace_prefix
+            prefix = nil if prefix.to_s.empty?
+            prefix ||= ns_class.prefix_default
+            prefix = prefix.to_s.empty? ? nil : prefix.to_s
+            if xml_element.form == :unqualified
+              { exact: uri, prefix: nil, nested: true }
+            elsif xml_element.form == :qualified
+              { exact: uri, prefix: prefix, nested: true }
+            else
+              { exact: uri, prefix: prefix }
+            end
+          end
+
+          def deferred_scope_with_prefixes(scope, prefixes)
+            return scope if prefixes.nil? || prefixes.empty?
+
+            BlankScope.new(
+              scope.root_default, scope.blank, scope.pretty,
+              default: scope.default,
+              prefixes: scope.prefixes.merge(prefixes)
+            )
+          end
+
+          def deferred_child_scope(scope, changed, prefixes)
+            base = changed || scope
+            merged = deferred_scope_with_prefixes(base, prefixes)
+            subtree_scope(scope, merged.equal?(scope) ? nil : merged)
+          end
+
+          def write_deferred_xsi_nil(node, xml_element, doc)
+            return unless xml_element.xsi_nil
+
+            node.set_attribute("xsi:nil", "true")
+            declare_xsi_prefix(doc)
+          end
+
+          def write_deferred_attributes(node, xml_element, ns_ctx, scope)
+            pairs, local = deferred_attribute_pairs(xml_element, ns_ctx, scope)
+            local&.each { |prefix, uri| node.add_namespace_definition(prefix, uri) }
+            pairs.each { |name, value| node.set_attribute(name, value) }
+            local
+          end
+
+          def deferred_attribute_pairs(xml_element, ns_ctx, scope)
+            prefixes = scope.prefixes
+            pairs = []
+            local = nil
+            element_ns = xml_element.namespace_class
+            xml_element.attributes.each do |attr|
+              name = attr.name.to_s
+              attr_ns = attr.namespace_class
+              if attr_ns.nil?
+                if element_ns && !name.include?(":") &&
+                    !name.start_with?("xmlns", "xsi:", "xml:") &&
+                    element_ns.attribute_form_default == :qualified &&
+                    !element_ns.prefix_default.to_s.empty?
+                  prefix = element_ns.prefix_default.to_s
+                  uri = element_ns.uri.to_s
+                  if (prefixes[prefix] || local&.[](prefix)) != uri
+                    (local ||= {})[prefix] = uri
+                  end
+                  pairs << ["#{prefix}:#{name}", attr.value.to_s]
+                else
+                  pairs << [name, attr.value.to_s]
+                end
+                next
+              end
+              uri = attr_ns.uri.to_s
+              if name.include?(":")
+                pairs << [name, attr.value.to_s]
+                next
+              end
+              if uri == XML_NAMESPACE_URI
+                pairs << ["xml:#{name}", attr.value.to_s]
+                next
+              end
+              prefix = ns_ctx&.prefix_for(uri) ||
+                attr_ns.prefix_default
+              prefix = prefix.to_s.empty? ? nil : prefix.to_s
+              bound = prefix && (prefixes[prefix] || local&.[](prefix))
+              if prefix.nil? || (bound && bound != uri)
+                prefix = existing_prefix_for(prefixes, local, uri) ||
+                  generated_prefix(prefixes, local)
+                bound = prefixes[prefix] || local&.[](prefix)
+              end
+              if bound != uri
+                (local ||= {})[prefix] = uri
+              end
+              pairs << ["#{prefix}:#{name}", attr.value.to_s]
+            end
+            [pairs, local]
+          end
+
+          def existing_prefix_for(prefixes, local, uri)
+            prefixes.each { |p, u| return p if u == uri }
+            local&.each { |p, u| return p if u == uri }
+            nil
+          end
+
+          def generated_prefix(prefixes, local)
+            index = 0
+            loop do
+              candidate = "ns#{index}"
+              unless prefixes.key?(candidate) || local&.key?(candidate)
+                return candidate
+              end
+
+              index += 1
+            end
+          end
+
+          def render_deferred_content?(xml_element, node, doc, ns_ctx,
+                                       child_scope, reg, escape_entities,
+                                       this_unqualified)
+            raw = xml_element.raw_content
+            if raw && !raw.to_s.empty?
+              if xml_element.children.empty?
+                append_raw_fragment(node, raw.to_s, doc)
+                return true
+              end
+
+              tail_raw = raw.to_s
+            end
+            xml_element.children.each do |child|
+              case child
+              when ::Lutaml::Xml::DataModel::XmlElement
+                return false unless render_deferred_element?(
+                  child, node, doc, ns_ctx, child_scope, reg,
+                  escape_entities, this_unqualified
+                )
+              when ::Lutaml::Xml::DataModel::XmlComment
+                node.add_child(doc.create_comment(child.content.to_s))
+              when ::Lutaml::Xml::DataModel::XmlRawFragment
+                append_raw_fragment(node, child.content, doc)
+              when ::String
+                if xml_element.cdata
+                  node.add_child(doc.create_cdata(child))
+                else
+                  append_text(node, child, doc, cdata: false,
+                                                escape_entities: escape_entities)
+                end
+              end
+            end
+            append_raw_fragment(node, tail_raw, doc) if tail_raw
+            return true unless xml_element.text_content
+
+            text = xml_element.text_content.to_s
+            if xml_element.cdata
+              node.add_child(doc.create_cdata(text))
+            else
+              append_text(node, text, doc, cdata: false,
+                                           escape_entities: escape_entities)
+            end
+            true
+          end
+
+          # Raw fragment adoption mirroring the interpretive writer's
+          # Builder#add_xml_fragment: the fragment is parsed through a
+          # moxml context (entity references become EntityReference
+          # nodes, comments/CDATA survive, malformed markup falls back
+          # to literal text) and its top-level nodes are copied into
+          # the plan document as leptris nodes.
+          def append_raw_fragment(node, content, doc)
+            return if content.nil? || content.empty?
+
+            parsed = ::Moxml.new(:leptris).parse("<fragment>#{content}</fragment>")
+            parsed.root&.children&.each do |child|
+              append_fragment_node(node, child, doc)
+            end
+          rescue ::Moxml::ParseError
+            node.add_child(doc.create_text_node(content.to_s))
+          end
+
+          def append_fragment_node(parent, child, doc)
+            case child
+            when ::Moxml::EntityReference
+              parent.add_child(doc.create_entity_reference(child.name.to_s))
+            when ::Moxml::Cdata
+              parent.add_child(doc.create_cdata(child.content.to_s))
+            when ::Moxml::Comment
+              parent.add_child(doc.create_comment(child.content.to_s))
+            when ::Moxml::Text
+              parent.add_child(doc.create_text_node(child.content.to_s))
+            when ::Moxml::ProcessingInstruction
+              parent.add_child(
+                doc.create_processing_instruction(child.target.to_s,
+                                                  child.content.to_s),
+              )
+            else
+              element = doc.create_element(child.expanded_name.to_s)
+              child.namespace_definitions.each do |ns|
+                element.add_namespace_definition(ns.prefix, ns.href)
+              end
+              child.attributes.each do |attr|
+                element.set_attribute(attr.qualified_name.to_s,
+                                      attr.value.to_s)
+              end
+              child.children.each { |grand| append_fragment_node(element, grand, doc) }
+              parent.add_child(element)
+            end
           end
 
           # Attributes in document order when the instance recorded it
@@ -1492,7 +2014,7 @@ module Lutaml
           end
 
           def add_leaf(element, name, value, doc, attrs: nil, cdata: false,
-                       xsi_nil: false)
+                       xsi_nil: false, escape_entities: false)
             child = element.create_child(name)
             attrs&.each { |k, v| child[k.to_s] = v.to_s }
             if xsi_nil
@@ -1503,7 +2025,8 @@ module Lutaml
             # empty element (the interpretive serialize_value yields no
             # text for it).
             if !value.nil? && !::Lutaml::Model::Utils.uninitialized?(value)
-              append_text(child, value.to_s, doc, cdata: cdata)
+              append_text(child, value.to_s, doc, cdata: cdata,
+                                                  escape_entities: escape_entities)
             end
             child
           end
@@ -1529,12 +2052,14 @@ module Lutaml
           # for a nil or empty value the single leaf its policy renders,
           # or nothing.
           def emit_collection(element, spelled, ns_form, blank, rule, attr,
-                              value, doc, reg, scope, ns_ctx)
+                              value, doc, reg, scope, ns_ctx,
+                              escape_entities: false)
             if ValueItems.item_count(value).zero? &&
                 (placeholder = placeholder_for(rule, value))
               return qualify!(add_leaf(element, spelled, nil, doc,
                                        attrs: rule.when_attribute,
-                                       xsi_nil: placeholder == :xsi_nil),
+                                       xsi_nil: placeholder == :xsi_nil,
+                                       escape_entities: escape_entities),
                               ns_form, blank, scope, ns_ctx)
             end
 
@@ -1543,7 +2068,8 @@ module Lutaml
 
               qualify!(add_leaf(element, spelled,
                                 scalar_text(item, attr, reg), doc,
-                                attrs: rule.when_attribute, cdata: rule.cdata),
+                                attrs: rule.when_attribute, cdata: rule.cdata,
+                                escape_entities: escape_entities),
                        ns_form, blank, scope, ns_ctx)
             end
           end
@@ -1610,8 +2136,10 @@ module Lutaml
           # passes raw node addresses — the pointer face mints an
           # FFI::Pointer wrapper per fresh node, the last per-row
           # Ruby-side allocation on the DOM build.
-          def append_text(parent, text, doc, cdata: false)
-            node = text_node(doc, text, cdata)
+          def append_text(parent, text, doc, cdata: false,
+                          escape_entities: false)
+            node = text_node(doc, text, cdata,
+                             escape_entities: escape_entities)
             status = ::Leptris::XML::FFI.leptris_element_add_child_addr(
               parent.c_address, node.c_address
             )
@@ -1623,21 +2151,34 @@ module Lutaml
             node
           end
 
-          def text_node(doc, text, cdata)
-            cdata ? doc.create_cdata(text) : doc.create_text_node(text)
+          # Text-node payload with the interpretive writer's character
+          # data contract: escape_entities keeps the text literal (the
+          # engine escapes it), the default preprocesses non-standard
+          # entity references into markers the final output restores.
+          def text_node(doc, text, cdata, escape_entities: false)
+            return doc.create_cdata(text) if cdata
+
+            payload = escape_entities ? text : ::Moxml.preprocess_entities(text)
+            doc.create_text_node(payload)
           end
 
           # The interpretive apply_mixed_content over the children emitted
           # so far: the runs interleave with them — the first before the
           # first child, each next one after a child, a trailing run
           # appended (the #1164 tail).
-          def interleave_runs(element, runs, doc, cdata: false)
+          def interleave_runs(element, runs, doc, cdata: false,
+                              escape_entities: false)
             existing = element.children
             # An empty run is still a run: the walk leaves an empty text
             # node for it and spells the element as the open/close pair;
             # dropped here, the element came out self-closing (#1355).
             nodes = runs.map do |run|
-              run.nil? ? nil : text_node(doc, run.to_s, cdata)
+              if run.nil?
+                nil
+              else
+                text_node(doc, run.to_s, cdata,
+                                                       escape_entities: escape_entities)
+              end
             end
             interleaved = [nodes[0]]
             existing.each_with_index do |child, index|

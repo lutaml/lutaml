@@ -217,17 +217,34 @@ deserialization markers.
 `to_xml` tries the plan lane first when `xml_plan_fast_path` is on and
 the adapter resolves to leptris. The plan lane is declined per call for
 options the plan emission has no spelling for: `only:`, `except:`,
-`mappings:`, `adapter:`, `encoding:`, `indent:`, `xml_declaration:`,
-`declaration:`, `doctype:` and the prefix options (`prefix:`,
-`use_prefix:`).
+`mappings:`, `adapter:`, `xml_declaration:`, `doctype:`, `omit_doctype:`,
+`namespaces:`, `mapper_class:` and the prefix options (`prefix:`,
+`use_prefix:`), and for option values outside the supported shapes
+(a non-string `encoding:` or `parse_encoding:`, a non-integer `indent:`,
+an unknown declaration version or standalone value).
+
+The plan lane accepts the serialization options the root `to_xml` call
+uses, with the interpretive writer's semantics and byte-identical
+output: `declaration:` (`true`, `false`, a version string, or
+`:preserve`), `encoding:` and `parse_encoding:` (prolog encoding and
+document transcoding), `escape_entities:` (literal character data or
+legacy named-entity passthrough), `indent:` (default 2; `0` compact),
+`pretty:` (the blank-namespace sibling rule), `standalone:` and
+`line_ending:`. `DocumentOutput::Options` normalizes the options and
+frames the final document (entity restoration, declaration built
+through the document model, line endings and encoding).
 
 The plan lane then requires a compiled plan whose every row kind is
 serialize-shaped: `scalar`, `collection_native`, `collection_cb`,
-`nested`, `ordered_deferred`, `raw`, `content` and `content_deferred`
-(`PlanSerializer::SERIALIZABLE_KINDS`). A model that reads through the
-plan lane with a custom `from:` method, a polymorphic row or an
-uncompilable child (`child_deferred`) therefore writes through the
-interpretive writer.
+`nested`, `ordered_deferred`, `raw`, `content`, `content_deferred` and
+`child_deferred` (`PlanSerializer::SERIALIZABLE_KINDS`). A
+`child_deferred` row serializes its plan-less subtree through the
+interpretive transformation rule application in the parent element's
+namespace context and copies the resulting nodes into the plan
+document (raw fragments are adopted through the moxml fragment
+parser). A model that reads through the plan lane with a custom `from:`
+method, a polymorphic row or a multi-spelling row therefore writes
+through the interpretive writer.
 
 A serialize-shaped plan takes one of two emission lanes:
 
@@ -295,6 +312,11 @@ link:../references/plan-schema-spec#xml-row-kinds[the plan schema].
 Compilation depends on the register: a child model's declared
 `lutaml_default_register` takes precedence over the ambient register, so
 symbol types resolve in the child's own register (#876).
+
+A derived (`method:`) attribute compiles as an ordinary row: the
+serializer reads its value through the model's reader, and
+deserialization skips the row exactly as the interpretive reader does
+(a derived attribute has no stored state or writer to hydrate).
 
 [[hydration]]
 === Hydration: native rows and deferred islands
@@ -382,10 +404,6 @@ materializes raw captures only for element-less models (#1167).
 rule, no attribute of the delegate's type); the same for the target of
 `map_any_element`.
 | Fix the `to:` name, or declare the attribute.
-
-| `derived`
-| A mapped attribute is derived (`method:`).
-| None, when the mapping is needed for output.
 
 | `hash_typed`
 | A mapped attribute is typed `Lutaml::Model::Type::Hash` or a subclass;
@@ -747,9 +765,10 @@ on its subtree, and on a class that declares a namespace they do opt the
 class out (`fragment_with_ns`).
 * Keep one rule per collection attribute, and give rules distinct wire
 names.
-* Do not map a `Type::Hash` attribute, a derived attribute, or a
-singular attribute typed as a `Collection` subclass when the plan lane
-matters; each opts the whole class out.
+* Do not map a `Type::Hash` attribute or a singular attribute typed as a
+`Collection` subclass when the plan lane matters; each opts the whole
+class out. A derived (`method:`) attribute compiles and serializes like
+any other row (hydration skips it, as the interpretive reader does).
 * Leave `Config.instance.xml_plan_fast_path` and
 `xml_plan_ordered_path` at their defaults, and set any switch before the
 first parse of the class: a compiled plan is cached.

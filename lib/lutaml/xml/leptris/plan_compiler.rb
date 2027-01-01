@@ -326,6 +326,7 @@ module Lutaml
             # closed), so any number routes without callbacks.
             true
 
+            # rubocop:disable-next Metrics/BlockLength -- rule-kind dispatch table
             mapping.mappings(register).each do |rule|
               delegate_target = nil
               attr = if rule.delegate
@@ -343,6 +344,7 @@ module Lutaml
               # row made every delegate: rule crash the leptris lanes.
               delegate_ref = delegate_target && rule.delegate
               return opt_out!(:attr_nil) if attr.nil?
+
               # Derived attributes (a `method:`-backed reader) compile as
               # ordinary rows: the model's reader answers the value for
               # serialization, and the hydrator skips them on the way in
