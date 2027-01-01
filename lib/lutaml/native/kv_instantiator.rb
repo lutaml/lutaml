@@ -246,16 +246,8 @@ module Lutaml
         return unless frame.raw_document.is_a?(::Hash)
         return unless frame.instance.is_a?(::Lutaml::Model::Complementable)
 
-        claimed = {}
-        frame.node.rows.each do |row|
-          next if row.kind == :unmapped
-
-          claimed[row.wire.to_s] = true if row.wire
-          names = row.rule.name
-          Array(names).each { |name| claimed[name.to_s] = true }
-        end
-        ::Lutaml::KeyValue::ComplementSupport.assign_unknown_fields(
-          frame.instance, frame.raw_document, claimed, @format
+        ::Lutaml::KeyValue::ComplementSupport.assign_unknown_fields_from_plan_rows(
+          frame.instance, frame.raw_document, frame.node.rows, @format
         )
       end
 
