@@ -60,6 +60,20 @@ module PlanSerializerOptionsSpec
       map_element "b", to: :bold
     end
   end
+
+  class OrderedDoc < Lutaml::Model::Serializable
+    attribute :alpha, :string
+    attribute :beta, :string
+    attribute :items, :string, collection: true
+
+    xml do
+      element "container"
+      ordered
+      map_element "alpha", to: :alpha
+      map_element "beta", to: :beta
+      map_element "item", to: :items
+    end
+  end
 end
 
 RSpec.describe "XML plan serializer options" do
@@ -222,5 +236,17 @@ RSpec.describe "XML plan serializer options" do
     expect(expect_parity(parsed)).to include("<text>")
     expect_parity(parsed, { declaration: true, encoding: "UTF-8" })
     expect_parity(parsed, { escape_entities: true })
+  end
+
+  it "omits parsed empty ordered scalars like the interpretive serializer" do
+    parsed = PlanSerializerOptionsSpec::OrderedDoc.from_xml(
+      "<container><alpha>fifty</alpha><beta></beta></container>",
+    )
+
+    expect(parsed.beta).to eq("")
+    expect(expect_parity(parsed, { indent: 0 })).to eq(
+      "<container><alpha>fifty</alpha></container>",
+    )
+    expect(expect_parity(parsed)).not_to include("<beta")
   end
 end

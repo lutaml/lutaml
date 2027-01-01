@@ -404,7 +404,9 @@ module Lutaml
             end
             rows[:placeholders].each do |(rule, attr, delegate)|
               value = value_of(instance, attr, delegate)
-              return false if PlanSerializer.render_value?(rule, value, instance) &&
+              return false if PlanSerializer.render_value?(rule, value,
+                                                           instance,
+                                                           delegate) &&
                 PlanSerializer.placeholder_for(rule, value)
             end
             rows[:deferred].each do |(attr, delegate)|
@@ -1019,6 +1021,10 @@ module Lutaml
                     len += 1
                   end
                 when :scalar
+                  next unless PlanSerializer.render_value?(rule, value,
+                                                            instance,
+                                                            delegate)
+
                   len = scalar_op(context, buf, len, my_index, row_index, attr,
                                   value, register, output)
                 end

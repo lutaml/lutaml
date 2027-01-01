@@ -632,7 +632,7 @@ module Lutaml
             # rubocop:disable-next Metrics/BlockLength -- row-kind dispatch table
             plan[:rows].each do |rule, attr, kind, spelling, delegate|
               value = value_of(instance, attr, delegate)
-              next unless render_value?(rule, value, instance)
+              next unless render_value?(rule, value, instance, delegate)
 
               case kind
               when :scalar
@@ -1120,6 +1120,9 @@ module Lutaml
                     )
                   end
                 when :scalar
+                  next unless render_value?(row_rule, value, instance,
+                                            delegate)
+
                   placeholder = placeholder_for(row_rule, value)
                   next if placeholder.nil? && value.nil?
 
@@ -1327,7 +1330,7 @@ module Lutaml
               # render policy and the cdata flag ride the plan's own row.
               row_rule, attr, kind, spelling, delegate, _type = entry
               value = value_of(instance, attr, delegate)
-              next unless render_value?(row_rule, value, instance)
+              next unless render_value?(row_rule, value, instance, delegate)
 
               name = row_name(row_rule, spelling)
               row_ns = (ns_index && ns_index[name]) || inherited_ns
@@ -1971,7 +1974,7 @@ module Lutaml
               # under pretty output.
               default_spelled = !form.is_a?(::Hash) ||
                 (ns_ctx && ns_ctx.spelled_prefix(form).nil?)
-              if default_spelled && scope.root_default &&
+              if default_spelled && scope.root_default && !scope.blank &&
                   !(scope.pretty && scope.done)
                 child.set_attribute("xmlns", "")
                 scope.done = true
@@ -2123,8 +2126,15 @@ module Lutaml
           # Whether a row's value reaches the output at all — the
           # interpretive should_skip_value? contract (RenderPolicy): an
           # uninitialized, nil, or empty value is decided by its value_map
-          # keys alone; every other value by the default guard.
-          def render_value?(rule, value, instance)
+          # keys alone; every other value by the default guard. A
+          # delegated row's default guard reads the delegate object, as
+          # the interpretive should_skip_delegated_value? does.
+          def render_value?(rule, value, instance, delegate = nil)
+            if delegate
+              instance = instance.public_send(delegate)
+              return false if instance.nil?
+            end
+
             to_map = rule.value_map(:to)
             if ::Lutaml::Model::Utils.uninitialized?(value)
               return !(to_map[:omitted].nil? || to_map[:omitted] == :omitted)
