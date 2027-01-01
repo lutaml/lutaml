@@ -178,7 +178,8 @@ enable them, and the seam claims only the capabilities the loaded extension
 advertises (`Lutaml::Native.capabilities`).
 
 `ext/lutaml_rs_native` builds against the published Rust crate and
-bundles its fixtures. The `release.yml` workflow builds the full precompiled platform
+bundles its fixtures; the extension and its `Cargo.lock` are pinned to
+`lutaml-rs` 0.1.11. The `release.yml` workflow builds the full precompiled platform
 matrix (`aarch64-linux-gnu`, `aarch64-linux-musl`, `arm-linux-gnu`, `arm-linux-musl`,
 `x86_64-linux-gnu`, `x86_64-linux-musl`, `arm64-darwin`, `x86_64-darwin`,
 `x64-mingw-ucrt`, `aarch64-mingw-ucrt`), the lib-only `x64-mingw32` stub, and
