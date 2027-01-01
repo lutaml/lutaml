@@ -339,6 +339,11 @@ register = self.register)
       # already wrote the key). The wire value is an array whenever any
       # rule had a present value.
       def apply_partition_group(parent, group, model_instance, options)
+        if group.all? { |rule| keyed_partition_rule?(rule) }
+          return apply_keyed_partition_group(parent, group, model_instance,
+                                             options)
+        end
+
         items = []
         present = false
         group.each do |rule|
@@ -363,6 +368,45 @@ register = self.register)
         # Items are stamped hashes or primitives: the tree's
         # children_to_array semantics, expressed directly.
         parent[group.first.serialized_name] = items
+      end
+
+      # A rule whose wire value is a keyed child map rather than an array of
+      # items (`child_mappings:` / `root_mappings:`).
+      def keyed_partition_rule?(rule)
+        !rule.root_mappings_option.nil? ||
+          !(rule.collection_info && rule.collection_info[:child_mappings]).nil?
+      end
+
+      # Serialize one keyed partition group: each rule's child map is
+      # serialized normally, its entry values stamped with the rule's
+      # discriminator pairs, and the maps merged in declaration order.
+      def apply_keyed_partition_group(parent, group, model_instance, options)
+        root = group.any? { |rule| !rule.root_mappings_option.nil? }
+        entries = {}
+        present = false
+        group.each do |rule|
+          next unless valid_mapping?(rule, options)
+
+          scratch = Lutaml::KeyValue::DataModel::Element.new("")
+          apply_rule(scratch, rule, model_instance, options)
+          payload = scratch.payload
+          next unless payload.is_a?(::Hash)
+
+          produced = root ? payload : payload[rule.serialized_name]
+          next unless produced.is_a?(::Hash)
+
+          present = true
+          produced.each do |key, item|
+            entries[key.to_s] = stamp_discriminator(item, rule)
+          end
+        end
+        return unless present
+
+        if root
+          entries.each { |key, value| parent[key] = value }
+        else
+          parent[group.first.serialized_name] = entries
+        end
       end
 
       def stamp_discriminator(item, rule)

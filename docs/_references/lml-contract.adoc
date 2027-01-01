@@ -106,8 +106,14 @@ complement. `unmatched` is `"drop"` (the omitted default) or `"raise"`, which
 rejects an occurrence that no rule claims with `UnknownDiscriminatorError`;
 `"raise"` requires `when_attribute`. The grouped Ruby DSL form expands at
 definition time, so the exported document always carries the expanded per-rule
-form. `when_attribute` is refused on XML attribute and content rules and in
-combination with key-value custom hooks or keyed/child mappings.
+form. Ordered XML mappings preserve per-instance interleaving through the
+`__lml_content` tokens. Key-value `child_mappings` and `root_mappings` rules
+may carry `when_attribute` too: each entry value of the keyed map is an
+occurrence matched by the discriminator pairs inside it, a plain keyed rule
+claims the unclaimed entries, and serialization merges one keyed object in
+declaration order while stamping each entry value with its rule's pairs.
+`when_attribute` is refused on XML attribute and content rules, in combination
+with key-value custom hooks, and when keyed and item rules mix on one wire key.
 
 Ordinary declarative ordered and mixed content are supported by the contract.
 Per-instance order uses the reserved `__lml_content` member, version 1. Its

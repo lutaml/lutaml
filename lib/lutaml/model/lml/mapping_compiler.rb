@@ -33,8 +33,9 @@ module Lutaml
         KEY_VALUE_FORMAT_KEYS = %w[namespace rules].freeze
         XML_RULE_KEYS = %w[kind name to namespace cdata render
                            discriminator when_attribute unmatched].freeze
-        KEY_VALUE_RULE_KEYS = %w[key to custom render child_mappings
+        KEY_VALUE_RULE_KEYS = %w[key to custom render child_mappings root_mappings
                                  discriminator when_attribute unmatched].freeze
+        KEYED_RULE_KEYS = %w[child_mappings root_mappings].freeze
         XML_KINDS = %w[attribute element content any_attribute].freeze
         RENDER_KEYS = %w[nil empty default].freeze
         # Render policy name -> map_* option, per slot. The slot's
@@ -348,8 +349,36 @@ module Lutaml
           only_keys!(id, mapping, KEY_VALUE_FORMAT_KEYS, format, "mapping")
           namespace_steps(id, mapping["namespace"], format)
           known = attribute_names(document)
-          mapping.fetch("rules", []).each_with_index.map do |rule, index|
+          rules = mapping.fetch("rules", [])
+          reject_keyed_partition_mix!(id, rules, format)
+          rules.each_with_index.map do |rule, index|
             key_value_rule_step(id, rule, index, known, format)
+          end
+        end
+
+        def reject_keyed_partition_mix!(id, rules, format)
+          groups = {}
+          rules.each do |rule|
+            next unless rule.is_a?(::Hash)
+
+            key = rule["key"].is_a?(::Array) ? rule["key"].first : nil
+            key = rule["to"] if key.nil?
+            key = key.to_s
+            entry = (groups[key] ||= { keyed: false, item: false, partitioned: false })
+            if KEYED_RULE_KEYS.any? { |k| rule[k].is_a?(::Hash) && !rule[k].empty? }
+              entry[:keyed] = true
+            else
+              entry[:item] = true
+            end
+            entry[:partitioned] = true if rule["when_attribute"].is_a?(::Hash) &&
+              !rule["when_attribute"].empty?
+          end
+          groups.each do |key, entry|
+            next unless entry[:partitioned] && entry[:keyed] && entry[:item]
+
+            fail!(:unsupported_mapping,
+                  "when_attribute cannot mix keyed/child-mapping rules with item rules on wire key #{key}",
+                  id, format: format)
           end
         end
 
@@ -367,12 +396,9 @@ module Lutaml
             fail!(:unsupported_mapping, "#{where}: when_attribute cannot be combined with custom hooks",
                   id, format: format)
           end
-          if rule["child_mappings"] && when_options[:when_attribute]
-            fail!(:unsupported_mapping, "#{where}: when_attribute cannot be combined with keyed/child mappings",
-                  id, format: format)
-          end
           options.merge!(when_options)
           options[:child_mappings] = symbolize(rule["child_mappings"]) if rule["child_mappings"]
+          options[:root_mappings] = symbolize(rule["root_mappings"]) if rule["root_mappings"]
           [:map, [names_of(id, rule["key"], where, format)], options]
         end
 

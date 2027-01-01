@@ -537,17 +537,7 @@ module Lutaml
 
             expect_array(mapping["rules"], "#{loc}/rules")
             mapping["rules"].each_with_index { |rule, i| rule_v2(rule, "#{loc}/rules/#{i}", id, format) }
-            keyed = MAPPING_OBJECT_KEYS.any? do |key|
-              mapping[key].is_a?(::Hash) && !mapping[key].empty?
-            end
-            if keyed
-              mapping["rules"].each_with_index do |rule, i|
-                next unless rule.is_a?(::Hash) && rule["when_attribute"].is_a?(::Hash) && !rule["when_attribute"].empty?
-
-                fail!(:unsupported_mapping, "when_attribute cannot be combined with keyed/child mappings",
-                      "#{loc}/rules/#{i}/when_attribute", model_id: id, format: format)
-              end
-            end
+            keyed_partition_mix!(mapping["rules"], loc, id, format) if format != "xml"
             any_attribute_rules(mapping["rules"], loc, id, format, attributes)
           end
         end
@@ -660,6 +650,34 @@ module Lutaml
           when_attribute(rule, at, id, format) if rule.key?("when_attribute") || rule.key?("unmatched")
         end
 
+        # lutaml#88: a keyed/child-mapping partition and an item partition
+        # cannot share one wire key: their occurrences and wire shapes differ.
+        def keyed_partition_mix!(rules, loc, id, format)
+          groups = {}
+          rules.each do |rule|
+            next unless rule.is_a?(::Hash)
+
+            key = rule["key"].is_a?(::Array) ? rule["key"].first : nil
+            key = rule["to"] if key.nil?
+            key = key.to_s
+            entry = (groups[key] ||= { keyed: false, item: false, partitioned: false })
+            if MAPPING_OBJECT_KEYS.any? { |k| rule[k].is_a?(::Hash) && !rule[k].empty? }
+              entry[:keyed] = true
+            else
+              entry[:item] = true
+            end
+            entry[:partitioned] = true if rule["when_attribute"].is_a?(::Hash) &&
+              !rule["when_attribute"].empty?
+          end
+          groups.each do |key, entry|
+            next unless entry[:partitioned] && entry[:keyed] && entry[:item]
+
+            fail!(:unsupported_mapping,
+                  "when_attribute cannot mix keyed/child-mapping rules with item rules on wire key #{key}",
+                  "#{loc}/rules", model_id: id, format: format)
+          end
+        end
+
         # lutaml#88: attribute-value dispatch on a shared wire name. The
         # canonical portable spelling is the expanded per-rule form Ruby's
         # DSL produces: `when_attribute` maps non-empty wire attribute/key
@@ -706,12 +724,6 @@ module Lutaml
 
           if rule.key?("custom")
             fail!(:unsupported_mapping, "when_attribute cannot be combined with custom hooks in key-value mappings",
-                  at + pointer("when_attribute"), model_id: id, format: format)
-          end
-          %w[child_mappings root_mappings].each do |key|
-            next unless rule.key?(key)
-
-            fail!(:unsupported_mapping, "when_attribute cannot be combined with keyed/child mappings",
                   at + pointer("when_attribute"), model_id: id, format: format)
           end
         end

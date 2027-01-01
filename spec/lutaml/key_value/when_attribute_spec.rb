@@ -53,6 +53,76 @@ class KvWhenRequirement < Lutaml::Model::Serializable
   end
 end
 
+# lutaml#88: `when_attribute` on keyed/child mappings (`child_mappings:` /
+# `root_mappings:`). Each entry of the keyed map is one occurrence: the
+# discriminator pairs match keys inside the entry value; a plain keyed rule
+# claims the remaining entries; emission merges one keyed object per key in
+# declaration order, stamping each entry value with its rule's pairs.
+module KvKeyedWhen
+  class Entry < Lutaml::Model::Serializable
+    attribute :id, :string
+    attribute :text, :string
+
+    key_value do
+      map "id", to: :id
+      map "text", to: :text
+    end
+  end
+
+  class ChildHolder < Lutaml::Model::Serializable
+    attribute :guidance, Entry, collection: true
+    attribute :purpose, Entry, collection: true
+
+    key_value do
+      map "component", to: :guidance, when_attribute: { "type" => "guidance" },
+                       child_mappings: { id: :key, text: :text }
+      map "component", to: :purpose, when_attribute: { "type" => "purpose" },
+                       child_mappings: { id: :key, text: :text }
+    end
+  end
+
+  class ChildComplement < Lutaml::Model::Serializable
+    attribute :special, Entry, collection: true
+    attribute :plain, Entry, collection: true
+
+    key_value do
+      map "component", to: :special, when_attribute: { "type" => "special" },
+                       child_mappings: { id: :key, text: :text }
+      map "component", to: :plain,
+                       child_mappings: { id: :key, text: :text }
+    end
+  end
+
+  class ChildStrict < Lutaml::Model::Serializable
+    attribute :guidance, Entry, collection: true
+
+    key_value do
+      map "component", to: :guidance, when_attribute: { "type" => "guidance" },
+                       unmatched: :raise,
+                       child_mappings: { id: :key, text: :text }
+    end
+  end
+
+  class RootHolder < Lutaml::Model::Serializable
+    attribute :entries, Entry, collection: true
+
+    key_value do
+      map to: :entries, root_mappings: { id: :key, text: :text },
+          when_attribute: { "type" => "guidance" }
+    end
+  end
+
+  class RootStrict < Lutaml::Model::Serializable
+    attribute :entries, Entry, collection: true
+
+    key_value do
+      map to: :entries, root_mappings: { id: :key, text: :text },
+          when_attribute: { "type" => "guidance" },
+          unmatched: :raise
+    end
+  end
+end
+
 RSpec.describe "when_attribute for key-value formats" do
   before do
     stub_const("KvWhen::Component", KvWhenComponent)
@@ -423,6 +493,78 @@ RSpec.describe "when_attribute for key-value formats" do
 
       expect(rule.when_attribute).to eq("type" => "guidance")
       expect(rule.deep_dup.when_attribute).to eq("type" => "guidance")
+    end
+  end
+
+  describe "when_attribute on keyed mappings" do
+    let(:child_input) do
+      {
+        "component" => {
+          "g1" => { "type" => "guidance", "text" => "G1" },
+          "p1" => { "type" => "purpose", "text" => "P1" },
+          "u1" => { "type" => "other", "text" => "U1" },
+        },
+      }
+    end
+
+    it "partitions child_mappings entries by the discriminator inside each value" do
+      doc = KvKeyedWhen::ChildHolder.from_json(child_input.to_json)
+
+      expect(doc.guidance.map { |entry| [entry.id, entry.text] }).to eq([["g1", "G1"]])
+      expect(doc.purpose.map { |entry| [entry.id, entry.text] }).to eq([["p1", "P1"]])
+    end
+
+    it "merges child_mappings partitions and stamps each entry value" do
+      doc = KvKeyedWhen::ChildHolder.from_json(child_input.to_json)
+
+      expect(JSON.parse(doc.to_json)["component"]).to eq(
+        "g1" => { "text" => "G1", "type" => "guidance" },
+        "p1" => { "text" => "P1", "type" => "purpose" },
+      )
+      again = KvKeyedWhen::ChildHolder.from_json(doc.to_json)
+      expect(again.guidance.map(&:text)).to eq(["G1"])
+      expect(again.purpose.map(&:text)).to eq(["P1"])
+    end
+
+    it "gives a plain keyed rule the unclaimed entries" do
+      doc = KvKeyedWhen::ChildComplement.from_json(child_input.to_json)
+
+      expect(doc.special).to be_empty
+      expect(doc.plain.map { |entry| [entry.id, entry.text] }).to eq(
+        [["g1", "G1"], ["p1", "P1"], ["u1", "U1"]],
+      )
+      expect(JSON.parse(doc.to_json)["component"].keys).to eq(%w[g1 p1 u1])
+    end
+
+    it "raises on an unclaimed keyed entry under unmatched: raise" do
+      expect do
+        KvKeyedWhen::ChildStrict.from_json(child_input.to_json)
+      end.to raise_error(
+        Lutaml::Model::UnknownDiscriminatorError,
+        /Item at <component> \(type="purpose"\)/,
+      )
+    end
+
+    it "partitions root_mappings entries and stamps the output entries" do
+      doc = KvKeyedWhen::RootHolder.from_json(
+        '{"g1":{"type":"guidance","text":"G1"}}',
+      )
+
+      expect(doc.entries.map { |entry| [entry.id, entry.text] }).to eq([["g1", "G1"]])
+      expect(JSON.parse(doc.to_json)).to eq(
+        "g1" => { "text" => "G1", "type" => "guidance" },
+      )
+    end
+
+    it "raises on an unclaimed root_mappings entry under unmatched: raise" do
+      expect do
+        KvKeyedWhen::RootStrict.from_json(
+          '{"g1":{"type":"guidance","text":"G1"},"p1":{"type":"purpose","text":"P1"}}',
+        )
+      end.to raise_error(
+        Lutaml::Model::UnknownDiscriminatorError,
+        /Item at <root_mapping> \(type="purpose"\)/,
+      )
     end
   end
 end
