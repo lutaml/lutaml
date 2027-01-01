@@ -512,6 +512,9 @@ These are observations the harness records rather than hides:
   `RAW_XML_ENGINES` plus `parse_kv`/`dump_kv`/`parse_xml_raw`/`emit_xml_raw`)
   and a probe entry in `PROBE_ENGINES`; the suite availability table picks it
   up automatically.
+* Add a lane worker under `workers/` and register its command in
+  `lib/runner.rb` (`worker_command`) and availability probe in
+  `lib/environment.rb`.
 * Add a format fixture scale or shape in `lib/format_fixtures.rb`; the
   formats suite and phase profiler share it.
 * Add or adjust SOTA targets in `targets.json`; the evaluator supports
