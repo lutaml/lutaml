@@ -249,10 +249,12 @@ RSpec.describe "cold-start loading and plan compile guards" do
             %r{/lutaml/(json|yaml|xml)/(adapter|mapping|model_transform)/},
         }
         # moxml 0.6.98 preloads its own global content on Ruby < 3.4
-        # (Config, Diagnostics/Precono); those belong to moxml's load,
-        # not Lutaml's, so assert them absent only where moxml stays lazy.
+        # (Config, Diagnostics/Precono, and Moxml::Entity's digest);
+        # those belong to moxml's load, not Lutaml's, so assert them
+        # absent only where moxml stays lazy.
         major, minor = RUBY_VERSION.split(".").map(&:to_i)
-        unless major > 3 || (major == 3 && minor >= 4)
+        moxml_lazy = major > 3 || (major == 3 && minor >= 4)
+        unless moxml_lazy
           forbidden.delete("precono")
           forbidden.delete("moxml config")
         end
@@ -265,7 +267,7 @@ RSpec.describe "cold-start loading and plan compile guards" do
           Lutaml::Model::FormatRegistry.registered?(:json)
         abort("xml format not registered") unless
           Lutaml::Model::FormatRegistry.registered?(:xml)
-        abort("digest loaded eagerly") unless defined?(::Digest).nil?
+        abort("digest loaded eagerly") if moxml_lazy && defined?(::Digest)
         puts "OK"
       RUBY
 
