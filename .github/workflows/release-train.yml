@@ -199,7 +199,7 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
-          toolchain: "1.85.0"
+          toolchain: "1.98.0"
       - name: Point the Rust runner at the freshly built lutaml-rs checkout
         run: |
           ruby -e '
@@ -214,6 +214,7 @@ jobs:
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target-rust-runner
         run: |
+          set -euo pipefail
           mkdir -p runtime-reports
           cargo run --manifest-path testsuite/runners/rust/Cargo.toml \
             | tee "$RUNNER_TEMP/rust-runner.out"
