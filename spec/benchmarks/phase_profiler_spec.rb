@@ -201,5 +201,12 @@ RSpec.describe "Phase-level performance profiler" do
       expect(markdown).to include("within the quiet threshold")
       expect(markdown).not_to include("Host load caveat")
     end
+
+    it "escapes backslashes, pipes, and newlines in Markdown table cells" do
+      escaped = CompetitiveBench::PhaseReport.cell("a\\|b\nc")
+
+      expect(escaped).to eq("a\\\\\\|b c")
+      expect(escaped).not_to include("\n")
+    end
   end
 end

@@ -442,7 +442,7 @@ module CompetitiveBench
     end
 
     def cell(value)
-      value.to_s.gsub("|", "\\|").gsub("\n", " ")
+      value.to_s.gsub(/[\\|]/) { |char| "\\#{char}" }.gsub(/[\r\n]+/, " ")
     end
 
     def num(value)
