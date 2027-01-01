@@ -157,6 +157,7 @@ module Lutaml
       def clear
         @entries.clear
         @types = nil
+        @entries
       end
 
       # Check if the registry is empty
