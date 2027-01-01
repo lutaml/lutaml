@@ -40,7 +40,7 @@ module Lutaml
           if Lutaml::Context.main?
             @instance ||= new
           else
-            Lutaml::Context.local(INSTANCE_SLOT, new)
+            Lutaml::Context.local(INSTANCE_SLOT) { new }
           end
         end
 
@@ -112,21 +112,20 @@ module Lutaml
       end
 
       def initialize
-        # Required lazily: requiring "concurrent" while a require is still
-        # in flight makes concurrent-ruby's optional native-extension
-        # requires raise inside RubyGems' unresolved-tree resolution,
-        # which walks every installed gem on gem-heavy machines and can
-        # add minutes to process boot
-        Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
+        # The main Ractor shares caches across Ruby threads, so it uses
+        # Concurrent::Map (loaded lazily, never at boot). Worker Ractors
+        # own their registry through Context.local and use plain Hashes,
+        # harmonizing with the Context-local worker caches elsewhere in
+        # the library and avoiding concurrent-ruby in workers entirely.
         @transformations = {} # Cache for transformation instances (mutex-protected for cycle detection)
-        @mappings = Concurrent::Map.new
+        @mappings = new_cache_map
         # Lock-free hit table for the base (no named mapping) lookup:
         # model class -> format -> register id -> transformation.
         # Populated whenever a base transformation finishes building and
         # cleared with the cache. Avoids building the string cache key
         # (a fresh string and symbol per call) and taking the mutex on
         # every serialization entry.
-        @resolved_transformations = Concurrent::Map.new
+        @resolved_transformations = new_cache_map
         @mutex = Mutex.new
         @building_threads = {} # Track which thread is building each transformation
         @condition = ConditionVariable.new
@@ -195,8 +194,8 @@ module Lutaml
           @transformations[key] = transformation
           @building_threads.delete(key)
           if base_lookup && transformation
-            per_class = (@resolved_transformations[model_class] ||= ::Concurrent::Map.new)
-            per_format = (per_class[format] ||= ::Concurrent::Map.new)
+            per_class = (@resolved_transformations[model_class] ||= new_inner_map)
+            per_format = (per_class[format] ||= new_inner_map)
             per_format[register_id] = transformation
           end
           @condition.broadcast
@@ -240,9 +239,19 @@ module Lutaml
         mapping
       end
 
-      # Inner cache level container matching the outer map's engine
-      # (Concurrent::Map under GVL-threaded MRI).
+      # Main Ractor: thread-safe Concurrent::Map. Worker Ractor: plain
+      # Hash (Context-local registry, never shared across Ractors).
+      def new_cache_map
+        return {} unless Lutaml::Context.main?
+
+        Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
+        ::Concurrent::Map.new
+      end
+
+      # Inner cache level container matching the outer map's engine.
       def new_inner_map
+        return {} unless Lutaml::Context.main?
+
         Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
         ::Concurrent::Map.new
       end

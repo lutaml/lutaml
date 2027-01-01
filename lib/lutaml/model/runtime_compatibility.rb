@@ -39,6 +39,10 @@ module Lutaml
           map.put_if_absent(key, value)
         end
 
+        def compute_if_absent(key, &block)
+          map.compute_if_absent(key, &block)
+        end
+
         def key?(key)
           map.key?(key)
         end
