@@ -21,7 +21,7 @@ use lutaml_rs::contracts::BuiltinType;
 use lutaml_rs::executor::{
     Executor, FieldValue, HydratedDocument, HydratedModel, HydratedValue, NodeId, ScalarValue,
 };
-use lutaml_rs::plan::{ChildMapPath, KvRow, PlanFormat, PlanGraph};
+use lutaml_rs::plan::{ChildMapPath, KvRow, PlanFormat, PlanGraph, PolymorphicMap};
 use lutaml_rs::value::{ObjectMap, Value as Neutral};
 use magnus::{
     prelude::*, r_hash::ForEach, value::Id, Error, Float, Integer, KwArgs, RArray, RClass, RHash,
@@ -37,10 +37,22 @@ use crate::plan_api::PlanEntry;
 // ---- Ruby constant / error helpers -----------------------------------------
 
 fn lookup_constant(ruby: &Ruby, name: &str) -> Option<Value> {
-    ruby.class_object()
-        .const_get::<_, Value>(name)
+    let trimmed = name.strip_prefix("::").unwrap_or(name);
+    let mut segments = trimmed.split("::");
+    let first = segments.next()?;
+    let mut current = ruby
+        .class_object()
+        .const_get::<_, Value>(first)
         .ok()
-        .filter(|value| !value.is_nil())
+        .filter(|value| !value.is_nil())?;
+    for segment in segments {
+        let module = RModule::try_convert(current).ok()?;
+        current = module
+            .const_get::<_, Value>(segment)
+            .ok()
+            .filter(|value| !value.is_nil())?;
+    }
+    Some(current)
 }
 
 fn nested_constant(ruby: &Ruby, path: &[&str]) -> Option<Value> {
@@ -2566,6 +2578,46 @@ fn insert_ruby_child_map_path(
     Ok(())
 }
 
+/// Resolve the concrete plan for a `KvRow::Model` row that carries a
+/// class-level `polymorphic_map:`, reading the discriminator from the
+/// emitted child wire object. Mirrors the hydration resolver: a case
+/// plan matching the discriminator wins, an unmatched discriminator
+/// takes the declared fallthrough when present, and otherwise the row
+/// keeps its declared child plan.
+fn resolve_polymorphic_wire_plan<'a>(
+    graph: &'a PlanGraph,
+    declared: &'a str,
+    polymorphic: Option<&'a PolymorphicMap>,
+    value: &Neutral,
+) -> &'a str {
+    let Some(poly) = polymorphic else {
+        return declared;
+    };
+    let Some(object) = value.as_object() else {
+        return declared;
+    };
+    let discriminator = match object.get(&poly.discriminator) {
+        Some(Neutral::String(text)) | Some(Neutral::Number(text)) => Some(text.as_str()),
+        Some(Neutral::Bool(true)) => Some("true"),
+        Some(Neutral::Bool(false)) => Some("false"),
+        _ => None,
+    };
+    if let Some(case_plan) = discriminator
+        .and_then(|key| poly.cases.get(key))
+        .filter(|plan| graph.plan(plan.as_str()).is_some())
+    {
+        return case_plan.as_str();
+    }
+    if let Some(fallthrough) = poly
+        .fallthrough
+        .as_ref()
+        .filter(|plan| graph.plan(plan.as_str()).is_some())
+    {
+        return fallthrough.as_str();
+    }
+    declared
+}
+
 fn convert_wire_for_json<'a>(
     graph: &'a PlanGraph,
     root_plan_id: &'a str,
@@ -2598,11 +2650,13 @@ fn convert_wire_for_json<'a>(
         },
         ModelRow {
             plan_id: &'a str,
+            polymorphic: Option<&'a PolymorphicMap>,
             collection: bool,
             value: Neutral,
         },
         ModelItem {
             plan_id: &'a str,
+            polymorphic: Option<&'a PolymorphicMap>,
             value: Neutral,
         },
         Generic(Neutral),
@@ -2674,12 +2728,14 @@ fn convert_wire_for_json<'a>(
                             }
                             KvRow::Model {
                                 plan: child_plan,
+                                polymorphic_map,
                                 collection,
                                 ..
                             } => {
                                 drop_empty.push(true);
                                 children.push(Task::ModelRow {
                                     plan_id: child_plan.as_str(),
+                                    polymorphic: polymorphic_map.as_ref(),
                                     collection: *collection,
                                     value,
                                 });
@@ -2723,6 +2779,7 @@ fn convert_wire_for_json<'a>(
             }
             Task::ModelRow {
                 plan_id,
+                polymorphic,
                 collection,
                 value,
             } => {
@@ -2739,6 +2796,7 @@ fn convert_wire_for_json<'a>(
                             for item in items.into_iter().rev() {
                                 actions.push(Task::ModelItem {
                                     plan_id,
+                                    polymorphic,
                                     value: item,
                                 });
                             }
@@ -2746,9 +2804,11 @@ fn convert_wire_for_json<'a>(
                         other => actions.push(Task::Generic(other)),
                     }
                 } else {
+                    let resolved =
+                        resolve_polymorphic_wire_plan(graph, plan_id, polymorphic, &value);
                     match value {
                         Neutral::Object(map) => actions.push(Task::Node {
-                            plan_id,
+                            plan_id: resolved,
                             object: map,
                         }),
                         Neutral::String(text) if text.is_empty() => {
@@ -2758,14 +2818,21 @@ fn convert_wire_for_json<'a>(
                     }
                 }
             }
-            Task::ModelItem { plan_id, value } => match value {
-                Neutral::Null => results.push(Neutral::Null),
-                Neutral::Object(map) => actions.push(Task::Node {
-                    plan_id,
-                    object: map,
-                }),
-                other => actions.push(Task::Generic(other)),
-            },
+            Task::ModelItem {
+                plan_id,
+                polymorphic,
+                value,
+            } => {
+                let resolved = resolve_polymorphic_wire_plan(graph, plan_id, polymorphic, &value);
+                match value {
+                    Neutral::Null => results.push(Neutral::Null),
+                    Neutral::Object(map) => actions.push(Task::Node {
+                        plan_id: resolved,
+                        object: map,
+                    }),
+                    other => actions.push(Task::Generic(other)),
+                }
+            }
             Task::Generic(value) => results.push(value),
             Task::BuildArray { len, drop_empty } => {
                 let start = results
@@ -2912,9 +2979,13 @@ fn convert_wire_for_json<'a>(
             Task::ChildMapValue { row, value } => match row {
                 KvRow::Scalar { .. } => actions.push(Task::ScalarRow { row, value }),
                 KvRow::Model {
-                    plan, collection, ..
+                    plan,
+                    polymorphic_map,
+                    collection,
+                    ..
                 } => actions.push(Task::ModelRow {
                     plan_id: plan.as_str(),
+                    polymorphic: polymorphic_map.as_ref(),
                     collection: *collection,
                     value,
                 }),
@@ -3088,11 +3159,13 @@ fn convert_wire_for_ruby<'a>(
         },
         ModelRow {
             plan_id: &'a str,
+            polymorphic: Option<&'a PolymorphicMap>,
             collection: bool,
             value: &'a Neutral,
         },
         ModelItem {
             plan_id: &'a str,
+            polymorphic: Option<&'a PolymorphicMap>,
             value: &'a Neutral,
         },
         Generic(&'a Neutral),
@@ -3187,12 +3260,14 @@ fn convert_wire_for_ruby<'a>(
                             }
                             KvRow::Model {
                                 plan: child_plan,
+                                polymorphic_map,
                                 collection,
                                 ..
                             } => {
                                 drop_empty.push(true);
                                 children.push(Task::ModelRow {
                                     plan_id: child_plan.as_str(),
+                                    polymorphic: polymorphic_map.as_ref(),
                                     collection: *collection,
                                     value,
                                 });
@@ -3237,6 +3312,7 @@ fn convert_wire_for_ruby<'a>(
             }
             Task::ModelRow {
                 plan_id,
+                polymorphic,
                 collection,
                 value,
             } => {
@@ -3253,6 +3329,7 @@ fn convert_wire_for_ruby<'a>(
                             for item in items.iter().rev() {
                                 actions.push(Task::ModelItem {
                                     plan_id,
+                                    polymorphic,
                                     value: item,
                                 });
                             }
@@ -3260,9 +3337,11 @@ fn convert_wire_for_ruby<'a>(
                         other => actions.push(Task::Generic(other)),
                     }
                 } else {
+                    let resolved =
+                        resolve_polymorphic_wire_plan(graph, plan_id, polymorphic, value);
                     match value {
                         Neutral::Object(map) => actions.push(Task::Node {
-                            plan_id,
+                            plan_id: resolved,
                             object: map,
                         }),
                         Neutral::String(text) if text.is_empty() => {
@@ -3272,14 +3351,21 @@ fn convert_wire_for_ruby<'a>(
                     }
                 }
             }
-            Task::ModelItem { plan_id, value } => match value {
-                Neutral::Null => results.push(ruby.qnil().as_value())?,
-                Neutral::Object(map) => actions.push(Task::Node {
-                    plan_id,
-                    object: map,
-                }),
-                other => actions.push(Task::Generic(other)),
-            },
+            Task::ModelItem {
+                plan_id,
+                polymorphic,
+                value,
+            } => {
+                let resolved = resolve_polymorphic_wire_plan(graph, plan_id, polymorphic, value);
+                match value {
+                    Neutral::Null => results.push(ruby.qnil().as_value())?,
+                    Neutral::Object(map) => actions.push(Task::Node {
+                        plan_id: resolved,
+                        object: map,
+                    }),
+                    other => actions.push(Task::Generic(other)),
+                }
+            }
             Task::Generic(value) => {
                 let converted = neutral_to_ruby(ruby, value)?;
                 results.push(converted)?;
@@ -3496,9 +3582,13 @@ fn convert_wire_for_ruby<'a>(
             Task::ChildMapValue { row, value } => match row {
                 KvRow::Scalar { .. } => actions.push(Task::ScalarRow { row, value }),
                 KvRow::Model {
-                    plan, collection, ..
+                    plan,
+                    polymorphic_map,
+                    collection,
+                    ..
                 } => actions.push(Task::ModelRow {
                     plan_id: plan.as_str(),
+                    polymorphic: polymorphic_map.as_ref(),
                     collection: *collection,
                     value,
                 }),

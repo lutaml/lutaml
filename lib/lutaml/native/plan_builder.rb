@@ -72,7 +72,8 @@ module Lutaml
       Result = Struct.new(
         :graph, :root_plan_id, :root_node, :nodes, :model_id, :format,
         :register, :root_instance_register, :emission_compatible,
-        :emission_reason, :depth_guard, :wire_keys, keyword_init: true
+        :emission_reason, :depth_guard, :wire_keys, :requires_fused,
+        keyword_init: true
       )
 
       BuildFailure = ::Struct.new(:reason)
@@ -89,6 +90,7 @@ module Lutaml
         @rows_to_plan_id = {}.compare_by_identity
         @queue = []
         @failure = nil
+        @requires_fused = false
       end
 
       def build
@@ -136,6 +138,7 @@ module Lutaml
           emission_reason: emission_reason,
           depth_guard: depth_guard_needed?,
           wire_keys: wire_keys,
+          requires_fused: @requires_fused,
         )
       end
 
@@ -337,10 +340,6 @@ module Lutaml
         child_rows = row[4]
         child_register = row[5] || register
         poly = row[6]
-        unless poly.nil? || (poly.is_a?(::Hash) ? poly.empty? : !poly)
-          @failure = "attribute #{attr.name} carries a polymorphic_mapping discriminator (not supported by the native KV lane)"
-          return
-        end
 
         reason = construction_unsupported_reason(child_type)
         if reason
@@ -351,6 +350,10 @@ module Lutaml
         child_model_id = model_id_for(child_type)
         child_plan_id = plan_id_for(child_model_id, child_register)
         enqueue(child_rows, child_type, child_register, child_model_id, child_plan_id)
+        polymorphic_wire = build_polymorphic_wire(
+          poly, attr, child_type, child_register, child_plan_id
+        )
+        return if @failure
 
         absent_action = row[7] || :set
         collection = attr.collection?
@@ -379,6 +382,7 @@ module Lutaml
         wire[:render_nil] = render_nil unless render_nil == "omit"
         wire[:render_empty] = render_empty.to_s unless render_empty == :omitted
         wire[:render_default] = true if rule.render_default?
+        wire[:polymorphic_map] = polymorphic_wire if polymorphic_wire
 
         meta = Row.new(
           kind: :model,
@@ -398,6 +402,82 @@ module Lutaml
           child_register: child_register,
         )
         { wire: wire, meta: meta }
+      end
+
+      # Compile the class-level discriminator carried by a model row.
+      # Returns the plan-wire `polymorphic_map` hash or nil when the row has
+      # no class map. Concrete case plans are enqueued alongside the declared
+      # plan; the fused native lane resolves the discriminator per document.
+      def build_polymorphic_wire(poly, attr, child_type, child_register,
+                                 child_plan_id)
+        return nil if poly.nil?
+        return nil if poly.is_a?(::Hash) && poly.empty?
+
+        discriminator, class_map = polymorphic_parts(poly)
+        if discriminator.nil? || class_map.nil? || class_map.empty?
+          @failure = "attribute #{attr.name} carries an unsupported polymorphic_mapping form"
+          return nil
+        end
+
+        cases = {}
+        class_map.each do |key, target|
+          klass = resolve_polymorphic_class(target)
+          if klass.nil?
+            @failure = "polymorphic case #{target.inspect} for attribute #{attr.name} cannot be resolved"
+            return nil
+          end
+          if klass.equal?(child_type)
+            cases[key.to_s] = child_plan_id
+            next
+          end
+
+          reason = construction_unsupported_reason(klass)
+          if reason
+            @failure = reason
+            return nil
+          end
+          klass_register = Lutaml::Model::Register.resolve_for_child(
+            klass, child_register
+          )
+          klass_rows = Lutaml::KeyValue::Transform.kv_group_plan(
+            klass, @format, klass_register
+          )
+          unless klass_rows
+            @failure = "polymorphic case #{model_name(klass)} for attribute #{attr.name} is not eligible for the compiled key-value lane"
+            return nil
+          end
+          klass_model_id = model_id_for(klass)
+          klass_plan_id = plan_id_for(klass_model_id, klass_register)
+          enqueue(klass_rows, klass, klass_register, klass_model_id, klass_plan_id)
+          cases[key.to_s] = klass_plan_id
+        end
+
+        @requires_fused = true
+        { discriminator: discriminator, cases: cases }
+      end
+
+      def polymorphic_parts(poly)
+        if poly.is_a?(::Lutaml::Model::MappingRule)
+          map = poly.polymorphic_map
+          return [nil, nil] unless map.is_a?(::Hash) && !map.empty?
+
+          [poly.name.to_s, map]
+        elsif poly.is_a?(::Hash)
+          map = poly[:polymorphic_map] || poly["polymorphic_map"]
+          discriminator = poly[:discriminator] || poly["discriminator"] ||
+            poly[:name] || poly["name"]
+          return [nil, nil] unless map.is_a?(::Hash) && !map.empty?
+
+          [discriminator&.to_s, map]
+        end
+      end
+
+      def resolve_polymorphic_class(target)
+        return target if target.is_a?(Class)
+
+        Object.const_get(target.to_s)
+      rescue NameError
+        nil
       end
 
       def build_child_map_row(row, register, _model_id)

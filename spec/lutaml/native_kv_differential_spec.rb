@@ -139,6 +139,51 @@ module NativeKvDifferentialSpec
     end
   end
 
+  # Class-level discriminator (`polymorphic_map:`) on a model row.
+  class PolyMapBase < Lutaml::Model::Serializable
+    attribute :_class, :string, polymorphic_class: true
+    attribute :name, :string
+
+    key_value do
+      map "_class", to: :_class, polymorphic_map: {
+        "NativeKvDifferentialSpec::PolyMapCircle" => "NativeKvDifferentialSpec::PolyMapCircle",
+        "NativeKvDifferentialSpec::PolyMapSquare" => "NativeKvDifferentialSpec::PolyMapSquare",
+        "NativeKvDifferentialSpec::PolyMapBase" => "NativeKvDifferentialSpec::PolyMapBase",
+      }
+      map "name", to: :name
+    end
+  end
+
+  class PolyMapCircle < PolyMapBase
+    attribute :radius, :integer
+
+    key_value do
+      map "_class", to: :_class
+      map "name", to: :name
+      map "radius", to: :radius
+    end
+  end
+
+  class PolyMapSquare < PolyMapBase
+    attribute :side, :integer
+
+    key_value do
+      map "_class", to: :_class
+      map "name", to: :name
+      map "side", to: :side
+    end
+  end
+
+  class PolyMapDoc < Lutaml::Model::Serializable
+    attribute :shape, PolyMapBase
+    attribute :shapes, PolyMapBase, collection: true
+
+    key_value do
+      map "shape", to: :shape
+      map "shapes", to: :shapes
+    end
+  end
+
   # Root mapping shapes (#144): the whole document is the keyed map,
   # executed natively through the plan's root child_map row.
   class RootEntry < Lutaml::Model::Serializable
@@ -315,6 +360,19 @@ module NativeKvDifferentialSpec
          sources: [PolyWin.new(kind: "win", label: "w", edition: "11")],
        )
      }],
+    ["class-level polymorphic map", PolyMapDoc,
+     lambda {
+       PolyMapDoc.new(
+         shape: PolyMapCircle.new(_class: "NativeKvDifferentialSpec::PolyMapCircle",
+                                  name: "c", radius: 2),
+         shapes: [
+           PolyMapSquare.new(_class: "NativeKvDifferentialSpec::PolyMapSquare",
+                             name: "s", side: 3),
+           PolyMapBase.new(_class: "NativeKvDifferentialSpec::PolyMapBase",
+                           name: "bare"),
+         ],
+       )
+     }],
     ["root mapping key-only", RootKeyOnly,
      lambda {
        RootKeyOnly.new(
@@ -476,5 +534,39 @@ RSpec.describe "Native KV differential corpus" do
     wire_row = plan.result.graph[:plans].values.first[:rows].first
     expect(wire_row[:kind]).to eq("child_map")
     expect(wire_row[:root]).to be(true)
+  end
+
+  it "keeps class-level polymorphic maps on the fused lane without fallback" do
+    instance = NativeKvDifferentialSpec::PolyMapDoc.new(
+      shape: NativeKvDifferentialSpec::PolyMapCircle.new(
+        _class: "NativeKvDifferentialSpec::PolyMapCircle",
+        name: "c", radius: 2
+      ),
+      shapes: [
+        NativeKvDifferentialSpec::PolyMapSquare.new(
+          _class: "NativeKvDifferentialSpec::PolyMapSquare",
+          name: "s", side: 3
+        ),
+        NativeKvDifferentialSpec::PolyMapBase.new(
+          _class: "NativeKvDifferentialSpec::PolyMapBase",
+          name: "bare",
+        ),
+      ],
+    )
+    ruby = render_in(:ruby, instance)
+    use_lane(:auto) do
+      Lutaml::Model::Config.native_strict = true
+      expect(instance.to_json).to eq(ruby[:json])
+      expect(instance.to_hash).to eq(ruby[:hash])
+      hydrated = NativeKvDifferentialSpec::PolyMapDoc.from_json(ruby[:json])
+      expect(hydrated.shape).to be_a(NativeKvDifferentialSpec::PolyMapCircle)
+      expect(hydrated.shape.radius).to eq(2)
+      expect(hydrated.shapes.map(&:class)).to eq(
+        [
+          NativeKvDifferentialSpec::PolyMapSquare,
+          NativeKvDifferentialSpec::PolyMapBase,
+        ],
+      )
+    end
   end
 end

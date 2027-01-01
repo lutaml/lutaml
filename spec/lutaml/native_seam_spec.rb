@@ -140,6 +140,50 @@ module NativeSeamSpec
     key_value { map "value", to: :value }
   end
 
+  class PolyShape < Lutaml::Model::Serializable
+    attribute :kind, :string, polymorphic_class: true
+    attribute :name, :string
+
+    hsh do
+      map "kind", to: :kind, polymorphic_map: {
+        "NativeSeamSpec::PolyCircle" => "NativeSeamSpec::PolyCircle",
+        "NativeSeamSpec::PolySquare" => "NativeSeamSpec::PolySquare",
+        "NativeSeamSpec::PolyShape" => "NativeSeamSpec::PolyShape",
+      }
+      map "name", to: :name
+    end
+  end
+
+  class PolyCircle < PolyShape
+    attribute :radius, :integer
+
+    hsh do
+      map "kind", to: :kind
+      map "name", to: :name
+      map "radius", to: :radius
+    end
+  end
+
+  class PolySquare < PolyShape
+    attribute :side, :integer
+
+    hsh do
+      map "kind", to: :kind
+      map "name", to: :name
+      map "side", to: :side
+    end
+  end
+
+  class PolySheet < Lutaml::Model::Serializable
+    attribute :shapes, PolyShape, collection: true
+    attribute :first, PolyShape
+
+    hsh do
+      map "shapes", to: :shapes
+      map "first", to: :first
+    end
+  end
+
   # An LSP-style range: two rows typed by one model class, the second
   # under a wire name that differs from its attribute name.
   class Position < Lutaml::Model::Serializable
@@ -369,6 +413,30 @@ RSpec.describe "Lutaml::Native key-value seam" do
       child_row = plan[:rows].find { |row| row[:wire] == "child" }
       expect(child_row[:plan]).to eq("NativeSeamSpec::Node@default")
       expect(result.depth_guard).to be(true)
+    end
+
+    it "compiles class-level polymorphic maps and their concrete case plans" do
+      result = Lutaml::Native::PlanBuilder.build(
+        NativeSeamSpec::PolySheet, :hash, :default
+      )
+      expect(result).to be_a(Lutaml::Native::PlanBuilder::Result)
+      expect(result.requires_fused).to be(true)
+      plans = result.graph[:plans]
+      expect(plans.keys).to contain_exactly(
+        "NativeSeamSpec::PolySheet@default",
+        "NativeSeamSpec::PolyShape@default",
+        "NativeSeamSpec::PolyCircle@default",
+        "NativeSeamSpec::PolySquare@default",
+      )
+      row = plans["NativeSeamSpec::PolySheet@default"][:rows]
+        .find { |item| item[:wire] == "first" }
+      expect(row[:plan]).to eq("NativeSeamSpec::PolyShape@default")
+      expect(row[:polymorphic_map][:discriminator]).to eq("kind")
+      expect(row[:polymorphic_map][:cases]).to include(
+        "NativeSeamSpec::PolyCircle" => "NativeSeamSpec::PolyCircle@default",
+        "NativeSeamSpec::PolySquare" => "NativeSeamSpec::PolySquare@default",
+        "NativeSeamSpec::PolyShape" => "NativeSeamSpec::PolyShape@default",
+      )
     end
 
     it "refuses custom construction hooks with a named reason" do
