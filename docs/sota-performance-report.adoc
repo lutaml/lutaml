@@ -1,0 +1,665 @@
+= SOTA performance report: phase profile and bottleneck ranking
+
+Status:: Findings report (2027-01-02) for `lutaml/lutaml` main at commit
+`71b2d384b40f1b579e58b8ea2cb5193ed404c052` (`lutaml` 0.12.84); see
+link:competitive-benchmark.adoc[Competitive benchmarks] for the harness
+methodology and `benchmark/competitive/README.adoc` for exact rerun commands.
+
+== Scope, method, and host caveat
+
+The analysis combines two measurements on the same checkout and bundle:
+
+* A phase-level profile produced by
+  `bundle exec ruby benchmark/competitive/profile_phases.rb --samples 2 --warmup 1 --evidence --output-dir /tmp/lm-phases-full`
+  (25 workloads: XML fixtures and adapters, clean XML, JSON/YAML/TOML/Hash,
+  LML, Turtle; small and medium tiers), plus a selective large-tier run
+  (`--slow --only xml --samples 1 --warmup 1 --no-load --no-fresh`) covering
+  the 82.7 KB OSCAL-like, 95.9 KB UBL-like, and 119 KB clean XML fixtures.
+* A full competitive-harness run
+  (`bundle exec ruby benchmark/competitive/run.rb --samples 1 --warmup 1 --python ... --node-modules ... --rust-worker ...`)
+  over the `xml`, `multilang`, `standards`, and `formats` suites (210 cases)
+  and the fresh-process library-load probes (9 targets). That run passed 1,861
+  gates with one known failed gate on the `publication-decimal.xsd` exact
+  decimal limitation, and reported 24 SOTA target rows.
+
+Both runs executed on an Apple M1 Max (10 logical CPUs, 64 GiB, Darwin 23.1.0,
+Ruby 4.0.7 arm64, YJIT disabled) with the bundled native extension built
+(version 0.1.11; `kv_plan=true`, `xml_plan=true`). **The host was loaded
+throughout**: the phase profile started at a 1-minute load average of 41.17
+and ended at 94.80 (4.1 to 9.5 per logical CPU); the full harness run started
+at 53.75 and ended at 46.77 (5.4 to 4.7 per CPU); the selective large-tier run
+was at 49.74 to 50.60. The harness and profiler classify this host as
+`loaded` (quiet threshold is at most 0.5 per logical CPU) and print an explicit
+caveat. Consequently:
+
+* Allocation counts (`GC.stat(:total_allocated_objects)` deltas with GC
+  disabled), loaded feature/file counts, and per-object allocation ratios are
+  deterministic and are the primary evidence.
+* Process CPU times are useful for comparing phases within one workload or
+  ratioing lanes measured side by side, but absolute milliseconds and
+  especially wall times include host contention. Wall times from fresh
+  children under the load spike reached 1.5 to 5.5 seconds per process despite
+  a 194 to 287 ms require CPU; they are not used for conclusions here.
+* Peak RSS on macOS falls back to current RSS because Ruby exposes no
+  `getrusage` peak without an extra gem; Linux reads `VmHWM`.
+
+== Executive summary: ranked bottlenecks
+
+[cols="1,3,4,3,1"]
+|===
+| Rank | Bottleneck | Measured evidence | Code area | Class
+
+| 1
+| Eager require graph and lazy engine loading on first use
+| `require "lutaml/model"` loads 409 feature files (170 LutaML, 53 moxml,
+50 leptris, 40 precono, 27 ffi) and allocates 107,669 Ruby objects in 194 to
+240 ms require CPU (51.3 MiB RSS). The first JSON parse in a fresh process adds
+65 to 104 ms CPU and 30,000 to 38,000 allocations (warm: 1 to 8 ms and 500 to
+8,500 allocations), of which 2,593 are RubyGems/`bundled_gems` require
+bookkeeping and roughly 2,400 are lazy loading of yeptris, ffi, concurrent-ruby,
+and `native/plan_builder.rb`. First LML compile costs 281 ms CPU and 248,053
+allocations versus 13.7 ms and 32,754 warm; the parsanol grammar compiler alone
+allocates more than 60,000 objects.
+| `lib/lutaml/model.rb:389` (all formats and `xml/format` required eagerly),
+`lib/lutaml/xml/format.rb:11` (`require "moxml"` pulls moxml+leptris+ffi),
+`lib/lutaml/model/diagnostics.rb:4` (`require "precono"` pulls optparse/CLI),
+lazy `Yeptris`/`Teptris` requires in adapters, `lib/lutaml/lml/*` parser
+grammar construction.
+| Quick win + architectural
+
+| 2
+| Instance `to_xml` bypasses native XML emission because default options fail
+the option gate
+| `object.to_xml` passes `:register` and `:parse_encoding` through
+`prepare_instance_format_options`; `Native.xml_emit_options_supported?` only
+accepts `{}` or `{pretty: ...}`, so the call falls back to the Ruby
+`PlanSerializer`/leptris FFI ops packer. On the clean medium XML fixture,
+`object.to_xml` took 5.96 to 6.02 ms and 187,051 method calls (9,610
+`FFI::AbstractMemory#put_uint32`) versus 2.54 to 2.72 ms and 20,105 calls for
+`Model.to_xml(object)` or the direct native path. The profile measured
+`end_to_end_to_xml` at 7.89 ms versus 3.44 ms for direct `native_emit_xml`
+(661 to 666 allocations in both).
+| `lib/lutaml/model/serialize/format_conversion.rb:211` (`xml_plan_fast_serialize`),
+`lib/lutaml/native.rb:655` (`xml_emit_options_supported?`), `lib/lutaml/xml/serialization/instance_methods.rb:252`
+| Quick win
+
+| 3
+| Clean XML native parse still materializes a Ruby DOM for complement scan and
+element-order reconstruction
+| Clean medium XML `from_xml`: 16.73 ms/19,169 allocations versus
+`Native.hydrate_xml_source` at 7.56 ms/4,336 allocations; clean large:
+57.18 ms/85,789 versus 24.78 ms/19,388. Extra allocations include
+`ComplementScanner.scan` (4.24 ms, 4,241 allocations), Leptris node
+materialization (`bulk_children` 2,019 allocations, text 745, attribute
+FFI/strings ~3,900), and `assign_native_plan_order` (9,942
+`Ractor.main?`/`Context.main?` pairs, 277,817 total method calls). Raw leptris
+parse alone is 0.08 ms and 14 allocations on the same fixture.
+| `lib/lutaml/model/serialize/format_conversion.rb:319` (`xml_plan_fast_path`,
+`assign_native_plan_order` at :431), `lib/lutaml/xml/leptris/complement_scanner.rb`,
+`lib/lutaml/xml/leptris/plan_hydrator.rb`, `ext/lutaml_rs_native/src/plan_api.rs`
+| Architectural (native scan/order) + quick win
+
+| 4
+| Residue-bearing and namespaced XML falls off the plan/native path after
+paying a full parse and scan
+| All shipped competitive XML fixtures carry comments, PIs, or residue:
+`features` (2.99 to 3.17 ms/2,047 allocations), `niso_sts` (25.06 ms/27,115),
+`oscal_catalog` (103.75 ms/91,398), `ubl_invoice` (210.13 ms/177,332). The fast
+path parses with leptris and scans for residue (`niso`: 0.26 ms parse + 2.54 to
+4.05 ms scan, 3,562 allocations; `ubl`: 10.21 ms scan, 21,790 allocations),
+then returns nil and the interpretive lane parses again through the Moxml
+wrapper tree (`adapter_parse` 9.14 ms/15,153 on `niso`, 36.75 ms/75,110 on
+`ubl`) and hydrates (`interpretive_hydrate` 12.24 ms/8,373 and 141.88
+ms/80,399). The native XML plan compiler also refuses every namespaced model
+with `status=ineligible` ("declares namespaces"), and `native_hydrate_xml`
+returns `handled=false` in 0.05 ms for all four fixtures.
+| `lib/lutaml/model/serialize/format_conversion.rb:319`,
+`lib/lutaml/xml/leptris/complement_scanner.rb`,
+`lib/lutaml/native/xml_plan_builder.rb`,
+`lib/lutaml/xml/adapter/moxml_adapter.rb`, `lib/lutaml/xml/adapter_element.rb`
+| Architectural
+
+| 5
+| KV hydration allocates a per-instance `using_default` hash, and native KV
+parse performs repeated context and type checks
+| Native JSON medium parse allocates 2,283 objects for 637 model objects:
+637 instances, 637 `{marks}` hashes from the compiled walk-state seed
+(`attribute_definition.rb:304`), 668 strings and 161 arrays attributed to the
+native hydrate call, and 157 attribute cast arrays. Its 62,342 method calls
+include 4,051 `Ractor.main?` plus 4,051 `Lutaml::Context.main?`, 3,250
+`Kernel#nil?`, 2,793 `Hash#[]`, 2,716 `Kernel#class`, 2,259 `Kernel#is_a?`,
+and 2,247 `Serialize#lutaml_register`. The Ruby lane for the same fixture
+allocates 8,510 objects and executes 190,227 method calls.
+| `lib/lutaml/model/serialize/attribute_definition.rb:283`,
+`lib/lutaml/model/serialize.rb:366` (`using_default_for`, `using_default?`),
+`lib/lutaml/context.rb:132`, `lib/lutaml/native/hydrate` call sites in
+`lib/lutaml/native.rb:336/266`
+| Quick win
+
+| 6
+| KV Ruby lane has a false-memoization bug and per-node complement allocations
+| `constructs_through_initialize?` and `constructs_through_custom_new?` use
+`@ivar ||= false`, which never caches false; every instance re-runs
+`instance_method(:initialize)` reflection. On the medium fixture this accounts
+for 1,274 allocations at `initialization.rb:900` and 637 at `:920` (1,911 of
+8,510 parse allocations, 22%). `ComplementSupport` allocates a `claimed` hash
+plus one Array per rule and an `unknown` hash per node even when all keys are
+mapped: 853 + 637 + 637 = 2,127 allocations. Ruby emit allocates 809 objects
+(636 `EmissionStack` container hashes) and makes 150,351 calls.
+| `lib/lutaml/model/serialize/initialization.rb:897` and `:917`,
+`lib/lutaml/key_value/complement_support.rb:12` to `:58`,
+`lib/lutaml/key_value/transformation/emission_stack.rb:260` and `:277`
+| Quick win
+
+| 7
+| LML compile is dominated by Ruby AST transformation, preprocessor slicing,
+and first-use grammar compilation
+| Warm compile is 13.74 ms CPU and 32,754 allocations (Rust `lutaml-rs`
+compile: 0.138 ms in the existing scorecard; same-run ratio 35.5x, target
+floor 50x / stretch 10x). Top allocation sites: `lml/transform.rb:147`
+`each_with_object({})` (8,289), `lml/preprocessor.rb:42` `text[pos]` (1,657),
+`:56`/`:59` two-character slices (1,372 each), `lml/transform.rb:95` positions
+(1,251), `data_processor.rb:51` (745). Method calls total 250,401
+(`strip_block_layout` 6,656, `capture_slice` 5,682, `Hash#key?` 20,150).
+First compile in a fresh process is 281.1 ms and 248,460 allocations; parsanol
+Parg compilation sites dominate (19,988 + 7,924 x 3 + 4,222 + 4,152 ...).
+| `lib/lutaml/lml/transform.rb:144`, `lib/lutaml/lml/preprocessor.rb:35`,
+`lib/lutaml/lml/parser.rb` (parsanol grammar), `lib/lutaml/lml/data_processor.rb`
+| Quick win (scanner, copies) + architectural (precompiled/native parser)
+
+| 8
+| Interpretive XML serialization switches the whole builder to Nokogiri when
+prolog comments/PIs are present
+| `features` and `niso_sts` complement residues include document-level comments
+or PIs, so `Builder#builder_engine` returns Nokogiri even on the leptris lane.
+The `niso_sts/leptris` `end_to_end_to_xml` evidence shows 21,788 allocations
+with top sites in `moxml/adapter/nokogiri.rb` (876), `nokogiri/xml/node.rb`
+(1,748), `declaration_planner.rb:878` (874), `declaration_plan/element_node.rb`
+(441 x 2), and `XmlElement`/`Decision` allocation sites; 359,626 method calls.
+| `lib/lutaml/xml/adapter/xml_serializer.rb:120` (`builder_engine`),
+`lib/lutaml/xml/declaration_planner.rb`, `lib/lutaml/xml/decisions/decision.rb`
+| Architectural (engine prolog support) + quick win (prolog-only path)
+
+| 9
+| Turtle RDF work is dominated by the rdf-turtle Ruby reader/writer
+| Medium Turtle fixture (5.87 KB, 204 statements): raw parse 14.85 ms/35,107
+allocations and raw emit 10.76 ms/42,452; LutaML `from_turtle` 14.65
+ms/36,591 and `to_turtle` 15.56 ms/53,352. `of_turtle` hydration adds only
+1.12 ms/1,476 allocations and `as_turtle` costs 17.96 ms/53,343. Top
+allocations are inside `rdf-turtle` reader recovery/progress logging
+(2,556 + 1,917 + 1,491 x ...) and `rdf/util/logger.rb` (1,491 x 2 + 1,278 x
+4); feature `raw_parse` on the small fixture is 1.50 ms/3,757 and first-use
+parse is 107.3 ms/83,150 versus 13.5 ms/36,610 warm.
+| `lib/lutaml/turtle/transform.rb`, `lib/lutaml/turtle/adapter.rb` (RDF::Turtle
+reader/writer dependency), `lib/lutaml/rdf/*`
+| Architectural (native/lean parser) + configuration quick win
+
+| 10
+| Memory and RSS follow allocation ranking
+| Fresh `require "lutaml/model"` RSS is 51.3 MiB versus 30.4 MiB for stdlib
+JSON, 33.2 MiB for Psych, 35.6 MiB for Nokogiri, and 34.2 MiB for leptris.
+Fresh workload RSS: KV 59.0 to 62.6 MiB, clean XML medium 65.1 MiB, NISO STS
+67.4 MiB, Turtle medium 68.7 MiB, LML 99.9 MiB. In-process heap-live-slot deltas
+mirror allocation counts because GC is disabled in each measurement window;
+no leak is indicated by the runs.
+| `lib/lutaml/model.rb` require graph, model graphs, Moxml wrapper tree,
+parsanol/rdf-turtle loads
+| Architectural
+|===
+
+== Detailed measurements
+
+=== Library load and first-use (`phase-profile.json`, loaded host)
+
+[cols="3,2,2,3,2,2"]
+|===
+| Target (fresh process) | Require CPU median ms | Features loaded | LutaML files | Require allocs | RSS MiB
+
+| `lutaml/model`
+| 193.5 | 409 | 170 | 107,665 | 51.3
+| `lutaml/model + lutaml/lml`
+| 199.9 | 410 | 171 | 108,309 | 51.8
+| `lutaml/model + lutaml/turtle`
+| 206.9 | 417 | 178 | 109,049 | 52.4
+| `json (stdlib)`
+| 0.05 | 0 | 0 | 25 | 30.4
+| `yaml (Psych)`
+| 10.7 | 39 | 0 | 4,330 | 33.2
+| `nokogiri`
+| 22.4 | 85 | 0 | 12,441 | 35.6
+| `leptris`
+| 27.7 | 35 | 0 | 18,976 | 34.2
+| `oj`
+| 7.5 | 15 | 0 | 2,183 | 32.0
+| `yeptris`
+| 21.3 | 31 | 0 | 10,492 | 34.2
+|===
+
+Gem file counts for `lutaml/model`: moxml 53, leptris 50, precono 40, ffi 27,
+strscan 3, base64 1. The eagerness is visible in the allocation trace of
+`require "lutaml/model"`: FFI function definitions (`ffi/library.rb:200/208`),
+`precono/deep_freeze.rb:12/16` and `precono/cli.rb`, `optparse`, moxml/leptris
+adapter files, `native.rb`, `stream_seam.rb`, and format files are all loaded
+before any format operation runs.
+
+[cols="3,2,2,2,2,2"]
+|===
+| Workload (fresh child) | First parse CPU ms / allocs | Warm parse CPU ms / allocs | First emit CPU ms / allocs | Warm emit CPU ms / allocs | Warm/Fresh alloc ratio
+
+| JSON medium native auto
+| 83.6 / 31,991 | 2.97 / 2,285 | 4.41 / 4,078 | 1.29 / 4 | 14.0x
+| JSON medium Ruby lane
+| 64.4 / 35,551 | 8.59 / 8,511 | 11.79 / 8,987 | 2.94 / 809 | 4.2x
+| YAML medium native auto
+| 73.1 / 38,439 | 4.10 / 8,243 | 10.53 / 10,272 | 6.10 / 3,103 | 4.7x
+| TOML medium native auto
+| 104.5 / 36,765 | 7.29 / 5,980 | 4.83 / 5,273 | 1.57 / 801 | 6.1x
+| Hash medium native auto
+| 69.0 / 28,545 | 3.23 / 3,734 | 4.45 / 5,256 | 1.40 / 796 | 7.6x
+| Clean XML medium leptris
+| 83.2 / 46,233 | 16.51 / 19,175 | 14.27 / 6,473 | 4.69 / 663 | 2.4x
+| NISO STS leptris
+| 95.8 / 58,351 | 20.55 / 27,345 | 59.34 / 41,543 | 19.24 / 21,798 | 2.1x
+| LML publication
+| 281.1 / 248,460 (first compile) | 17.0 / 32,851 (warm compile) | 9.45 / 5,172 (first parse+validate) | 0.61 / 484 | 7.6x (compile)
+| Turtle medium
+| 107.3 / 83,150 | 13.51 / 36,610 | 24.41 / 57,091 | 13.88 / 53,356 | 2.3x
+|===
+
+The first-use evidence traces name the gate: for JSON medium native auto, the
+top first-use sites are `bundled_gems.rb:111` (1,313), `native.rb:336`
+hydrate (836), `bundled_gems.rb:98` (688), `initialization.rb:887` allocate
+(637), `attribute_definition.rb:304` (637), `bundled_gems.rb:60` (592),
+`concurrent/promises.rb` (492), `ffi/struct.rb:251` (486), `yeptris/ffi.rb`
+(451), `native/plan_builder.rb` (401), and `concurrent` data structures (384).
+For the Ruby lane, `yeptris/json.rb:63` contributes 1,444 allocations on top
+of the same lazy requires. For clean XML medium, `native.rb:558` hydrate
+(2,267) and Leptris node materialization (`node.rb:466` 2,019, `text.rb:17`
+745, `element.rb:335-341` FFI pointers ~648 each) appear alongside 1,315
+RubyGems require allocations. For first LML compile, parsanol Parg compiler
+sites at `parsanol/parg/compiler.rb:156` (19,988), `parsanol/parg/lexer.rb`
+(7,924 x 3, 4,222), and `compiler.rb:533` (4,152) dominate the 248,053
+allocations.
+
+=== Phase breakdown: clean XML and the native lane
+
+[cols="2,2,2,2,2,2"]
+|===
+| Phase (clean XML, leptris) | Small (5.6 KB) CPU ms / allocs | Medium (26.1 KB) CPU ms / allocs | Large (119 KB) CPU ms / allocs | Kind | Notes
+
+| `end_to_end_from_xml`
+| 3.37 / 4,293 | 14.34 / 19,169 | 57.18 / 85,789 | end to end | native hydrate plus scan/order wrapper
+| `adapter_parse` (Moxml wrapper)
+| 3.60 / 7,393 | 14.70 / 33,717 | 79.34 / 153,581 | component | interpretive tree build
+| `interpretive_hydrate`
+| 7.71 / 3,912 | 37.98 / 17,580 | 202.42 / 78,372 | component | `of_xml` without plan/native
+| `complement_scan`
+| 0.75 / 969 | 2.83 / 4,241 | 12.37 / 18,793 | component | residue=false
+| `plan_walk`
+| 0.11 / 11 | 0.19 / 11 | - | component | descriptor walk is cheap
+| `plan_hydrate` (Ruby)
+| 3.89 / 5,113 | 17.28 / 23,129 | 99.12 / 103,701 | component | Ruby plan lane
+| `native_hydrate_xml`
+| 1.38 / 972 | 5.34 / 4,336 | 24.78 / 19,388 | native | handled=true
+| `end_to_end_to_xml`
+| 1.36 / 164 | 4.94 / 663 | 22.31 / 2,939 | end to end | instance `to_xml`
+| `plan_serialize`
+| 1.24 / 161 | 4.75 / 661 | 23.13 / 2,937 | component | Ruby plan writer
+| `native_emit_xml`
+| 0.79 / 156 | 2.79 / 666 | 12.45 / 2,950 | native | handled=true
+| `plan_compile_cold`
+| 0.42 / 664 | 0.47 / 664 | 0.95 / 664 | plan compile | per plan; warm hit 0.04 ms / 0 allocs
+| `raw_parse` (leptris)
+| 0.06 / 14 | 0.08 / 14 | 0.22 / 14 | raw baseline | engine floor
+|===
+
+The gap between `end_to_end_from_xml` and `native_hydrate_xml` is the wrapper
+cost: 3,321 small, 14,833 medium, and 66,401 large allocations (77% of the
+total in each case), and roughly 2 to 32 ms of CPU. The evidence for medium
+attributes most of it to the Ruby DOM materialization described in rank 3.
+
+=== Phase breakdown: XML fixtures with residue/namespaces (interpretive path)
+
+[cols="2,2,2,2"]
+|===
+| Phase | `features` leptris (1.0 KB) | `niso_sts` leptris (60.8 KB) | `ubl_invoice` leptris (95.9 KB)
+
+| `end_to_end_from_xml`
+| 2.99 ms / 2,061 | 25.06 ms / 27,115 | 210.13 ms / 177,332
+| `raw_parse` (leptris)
+| 0.06 ms / 14 | 0.26 ms / 14 | -
+| `adapter_parse` (Moxml)
+| 1.01 ms / 944 | 9.14 ms / 15,153 | 36.75 ms / 75,110
+| `interpretive_hydrate`
+| 2.53 ms / 642 | 12.24 ms / 8,373 | 141.88 ms / 80,399
+| `complement_scan`
+| 0.70 ms / 431 | 2.54 ms / 3,562 | 10.21 ms / 21,790
+| `native_hydrate_xml`
+| 0.05 ms / 1 (handled=false) | 0.05 ms / 1 (handled=false) | 0.07 ms / 1 (handled=false)
+| `plan_compile_cold`
+| 0.67 ms / 940 | 0.72 ms / 1,584 | 1.60 ms / 1,041
+| `end_to_end_to_xml`
+| 1.82 ms / 1,555 | 17.36 ms / 21,788 | 102.81 ms / 134,641
+|===
+
+All four fixtures (`features`, `niso_sts`, `oscal_catalog`, `ubl_invoice`)
+report `complement_residue=true` and `native_plan_compile_cold` status
+`ineligible` with reason "model ... declares namespaces (native XML lane)".
+For `oscal_catalog` the from/to CPU is 103.7/53.2 ms with 91,398/76,224
+allocations; the Nokogiri adapter lane is 110.6/53.9 ms with 67,493/76,193
+allocations.
+
+=== Phase breakdown: KV formats (medium fixtures, native auto vs Ruby lane)
+
+[cols="2,2,2,2,2,2"]
+|===
+| Workload | End-to-end parse | Native hydrate / source | Adapter parse | Ruby hydrate from parsed hash | Native emit / end-to-end emit
+
+| JSON medium native auto
+| 3.52 ms / 2,283 | 3.28 ms / 2,281 (native source) | 0.09 ms / 1,445 | 5.75 ms / 7,065 | 1.97 ms / 3; emit 2.22 ms / 4
+| JSON medium Ruby lane
+| 5.74 ms / 8,510 | - | 0.09 ms / 1,445 | 6.28 ms / 7,065 | model walk 6.45 ms / 797; emit 4.32 ms / 809
+| YAML medium native auto
+| 4.85 ms / 8,236 | 3.88 ms / 3,727 (hydrate parsed) | 0.78 ms / 3,715 | 5.75 ms / 7,065 | 1.93 ms / 796; emit 4.53 ms / 3,103
+| YAML medium Ruby lane
+| 5.64 ms / 10,780 | - | - | - | emit 5.66 ms / 3,104
+| TOML medium native auto
+| 5.94 ms / 5,974 | 3.79 ms / 3,727 | 0.36 ms / 1,453 | 6.46 ms / 7,065 | 1.72 ms / 796; emit 1.75 ms / 801
+| TOML medium Ruby lane
+| 7.70 ms / 8,518 | - | - | - | emit 3.40 ms / 1,450
+| Hash medium native auto
+| 3.70 ms / 3,728 | - | - | - | 2.92 ms / 796 (emit)
+|===
+
+`native_plan_compile_cold` is 0.5 ms and 357 allocations for every KV format
+(plan cache warm hits are sub-millisecond). YAML native parse carries 3,701
+allocations attributed to `<internal:marshal>:34` (the yeptris materializer's
+Marshal load), plus 2,277 at `native.rb:266` hydrate call; TOML parse carries
+1,450 allocations at `teptris/toml.rb:20` plus 2,277 at the native hydrate
+call. The native JSON parse evidence breaks its 2,283 allocations into 834
+strings/arrays at the native call, 637 instances, 637 walk-state hashes, and
+157 attribute cast arrays (plus small constants).
+
+=== Phase breakdown: LML and Turtle
+
+[cols="2,2,2"]
+|===
+| LML publication phase | CPU ms | Allocations
+
+| `end_to_end_compile`
+| 13.74 | 32,754
+| `generate_ruby`
+| 11.83 | 29,303
+| `end_to_end_parse_validate`
+| 0.69 | 479
+| `hydrate`
+| 0.69 | 133
+| `validate`
+| 0.28 | 345
+| `serialize`
+| 0.37 | 43
+| `json_parse` (raw baseline)
+| 0.02 | 20
+|===
+
+[cols="2,2,2,2"]
+|===
+| Turtle phase | Small (549 B, 14 stmts) CPU ms / allocs | Medium (5.9 KB, 204 stmts) CPU ms / allocs | Kind
+
+| `end_to_end_from_turtle`
+| 1.86 / 4,291 | 14.65 / 36,591 | end to end
+| `end_to_end_to_turtle`
+| 2.41 / 4,712 | 15.56 / 53,352 | end to end
+| `raw_parse` (RDF::Turtle)
+| 1.50 / 3,757 | 14.85 / 35,107 | raw baseline
+| `raw_emit` (RDF::Turtle)
+| 2.73 / 3,692 | 10.76 / 42,452 | raw baseline
+| `adapter_parse`
+| 1.66 / 3,752 | 13.51 / 35,102 | component
+| `hydrate` (`of_turtle`)
+| 0.42 / 526 | 1.12 / 1,476 | component
+| `as_turtle`
+| 1.75 / 4,703 | 17.96 / 53,343 | component
+|===
+
+== SOTA targets results (full harness run, loaded host)
+
+The full harness run (`--samples 1`) reported 24 targets: 4 met stretch,
+10 met floor, 10 fell below floor, and 0 were `no_data` (all competitor lanes
+were available in the pinned environment). Selected rows:
+
+[cols="3,2,2,2,2"]
+|===
+| Target | Actual | Floor | Stretch | Status
+
+| `startup-lutaml-model-features` (loaded features)
+| 409 | 300 | 150 | below_floor
+| `startup-lutaml-model-allocs` (require allocations)
+| 107,669 | 80,000 | 40,000 | below_floor
+| `startup-lutaml-model-cpu-vs-leptris` (ratio)
+| 6.67x | 6x | 3x | below_floor
+| `formats-xml-clean-medium-parse-allocs` (per element)
+| 30.09 | 20 | 8 | below_floor
+| `xml-features-parse-allocs` (allocations)
+| 2,097 | 1,800 | 1,200 | below_floor
+| `xml-niso-parse-allocs` (allocations)
+| 27,117 | 24,000 | 18,000 | below_floor
+| `xml-oscal-parse-allocs` (allocations)
+| 91,400 | 80,000 | 60,000 | below_floor
+| `xml-ubl-parse-allocs` (allocations)
+| 177,336 | 155,000 | 120,000 | below_floor
+| `xml-niso-parse-cpu-vs-raw-leptris` (ratio)
+| 136.0x | 80x | 25x | below_floor
+| `formats-json-medium-parse-allocs-native` (per object)
+| 3.58 | 4 | 2 | floor
+| `formats-json-medium-parse-allocs-ruby` (per object)
+| 13.36 | 14 | 6 | floor
+| `formats-json-medium-parse-cpu-vs-stdlib` (ratio)
+| 50.0x | 60x | 25x | floor
+| `formats-json-medium-emit-allocs` (allocations)
+| 4 | 20 | 4 | stretch
+| `formats-xml-clean-medium-emit-allocs` (per element)
+| 1.05 | 2 | 1.2 | stretch
+| `formats-yaml-medium-parse-allocs` (per object)
+| 12.93 | 14 | 8 | floor
+| `formats-toml-medium-parse-allocs` (per object)
+| 9.38 | 12 | 6 | floor
+| `formats-turtle-medium-parse-cpu-vs-raw` (ratio)
+| 1.12x | 1.5x | 1.2x | stretch
+| `formats-turtle-medium-parse-allocs` (per statement)
+| 179.37 | 200 | 120 | floor
+| `formats-turtle-medium-emit-allocs` (per statement)
+| 261.53 | 300 | 180 | floor
+| `lml-parse-validate-cpu-vs-rust` (ratio)
+| 1.39x | 4x | 1.5x | stretch
+| `lml-parse-validate-allocs` (allocations)
+| 485 | 500 | 250 | floor
+| `lml-compile-cpu-vs-rust` (ratio)
+| 35.5x | 50x | 10x | floor
+| `lml-compile-allocs` (allocations)
+| 32,859 | 30,000 | 15,000 | below_floor
+| `lml-startup-wall-vs-rust` (ratio)
+| 32.7x | 150x | 30x | floor
+|===
+
+Representative raw-baseline comparisons from the `formats` suite
+(`--samples 1`, CPU medians on the loaded host):
+
+* JSON medium parse: LutaML native auto 2.98 ms / 2,283 allocations, Ruby
+  lane 4.86 ms / 8,510, stdlib `JSON.parse` 0.068 ms / 1,443, yeptris JSON
+  engine 0.084 ms / 1,444, Oj 0.177 ms / 1,445. JSON medium emit: native auto
+  1.35 ms / 4 allocations versus stdlib `JSON.generate` 0.060 ms / 1.
+* Clean XML medium parse: LutaML leptris 12.68 ms / 19,170 allocations,
+  Nokogiri adapter 48.58 ms / 40,315 (under load), raw leptris 0.094 ms / 14,
+  raw Nokogiri 0.274 ms / 10, REXML 5.87 ms / 17,646. All 1,066 format gates
+  passed, including independent JSON/YAML/TOML decode equality, Turtle graph
+  facts, and XML tree equivalence.
+* Raw XML `xml`-suite gates show what raw parsers preserve: raw leptris,
+  Nokogiri, and REXML all passed the 10/10 fidelity gates on `features` and
+  the NISO/OSCAL/UBL fidelity checks in this run, while their parses cost
+  0.05 to 0.5 ms versus 3 to 210 ms for model binding.
+
+== Recommendations
+
+=== Quick wins
+
+1. **Route instance `to_xml` through the native emitter** (`xml_plan_fast_serialize`
+   in `lib/lutaml/model/serialize/format_conversion.rb` and
+   `xml_emit_options_supported?` in `lib/lutaml/native.rb`). Accept or strip
+   the defaults the instance API injects (`:register`, `:parse_encoding` when
+   unchanged, `:stored_xml_declaration_plan` when metadata is absent) so the
+   call reaches `Native.emit_xml_source` with the resolved register. Measured
+   effect on the clean medium fixture: 5.96 to 6.02 ms and 187,051 calls with
+   9,610 FFI pack calls reduced to 2.54 to 2.72 ms and 20,105 calls; the large
+   clean fixture shows 22.31 ms versus 12.45 ms for direct native emit.
+2. **Fix boolean memoization for `constructs_through_initialize?` and
+   `constructs_through_custom_new?`** (`lib/lutaml/model/serialize/initialization.rb:897`
+   and `:917`). `@ivar ||= false` recomputes reflection for every instance;
+   use an explicit `defined?`/sentinel cache. This removes 1,911 of 8,510
+   allocations (22%) on the medium Ruby-lane parse.
+3. **Share frozen `using_default` marks with copy-on-write**
+   (`lib/lutaml/model/serialize/attribute_definition.rb:283` and
+   `lib/lutaml/model/serialize.rb:366-489`). The compiled walk seed sets
+   `@using_default = { ... }` per instance (637 allocations on the medium
+   native parse, 25% of the parse's allocations; 137 on small). A shared frozen
+   marks hash plus copy-on-first-write in `value_set_for`/`using_default_for`
+   removes that per-instance hash.
+4. **Cache complement claimed-key sets and allocate `unknown` lazily**
+   (`lib/lutaml/key_value/complement_support.rb:12-58`). Build the claimed set
+   once per (model, format, register) plan instead of per node, and only
+   allocate `unknown` when an unclaimed key exists; this removes roughly 2,127
+   allocations (853 rule arrays + 637 claimed + 637 unknown) from the medium
+   Ruby parse.
+5. **Reduce repeated context/type checks on the hydration hot path**
+   (`lib/lutaml/context.rb:126-140`, `lib/lutaml/model/attribute.rb`,
+   `lib/lutaml/model/serialize.rb`). The native JSON medium parse executes
+   4,051 `Context.main?` plus 4,051 `Ractor.main?` calls, 2,247
+   `Serialize#lutaml_register`, and 2,716 `Kernel#class` for 637 objects.
+   Hoisting the main-context predicate out of per-instance/per-attribute loops
+   and caching register/type-class lookups on the walk frame removes a large
+   share of the 62,342 method calls.
+6. **Shrink the eager require graph** (`lib/lutaml/model.rb:389-400`,
+   `lib/lutaml/xml/format.rb:11`, `lib/lutaml/model/diagnostics.rb:4`). All
+   format lanes are required eagerly, and `xml/format` requires `moxml`, which
+   loads moxml (53 files), leptris (50), and ffi (27) even for JSON-only
+   consumers; `diagnostics` requires `precono`, which loads 40 files including
+   optparse. Splitting a key-value entrypoint or autoloading XML/engines and
+   `precono` until use directly targets the 409 loaded features, 107,669
+   require allocations, and 194 ms require CPU (versus 0.05 ms and 25
+   allocations for stdlib JSON).
+7. **Avoid Ruby DOM materialization on the clean native XML path**
+   (`lib/lutaml/model/serialize/format_conversion.rb:431`
+   `assign_native_plan_order` and `lib/lutaml/xml/leptris/complement_scanner.rb`).
+   Direct native hydrate is 5.34 ms/4,336 allocations on medium and 24.78
+   ms/19,388 on large, while `from_xml` is 14.34 ms/19,169 and 57.18
+   ms/85,789. Returning element-order and complement status from the native
+   plan walk, or skipping the Ruby order rebuild when tracking is not needed,
+   removes the largest wrapper allocation source on every clean parse.
+8. **Avoid the double parse for residue-bearing XML** (`xml_plan_fast_path`
+   in `lib/lutaml/model/serialize/format_conversion.rb`). The fast path parses
+   and scans (for `niso_sts`: 0.26 ms parse plus 2.5 to 4 ms scan, 3,562
+   allocations; for `ubl_invoice`: 10.2 ms scan, 21,790 allocations) and then
+   falls back to the interpretive path that parses the same document again
+   through Moxml wrappers. Supporting residue attachment in the plan hydrator
+   or using the scan report to drive the interpretive hydration from the
+   already-parsed tree avoids the duplicate parse and scan work.
+9. **Precompile or cache the LML parser grammar** and replace the per-character
+   preprocessor slicing (`lib/lutaml/lml/preprocessor.rb:42-60`,
+   `lib/lutaml/lml/transform.rb:144-157`). Warm compile allocates 8,289 objects
+   in `strip_block_layout`/`each_with_object`, 1,657 in `text[pos]`, and 1,372
+   each in `text[pos, 2]` comparisons; first compile adds roughly 60,000+
+   objects for parsanol Parg compilation and takes 281 ms versus 13.7 ms warm.
+   A scanner-based preprocessor, in-place or lazy transform, and cached
+   grammar close most of the 35.5x compile ratio to `lutaml-rs`.
+10. **Configure or replace the Turtle engine's logging path**
+    (`lib/lutaml/turtle/adapter.rb`). rdf-turtle's reader allocates thousands
+    of objects in `recover`/`progress`/`log_info`/`log_recover` calls even
+    when logging is not needed; the medium fixture parse is 14.85 ms/35,107
+    allocations raw, and model binding adds only 1.12 ms/1,476 allocations.
+    Moving to a leaner Turtle reader/parser or pre-setting the RDF logger
+    disables a large share of the RDF allocations.
+
+=== Architectural work
+
+* **Native XML plan parity for namespaces and complement residue.** The
+  native XML plan compiler refuses all namespaced models (`native_plan_compile_cold`
+  returns `ineligible` for features/NISO/OSCAL/UBL) and `native_hydrate_xml`
+  reports `handled=false` for every real-world competitive fixture. Extending
+  `lib/lutaml/native/xml_plan_builder.rb` and `ext/lutaml_rs_native/src/plan_api.rs`
+  (and `host.rs`) to bind namespaced rows and carry complement/order data
+  would move the 25 to 210 ms interpretive parses onto the native lane. The
+  existing clean XML evidence shows the payoff: native hydrate is 2.3x faster
+  with 4.4x fewer allocations than `from_xml` medium, and 2.4x/4.8x on
+  `plan_hydrate` alone.
+* **Replace the Moxml `AdapterElement` wrapper tree on the interpretive lane.**
+  Top allocation sites for `niso_sts/leptris` parse are
+  `adapter_element.rb:212` (2,106), Leptris namespace definitions (1,776),
+  `bulk_children` (1,672), `AdapterElement.new` (787), and joined text/CDATA
+  strings (728 each); `ubl_invoice` builds 75,110 adapter allocations before
+  hydration. Binding rules directly from the engine tree (as the plan hydrator
+  does) or streaming the wrapper tree would cut the 9 to 37 ms adapter parse
+  and thousands of intermediate objects.
+* **Support prolog residue without switching serializer engines.** The
+  interpretive serializer falls back from leptris to Nokogiri whenever a
+  document-level comment or processing instruction is present
+  (`lib/lutaml/xml/adapter/xml_serializer.rb:120`), which makes `features` and
+  `niso_sts` `to_xml` allocate through Nokogiri nodes and the declaration
+  planner. Supporting document-level prolog entries in the leptris output
+  path (the limitation referenced as leptris#1032) removes the engine switch
+  and the Nokogiri DOM build from those round-trips.
+* **Native KV source lanes for YAML and TOML.** Only JSON has fused
+  source-to-model hydration and model-to-text emission
+  (`Native.hydrate_json_source` and `Native.emit_json_source`); YAML and TOML
+  parse through yeptris/teptris into an intermediate Ruby hash (including
+  Marshal materialization for YAML: 3,701 allocations) before the native KV
+  hydrator runs, and emit through the Ruby model walk before the adapter. A
+  fused native plan for YAML/TOML sources would remove the intermediate hash
+  and bring parse/emit closer to JSON's 2,283 allocations and 4-allocation
+  emit.
+* **LML compile in native code or with a precompiled parser.** Warm compile is
+  13.7 ms and 32,754 allocations in Ruby versus 0.138 ms in `lutaml-rs`;
+  `Lutaml::Native` already exposes `lml_parse` and grammar capabilities. The
+  native compile/parse path, or at least a precompiled grammar artifact,
+  addresses both first-use (281 ms) and steady-state cost.
+* **Faster Turtle/RDF engine.** rdf-turtle/RDF::URI/logging allocations
+  dominate Turtle parse and emit; a leaner Ruby parser or a native RDF
+  parser in `lutaml-rs` would cut the 35,000 to 53,000 allocations per
+  medium operation.
+
+=== Quick wins versus architectural work
+
+[cols="2,4"]
+|===
+| Change type | Items
+
+| Quick wins (localized, low risk)
+| Native emitter option gate for instance `to_xml`; boolean memoization fix;
+shared frozen `using_default` marks; cached complement keys and lazy unknown
+hash; hoisting `Context.main?` and register/class lookups; lazy XML/precono
+requires; LML preprocessor scanner and transform copy reduction; RDF logger
+configuration.
+| Architectural (cross-layer, native/engine work)
+| Native XML plan namespaces/complement plus native element order; native
+decomposition of the Moxml wrapper tree; prolog residue support in the
+leptris output path; fused YAML/TOML native KV source lanes; native LML
+compile/precompiled grammar; native/leaner Turtle parser.
+|===
+
+== Limitations and follow-ups
+
+* All timings in this report were collected on a heavily loaded host; only
+  deterministic allocation counts, feature counts, and same-run ratios should
+  be used for cross-run decisions until a quiet-host run is made.
+* The phase profiler's default run covers small and medium tiers; the large
+  tier was run selectively for XML only (`--slow --only xml`), not for KV,
+  LML, or Turtle large tiers.
+* The full harness run used `--samples 1` and pinned competitor environments
+  from the repository setup scripts; timing ratios involving very small raw
+  baselines (for example raw leptris parse at 0.08 to 0.26 ms) are sensitive
+  to scheduling noise even as ratios.
+* The `standards` suite still reports the known `publication-decimal.xsd`
+  exact-decimal limitation (1 failed gate, status unsupported); this is a
+  correctness gap unchanged by this work.
+* The committed `benchmark/competitive/results/latest.json` and `latest.md`
+  were not overwritten with this loaded-host run; rerun the harness on a quiet
+  host to refresh the committed baseline.

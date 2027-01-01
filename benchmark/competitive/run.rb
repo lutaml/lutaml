@@ -38,7 +38,7 @@ OptionParser.new do |parser|
   parser.on("--timeout SECONDS", Integer, "Timeout per worker job (default 240)") do |n|
     options[:timeout] = n
   end
-  parser.on("--only LIST", "Comma-separated suites: xml,multilang,standards") do |list|
+  parser.on("--only LIST", "Comma-separated suites: xml,multilang,standards,formats") do |list|
     options[:only] = list.split(",").map(&:strip).reject(&:empty?)
     unknown = options[:only] - CompetitiveBench::Runner::SUITES
     unless unknown.empty?

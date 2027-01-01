@@ -4,10 +4,14 @@ Status:: Active harness (introduced for lutaml/lutaml#2103).
 
 This directory holds a reproducible, neutral benchmark harness for LutaML and
 the closest external tools. It measures XML round-trip fidelity and
-performance, multi-language model generation and validation, and standards
-schema import/generation workflows. Every run writes raw JSON and a generated
-Markdown summary; availability, correctness gates, failures, and unsupported
-cases are reported explicitly rather than hidden.
+performance, raw parser/serializer baselines against LutaML model binding over
+JSON/YAML/TOML/Hash/XML/Turtle fixtures, multi-language model generation and
+validation, and standards schema import/generation workflows. Every run writes
+raw JSON and a generated Markdown summary; availability, correctness gates,
+failures, SOTA targets, and unsupported cases are reported explicitly rather
+than hidden. A companion phase-level profiler (`profile_phases.rb`) reports
+per-phase CPU, wall, allocation, fresh-process first-use, and optional
+allocation-site/method-call evidence.
 
 == Quick start
 
@@ -55,7 +59,7 @@ never writes into an installed package's own directory. The Rust worker pins
 | `--samples N` | Measured samples per operation (default `3`). Every sample is stored in the raw JSON.
 | `--warmup N` | Untimed warmup iterations per operation (default `1`).
 | `--timeout SECONDS` | Timeout per worker job (default `240`).
-| `--only LIST` | Comma-separated suites: `xml`, `multilang`, `standards`.
+| `--only LIST` | Comma-separated suites: `xml`, `multilang`, `standards`, `formats`.
 | `--python PATH` | Python executable for the Python lanes and competitors (or `BENCH_PYTHON`).
 | `--node PATH` | Node executable (or `BENCH_NODE`).
 | `--node-modules DIR` | `node_modules` directory for the Node packages (or `BENCH_NODE_MODULES`).
@@ -75,18 +79,33 @@ ruby benchmark/competitive/fixtures/generate.rb --check
 
 == Outputs
 
-`latest.json` (schema `lutaml-competitive-benchmark-v1`) contains:
+`latest.json` (schema `lutaml-competitive-benchmark-v1`, with additive fields)
+contains:
 
 * `generated_at`, `harness` (command, samples, paths, timeout)
-* `environment` (OS, CPU, memory, Ruby, Ruby gem versions, Git commit/branch,
-  Python/Node/Rust versions, discovered packages and probe commands)
+* `environment` (OS, CPU, memory, Ruby, Ruby gem versions, native extension
+  probe (`ruby_native`), Git commit/branch, Python/Node/Rust versions,
+  discovered packages and probe commands, `load_average` at start,
+  `load_average_end`, `load_status`, and `load_caveat`)
 * `fixtures` (path, byte size, SHA-256 for every XML/XSD/LML fixture)
-* `availability` (every lane and tool with available/unavailable/not-applicable
-  status, version, probe, and reason)
+* `availability` (every lane, raw baseline engine, and tool with
+  available/unavailable/not-applicable status, version, probe, and reason)
 * `suites` -> `cases`: every case records `status`, `metrics` (every raw sample
   plus computed summary and phase summaries), `facts`, `artifacts`, `gates`,
-  `unsupported`, `errors`, and `validation_outcomes` where applicable
+  `unsupported`, `errors`, `measurement_class` where applicable, and
+  `validation_outcomes` where applicable
+* `loads` (fresh-process library-load probes: require CPU, process wall,
+  loaded feature/file counts, per-gem file counts, allocations, RSS) when the
+  formats suite or a full run executes them
+* `targets` (SOTA target evaluation from `targets.json`: definitions,
+  per-row actual/floor/stretch/status, and summary; missing lanes are
+  `no_data`)
 * `totals`
+
+The native KV/XML lanes and the native XML emission path run only when the
+bundled extension is built (`bundle exec rake compile`); otherwise the
+availability table records `lutaml-ruby-kv-native` as unavailable with the
+build command and the formats suite runs the Ruby lane only.
 
 `latest.md` is generated from the same JSON and contains the availability
 table, suite tables, every failed gate with expected/actual values, and the
@@ -223,6 +242,144 @@ rejected. Model facts are normalized to the same keys across lanes.
   parses/serializes `publication.instance.xml` (plus the exact-decimal instance);
   `datamodel-code-generator` generates Pydantic source from the XSD.
 
+=== Format comparison: raw parsers vs model binding (`formats` suite)
+
+`formats` compares raw parser/serializer engines (engine only, no schema
+mapping or complement capture) with LutaML model binding on the same
+deterministic fixtures. Fixtures are generated at run time from
+`lib/format_fixtures.rb` (no clock, no randomness): small and medium tiers for
+JSON, YAML, TOML, Hash, a clean XML repository document without residue, and a
+Turtle concept document whose alternate-label count scales with the tier.
+Every entry records bytes and SHA-256.
+
+* Raw KV baselines (available engines are probed; missing ones are
+  `unavailable` and skipped): stdlib JSON `JSON.parse`/`JSON.generate`, Oj
+  (`Oj.load`/`Oj.dump`), yeptris JSON engine (`Yeptris::JSON.load`/`dump`),
+  Psych (`YAML.safe_load`/`YAML.dump`), yeptris YAML engine
+  (`Yeptris::YAML.load(schema: :compat_11)`/`Yeptris::Psych.dump`), Tomlib
+  (`Tomlib.load`/`Tomlib.dump`), toml-rb (`TomlRB.parse`/`TomlRB.dump`), and
+  teptris TOML engine (`Teptris::TOML.load`/`dump`).
+* Raw XML baselines: leptris (`Leptris::XML.parse` + `Document#to_xml`),
+  Nokogiri (`Nokogiri::XML` strict + `to_xml`), REXML
+  (`REXML::Document.new` + `to_s`), and Ox when the gem is installed.
+* Raw Turtle baseline: RDF::Turtle reader/writer (`RDF::Graph` + statement
+  iteration).
+* LutaML lanes: Ruby KV lane (`Config.native_kv_lane = :ruby`), native KV auto
+  when the bundled extension is built, the leptris and Nokogiri XML adapters
+  on the clean XML fixture, and the Turtle lane (`from_turtle`/`to_turtle`).
+* Gates: model-binding lanes are gated on normalized model facts; raw KV
+  lanes are gated on the same facts; serialized JSON/YAML/TOML outputs are
+  independently decoded with the stdlib/Psych/Tomlib and compared structurally
+  to the canonical repository data; XML outputs are checked for structural
+  tree equivalence against the source; Turtle outputs are re-read with
+  RDF::Turtle and checked against the expected subject/statement/label counts.
+  Empty where-rule collections and pretty-print whitespace are normalized;
+  anything else differing fails the gate.
+
+=== Raw XML baselines in the `xml` suite
+
+For every XML fixture the `xml` suite also runs raw engine rows in addition to
+the model-binding lanes: `raw_parse` (engine parse into a DOM) and
+`raw_emit` (DOM emission back to text). These rows are labelled
+`measurement_class: raw_parse` / `raw_emit` and `tool_family: baseline`; model
+binding rows are labelled `measurement_class: model_binding`. Raw XML
+`parse` rows gate that a root element exists; raw `emit` rows are run through
+the same independent fidelity gates as LutaML round-trips (comments, PIs,
+namespaces, CDATA, residue, exact decimals, mixed content, tree equivalence),
+so raw parser losslessness and schema-driven model binding are reported
+separately and never conflated.
+
+== SOTA targets
+
+`targets.json` defines per-workload floor/stretch targets; the evaluator in
+`lib/sota_targets.rb` attaches a `targets` block to `latest.json` and renders a
+`## SOTA targets` table in `latest.md`.
+
+* *Deterministic targets* use Ruby allocation counts
+  (`GC.stat(:total_allocated_objects)` deltas), loaded feature/file counts,
+  or allocations divided by the fixture's known element/object/statement
+  count. They do not depend on CPU speed or host load.
+* *Ratio targets* divide a LutaML case metric by a raw baseline or peer lane
+  measured in the same run (for example LutaML JSON parse CPU over stdlib
+  `JSON.parse` CPU, or LML Ruby parse+validate CPU over the `lutaml-rs` lane).
+  The shared-run denominator cancels most host load variation. Absolute wall
+  times are deliberately not used as targets.
+* Each row reports `stretch` (met stretch), `floor` (met floor only),
+  `below_floor`, or `no_data` (case/lane not run or metric unavailable —
+  never estimated). Targets are aspirational and status is a finding, not a
+  run-failing gate.
+* Methodology and the meaning of raw baselines are printed in `latest.md`
+  above the table.
+
+== Phase-level profiler
+
+`profile_phases.rb` measures representative workloads in phases and writes
+`phase-profile.json` and `phase-profile.md`:
+
+[source,sh]
+----
+# Bounded default: small + medium tiers, all families (25 workloads)
+bundle exec ruby benchmark/competitive/profile_phases.rb \
+  --output-dir /tmp/lutaml-phases --samples 3
+
+# Allocation-site and method-call evidence (untimed, skipped for large tiers)
+bundle exec ruby benchmark/competitive/profile_phases.rb \
+  --output-dir /tmp/lutaml-phases --samples 2 --evidence
+
+# Include large-tier workloads (clean XML, JSON/YAML/TOML/Hash, NISO/OSCAL/UBL)
+bundle exec ruby benchmark/competitive/profile_phases.rb \
+  --output-dir /tmp/lutaml-phases --samples 2 --slow
+
+# One family or the full list of options
+bundle exec ruby benchmark/competitive/profile_phases.rb --only json,yaml --no-load --no-fresh
+bundle exec ruby benchmark/competitive/profile_phases.rb --list
+bundle exec rake performance:phases
+----
+
+Families: `xml` (existing competitive XML fixtures, leptris and Nokogiri
+adapters), `xml_clean` (generated clean repository XML), `json`, `yaml`,
+`toml`, `hash` (generated small/medium/large fixtures, native auto and Ruby
+KV lanes), `lml` (the publication model), and `rdf` (Turtle concept
+small/medium/large). `--only kv` expands to the four KV formats; `--only xml`
+includes both `xml` and `xml_clean`.
+
+Per workload the profiler runs:
+
+* `end_to_end_*` public API operations (parse/emit or compile/parse+validate)
+  with `warmup` untimed and `samples` measured iterations. Each measured
+  iteration starts with `GC.start`, disables GC, and records process CPU
+  (`CLOCK_PROCESS_CPUTIME_ID`), wall (`CLOCK_MONOTONIC`), and
+  `total_allocated_objects` / `heap_live_slots` deltas.
+* Component phases: raw engine parse/emit, adapter parse, interpretive
+  hydration, complement scan, plan compile cold (`PlanCompiler.invalidate_all!`
+  / `Native.clear_cached_plans!` before each sample) and warm, descriptor
+  walk, plan hydration, PlanSerializer, native fused/hydrate/emit entry
+  points, model walk, adapter serialization. `native_*` rows report
+  `handled=false` when the native seam refuses the input. Components use
+  identical inputs and may not sum exactly to the end-to-end operation.
+* A fresh child process (`workers/phase_probe_child.rb`) for library require,
+  model file load, fixture read, first-use parse/emit (including lazy
+  requires, plan compilation, and grammar/autoload work), and warm parse/emit.
+  The parent records process wall time and the child records peak/current RSS.
+* Library-load probes (`--load`, on by default) for `lutaml/model`,
+  `lutaml/model + lutaml/lml`, `lutaml/model + lutaml/turtle`, stdlib `json`,
+  `yaml`, `nokogiri`, `leptris`, `oj`, and `yeptris`, recording require CPU,
+  process wall, loaded feature/file counts, per-gem file counts, allocated
+  objects, and RSS.
+* With `--evidence`, allocation sites (`ObjectSpace` allocation tracing by
+  source file:line) and method calls (`TracePoint` `:call`/`:c_call` counts)
+  are collected untimed after warmup, plus a separate fresh-process first-use
+  allocation-site trace (which exposes lazy requires and plan compilation).
+  Evidence is skipped for large tiers unless `--evidence-large` is passed.
+
+Host load is recorded at start and end; the run is classified `quiet` when
+the 1-minute load average per logical CPU is at most 0.5 (`loaded` otherwise),
+and `phase-profile.md` prints a caveat banner. On a loaded host, treat wall
+and CPU milliseconds as directional, allocation counts as deterministic, and
+same-run phase ratios as the reliable signal. On macOS without `/proc`,
+`peak_rss_kb` falls back to the current RSS (the profile records both current
+RSS and the process peak where `/proc` exposes `VmHWM`).
+
 == Method
 
 * *Isolation*: each lane/tool runs in its own subprocess worker (Ruby, Python,
@@ -230,6 +387,11 @@ rejected. Model facts are normalized to the same keys across lanes.
   time, allocations where the runtime exposes them, peak RSS, output bytes and
   SHA-256, and normalized facts. Startup rows are fresh processes measured by
   the parent.
+* *Library-load probes*: when the formats suite or a full run executes, fresh
+  processes measure `require` CPU, process wall, loaded feature/file counts,
+  per-gem file counts, allocated objects, and RSS for `lutaml/model`,
+  `lutaml/model + lutaml/lml`, `lutaml/model + lutaml/turtle`, and the raw
+  parser engines. These rows feed the startup SOTA targets.
 * *Ruby allocations*: `GC.stat(:total_allocated_objects)` delta inside the
   timed window with GC disabled and a `GC.start` before each sample.
 * *Rust allocations*: counting global allocator (`alloc`/`realloc` calls and
@@ -249,10 +411,23 @@ rejected. Model facts are normalized to the same keys across lanes.
 * *No cherry-picking*: all samples, all gates, all unavailable-tool probes, and
   all unsupported entries are written to the raw JSON. Markdown rows carry
   tool, runtime, lane, operation, sample count, and status.
+* *Measurement classes*: `model_binding` rows hydrate/emit typed LutaML
+  models; `raw_parse`/`raw_emit` rows call a parser or serializer engine
+  directly without schema mapping or complement capture; `schema_generation`
+  rows are in the standards suite. Raw baselines are engine floors, not
+  equivalent work.
+* *SOTA targets*: evaluated from `targets.json` after all suites; raw
+  results are kept in `latest.json` under `targets`.
+* *Host load*: `load_average` is recorded at start and `load_average_end` at
+  end; `load_status` classifies `quiet` (1-minute average <= 0.5 per logical
+  CPU) or `loaded`, and `load_caveat` is set for a loaded host. The Markdown
+  header prints the status and a caveat banner; on a loaded host compare
+  allocation counts and same-run ratios first.
 * *Environment caveat*: timing on shared CI hosts or a loaded developer machine
   varies between runs. The collected environment block records OS, CPU, host
-  load where available, runtime versions, and commit; compare within a run or
-  rerun rather than across machines.
+  load where available, runtime versions, the native extension probe, and
+  commit; compare within a run or rerun on a quiet host rather than across
+  machines.
 
 == Known gaps and observations
 
@@ -333,10 +508,18 @@ These are observations the harness records rather than hides:
 * Add an XML fixture under `fixtures/xml/`, add its expectations to
   `fixtures/manifest.json`, and (for generated fixtures) extend
   `fixtures/generate.rb`.
-* Add a lane worker under `workers/` and register its command in
-  `lib/runner.rb` (`worker_command`) and availability probe in
-  `lib/environment.rb`.
+* Add a raw baseline engine in `lib/baselines.rb` (`RAW_KV_ENGINES` /
+  `RAW_XML_ENGINES` plus `parse_kv`/`dump_kv`/`parse_xml_raw`/`emit_xml_raw`)
+  and a probe entry in `PROBE_ENGINES`; the suite availability table picks it
+  up automatically.
+* Add a format fixture scale or shape in `lib/format_fixtures.rb`; the
+  formats suite and phase profiler share it.
+* Add or adjust SOTA targets in `targets.json`; the evaluator supports
+  deterministic per-unit metrics, same-run ratio targets, and load-probe
+  targets.
+* Add a phase probe in `lib/phase_profiler.rb` (a `Phase` row) or a workload
+  builder; the profiler child handles fresh-process probes.
 * Gate expectations live in `fixtures/manifest.json`; the gate evaluator is
-  `lib/gates.rb`.
-* Re-run `ruby benchmark/competitive/fixtures/generate.rb --check` and the
-  harness before committing.
+  `lib/gates.rb`, and format output gates live in `Runner#format_output_gates`.
+* Re-run `ruby benchmark/competitive/fixtures/generate.rb --check`, the
+  profiler sanity run, and the harness before committing.

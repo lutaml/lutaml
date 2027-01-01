@@ -10,11 +10,16 @@ require_relative "harness"
 require_relative "environment"
 require_relative "gates"
 require_relative "markdown"
+require_relative "process_stats"
+require_relative "format_fixtures"
+require_relative "baselines"
+require_relative "load_probes"
+require_relative "sota_targets"
 
 module CompetitiveBench
   class Runner
     SCHEMA = "lutaml-competitive-benchmark-v1"
-    SUITES = %w[xml multilang standards].freeze
+    SUITES = %w[xml multilang standards formats].freeze
 
     LANE_META = {
       "lutaml-ruby-leptris" => {
@@ -56,6 +61,15 @@ module CompetitiveBench
       "polyxml" => {
         tool: "PolyXML", tool_family: "competitor", runtime: "node"
       },
+      "lutaml-ruby-kv-auto" => {
+        tool: "LutaML Ruby (native KV auto)", tool_family: "lutaml", runtime: "ruby"
+      },
+      "lutaml-ruby-kv-ruby" => {
+        tool: "LutaML Ruby (Ruby KV lane)", tool_family: "lutaml", runtime: "ruby"
+      },
+      "lutaml-ruby-turtle" => {
+        tool: "LutaML Ruby (Turtle)", tool_family: "lutaml", runtime: "ruby"
+      },
     }.freeze
 
     def initialize(options)
@@ -84,9 +98,25 @@ module CompetitiveBench
         suites << guarded_suite("xml") { run_xml_suite } if suite_selected?("xml")
         suites << guarded_suite("multilang") { run_multilang_suite } if suite_selected?("multilang")
         suites << guarded_suite("standards") { run_standards_suite } if suite_selected?("standards")
+        suites << guarded_suite("formats") { run_formats_suite } if suite_selected?("formats")
+        @loads = if load_probes_enabled?
+                   LoadProbes.run(
+                     samples: [@options[:samples], 2].min,
+                     timeout: @options[:timeout],
+                   )
+                 else
+                   []
+                 end
 
         preserve_artifacts(suites)
+        @env["load_average_end"] = ProcessStats.load_average
+        logical = @env.dig("cpu", "logical_count")
+        @env["load_status"] = ProcessStats.load_status(
+          @env["load_average"], logical
+        ).merge("logical_cpus" => logical)
+        @env["load_caveat"] = @env["load_status"]["status"] == "loaded"
         result = assemble_result(suites)
+        result["targets"] = SotaTargets.evaluate(result)
         write_outputs(result)
         print_summary(result)
         exit_code(result)
@@ -143,6 +173,10 @@ module CompetitiveBench
       @options[:only].nil? || @options[:only].include?(name)
     end
 
+    def load_probes_enabled?
+      @options[:only].nil? || @options[:only].include?("formats")
+    end
+
     def availability_entry(tool, label, runtime, available, version: nil,
                            reason: nil, probe: nil, probe_command: nil)
       {
@@ -181,6 +215,50 @@ module CompetitiveBench
         reason: nokogiri_version ? nil : "nokogiri gem not installed",
         probe: "Gem::Specification nokogiri/#{nokogiri_version}",
       )
+
+      native = @env["ruby_native"] || {}
+      native_available = native["loaded"] == true && native["kv_plan"] == true
+      native_reason = if native_available
+                        nil
+                      elsif native["error"]
+                        "native probe failed: #{native['error']}"
+                      elsif native["loaded"] != true
+                        "bundled native extension not loaded; run bundle exec rake compile"
+                      else
+                        "native extension loaded without the KV plan capability"
+                      end
+      entries << availability_entry(
+        "lutaml-ruby-kv-native", "LutaML Ruby (native KV auto)", "ruby",
+        native_available,
+        version: native["version"],
+        reason: native_reason,
+        probe: native["probe_command"] || "ruby -Ilib -e <native extension probe>",
+      )
+      entries << availability_entry(
+        "lutaml-ruby-kv-ruby", "LutaML Ruby (Ruby KV lane)", "ruby",
+        !lib_version.nil?,
+        version: lib_version,
+        probe: "Config.native_kv_lane = :ruby",
+      )
+      entries << availability_entry(
+        "lutaml-ruby-turtle", "LutaML Ruby (Turtle)", "ruby",
+        !lib_version.nil?,
+        version: lib_version,
+        probe: "lutaml/turtle + rdf-turtle",
+      )
+
+      Baselines::PROBE_ENGINES.each do |engine|
+        probe = Baselines.probe(engine)
+        entries << availability_entry(
+          "raw-#{engine}",
+          "Raw #{probe['label']} (no model binding)",
+          "ruby",
+          probe["status"] == "available",
+          version: probe["version"],
+          reason: probe["reason"],
+          probe: probe["probe"],
+        )
+      end
 
       python = @env["python"] || {}
       py_reason_base = "not installed in #{@options[:python]}"
@@ -362,7 +440,8 @@ module CompetitiveBench
 
     def tool_version_for(lane, worker_result = nil)
       case lane
-      when "lutaml-ruby-lml", "lutaml-ruby-leptris", "lutaml-ruby-nokogiri"
+      when "lutaml-ruby-lml", "lutaml-ruby-leptris", "lutaml-ruby-nokogiri",
+           "lutaml-ruby-kv-auto", "lutaml-ruby-kv-ruby", "lutaml-ruby-turtle"
         @env.dig("lutaml", "library_version") || worker_result&.dig("tool_version")
       when "lutaml-python"
         availability_version("lutaml-python") || worker_result&.dig("tool_version")
@@ -376,7 +455,17 @@ module CompetitiveBench
     end
 
     def lane_meta(lane, worker_result = nil)
-      base = LANE_META.fetch(lane)
+      base = LANE_META[lane]
+      if base.nil? && lane.to_s.start_with?("raw-")
+        availability = @availability.find { |e| e["tool"] == lane }
+        base = {
+          tool: availability&.fetch("label", nil) || "Raw #{lane.delete_prefix('raw-')} (no model binding)",
+          tool_family: "baseline",
+          runtime: "ruby",
+        }
+      end
+      raise KeyError, "unknown lane #{lane.inspect}" if base.nil?
+
       JSONUtil.deep_stringify(
         base.merge(tool_version: tool_version_for(lane, worker_result))
       )
@@ -384,6 +473,10 @@ module CompetitiveBench
 
     def fixture_path(entry, key = "path")
       File.join(FIXTURES_DIR, entry.fetch(key))
+    end
+
+    def raw_xml_engines
+      %w[leptris nokogiri rexml ox].select { |engine| available?("raw-#{engine}") }
     end
 
     def xml_fixture_entry(id)
@@ -598,37 +691,69 @@ module CompetitiveBench
                 "workload" => fixture["id"],
                 "lane" => lane,
                 "tool_family" => "lutaml",
+                "measurement_class" => "model_binding",
               ),
               fixture: fixture,
             }
           end
         end
-        next unless fixture["mutation"]
+        if fixture["mutation"]
+          ruby_lanes.each do |lane|
+            id = "xml/#{lane}/#{fixture['id']}/mutate"
+            specs << {
+              "id" => id,
+              "kind" => "xml",
+              "model" => fixture["model"],
+              "fixture_path" => fixture_path,
+              "adapter" => LANE_META.fetch(lane)[:adapter],
+              "operation" => "mutate",
+              "mutate_id" => fixture.dig("mutation", "id_attribute"),
+              "samples" => @options[:samples],
+              "warmup" => @options[:warmup],
+              "input_bytes" => File.size(fixture_path),
+            }
+            metas[id] = {
+              spec: specs.last,
+              meta: lane_meta(lane).merge(
+                "suite" => "xml",
+                "workload" => fixture["id"],
+                "lane" => lane,
+                "tool_family" => "lutaml",
+                "measurement_class" => "model_binding",
+              ),
+              fixture: fixture,
+            }
+          end
+        end
 
-        ruby_lanes.each do |lane|
-          id = "xml/#{lane}/#{fixture['id']}/mutate"
-          specs << {
-            "id" => id,
-            "kind" => "xml",
-            "model" => fixture["model"],
-            "fixture_path" => fixture_path,
-            "adapter" => LANE_META.fetch(lane)[:adapter],
-            "operation" => "mutate",
-            "mutate_id" => fixture.dig("mutation", "id_attribute"),
-            "samples" => @options[:samples],
-            "warmup" => @options[:warmup],
-            "input_bytes" => File.size(fixture_path),
-          }
-          metas[id] = {
-            spec: specs.last,
-            meta: lane_meta(lane).merge(
-              "suite" => "xml",
-              "workload" => fixture["id"],
-              "lane" => lane,
-              "tool_family" => "lutaml",
-            ),
-            fixture: fixture,
-          }
+        raw_xml_engines.each do |engine|
+          %w[raw_parse raw_serialize].each do |operation|
+            op_label = operation == "raw_parse" ? "parse" : "serialize"
+            lane = "raw-#{engine}"
+            id = "xml/#{lane}/#{fixture['id']}/#{op_label}"
+            specs << {
+              "id" => id,
+              "kind" => "raw_xml",
+              "engine" => engine,
+              "fixture_path" => fixture_path,
+              "operation" => operation,
+              "samples" => @options[:samples],
+              "warmup" => @options[:warmup],
+              "input_bytes" => File.size(fixture_path),
+            }
+            metas[id] = {
+              spec: specs.last,
+              meta: lane_meta(lane).merge(
+                "suite" => "xml",
+                "workload" => fixture["id"],
+                "lane" => lane,
+                "tool_family" => "baseline",
+                "measurement_class" => operation == "raw_parse" ? "raw_parse" : "raw_emit",
+              ),
+              fixture: fixture,
+              raw: true,
+            }
+          end
         end
       end
 
@@ -644,12 +769,27 @@ module CompetitiveBench
                                           "worker returned no result for case")
             next
           end
-          cases << apply_gates(
-            spec, raw, info[:meta],
-            fixture_entry: info[:fixture],
-            expected_facts: info[:fixture]["expected_facts"],
-            fidelity: spec["operation"] != "parse",
-          )
+          if info[:raw]
+            extra = []
+            if spec["operation"] == "raw_parse"
+              root = raw.dig("facts", "root_name").to_s
+              extra << Gates.gate("raw-parse-root-present", !root.empty?, "root name", root)
+            end
+            cases << apply_gates(
+              spec, raw, info[:meta],
+              fixture_entry: info[:fixture],
+              expected_facts: nil,
+              fidelity: spec["operation"] == "raw_serialize",
+              extra_gates: extra,
+            )
+          else
+            cases << apply_gates(
+              spec, raw, info[:meta],
+              fixture_entry: info[:fixture],
+              expected_facts: info[:fixture]["expected_facts"],
+              fidelity: spec["operation"] != "parse",
+            )
+          end
         end
       end
 
@@ -670,6 +810,243 @@ module CompetitiveBench
         "cases" => cases,
         "summary" => suite_summary(cases),
       }
+    end
+
+    # -------------------------------------------------------- formats suite
+
+    def run_formats_suite
+      entries = FormatFixtures.write(
+        File.join(@scratch, "format-fixtures"),
+        formats: %w[json yaml toml xml hash turtle],
+        scales: %w[small medium]
+      )
+      specs = []
+      metas = {}
+      %w[json yaml toml hash].each do |fmt|
+        %w[small medium].each do |scale|
+          entry = entries.fetch("#{fmt}/#{scale}")
+          lutaml_lanes = []
+          lutaml_lanes << ["lutaml-ruby-kv-auto", "auto"] if available?("lutaml-ruby-kv-native")
+          lutaml_lanes << ["lutaml-ruby-kv-ruby", "ruby"]
+          lutaml_lanes.each do |lane, native_lane|
+            %w[parse serialize roundtrip].each do |op|
+              id = "formats/#{lane}/#{fmt}/#{scale}/#{op}"
+              specs << {
+                "id" => id, "kind" => "format", "lane_kind" => "lutaml",
+                "format" => fmt, "scale" => scale, "lane" => lane,
+                "native_lane" => native_lane, "operation" => op,
+                "fixture_path" => entry["path"],
+                "samples" => @options[:samples], "warmup" => @options[:warmup],
+                "input_bytes" => entry["bytes"],
+              }
+              metas[id] = {
+                spec: specs.last, entry: entry,
+                meta: lane_meta(lane).merge(
+                  "suite" => "formats", "workload" => "#{fmt}/#{scale}",
+                  "lane" => lane, "tool_family" => "lutaml",
+                  "measurement_class" => "model_binding",
+                ),
+              }
+            end
+          end
+          Baselines.raw_kv_specs(fmt).each do |raw_spec|
+            engine = raw_spec["engine"]
+            lane = "raw-#{engine}"
+            next unless available?(lane)
+
+            %w[raw_parse raw_serialize].each do |operation|
+              op_label = operation == "raw_parse" ? "parse" : "serialize"
+              id = "formats/#{lane}/#{fmt}/#{scale}/#{op_label}"
+              specs << {
+                "id" => id, "kind" => "format", "lane_kind" => "raw",
+                "engine" => engine, "format" => fmt, "scale" => scale,
+                "operation" => operation,
+                "fixture_path" => entry["path"],
+                "samples" => @options[:samples], "warmup" => @options[:warmup],
+                "input_bytes" => entry["bytes"],
+              }
+              metas[id] = {
+                spec: specs.last, entry: entry, raw: true,
+                meta: lane_meta(lane).merge(
+                  "suite" => "formats", "workload" => "#{fmt}/#{scale}",
+                  "lane" => lane, "tool_family" => "baseline",
+                  "measurement_class" => operation == "raw_parse" ? "raw_parse" : "raw_emit",
+                ),
+              }
+            end
+          end
+        end
+      end
+
+      %w[small medium].each do |scale|
+        entry = entries.fetch("xml/#{scale}")
+        [["lutaml-ruby-leptris", "leptris"], ["lutaml-ruby-nokogiri", "nokogiri"]].each do |lane, adapter|
+          %w[parse serialize roundtrip].each do |op|
+            id = "formats/#{lane}/xml/#{scale}/#{op}"
+            specs << {
+              "id" => id, "kind" => "format", "lane_kind" => "lutaml",
+              "format" => "xml", "scale" => scale, "lane" => lane,
+              "adapter" => adapter, "operation" => op,
+              "fixture_path" => entry["path"],
+              "samples" => @options[:samples], "warmup" => @options[:warmup],
+              "input_bytes" => entry["bytes"],
+            }
+            metas[id] = {
+              spec: specs.last, entry: entry,
+              meta: lane_meta(lane).merge(
+                "suite" => "formats", "workload" => "xml/#{scale}",
+                "lane" => lane, "tool_family" => "lutaml",
+                "measurement_class" => "model_binding",
+              ),
+            }
+          end
+        end
+        raw_xml_engines.each do |engine|
+          lane = "raw-#{engine}"
+          %w[raw_parse raw_serialize].each do |operation|
+            op_label = operation == "raw_parse" ? "parse" : "serialize"
+            id = "formats/#{lane}/xml/#{scale}/#{op_label}"
+            specs << {
+              "id" => id, "kind" => "format", "lane_kind" => "raw",
+              "engine" => engine, "format" => "xml", "scale" => scale,
+              "operation" => operation,
+              "fixture_path" => entry["path"],
+              "samples" => @options[:samples], "warmup" => @options[:warmup],
+              "input_bytes" => entry["bytes"],
+            }
+            metas[id] = {
+              spec: specs.last, entry: entry, raw: true,
+              meta: lane_meta(lane).merge(
+                "suite" => "formats", "workload" => "xml/#{scale}",
+                "lane" => lane, "tool_family" => "baseline",
+                "measurement_class" => operation == "raw_parse" ? "raw_parse" : "raw_emit",
+              ),
+            }
+          end
+        end
+      end
+
+      %w[small medium].each do |scale|
+        entry = entries.fetch("turtle/#{scale}")
+        %w[parse serialize roundtrip].each do |op|
+          id = "formats/lutaml-ruby-turtle/turtle/#{scale}/#{op}"
+          specs << {
+            "id" => id, "kind" => "format", "lane_kind" => "lutaml",
+            "format" => "turtle", "scale" => scale,
+            "lane" => "lutaml-ruby-turtle", "operation" => op,
+            "fixture_path" => entry["path"],
+            "samples" => @options[:samples], "warmup" => @options[:warmup],
+            "input_bytes" => entry["bytes"],
+          }
+          metas[id] = {
+            spec: specs.last, entry: entry,
+            meta: lane_meta("lutaml-ruby-turtle").merge(
+              "suite" => "formats", "workload" => "turtle/#{scale}",
+              "lane" => "lutaml-ruby-turtle", "tool_family" => "lutaml",
+              "measurement_class" => "model_binding",
+            ),
+          }
+        end
+        if available?("raw-rdf_turtle")
+          lane = "raw-rdf_turtle"
+          %w[raw_parse raw_serialize].each do |operation|
+            op_label = operation == "raw_parse" ? "parse" : "serialize"
+            id = "formats/#{lane}/turtle/#{scale}/#{op_label}"
+            specs << {
+              "id" => id, "kind" => "format", "lane_kind" => "raw",
+              "engine" => "rdf_turtle", "format" => "turtle", "scale" => scale,
+              "operation" => operation,
+              "fixture_path" => entry["path"],
+              "samples" => @options[:samples], "warmup" => @options[:warmup],
+              "input_bytes" => entry["bytes"],
+            }
+            metas[id] = {
+              spec: specs.last, entry: entry, raw: true,
+              meta: lane_meta(lane).merge(
+                "suite" => "formats", "workload" => "turtle/#{scale}",
+                "lane" => lane, "tool_family" => "baseline",
+                "measurement_class" => operation == "raw_parse" ? "raw_parse" : "raw_emit",
+              ),
+            }
+          end
+        end
+      end
+
+      cases = []
+      unless specs.empty?
+        worker_result = invoke_worker("ruby", specs, { "job_id" => "formats-ruby" })
+        by_id = cases_by_id(worker_result)
+        specs.each do |spec|
+          info = metas.fetch(spec["id"])
+          raw = by_id[spec["id"]]
+          if raw.nil?
+            cases << failed_case_for_spec(spec, info[:meta],
+                                          "worker returned no result for case")
+            next
+          end
+          entry = info[:entry]
+          fmt = spec["format"]
+          expected = if info[:raw]
+                       fmt == "xml" || fmt == "turtle" ? entry["raw_facts"] : entry["expected_facts"]
+                     else
+                       entry["expected_facts"]
+                     end
+          extra = []
+          output_path = raw.dig("artifacts", "output_path")
+          if output_path && File.exist?(output_path)
+            extra.concat(format_output_gates(spec, entry, output_path))
+          end
+          cases << apply_gates(
+            spec, raw, info[:meta],
+            fixture_entry: nil,
+            expected_facts: expected,
+            fidelity: false,
+            extra_gates: extra,
+          )
+        end
+      end
+
+      {
+        "id" => "formats",
+        "title" => Markdown::SUITE_TITLES["formats"],
+        "description" => "Raw parser/serializer baselines against LutaML model binding " \
+                         "over generated JSON, YAML, TOML, Hash, clean XML, and Turtle " \
+                         "fixtures (small and medium tiers). Raw rows parse or emit a " \
+                         "wire document with the engine alone; model-binding rows add " \
+                         "schema mapping, collections, and round-trip checks.",
+        "cases" => cases,
+        "summary" => suite_summary(cases),
+      }
+    end
+
+    def format_output_gates(spec, entry, output_path)
+      fmt = spec["format"]
+      text = File.read(output_path, encoding: "UTF-8")
+      case fmt
+      when "json", "yaml", "toml"
+        decoded = Baselines.independent_decode(fmt, text)
+        actual = FormatFixtures.normalize_repository_data(decoded)
+        expected = FormatFixtures.normalize_repository_data(
+          FormatFixtures.repository_data(entry.fetch("scale"))
+        )
+        [Gates.gate("independent-output-equal", actual == expected,
+                    "canonical repository data",
+                    actual == expected ? "equal" : "differ")]
+      when "turtle"
+        graph = Baselines.independent_decode("turtle", text)
+        facts = Baselines.turtle_graph_facts(graph)
+        expected_facts = entry["raw_facts"]
+        [Gates.gate("independent-turtle-graph", facts == expected_facts,
+                    expected_facts, facts)]
+      when "xml"
+        Gates.evaluate_fidelity(entry.fetch("path"), output_path,
+                                { "tree_equivalent" => true })
+      else
+        []
+      end
+    rescue StandardError => e
+      [Gates.gate_failed("independent-output-decode", "decodable output",
+                         "#{e.class}: #{e.message}")]
     end
 
     def run_python_lutaml_xml_cases
@@ -1729,6 +2106,7 @@ module CompetitiveBench
         "environment" => @env,
         "fixtures" => @fixtures,
         "availability" => @availability,
+        "loads" => Array(@loads),
         "suites" => suites,
         "totals" => {
           "cases" => all_cases.length,
