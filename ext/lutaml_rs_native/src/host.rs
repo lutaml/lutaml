@@ -22,8 +22,7 @@ use lutaml_rs::executor::{
     Executor, FieldValue, HydratedDocument, HydratedModel, HydratedValue, NodeId, ScalarValue,
 };
 use lutaml_rs::plan::{
-    AbsentAction, ChildMapPath, KvRow, PlanFormat, PlanGraph, PolymorphicMap, RenderNil,
-    XmlRowKind,
+    AbsentAction, ChildMapPath, KvRow, PlanFormat, PlanGraph, PolymorphicMap, RenderNil, XmlRowKind,
 };
 use lutaml_rs::value::{ObjectMap, Value as Neutral};
 use magnus::{
