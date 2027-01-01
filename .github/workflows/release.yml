@@ -596,6 +596,9 @@ jobs:
       - name: Compile the native extension
         run: bundle exec rake compile
 
+      - name: Validate the native bridge manifest and docs
+        run: bundle exec ruby scripts/release/native_bridge.rb validate --docs
+
       - name: Run the test suite
         run: bundle exec rake spec
 

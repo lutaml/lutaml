@@ -85,7 +85,7 @@ manifest, schema, gate scripts, LML corpus, runtime matrix or stack page). The
 | Gate job | What it runs | Failure blocks
 
 | `manifest`
-| `compatibility/manifest.json` schema and tree validation with `--docs`, plus `spec/release/compatibility_manifest_spec.rb`
+| `compatibility/manifest.json` schema and tree validation with `--docs`, `compatibility/native-bridge.json` validation (`scripts/release/native_bridge.rb validate --docs`), plus `spec/release/compatibility_manifest_spec.rb` and `spec/release/native_bridge_spec.rb`
 | Any release, merge to main, docs publish
 
 | `corpus`

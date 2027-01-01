@@ -40,7 +40,7 @@ jobs:
         run: bundle exec rake performance:compare
   native-kv:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
 
@@ -62,8 +62,24 @@ jobs:
       - name: Build the bundled native extension
         run: bundle exec rake compile
 
+      - name: Validate the native bridge manifest
+        run: bundle exec ruby scripts/release/native_bridge.rb validate --docs
+
+      - name: Run native seam differential specs
+        run: bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb
+
+      - name: Emit the native bridge capability report
+        run: bundle exec ruby -Ilib scripts/release/native_bridge.rb report --out native-bridge-report.json
+
       - name: Run the fused native KV benchmark gate
         run: bundle exec rake performance:native_kv
+
+      - name: Upload native bridge report
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-bridge-report
+          path: native-bridge-report.json
+          if-no-files-found: error
 
   oneshot:
     runs-on: ubuntu-latest
