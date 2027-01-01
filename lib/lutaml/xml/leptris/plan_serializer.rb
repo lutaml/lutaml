@@ -87,6 +87,15 @@ module Lutaml
         COMPILED_RULE_INDEX = {}.compare_by_identity
         # Type -> whether it hooks the XML format through its own methods.
         CUSTOM_XML_TYPE = {}.compare_by_identity
+        # Fiber-local raw-fragment parse context and its nesting depth
+        # (see call): one Moxml context per top-level serialization
+        # instead of one per raw fragment.
+        RAW_CONTEXT_KEY = :lutaml_plan_serializer_raw_context
+        RAW_CONTEXT_DEPTH_KEY = :lutaml_plan_serializer_raw_context_depth
+        RAW_CACHE_KEY = :lutaml_plan_serializer_raw_cache
+        DOC_POOL_KEY = :lutaml_plan_serializer_doc_pool
+        MAX_POOLED_DOCUMENT_BYTES = 131_072
+        EMPTY_ATTRIBUTES = [].freeze
 
         class << self
           # plan: the compiler's entry for instance's class. pretty:
@@ -96,6 +105,17 @@ module Lutaml
           # normalizes declaration/encoding/indent/escape_entities and
           # the other supported serialization options.
           def call(instance, plan, register = nil, pretty: false, options: nil)
+            depth = (Lutaml::Context.current.read(RAW_CONTEXT_DEPTH_KEY) || 0) + 1
+            Lutaml::Context.current.write(RAW_CONTEXT_DEPTH_KEY, depth)
+            begin
+              call_impl(instance, plan, register, pretty: pretty,
+                                                  options: options)
+            ensure
+              release_raw_fragment_context(depth)
+            end
+          end
+
+          def call_impl(instance, plan, register, pretty:, options:)
             # A root carrying unmodeled residue needs the interpretive
             # complement merge (the delegated `model` instances carry the
             # accessor without the Complementable mixin, hence the
@@ -148,7 +168,7 @@ module Lutaml
               serializable_instance &&
                 NativeEmission.compatible?(plan, instance, register)
 
-            doc = ::Leptris::XML::Document.create
+            doc = acquire_document
             ns_ctx = Namespaces.new(instance, plan, register, model_class)
             return nil if ns_ctx.unspellable?
 
@@ -164,7 +184,7 @@ module Lutaml
                 instance.raw_schema_location &&
                 !instance.raw_schema_location.empty?
               ns_ctx.declare_xsi_on(root)
-              root.set_attribute("xsi:schemaLocation",
+              set_attribute(root, "xsi:schemaLocation",
                                  instance.raw_schema_location)
             end
             built = if ordered_walk?(plan, instance)
@@ -181,7 +201,53 @@ module Lutaml
             return nil unless built
 
             root_xml = doc.to_xml(indent: output.indent, no_decl: true)
-            output.finalize(root_xml, doc)
+            result = output.finalize(root_xml, doc)
+            release_document(doc, result)
+            result
+          end
+
+          # One Leptris document per thread/fiber is reused across
+          # small serializations (a repeated-formula workload builds the
+          # same root shape thousands of times); the document's arena is
+          # the per-call construction cost. The pool keeps at most two
+          # documents and only accepts results under
+          # MAX_POOLED_DOCUMENT_BYTES so a large document's arena is not
+          # retained.
+          def acquire_document
+            pool = Lutaml::Context.current.fetch(DOC_POOL_KEY) { [] }
+            doc = pool.pop
+            return ::Leptris::XML::Document.create unless doc
+
+            doc.clear_declaration
+            doc
+          end
+
+          def release_document(doc, result)
+            return unless result.is_a?(::String) &&
+              result.bytesize <= MAX_POOLED_DOCUMENT_BYTES
+
+            pool = Lutaml::Context.current.fetch(DOC_POOL_KEY) { [] }
+            pool << doc if pool.length < 2
+          end
+
+          def release_raw_fragment_context(depth)
+            if depth > 1
+              Lutaml::Context.current.write(RAW_CONTEXT_DEPTH_KEY, depth - 1)
+            else
+              Lutaml::Context.current.delete(RAW_CONTEXT_DEPTH_KEY)
+              Lutaml::Context.current.delete(RAW_CONTEXT_KEY)
+              Lutaml::Context.current.delete(RAW_CACHE_KEY)
+            end
+          end
+
+          def raw_fragment_context
+            Lutaml::Context.current.fetch(RAW_CONTEXT_KEY) do
+              ::Moxml::Context.new(:leptris)
+            end
+          end
+
+          def raw_fragment_cache
+            Lutaml::Context.current.fetch(RAW_CACHE_KEY) { {} }
           end
 
           # Namespace spelling for namespaced plans (#847): every ns
@@ -211,6 +277,7 @@ module Lutaml
               @extra_declarations = []
               @declared = {}
               @walked = {}.compare_by_identity
+              @collected_plans = {}.compare_by_identity
               @unspellable = false
               mapping = plan[:mapping]
               # The interpretive writer plans from the BUILT element
@@ -404,6 +471,20 @@ module Lutaml
               (tree[:children] || []).each do |row|
                 check(row[:ns]) if row[:ns].is_a?(Hash)
                 collect(row[:plan]) if row[:kind] == :nested && row[:plan]
+              end
+            end
+
+            # Whether every exact namespace form the plan's tree can
+            # spell is declared. The plan caches its forms once across
+            # serializations; checking them against this call's declared
+            # forms replaces the per-element plan-tree walk.
+            def collect_plan(plan)
+              return if @unspellable || @collected_plans.key?(plan)
+
+              @collected_plans[plan] = true
+              PlanSerializer.collect_tree_forms(plan).each do |form|
+                check(form)
+                return if @unspellable
               end
             end
 
@@ -875,13 +956,13 @@ module Lutaml
                   form = ns_ctx.row_form(name, form) if ns_ctx
                   # The ROW's wire name wins over the child plan's
                   # root — distinct rows (sz, szCs) share one class.
-                  child = element.create_child(spell(ns_ctx, name, form))
+                  child = create_child(element, spell(ns_ctx, name, form))
                   child_scope = subtree_scope(
                     scope,
                     qualify!(child, form, row_blank?(rule, row_ns, scope),
                              scope, ns_ctx),
                   )
-                  ns_ctx&.collect(child_plan[:tree])
+                  ns_ctx&.collect_plan(child_plan)
                   child_scope = scope_with_element_form(
                     child_scope,
                     child_scope_form(scope, child_scope, form,
@@ -1040,15 +1121,19 @@ module Lutaml
 
               exact = row_exact_uri(rule, attr, kind, type, reg, plan)
               name = rule.name.to_s
-              key = exact ? [exact, name] : [nil, name]
-              rows_by_name[key] ||= [rule, attr, kind, spelling,
-                                     delegate,
-                                     ns_index ? ns_index[name] || inherited_ns : inherited_ns,
-                                     row_index]
-              name_keys[name] << key
+              row_key = exact ? [exact, name] : [nil, name]
+              skip_untouched = attr && attr.default_kind == :none &&
+                !attr.derived? && rule.custom_methods.empty? &&
+                delegate.nil? && rule.delegate.nil? && attr.delegate.nil? &&
+                !rule.render_default
+              rows_by_name[row_key] ||= [rule, attr, kind, spelling,
+                                         delegate,
+                                         ns_index ? ns_index[name] || inherited_ns : inherited_ns,
+                                         row_index, skip_untouched]
+              name_keys[name] << row_key
             end
             name_keys.default = nil
-            cache[inherited_ns] = [rows_by_name, name_keys]
+            cache[key] = [rows_by_name, name_keys]
           end
 
           # Per-attr-row wire name and [rule, attr, delegate] entry —
@@ -1113,7 +1198,7 @@ module Lutaml
 
             reg ||= register
             duplicates = duplicate_row_indexes(plan)
-            ns_ctx&.collect(plan[:tree])
+            ns_ctx&.collect_plan(plan)
             write_attributes(element, instance, plan, reg, ns_ctx)
             ns_index = ns_ctx ? ns_index_for(plan) : nil
             # (URI, local) row keys — the interpretive matcher's
@@ -1274,7 +1359,7 @@ module Lutaml
                   child_ns = ns_ctx.row_form(object.name, child_ns) if ns_ctx
                   return nil if unspellable_child_ns?(child_ns, child_plan)
 
-                  child = element.create_child(spell(ns_ctx, object.name, child_ns))
+                  child = create_child(element, spell(ns_ctx, object.name, child_ns))
                   # A child model's own namespace (reached over the row's
                   # bare match form) is not the row's blank spelling.
                   spelling_form = child_ns
@@ -1460,6 +1545,38 @@ module Lutaml
             plan[:declared_uris] ||= tree_uris(plan[:tree], {}).freeze
           end
 
+          # Exact namespaces a plan tree can reach on the serializer's
+          # plan-collect check (nested child plans only). Cached on the
+          # plan: a repeated serialization of the same plan class checks
+          # the same list against its freshly declared forms.
+          def collect_tree_uris(plan)
+            plan[:collect_uris] ||= begin
+              uris = {}
+              collect_tree_uris_walk(plan[:tree], uris)
+              uris.freeze
+            end
+          end
+
+          def collect_tree_forms(plan)
+            plan[:collect_forms] ||= collect_tree_uris(plan).keys.map do |uri|
+              { exact: uri }.freeze
+            end.freeze
+          end
+
+          def collect_tree_uris_walk(tree, uris)
+            collect_uri = lambda do |ns|
+              uris[ns[:exact]] = true if ns.is_a?(::Hash) && ns[:exact]
+            end
+            collect_uri.call(tree[:ns])
+            (tree[:attributes] || []).each { |a| collect_uri.call(a[:ns]) }
+            (tree[:children] || []).each do |row|
+              collect_uri.call(row[:ns]) if row[:ns].is_a?(::Hash)
+              if row[:kind] == :nested && row[:plan]
+                collect_tree_uris_walk(row[:plan], uris)
+              end
+            end
+          end
+
           def tree_uris(tree, uris)
             collect_uri = lambda do |ns|
               uris[ns[:exact]] = true if ns.is_a?(::Hash) && ns[:exact]
@@ -1520,15 +1637,38 @@ module Lutaml
                                order, reg)
             consumed = ::Hash.new(0)
             order.each do |object|
-              next unless order_entry?(object) && object.type == "Element"
+              next unless object.respond_to?(:type) && object.type == "Element"
 
-              key = dispatch_key_for(object, rows_by_name, name_keys)
-              consumed[key] += 1 if rows_by_name[key]
+              name = object.name
+              keys = name_keys[name]
+              next unless keys
+
+              key = if keys.length == 1
+                      keys.first
+                    else
+                      uri_key = [object.namespace_uri, name]
+                      rows_by_name.key?(uri_key) ? uri_key : [nil, name]
+                    end
+              consumed[key] += 1 if rows_by_name.key?(key)
             end
             compiled = nil
-            rows_by_name.each do |key, (rule, attr, kind, _spelling, delegate, _ns)|
-              next if emission_count(rule, attr, kind,
-                                     value_of(instance, attr, delegate)) <= consumed[key]
+            rows_by_name.each do |key, (rule, attr, kind, _spelling, delegate, _ns, _row_index, skip_untouched)|
+              next unless PLACEHOLDER_KINDS.include?(kind)
+
+              consumed_count = consumed[key]
+              # A non-collection row emits at most one element; when the
+              # order already carries one, no deficit is possible.
+              next if consumed_count >= 1 && attr && !attr.collection?
+              # A parsed instance leaves an attribute absent from its
+              # source without an ivar; such a defaultless plain row
+              # reads nil/empty (an in-place collection growth
+              # materializes the ivar), so it cannot leave a value
+              # uncovered.
+              next if skip_untouched &&
+                instance.lutaml_attribute_untouched?(attr.name)
+
+              value = value_of(instance, attr, delegate)
+              next if emission_count(rule, attr, kind, value) <= consumed_count
 
               compiled ||= compiled_rule_index_for(model_class_for(plan, instance),
                                                    reg)
@@ -1537,7 +1677,7 @@ module Lutaml
               next unless compiled_rule
 
               return true if RECONCILER.expected_element_count(compiled_rule,
-                                                               instance) > consumed[key]
+                                                               instance) > consumed_count
             end
             false
           end
@@ -1547,8 +1687,15 @@ module Lutaml
           # under its policy.
           def emission_count(rule, attr, kind, value)
             return 0 unless PLACEHOLDER_KINDS.include?(kind)
-            return 1 if placeholder_for(rule, value)
-            return 0 if value.nil?
+
+            if value.nil? || ::Lutaml::Model::Utils.uninitialized?(value) ||
+                ::Lutaml::Model::Utils.empty?(value)
+              return 1 if placeholder_for(rule, value)
+              return 0 if value.nil?
+              return 1 unless attr.collection?
+
+              return ValueItems.item_count(value)
+            end
             return 1 unless attr.collection?
 
             ValueItems.item_count(value)
@@ -1618,9 +1765,8 @@ module Lutaml
                   child_ns = ns_ctx.row_form(name, child_ns) if ns_ctx
                   return false if unspellable_child_ns?(child_ns, child_plan)
 
-                  child = element.create_child(
-                    spell(ns_ctx, name, child_ns),
-                  )
+                  child = create_child(element, 
+                    spell(ns_ctx, name, child_ns))
                   spelling_form = child_ns
                   child_scope = subtree_scope(
                     scope, qualify!(child, spelling_form, own_ns ? false : blank,
@@ -1863,7 +2009,7 @@ module Lutaml
 
             name = xml_element.name.to_s
             form = ns_ctx.row_form(name, form) if ns_ctx
-            node = parent_node.create_child(spell(ns_ctx, name, form))
+            node = create_child(parent_node, spell(ns_ctx, name, form))
             if block
               blank = xml_element.needs_xmlns_blank ||
                 (parent_form.nil? && !scope.default.nil?)
@@ -1926,14 +2072,14 @@ module Lutaml
           def write_deferred_xsi_nil(node, xml_element, doc)
             return unless xml_element.xsi_nil
 
-            node.set_attribute("xsi:nil", "true")
+            set_attribute(node, "xsi:nil", "true")
             declare_xsi_prefix(doc)
           end
 
           def write_deferred_attributes(node, xml_element, ns_ctx, scope)
             pairs, local = deferred_attribute_pairs(xml_element, ns_ctx, scope)
             local&.each { |prefix, uri| node.add_namespace_definition(prefix, uri) }
-            pairs.each { |name, value| node.set_attribute(name, value) }
+            pairs.each { |name, value| set_attribute(node, name, value) }
             local
           end
 
@@ -2068,8 +2214,17 @@ module Lutaml
           def append_raw_fragment(node, content, doc)
             return if content.nil? || content.empty?
 
-            parsed = ::Moxml.new(:leptris).parse("<fragment>#{content}</fragment>")
-            parsed.root&.children&.each do |child|
+            content = content.to_s unless content.is_a?(::String)
+            cache = raw_fragment_cache
+            children = cache[content]
+            unless children
+              parsed = raw_fragment_context.parse(
+                "<fragment>#{content}</fragment>",
+              )
+              children = parsed.root ? parsed.root.children.to_a : []
+              cache[content] = children
+            end
+            children.each do |child|
               append_fragment_node(node, child, doc)
             end
           rescue ::Moxml::ParseError
@@ -2101,8 +2256,8 @@ module Lutaml
                 element.add_namespace_definition(ns.prefix, ns.href)
               end
               child.attributes.each do |attr|
-                element.set_attribute(attr.qualified_name.to_s,
-                                      attr.raw_value.to_s)
+                set_attribute(element, attr.qualified_name.to_s,
+                              attr.raw_value.to_s)
               end
               child.children.each { |grand| append_fragment_node(element, grand, doc) }
               parent.add_child(element)
@@ -2135,8 +2290,13 @@ module Lutaml
             attr_prefixes = attr_prefixes_for(plan, ns_ctx)
             if recorded && !recorded.empty?
               by_name = attr_rows_by_name_for(plan)
-              names = recorded | attr_row_names_for(plan)
-              names.each do |name|
+              recorded.each do |name|
+                write_attribute(element, instance, name, by_name[name],
+                                reg, attr_prefixes && attr_prefixes[name])
+              end
+              attr_row_names_for(plan).each do |name|
+                next if recorded.include?(name)
+
                 write_attribute(element, instance, name, by_name[name],
                                 reg, attr_prefixes && attr_prefixes[name])
               end
@@ -2189,7 +2349,47 @@ module Lutaml
             value.each do |name, attr_value|
               next if attr_value.nil?
 
-              element.set_attribute(name.to_s, attr_value.to_s)
+              set_attribute(element, name.to_s, attr_value.to_s)
+            end
+          end
+
+          # Create+attach a child element. The native wrapped face mints
+          # the wrapper and applies any attributes in one C call; older
+          # bindings fall back to the per-call chain.
+          def create_child(element, name, attributes = nil)
+            if defined?(::Leptris::XML::NATIVE_FAST) &&
+                ::Leptris::XML::Native.respond_to?(
+                  :create_element_with_attrs_wrapped,
+                )
+              flat = if attributes.nil? || attributes.empty?
+                       EMPTY_ATTRIBUTES
+                     else
+                       attributes.flat_map { |k, v| [k.to_s, v.to_s] }
+                     end
+              child = ::Leptris::XML::Native.create_element_with_attrs_wrapped(
+                element.document, element.c_address, name.to_s, flat
+              )
+              return child unless child.nil?
+            end
+
+            child = element.create_child(name)
+            attributes&.each { |k, v| set_attribute(child, k, v) }
+            child
+          end
+
+          # Attribute write on the freshly built tree. The plan lane
+          # never reads an attribute back after writing it, so the
+          # wrapper's read-back memo seeding is dead work here; the
+          # native C-bound write runs the same gates and version bump.
+          def set_attribute(element, name, value)
+            name = name.to_s
+            value = value.to_s
+            if defined?(::Leptris::XML::NATIVE_FAST)
+              ::Leptris::XML::Native.set_binding_attribute(
+                element.document, element.c_address, name, value
+              )
+            else
+              element.set_attribute(name, value)
             end
           end
 
@@ -2204,7 +2404,7 @@ module Lutaml
 
             value = attribute_list_value(value, rule)
             spelled = prefix ? "#{prefix}:#{name}" : name
-            element.set_attribute(spelled,
+            set_attribute(element, spelled,
                                   scalar_text(value, attr, reg || register).to_s)
           end
 
@@ -2347,7 +2547,7 @@ module Lutaml
                 (ns_ctx && ns_ctx.spelled_prefix(form).nil?)
               if default_spelled && scope.root_default && !scope.blank &&
                   !(scope.pretty && scope.done)
-                child.set_attribute("xmlns", "")
+                set_attribute(child, "xmlns", "")
                 scope.done = true
                 BlankScope.new(scope.root_default, true, scope.pretty,
                                prefixes: scope.prefixes,
@@ -2373,14 +2573,14 @@ module Lutaml
             if prefix.nil?
               return if scope.default == uri
 
-              child.set_attribute("xmlns", uri)
+              set_attribute(child, "xmlns", uri)
               BlankScope.new(scope.root_default || uri, false, scope.pretty,
                              default: uri, prefixes: scope.prefixes,
                              element_form: scope.element_form)
             else
               return if scope.prefixes[prefix] == uri
 
-              child.set_attribute("xmlns:#{prefix}", uri)
+              set_attribute(child, "xmlns:#{prefix}", uri)
               BlankScope.new(scope.root_default, false, scope.pretty,
                              default: scope.default,
                              prefixes: scope.prefixes.merge(prefix => uri),
@@ -2407,18 +2607,27 @@ module Lutaml
 
           def add_leaf(element, name, value, doc, attrs: nil, cdata: false,
                        xsi_nil: false, escape_entities: false)
-            child = element.create_child(name)
-            attrs&.each { |k, v| child[k.to_s] = v.to_s }
+            child = create_child(element, name, attrs)
             if xsi_nil
-              child.set_attribute("xsi:nil", "true")
+              set_attribute(child, "xsi:nil", "true")
               declare_xsi_prefix(doc)
             end
             # An uninitialized value rendered under its value_map is an
             # empty element (the interpretive serialize_value yields no
             # text for it).
             if !value.nil? && !::Lutaml::Model::Utils.uninitialized?(value)
-              append_text(child, value.to_s, doc, cdata: cdata,
-                                                  escape_entities: escape_entities)
+              payload = value.to_s
+              if !cdata && defined?(::Leptris::XML::NATIVE_FAST) &&
+                  ::Leptris::XML::Native.respond_to?(:set_binding_text)
+                payload = ::Moxml.preprocess_entities(payload) unless
+                  escape_entities
+                ::Leptris::XML::Native.set_binding_text(
+                  child.document, child.c_address, payload
+                )
+              else
+                append_text(child, payload, doc, cdata: cdata,
+                                                 escape_entities: escape_entities)
+              end
             end
             child
           end
@@ -2472,22 +2681,27 @@ module Lutaml
           # and apply_nil_marker contract): :xsi_nil (one leaf carrying
           # xsi:nil="true"), :blank (one bare leaf), or nil (nothing).
           def placeholder_for(rule, value)
+            if value.nil?
+              mode = rule.value_map(:to)[:nil]
+              return :xsi_nil if mode == :nil
+              return :blank if %i[blank empty].include?(mode)
+
+              return nil
+            end
+            return nil unless ::Lutaml::Model::Utils.uninitialized?(value) ||
+              ::Lutaml::Model::Utils.empty?(value)
+
             to_map = rule.value_map(:to)
-            mode = if ::Lutaml::Model::Utils.uninitialized?(value)
-                     # An uninitialized value its value_map renders: the
-                     # interpretive apply_nil_marker_for_uninitialized
-                     # marks xsi:nil under :nil, else emits a bare leaf.
-                     to_map[:omitted] == :nil ? :nil : :blank
-                   elsif value.nil?
-                     to_map[:nil]
-                   elsif ::Lutaml::Model::Utils.empty?(value)
-                     to_map[:empty]
-                   else
-                     return nil
-                   end
+            if ::Lutaml::Model::Utils.uninitialized?(value)
+              # An uninitialized value its value_map renders: the
+              # interpretive apply_nil_marker_for_uninitialized
+              # marks xsi:nil under :nil, else emits a bare leaf.
+              return to_map[:omitted] == :nil ? :xsi_nil : :blank
+            end
+
+            mode = to_map[:empty]
             return :xsi_nil if mode == :nil
             return :blank if mode == :blank
-            return :blank if value.nil? && mode == :empty
 
             nil
           end
@@ -2496,7 +2710,8 @@ module Lutaml
           # the render-policy placeholder and the coverage pre-check
           # decide what the ops lane cannot serve.
           public :order_entry?, :ordered_walk?, :placeholder_for, :order_uncovered?,
-                 :stored_declarations_uncovered?, :shared_name_partition?
+                 :stored_declarations_uncovered?, :shared_name_partition?,
+                 :collect_tree_uris, :collect_tree_forms
 
           # Whether a row's value reaches the output at all — the
           # interpretive should_skip_value? contract (RenderPolicy): an
@@ -2510,13 +2725,13 @@ module Lutaml
               return false if instance.nil?
             end
 
-            to_map = rule.value_map(:to)
             if ::Lutaml::Model::Utils.uninitialized?(value)
+              to_map = rule.value_map(:to)
               return !(to_map[:omitted].nil? || to_map[:omitted] == :omitted)
             elsif value.nil?
-              return to_map[:nil] != :omitted
+              return rule.value_map(:to)[:nil] != :omitted
             elsif ::Lutaml::Model::Utils.empty?(value)
-              return to_map[:empty] != :omitted
+              return rule.value_map(:to)[:empty] != :omitted
             end
 
             rule.render?(value, instance)

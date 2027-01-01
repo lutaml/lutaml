@@ -20,6 +20,9 @@ module Lutaml
     #   needs = collector.collect(model_instance, mapping)
     #
     class NamespaceCollector
+      PRESENCE_PARAMETERS_CACHE = :lutaml_namespace_presence_parameters
+      ELEMENT_PARAMETERS_CACHE = :lutaml_namespace_element_parameters
+
       # Initialize collector with register for type resolution
       #
       # @param register [Symbol] the register ID for type resolution
@@ -261,30 +264,109 @@ module Lutaml
         return :unshaped unless item.is_a?(::Lutaml::Model::Serialize) &&
           mapping.is_a?(Lutaml::Xml::Mapping) && depth.positive?
 
-        sig = {}
-        attributes = item.class.attributes
-        mapping.elements.each do |rule|
-          next unless attributes.key?(rule.to)
+        parameters = presence_parameters_for(item.class, mapping)
+        mask = 0
+        nested = nil
+        parameters.each do |attr_name, is_nested, child_mapping, bit, skip_untouched|
+          next if skip_untouched && item.lutaml_attribute_untouched?(attr_name)
 
-          value = item.public_send(rule.to)
+          value = item.public_send(attr_name)
           value = value.collection if value.is_a?(Lutaml::Model::Collection)
-          if value.nil? || (value.is_a?(Array) && value.empty?) ||
-              ::Lutaml::Model::Utils.uninitialized?(value)
-            sig[rule.to] = :absent
-            next
-          end
-          child_type = attributes[rule.to]&.type(effective_register_for(item.class))
-          if child_type.is_a?(Class) && child_type < Lutaml::Model::Serialize
-            child_mapping = child_type.mappings_for(:xml)
-            members = value.is_a?(Array) ? value : [value]
-            sig[rule.to] = members.map do |member|
-              presence_signature(member, child_mapping, depth - 1)
-            end
-          else
-            sig[rule.to] = :value
-          end
+          next if value.nil? || (value.is_a?(Array) && value.empty?) ||
+            ::Lutaml::Model::Utils.uninitialized?(value)
+
+          mask |= bit
+          next unless is_nested
+
+          members = value.is_a?(Array) ? value : [value]
+          child_sigs = if child_mapping && depth > 1
+                         members.map do |member|
+                           presence_signature(member, child_mapping, depth - 1)
+                         end
+                       else
+                         ::Array.new(members.length, :unshaped)
+                       end
+          (nested ||= []) << child_sigs
         end
-        sig
+        nested ? [mask, nested] : mask
+      end
+
+      # Per-(class, mapping) parameter list for presence_signature: the
+      # mapping's attribute readers, nested-model flag, child mapping
+      # and presence bit. Cached per Ractor across serializations and
+      # validated against the mapping's elements array and the class's
+      # attribute table, so a dynamically redefined mapping rebuilds.
+      def presence_parameters_for(item_class, mapping)
+        parameters_cache = Lutaml::Context.current.fetch(
+          PRESENCE_PARAMETERS_CACHE,
+        ) { {} }
+        by_register = parameters_cache[@register] ||= {}
+        per_class = by_register[item_class] ||=
+          {}.compare_by_identity
+        attributes = item_class.attributes
+        elements = mapping.elements
+        entry = per_class[mapping]
+        if entry && entry[0].equal?(elements) && entry[1].equal?(attributes)
+          return entry[2]
+        end
+
+        register = effective_register_for(item_class)
+        parameters = elements.filter_map do |rule|
+          attr = attributes[rule.to]
+          next unless attr
+
+          child_type = attr.type(register)
+          skip_untouched =
+            attr.default_kind == :none && !attr.derived? &&
+            rule.custom_methods.empty? && rule.delegate.nil? &&
+            attr.delegate.nil?
+          if child_type.is_a?(Class) &&
+              child_type < Lutaml::Model::Serialize
+            [rule.to, true, child_type.mappings_for(:xml), nil, skip_untouched]
+          else
+            [rule.to, false, nil, nil, skip_untouched]
+          end
+        end.each_with_index.map do |(attr_name, nested, child_mapping, _bit, skip_untouched), index|
+          [attr_name, nested, child_mapping, 1 << index, skip_untouched]
+        end.freeze
+        parameters_cache.clear if parameters_cache.size >= 1024
+        per_class[mapping] = [elements, attributes, parameters]
+        parameters
+      end
+
+      # Per-(class, mapping) element-rule descriptors for
+      # collect_internal: rule, attribute definition and the untouched
+      # skip predicate, validated against the mapping's elements array
+      # and the class's attribute table.
+      def element_parameters_for(mapper_class, mapping, attributes,
+                                 attribute_register)
+        parameters_cache = Lutaml::Context.current.fetch(
+          ELEMENT_PARAMETERS_CACHE,
+        ) { {} }
+        by_register = parameters_cache[attribute_register] ||= {}
+        per_class = by_register[mapper_class] ||=
+          {}.compare_by_identity
+        elements = mapping.elements
+        entry = per_class[mapping]
+        if entry && entry[0].equal?(elements) && entry[1].equal?(attributes)
+          return entry[2]
+        end
+
+        has_attributes = attributes&.any?
+        parameters = elements.filter_map do |rule|
+          attr_def = attributes[rule.to] if has_attributes
+          has_ns = rule.namespace_set? && rule.namespace_class
+          next unless attr_def || has_ns
+
+          skip_untouched = attr_def &&
+            attr_def.default_kind == :none && !attr_def.derived? &&
+            rule.custom_methods.empty? && rule.delegate.nil? &&
+            attr_def.delegate.nil? && !rule.render_default
+          [rule, attr_def, skip_untouched]
+        end.freeze
+        parameters_cache.clear if parameters_cache.size >= 1024
+        per_class[mapping] = [elements, attributes, parameters]
+        parameters
       end
 
       # Internal collection method
@@ -411,21 +493,24 @@ module Lutaml
           # ==================================================================
           # PHASE 4: ELEMENT NAMESPACE COLLECTION & RECURSION
           # ==================================================================
-          mapping.elements.each do |elem_rule|
+          element_parameters_for(mapper_class, mapping, attributes,
+                                 attribute_register).each do |elem_rule, attr_def, skip_untouched|
             # Collect explicit element namespace if set
             if elem_rule.namespace_set? && elem_rule.namespace_class
               validate_namespace_class(elem_rule.namespace_class)
               track_namespace(needs, elem_rule.namespace_class, :elements)
             end
 
-            next unless attributes&.any?
-
-            attr_def = attributes[elem_rule.to]
             next unless attr_def
 
             # Get child instance BEFORE adding Type ref
             child_instance = if element.is_a?(Lutaml::Model::Serialize) && element.class.attributes.key?(elem_rule.to)
-                               element.public_send(elem_rule.to)
+                               if skip_untouched &&
+                                   element.lutaml_attribute_untouched?(elem_rule.to)
+                                 nil
+                               else
+                                 element.public_send(elem_rule.to)
+                               end
                              end
 
             # An absent child of a real instance contributes no namespace
