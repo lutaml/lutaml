@@ -1452,7 +1452,7 @@ _effective_register)
         per_class = store[model_class.object_id] # rubocop:disable Lint/HashCompareByIdentity
         unless per_class
           per_class = if Lutaml::Context.main?
-                        Concurrent::Map.new
+                        Lutaml::Model::RuntimeCompatibility::ThreadSafeMap.new
                       else
                         {}
                       end

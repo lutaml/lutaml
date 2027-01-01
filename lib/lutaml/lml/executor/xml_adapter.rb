@@ -48,6 +48,7 @@ module Lutaml
             path = imp.file
             return [] unless File.exist?(path)
 
+            Lutaml::Xml.configure_moxml!
             doc = Moxml.parse(File.read(path))
             selector = attribute_value(imp.attributes, "where") || DEFAULT_SELECTOR
 
@@ -85,6 +86,7 @@ module Lutaml
           # configurable root. lutaml handles per-record
           # serialization via the generated XML mapping.
           def build_export_xml(instances, options)
+            Lutaml::Xml.configure_moxml!
             doc = Moxml.parse("<#{options[:root]}/>")
             root = doc.root
 

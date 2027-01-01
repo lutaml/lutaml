@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-Lutaml::Model::RuntimeCompatibility.require_native("digest")
-
 module Lutaml
   module Model
     module Serialize
@@ -47,6 +45,7 @@ module Lutaml
         UNMARSHALABLE_IVAR = :@__lutaml_conversion_cache_unmarshalable
 
         def cache_conversions
+          Lutaml::Model::RuntimeCompatibility.require_native("digest")
           Lutaml::Context.define_shareable_singleton_method(
             self, :conversion_caching_enabled?
           ) { true }
@@ -114,6 +113,7 @@ module Lutaml
         def conversion_cache_key(kind, format, payload, options)
           register = extract_register_id(options[:register])
           adapter = AdapterResolver.adapter_for(format)
+          Lutaml::Model::RuntimeCompatibility.require_native("digest")
           digest = ::Digest::SHA256.hexdigest(payload)
 
           "#{kind}:#{name}/#{object_id}:#{format}:#{register}:#{adapter}:#{digest}"

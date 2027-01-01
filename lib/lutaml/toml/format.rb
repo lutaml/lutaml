@@ -7,11 +7,13 @@
 
 require "lutaml/model/runtime_compatibility"
 require_relative "../key_value/format"
-require_relative "adapter"
 
 module Lutaml
   module Toml
     class Error < StandardError; end
+
+    autoload :Adapter, "#{__dir__}/adapter"
+    autoload :Type, "#{__dir__}/type"
 
     # Convenience aliases for common classes at the module level
     # Allows Lutaml::Toml::Mapping to resolve to Lutaml::Toml::Adapter::Mapping
@@ -25,11 +27,12 @@ module Lutaml
   end
 end
 
+lazy = Lutaml::Model::FormatRegistry.method(:lazy_constant)
 Lutaml::Model::FormatRegistry.register(
   :toml,
-  mapping_class: Lutaml::Toml::Adapter::Mapping,
+  mapping_class: lazy.call("Lutaml::Toml::Adapter::Mapping"),
   adapter_class: nil,
-  transformer: Lutaml::Toml::Adapter::Transform,
+  transformer: lazy.call("Lutaml::Toml::Adapter::Transform"),
   key_value: true,
   adapter_options: {
     available: %i[teptris tomlib toml_rb],
@@ -37,8 +40,10 @@ Lutaml::Model::FormatRegistry.register(
   },
 )
 
-require_relative "type/serializers"
-Lutaml::Toml::Type::Serializers.register_all!
+Lutaml::Model::Type::Value.register_lazy_format_type_serializers(
+  :toml,
+  "Lutaml::Toml::Type::Serializers",
+)
 
 # Auto-detection is now handled lazily by AdapterResolver on first use.
 # No eager adapter selection at require time.

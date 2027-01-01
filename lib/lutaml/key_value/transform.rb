@@ -268,7 +268,8 @@ module Lutaml
             session&.each do |built_key, result|
               next unless built || (built == false && result == false)
 
-              KV_GROUP_PLANS.put_if_absent(built_key, result)
+              stored = KV_GROUP_PLANS.put_if_absent(built_key, result)
+              built = stored if built_key.equal?(key)
             end
           end
         end

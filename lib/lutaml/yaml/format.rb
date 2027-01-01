@@ -11,14 +11,16 @@ module Lutaml
 
     autoload :Adapter, "#{__dir__}/adapter"
     autoload :Schema, "#{__dir__}/schema"
+    autoload :Type, "#{__dir__}/type"
   end
 end
 
+lazy = Lutaml::Model::FormatRegistry.method(:lazy_constant)
 Lutaml::Model::FormatRegistry.register(
   :yaml,
-  mapping_class: Lutaml::Yaml::Adapter::Mapping,
-  adapter_class: Lutaml::Yaml::Adapter::StandardAdapter,
-  transformer: Lutaml::Yaml::Adapter::Transform,
+  mapping_class: lazy.call("Lutaml::Yaml::Adapter::Mapping"),
+  adapter_class: lazy.call("Lutaml::Yaml::Adapter::StandardAdapter"),
+  transformer: lazy.call("Lutaml::Yaml::Adapter::Transform"),
   key_value: true,
   adapter_options: {
     available: %i[standard standard_yaml yeptris],
@@ -27,5 +29,7 @@ Lutaml::Model::FormatRegistry.register(
   stream_methods: true,
 )
 
-require_relative "type/serializers"
-Lutaml::Yaml::Type::Serializers.register_all!
+Lutaml::Model::Type::Value.register_lazy_format_type_serializers(
+  :yaml,
+  "Lutaml::Yaml::Type::Serializers",
+)

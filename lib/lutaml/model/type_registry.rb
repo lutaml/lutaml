@@ -28,17 +28,38 @@ module Lutaml
     class TypeRegistry
       attr_reader :types
 
+      # Shareable lazy reference to a built-in type class by fully
+      # qualified constant name. Built-in types register through this
+      # instead of resolving every class at definition time, so a
+      # process loads only the type files it actually uses. Frozen and
+      # self-contained, so the main Ractor's snapshot can carry it to
+      # worker Ractors unchanged; #call resolves the constant on first
+      # lookup.
+      class LazyClass
+        attr_reader :name
+
+        def initialize(name)
+          @name = name.to_s.freeze
+          freeze
+        end
+
+        def call
+          Object.const_get(@name)
+        end
+      end
+
       # Initialize a new empty TypeRegistry
       def initialize
         @types = {}
       end
 
       # Register a type class with a given name.
-      # Accepts a Class for eager registration or a Proc for lazy registration.
+      # Accepts a Class for eager registration, a Proc for lazy
+      # registration, or a LazyClass reference for a built-in type.
       #
       # @param name [Symbol, String] The name to register the type under
-      # @param klass [Class, Proc] The type class, or a Proc returning it lazily
-      # @return [Class, Proc] The registered value
+      # @param klass [Class, Proc, LazyClass] The type class, or a lazy reference
+      # @return [Class, Proc, LazyClass] The registered value
       #
       # @example Eager registration
       #   registry.register(:custom_text, MyCustomText)
@@ -57,7 +78,8 @@ module Lutaml
       end
 
       # Look up a type class by name. If the type was registered as a Proc
-      # (lazy registration), the Proc is called and the result is cached.
+      # or LazyClass (lazy registration), it is called and the result is
+      # cached in place.
       #
       # @param name [Symbol, String] The name of the type to look up
       # @return [Class, nil] The type class, or nil if not found
@@ -69,7 +91,7 @@ module Lutaml
         key = name.to_sym
         value = @types[key]
 
-        if value.is_a?(Proc)
+        if value.is_a?(Proc) || value.is_a?(LazyClass)
           resolved = value.call
           @types[key] = resolved
           resolved

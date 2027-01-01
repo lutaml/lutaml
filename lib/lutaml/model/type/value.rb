@@ -12,6 +12,22 @@ module Lutaml
       end
     end.cache
 
+    # Isolated holder for lazy format type-serializer loaders: format
+    # entry files register the serializer module's constant name here
+    # instead of loading it (and the type classes it references) at
+    # require time. The map is frozen and shareable across Ractors.
+    FORMAT_SERIALIZER_LOADERS = ::Class.new do
+      class << self
+        def loaders
+          @loaders ||= {}.freeze
+        end
+
+        def register(format, constant_name)
+          @loaders = loaders.merge(format => constant_name).freeze
+        end
+      end
+    end
+
     module Type
       # Base class for all value types
       class Value
@@ -63,6 +79,16 @@ module Lutaml
             @register = register_id
           end
 
+          # Register a format's serializer module to load lazily on the
+          # first serializer lookup for that format.
+          #
+          # @param format [Symbol] the format (e.g., :json)
+          # @param constant_name [String] fully qualified module with register_all!
+          def register_lazy_format_type_serializers(format, constant_name)
+            FORMAT_SERIALIZER_LOADERS.register(format,
+                                               constant_name.to_s.freeze)
+          end
+
           # Register a custom type serializer for a specific format and type class.
           # Format plugins call this at load time to register their custom serialization logic.
           #
@@ -72,8 +98,13 @@ module Lutaml
           # @param from [Proc, nil] custom class deserialization proc (receives the raw value)
           def register_format_type_serializer(format, type_class, to: nil,
 from: nil)
-            entry = { to: to, from: from }.compact
             key = [format, type_class].freeze
+            if Lutaml::Context.current.read(:__lutaml_lazy_serializer_format__) ==
+                format
+              existing = existing_format_type_serializer(key)
+              return existing if existing
+            end
+            entry = { to: to, from: from }.compact
             if Lutaml::Context.main?
               begin
                 @format_type_serializers = Lutaml::Context.publish(
@@ -108,6 +139,7 @@ from: nil)
           # @param type_class [Class] the type class to look up
           # @return [Hash, nil] { to: Proc, from: Proc } or nil
           def format_type_serializer_for(format, type_class)
+            ensure_format_type_serializers_loaded(format)
             # Hot path: memoized per format -> class with NO key
             # allocation — the previous [format, class] array key
             # allocated on every lookup (2k arrays per 200 serializes in
@@ -273,6 +305,40 @@ from: nil)
           end
 
           private
+
+          # Load a format's serializer module on first lookup. Entries
+          # registered before this runs (consumer overrides) win: the
+          # loader flag makes register_format_type_serializer keep them.
+          def ensure_format_type_serializers_loaded(format)
+            constant_name = FORMAT_SERIALIZER_LOADERS.loaders[format]
+            return nil unless constant_name
+
+            loaded = Lutaml::Context.local(:__lutaml_lazy_serializer_formats__, {})
+            return nil if loaded[format]
+
+            serializer = Object.const_get(constant_name)
+            context = Lutaml::Context.current
+            context.write(:__lutaml_lazy_serializer_format__, format)
+            begin
+              serializer.register_all!
+            ensure
+              context.delete(:__lutaml_lazy_serializer_format__)
+            end
+            loaded[format] = true
+            nil
+          end
+
+          def existing_format_type_serializer(key)
+            existing = @format_type_serializers[key]
+            existing ||= @main_only_format_type_serializers&.[](key)
+            return existing if existing
+            return nil if Lutaml::Context.main?
+
+            worker = Lutaml::Context.local_read(
+              :__lutaml_format_type_serializers__,
+            )
+            worker&.[](key)
+          end
 
           # Build a shareable copy of a serializer entry that could not be
           # shared as-is. Ruby 4.0+ can rebind a lambda/proc whose only

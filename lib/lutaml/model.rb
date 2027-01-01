@@ -331,6 +331,12 @@ module Lutaml
   def self.warm_for_ractors!
     return nil unless Context.main?
 
+    # Apply the lenient XML namespace-validation setting on this
+    # (main) Ractor before workers spawn: the Moxml config snapshot
+    # workers seed from then carries :lenient, and no worker has to
+    # probe the XML engine stack itself.
+    Xml.configure_moxml! if defined?(Lutaml::Xml)
+
     seen = {}.compare_by_identity
     ractor_warm_namespaces.each do |namespace|
       warm_autoloads(namespace, seen, 3)

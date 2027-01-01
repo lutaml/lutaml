@@ -39,6 +39,7 @@ module Lutaml
     module Type
       autoload :ValueXmlMapping, "#{__dir__}/type/value_xml_mapping"
       autoload :Configurable, "#{__dir__}/type/configurable"
+      autoload :Serializers, "#{__dir__}/type/serializers"
     end
 
     # XML Serialization modules
@@ -116,7 +117,35 @@ module Lutaml
     # adapter name (#1224).
     #
     # @return [Symbol] a Moxml adapter name (:nokogiri, :leptris, ...)
+    # Namespace identifier validation:
+    # - URIs (http://..., urn:...) are valid namespace names per W3C XML
+    #   Namespaces (RFC 3986). URNs are first-class identifiers (RFC 8141).
+    # - Non-URI identifiers (e.g., FPIs like "-//OASIS//...") are also
+    #   accepted for compatibility, though not spec-compliant.
+    # Use lenient mode to support FPIs and non-standard identifiers.
+    #
+    # Deferred from require time: Moxml::Config.default probes the XML
+    # engines to pick its default adapter, which loads leptris, ffi,
+    # moxml's adapter lane and diagnostics — the whole XML engine stack
+    # — for every consumer that merely requires lutaml/model. Every
+    # Lutaml XML entry point calls this before constructing a Moxml
+    # context; the setting is applied once per Ractor. Main publishes
+    # the Moxml config snapshot so workers seeded after it inherit
+    # :lenient; Lutaml.warm_for_ractors! applies it on the main Ractor
+    # before workers spawn.
+    def self.configure_moxml!
+      runtime = Lutaml::Context.runtime
+      return nil if runtime.read(:__lutaml_moxml_configured__)
+
+      Moxml.configure do |config|
+        config.namespace_validation_mode = :lenient
+      end
+      runtime.write(:__lutaml_moxml_configured__, true)
+      nil
+    end
+
     def self.moxml_engine
+      configure_moxml!
       type = Lutaml::Model::Config.xml_adapter_type
       engine = if type.nil? || type == :moxml
                  Moxml::Config.default.adapter_name
@@ -203,13 +232,14 @@ module Lutaml
 end
 
 # Register XML format with the model's format registry
+lazy = Lutaml::Model::FormatRegistry.method(:lazy_constant)
 Lutaml::Model::FormatRegistry.register(
   :xml,
-  mapping_class: Lutaml::Xml::Mapping,
+  mapping_class: lazy.call("Lutaml::Xml::Mapping"),
   adapter_class: nil,
-  transformer: Lutaml::Xml::Transform,
-  adapter_loader: Lutaml::Xml::AdapterLoader,
-  castable_type: Lutaml::Xml::XmlElement,
+  transformer: lazy.call("Lutaml::Xml::Transform"),
+  adapter_loader: lazy.call("Lutaml::Xml::AdapterLoader"),
+  castable_type: lazy.call("Lutaml::Xml::XmlElement"),
   key_value: false,
   error_types: %w[
     Moxml::ParseError
@@ -302,8 +332,14 @@ if RUBY_ENGINE == "truffleruby"
 end
 
 # Register XML-specific attribute override warning names
-Lutaml::Model::Attribute.format_specific_warn_names.push(:element_order,
-                                                         :schema_location, :encoding, :doctype, :ordered?, :mixed?)
+Lutaml::Model::FormatRegistry.add_attribute_warn_names(
+  :element_order,
+  :schema_location,
+  :encoding,
+  :doctype,
+  :ordered?,
+  :mixed?,
+)
 
 # Prepend XML-specific Collection overrides (unwrapped collection handling for XML)
 require_relative "serialization/collection_ext"
@@ -311,9 +347,11 @@ Lutaml::Model::Collection.singleton_class.prepend(
   Lutaml::Xml::Serialization::CollectionExt,
 )
 
-# Register XML type serializers
-require_relative "type/serializers"
-Lutaml::Xml::Type::Serializers.register_all!
+# Register XML type serializers (loaded on the first XML lookup)
+Lutaml::Model::Type::Value.register_lazy_format_type_serializers(
+  :xml,
+  "Lutaml::Xml::Type::Serializers",
+)
 
 # Register XML schema methods (inside Schema.class_eval so the
 # defining blocks carry Schema's shareable module self for Ractor use).
@@ -361,13 +399,3 @@ require_relative "w3c"
 # Auto-detection is now handled lazily by AdapterResolver on first use.
 # No eager adapter selection at require time — libraries can configure
 # their preferred adapter before any XML operations occur.
-
-# Namespace identifier validation:
-# - URIs (http://..., urn:...) are valid namespace names per W3C XML
-#   Namespaces (RFC 3986). URNs are first-class identifiers (RFC 8141).
-# - Non-URI identifiers (e.g., FPIs like "-//OASIS//...") are also
-#   accepted for compatibility, though not spec-compliant.
-# Use lenient mode to support FPIs and non-standard identifiers.
-Moxml.configure do |config|
-  config.namespace_validation_mode = :lenient
-end

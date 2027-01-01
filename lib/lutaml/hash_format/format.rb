@@ -10,14 +10,16 @@ module Lutaml
     class Error < StandardError; end
 
     autoload :Adapter, "#{__dir__}/adapter"
+    autoload :Type, "#{__dir__}/type"
   end
 end
 
+lazy = Lutaml::Model::FormatRegistry.method(:lazy_constant)
 Lutaml::Model::FormatRegistry.register(
   :hash,
-  mapping_class: Lutaml::HashFormat::Adapter::Mapping,
-  adapter_class: Lutaml::HashFormat::Adapter::StandardAdapter,
-  transformer: Lutaml::HashFormat::Adapter::Transform,
+  mapping_class: lazy.call("Lutaml::HashFormat::Adapter::Mapping"),
+  adapter_class: lazy.call("Lutaml::HashFormat::Adapter::StandardAdapter"),
+  transformer: lazy.call("Lutaml::HashFormat::Adapter::Transform"),
   key_value: true,
   adapter_options: {
     available: %i[standard standard_hash],
@@ -25,5 +27,7 @@ Lutaml::Model::FormatRegistry.register(
   },
 )
 
-require_relative "type/serializers"
-Lutaml::HashFormat::Type::Serializers.register_all!
+Lutaml::Model::Type::Value.register_lazy_format_type_serializers(
+  :hash,
+  "Lutaml::HashFormat::Type::Serializers",
+)

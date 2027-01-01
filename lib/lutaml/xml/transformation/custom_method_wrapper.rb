@@ -78,6 +78,7 @@ module Lutaml
 
       def add_xml_fragment_or_raw_content(parent, fragment_string)
         require "moxml" unless defined?(Moxml)
+        Lutaml::Xml.configure_moxml!
         fragment_doc = begin
           Moxml.new.parse(fragment_string, fragment: true)
         rescue Moxml::ParseError

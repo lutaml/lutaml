@@ -100,17 +100,23 @@ module Lutaml
         g_day: "Lutaml::Model::Type::GDay",
       }.freeze
 
-      BUILTIN_CLASSES =
-        TYPE_CODES.each_value.map { |type_class_name| const_get(type_class_name) }.freeze
+      # Fully qualified names of the built-in type classes. Membership is
+      # checked by class name so Type.builtin? never resolves every type
+      # file (the eager BUILTIN_CLASSES constant loaded all 37 at once).
+      BUILTIN_CLASS_NAMES =
+        TYPE_CODES.each_value.to_h { |name| [name, true] }.freeze
 
       class << self
         # @param type [Class] a candidate type class
         # @return [Boolean] whether the class is one of the built-ins
         def builtin?(type)
-          BUILTIN_CLASSES.include?(type)
+          type.is_a?(Class) && BUILTIN_CLASS_NAMES.key?(type.name)
         end
 
         # Register all built-in types into any TypeRegistry.
+        #
+        # Each built-in registers as a lazy reference resolved on first
+        # lookup, so a process loads only the type files it uses.
         #
         # This method is used by the new type resolution architecture.
         # It does NOT depend on the Type module's internal @registry.
@@ -123,10 +129,8 @@ module Lutaml
         #   Type.register_builtin_types_in(registry)
         #   registry.lookup(:string)  #=> Lutaml::Model::Type::String
         def register_builtin_types_in(registry)
-          TYPE_CODES.each do |type_name, type_class_name|
-            # Resolve the class constant directly (not via @registry)
-            type_class = const_get(type_class_name)
-            registry.register(type_name, type_class)
+          builtin_registry.each do |type_name, lazy_class|
+            registry.register(type_name, lazy_class)
           end
         end
 
@@ -135,9 +139,12 @@ module Lutaml
         # @deprecated Use {register_builtin_types_in} instead
         # @return [void]
         def register_builtin_types
-          TYPE_CODES.each do |type_name, type_class|
-            register(type_name, const_get(type_class))
+          ensure_main_ractor!(:register)
+          @registry = registry.merge(builtin_registry).freeze
+          builtin_registry.each_key do |type_name|
+            Lutaml::Model::RegistrationEpoch.bump!(type_name)
           end
+          @registry
         end
 
         # Register a type in the Type module's internal registry.
@@ -147,7 +154,8 @@ module Lutaml
         # @return [void]
         # @raise [TypeError] If type_class is not a valid type class
         def register(type_name, type_class)
-          unless type_class < Value
+          unless type_class.is_a?(TypeRegistry::LazyClass) ||
+              (type_class.is_a?(Class) && type_class < Value)
             raise TypeError,
                   "class '#{type_class}' is not a valid Lutaml::Model::Type::Value"
           end
@@ -156,13 +164,7 @@ module Lutaml
           # main Ractor republishes, and a worker cannot write the
           # module's ivar — fail with the instruction instead of Ruby's
           # raw refusal (lutaml/lutaml#1905).
-          unless Lutaml::Context.main?
-            raise Lutaml::Model::Error,
-                  "Type.register is main-Ractor setup: a non-main Ractor " \
-                  "cannot register the type :#{type_name}. Register the " \
-                  "type in the main Ractor — before spawning workers — " \
-                  "and use the registered type from the workers"
-          end
+          ensure_main_ractor!(:register)
 
           @registry = registry.merge(type_name.to_sym => type_class).freeze
           Lutaml::Model::RegistrationEpoch.bump!(type_name) if defined?(Lutaml::Model::RegistrationEpoch)
@@ -177,7 +179,7 @@ module Lutaml
         def lookup(type_name)
           return type_name if type_name.is_a?(Class)
 
-          klass = registry[type_name.to_sym]
+          klass = resolve_entry(registry[type_name.to_sym])
 
           raise UnknownTypeError.new(type_name) unless klass
 
@@ -192,11 +194,11 @@ module Lutaml
         def lookup_ignoring_fallback(type_name)
           return type_name if type_name.is_a?(Class)
 
-          registry[type_name.to_sym]
+          resolve_entry(registry[type_name.to_sym])
         end
 
         def registry
-          @registry ||= {}.freeze
+          @registry ||= builtin_registry
         end
 
         # Cast a value to the specified type.
@@ -220,11 +222,32 @@ module Lutaml
 
           lookup(type).serialize(value)
         end
+
+        private
+
+        # Frozen map of type name => LazyClass reference. Memoized so
+        # every context shares the same lazy references and the map is
+        # shareable with worker Ractors.
+        def builtin_registry
+          @builtin_registry ||= TYPE_CODES.to_h do |type_name, class_name|
+            [type_name, TypeRegistry::LazyClass.new(class_name)]
+          end.freeze
+        end
+
+        def resolve_entry(entry)
+          entry.is_a?(TypeRegistry::LazyClass) ? entry.call : entry
+        end
+
+        def ensure_main_ractor!(action)
+          return if Lutaml::Context.main?
+
+          raise Lutaml::Model::Error,
+                "Type.#{action} is main-Ractor setup: a non-main Ractor " \
+                "cannot register a type. Register the " \
+                "type in the main Ractor — before spawning workers — " \
+                "and use the registered type from the workers"
+        end
       end
     end
   end
 end
-
-# Register built-in types in Type module's internal registry
-# (for backward compatibility)
-Lutaml::Model::Type.register_builtin_types

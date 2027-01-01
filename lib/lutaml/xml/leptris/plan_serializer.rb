@@ -2208,6 +2208,7 @@ module Lutaml
           def append_raw_fragment(node, content, doc)
             return if content.nil? || content.empty?
 
+            Lutaml::Xml.configure_moxml!
             content = content.to_s unless content.is_a?(::String)
             parsed = raw_fragment_context.parse(
               "<fragment>#{content}</fragment>",

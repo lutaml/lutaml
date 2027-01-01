@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "date"
+
 module Lutaml
   module Model
     class Attribute
@@ -154,12 +156,21 @@ module Lutaml
         end
       end
 
-      @format_specific_warn_names = WarnNamesList.new
+      @format_specific_warn_names = nil
       @shared_format_specific_warn_names = [].freeze
 
       def self.format_specific_warn_names
         if !defined?(Ractor) || Lutaml::Context.main?
-          @format_specific_warn_names ||= WarnNamesList.new
+          @format_specific_warn_names ||= begin
+            seeded = if defined?(Lutaml::Model::FormatRegistry)
+                       Lutaml::Model::FormatRegistry.attribute_warn_names
+                     else
+                       []
+                     end
+            list = WarnNamesList.new(seeded)
+            @shared_format_specific_warn_names = Lutaml::Context.publish(list.to_a)
+            list
+          end
         else
           @shared_format_specific_warn_names || [].freeze
         end
@@ -2125,5 +2136,9 @@ instance_object = nil)
         options[:polymorphic]&.is_a?(Array)
       end
     end
+
+    # Seed and publish the warn-name list at load time so worker Ractors
+    # read the same snapshot before any attribute is declared.
+    Attribute.format_specific_warn_names
   end
 end

@@ -29,11 +29,12 @@ module Lutaml
   end
 end
 
+lazy = Lutaml::Model::FormatRegistry.method(:lazy_constant)
 Lutaml::Model::FormatRegistry.register(
   :vformat,
-  mapping_class: Lutaml::Vformat::Mapping,
-  adapter_class: Lutaml::Vformat::Adapter,
-  transformer: Lutaml::Vformat::Transform,
+  mapping_class: lazy.call("Lutaml::Vformat::Mapping"),
+  adapter_class: lazy.call("Lutaml::Vformat::Adapter"),
+  transformer: lazy.call("Lutaml::Vformat::Transform"),
   error_types: [Lutaml::Vformat::Error],
   # LML's wire contract does not yet describe content-line mappings.
   lml_export: false,

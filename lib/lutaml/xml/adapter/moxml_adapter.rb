@@ -115,6 +115,7 @@ module Lutaml
           end
 
           def moxml_adapter_class
+            Lutaml::Xml.configure_moxml!
             config = ENGINE_CONFIGS.fetch(engine_name)
             if !defined?(Ractor) || Lutaml::Context.main?
               config[:requires].each { |path| require path }
