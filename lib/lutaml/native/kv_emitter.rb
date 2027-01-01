@@ -198,13 +198,14 @@ module Lutaml
             row = frame.rows[frame.row_index]
             frame.row_index += 1
             next if row.kind == :unmapped
+            next unless row.rule.serialize?
 
             attribute = row.attribute.to_sym
             next if frame.processed.key?(attribute)
 
             frame.processed[attribute] = true
             value = frame.instance.public_send(attribute)
-            render = row.rule.serialize? && row.rule.render?(value, frame.instance)
+            render = row.rule.render?(value, frame.instance)
             unless render
               if row.render_nil == "omit"
                 frame.result[attribute] = nil

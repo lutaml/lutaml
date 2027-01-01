@@ -35,6 +35,36 @@ module HydrateOnlyMapping
       map "rows", to: :rows
     end
   end
+
+  class HiddenRow < Lutaml::Model::Serializable
+    attribute :label, :string
+    attribute :source_offset, :integer
+
+    key_value do
+      map "label", to: :label
+      map "source_offset", to: :source_offset, serialize: false
+    end
+
+    def source_offset
+      raise "hydrate-only getter must not be read during emission"
+    end
+  end
+
+  class HiddenSheet < Lutaml::Model::Serializable
+    attribute :body, :string
+    attribute :source_offset, :integer
+    attribute :rows, HiddenRow, collection: true
+
+    key_value do
+      map "body", to: :body
+      map "source_offset", to: :source_offset, serialize: false
+      map "rows", to: :rows
+    end
+
+    def source_offset
+      raise "hydrate-only getter must not be read during emission"
+    end
+  end
 end
 
 RSpec.describe "hydrate-only mappings (serialize: false)" do
@@ -76,6 +106,22 @@ RSpec.describe "hydrate-only mappings (serialize: false)" do
     json = Yeptris::JSON.load(sheet.to_json)
     expect(json).not_to have_key("source_offset")
     expect(json["rows"]).to all(satisfy { |row| !row.key?("source_offset") })
+  end
+
+  it "does not read hydrate-only getters during large native emission" do
+    input = {
+      "body" => "hello",
+      "source_offset" => 42,
+      "rows" => (1..10).map do |i|
+        { "label" => "row-#{i}", "source_offset" => i }
+      end,
+    }
+    sheet = HydrateOnlyMapping::HiddenSheet.from_hash(input)
+
+    expect(sheet.to_hash).to eq(
+      "body" => "hello",
+      "rows" => (1..10).map { |i| { "label" => "row-#{i}" } },
+    )
   end
 
   it "keeps the mapping through deep-copied mappings" do
