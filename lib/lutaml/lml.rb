@@ -231,6 +231,7 @@ module Lutaml
 
     # Top-level autoloads
     autoload :Parser, "lutaml/lml/parser"
+    autoload :NativeParse, "lutaml/lml/native_parse"
     autoload :Pipeline, "lutaml/lml/pipeline"
     autoload :Preprocessor, "lutaml/lml/preprocessor"
     autoload :IncludeResolver, "lutaml/lml/include_resolver"

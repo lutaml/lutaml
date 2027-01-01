@@ -68,11 +68,17 @@ jobs:
       - name: Run native seam differential specs
         run: bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb
 
+      - name: Run native LML, grammar-lens and canonical differential specs
+        run: bundle exec rspec spec/lutaml/native_lml_differential_spec.rb
+
       - name: Emit the native bridge capability report
         run: bundle exec ruby -Ilib scripts/release/native_bridge.rb report --out native-bridge-report.json
 
       - name: Run the fused native KV benchmark gate
         run: bundle exec rake performance:native_kv
+
+      - name: Run the native LML/grammar/canonical benchmark gate
+        run: bundle exec ruby -Ilib bench/bench_native_lml.rb
 
       - name: Upload native bridge report
         uses: actions/upload-artifact@v4

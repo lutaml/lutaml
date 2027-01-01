@@ -10,11 +10,11 @@
     "magnus_version": "0.9.5",
     "rb_sys_version": "0.9.130",
     "minimum_extension_version": "0.1.0",
-    "default_features": [],
-    "optional_features": [
+    "default_features": [
       "grammar",
       "canon"
     ],
+    "optional_features": [],
     "cargo_toml": "ext/lutaml_rs_native/Cargo.toml",
     "cargo_lock": "ext/lutaml_rs_native/Cargo.lock",
     "ruby_seam": "lib/lutaml/native.rb",
@@ -108,45 +108,45 @@
     },
     {
       "atom": "lml_parse",
-      "status": "optional",
+      "status": "shipped",
       "lane": "lml_grammar_canon",
       "formats": [
         "lml"
       ],
-      "minimum_version": "0.1.0",
-      "issue": "https://github.com/lutaml/lutaml/issues/2139"
+      "minimum_version": "0.1.11",
+      "issue": null
     },
     {
       "atom": "grammar_lens",
-      "status": "optional",
+      "status": "shipped",
       "lane": "lml_grammar_canon",
       "formats": [
         "lml"
       ],
-      "minimum_version": "0.1.0",
-      "issue": "https://github.com/lutaml/lutaml/issues/2139"
+      "minimum_version": "0.1.11",
+      "issue": null
     },
     {
       "atom": "constrained_decoding",
-      "status": "optional",
+      "status": "shipped",
       "lane": "lml_grammar_canon",
       "formats": [
         "lml"
       ],
-      "minimum_version": "0.1.0",
-      "issue": "https://github.com/lutaml/lutaml/issues/2139"
+      "minimum_version": "0.1.11",
+      "issue": null
     },
     {
       "atom": "canonical_equivalence",
-      "status": "optional",
+      "status": "shipped",
       "lane": "lml_grammar_canon",
       "formats": [
         "xml",
         "json",
         "yaml"
       ],
-      "minimum_version": "0.1.0",
-      "issue": "https://github.com/lutaml/lutaml/issues/2139"
+      "minimum_version": "0.1.11",
+      "issue": null
     }
   ],
   "lanes": [
@@ -207,7 +207,7 @@
     },
     {
       "id": "lml_grammar_canon",
-      "status": "optional",
+      "status": "shipped",
       "formats": [
         "lml",
         "xml",
@@ -219,8 +219,7 @@
         "grammar_lens",
         "constrained_decoding",
         "canonical_equivalence"
-      ],
-      "issue": "https://github.com/lutaml/lutaml/issues/2139"
+      ]
     },
     {
       "id": "host_callbacks",
@@ -232,17 +231,23 @@
   ],
   "checks": {
     "shipped_capabilities": [
-      "kv_hydrate",
+      "canonical_equivalence",
+      "constrained_decoding",
+      "grammar_lens",
+      "graph",
       "kv_emit",
       "kv_fused",
-      "graph",
+      "kv_hydrate",
+      "lml_parse",
       "registry"
     ],
     "minimum_extension_version": "0.1.0",
     "documented_commands": [
       "ruby scripts/release/native_bridge.rb validate --docs",
       "bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb",
-      "bundle exec rake performance:native_kv"
+      "bundle exec rspec spec/lutaml/native_lml_differential_spec.rb",
+      "bundle exec rake performance:native_kv",
+      "bundle exec ruby -Ilib bench/bench_native_lml.rb"
     ]
   }
 }

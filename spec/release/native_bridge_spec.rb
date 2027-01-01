@@ -79,6 +79,16 @@ RSpec.describe Release::NativeBridge do
     end
   end
 
+  it "rejects Cargo.toml default feature drift" do
+    with_native_tree do |root|
+      cargo = File.join(root, "ext/lutaml_rs_native/Cargo.toml")
+      File.write(cargo, File.read(cargo).sub('default = ["grammar", "canon"]',
+                                             'default = ["grammar"]'))
+      expect(validate(root: root, docs: false).join("\n"))
+        .to include("Cargo.toml default features")
+    end
+  end
+
   it "rejects documentation that omits the pinned bridge markers" do
     with_native_tree do |root|
       docs = File.join(root, "docs/native-seam.adoc")

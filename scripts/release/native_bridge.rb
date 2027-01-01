@@ -111,6 +111,15 @@ module Release
         errors << "Cargo.toml omits optional feature #{feature}" unless cargo.match?(/^#{Regexp.escape(feature)}\s*=/)
       end
 
+      default_match = cargo.match(/^default\s*=\s*\[([^\]]*)\]/m)
+      declared_default = default_match ? default_match[1].scan(/"([^"]+)"/).flatten : []
+      if (ext["default_features"] || []).sort != declared_default.sort
+        errors << "Cargo.toml default features #{declared_default} do not match #{ext['default_features']}"
+      end
+      ext.fetch("default_features").each do |feature|
+        errors << "Cargo.toml omits default feature #{feature}" unless cargo.match?(/^#{Regexp.escape(feature)}\s*=/)
+      end
+
       lock_packages = lock.scan(/\[\[package\]\]\n(.*?)(?=\n\[\[package\]\]|\z)/m).map do |(block)|
         [block[/^name = "([^"]+)"/, 1], block[/^version = "([^"]+)"/, 1]]
       end

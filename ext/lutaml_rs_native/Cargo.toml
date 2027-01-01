@@ -2,7 +2,7 @@
 name = "lutaml-rs-native"
 version = "0.1.11"
 edition = "2021"
-rust-version = "1.85"
+rust-version = "1.86"
 publish = false
 
 [lib]
@@ -10,10 +10,12 @@ name = "lutaml_rs_native"
 crate-type = ["cdylib"]
 
 [features]
-# Grammar-lens and native LML-parse entries. Off by default so the default
-# build stays parsanol-free and rust-version 1.85 compatible (parsanol 1.8.x
-# declares rust-version 1.86).
-default = []
+# Shipped default: the KV/graph/registry lanes plus the native LML parser,
+# grammar-lens entries, constrained decoder and canon-rs canonical lane
+# (lutaml/lutaml#2139). `grammar` pulls parsanol, whose declared Rust floor
+# is 1.86; a build without these lanes can disable them with
+# `--no-default-features`.
+default = ["grammar", "canon"]
 grammar = ["lutaml-rs/grammar"]
 canon = ["lutaml-rs/canon"]
 

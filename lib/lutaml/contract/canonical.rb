@@ -37,7 +37,12 @@ module Lutaml
 
       module_function
 
-      # RFC 8785 canonical JSON text.
+      # RFC 8785 canonical JSON text. The Ruby `Canon::Json::JCS` lane is
+      # the cross-runtime reference (ECMAScript number spelling with
+      # ties-to-even). The bundled extension's canon-rs (pinned to 0.1.2
+      # by lutaml-rs 0.1.11) rounds exact float ties upward and is not
+      # faster than this serializer on measured contract trees, so this
+      # lane stays here (lutaml/lutaml-rs#233).
       def json(value)
         require_canon
         Canon::Json::JCS.canonicalize(value)
