@@ -492,7 +492,7 @@ context = nil, pre_cast: false)
 
       def self.parsed_assign_writer(model_class, target)
         writers = if Lutaml::Context.main?
-                    parsed_assign_writers
+                    PARSED_ASSIGN_WRITERS
                   else
                     Lutaml::Context.local(:__lutaml_parsed_assign_writers__, {})
                   end
@@ -510,15 +510,10 @@ context = nil, pre_cast: false)
       # that class's attribute, or nil when only a casting writer
       # exists (custom writers, reflective names, enum shorthands).
       # Class-level because mapping rules may be frozen (see the
-      # name-string note above TRANSFORM_DISPATCH). Lazily initialized so
-      # requiring lutaml/model does not load concurrent-ruby at startup;
+      # name-string note above TRANSFORM_DISPATCH). Concurrent::Map —
       # writes are idempotent (the same verdict is recomputed).
-      def self.parsed_assign_writers
-        @parsed_assign_writers ||= begin
-          Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-          Concurrent::Map.new
-        end
-      end
+      PARSED_ASSIGN_WRITERS =
+        Lutaml::Model::RuntimeCompatibility::LazyConcurrentMap.new
 
       def self.transform_dispatch(rule, attr)
         dispatch = if Lutaml::Context.main?
