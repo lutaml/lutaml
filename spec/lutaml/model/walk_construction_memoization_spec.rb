@@ -136,6 +136,7 @@ RSpec.describe "Walk construction introspection memoization" do
 
   it "memoizes false results in a worker Ractor" do
     skip_without_ractor_workers
+    skip "Ractor::Port is required" unless defined?(Ractor::Port)
 
     ractor = Ractor.new(WalkConstructionMemoSpec::Standard) do |model|
       first = model.constructs_through_initialize?
