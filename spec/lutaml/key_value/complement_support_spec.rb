@@ -130,6 +130,9 @@ RSpec.describe Lutaml::KeyValue::ComplementSupport do
   end
 
   it "matches native and Ruby lane complement capture from Hash input" do
+    skip "lutaml_rs extension does not advertise the KV plan lane" unless
+      Lutaml::Native.plan_path_compatible?
+
     lutaml = Lutaml::Model::Config.native_kv_lane
     strict = Lutaml::Model::Config.native_strict
     begin
