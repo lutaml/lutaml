@@ -173,7 +173,7 @@ module Lutaml
                         handle: handle,
                         result: built,
                         fusible: !xml && fusible_plan?(built),
-                        emit_fusible: !xml && fusible_plan?(built),
+                        emit_fusible: !xml && fusible_plan?(built) && emit_fusible_plan?(built),
                         wire_keys: built.wire_keys,
                         scratch: [],
                       )
@@ -821,6 +821,18 @@ mapping_override: nil)
 
           node.rows.none? do |row|
             row.kind == :child_map && !row.root
+          end
+        end
+      end
+
+      # Emission fusibility: the fused host walk emits every plan row
+      # and does not carry the rule's hydrate-only `serialize: false`
+      # marker, so plans with non-serialized rules stay on the non-fused
+      # KV path (which filters them like the Ruby lane).
+      def emit_fusible_plan?(built)
+        built.nodes.each_value.all? do |node|
+          node.rows.none? do |row|
+            row.kind != :unmapped && row.rule && !row.rule.serialize?
           end
         end
       end
