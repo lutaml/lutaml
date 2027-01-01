@@ -751,7 +751,7 @@ module Lutaml
                 end
               when :raw
                 ValueItems.each_item(value) do |raw|
-                  element.add_child(raw.to_s)
+                  append_raw_fragment(element, raw.to_s, doc)
                 end
               when :child_deferred
                 # A plan-less child carrying a value: the subtree is
@@ -1093,7 +1093,8 @@ module Lutaml
 
                   element_indices[dispatch_key] += 1
                   raw = items[index]
-                  element.add_child(raw.to_s) unless raw.nil? || raw.to_s.empty?
+                  append_raw_fragment(element, raw.to_s, doc) unless
+                    raw.nil? || raw.to_s.empty?
                 when :child_deferred
                   # One deferred child subtree per order entry (the walk
                   # consumes collection items as it goes, like :nested).
@@ -1770,7 +1771,7 @@ module Lutaml
                                                   child.content.to_s),
               )
             else
-              element = doc.create_element(child.expanded_name.to_s)
+              element = doc.create_element(fragment_element_name(child))
               child.namespace_definitions.each do |ns|
                 element.add_namespace_definition(ns.prefix, ns.href)
               end
@@ -1781,6 +1782,20 @@ module Lutaml
               child.children.each { |grand| append_fragment_node(element, grand, doc) }
               parent.add_child(element)
             end
+          end
+
+          # The element wrapper's wire name: moxml's expanded_name drops
+          # an unbound prefix (a raw fragment may spell a prefix declared
+          # on an ancestor outside the fragment), while the leptris
+          # binding retains the parsed spelling.
+          def fragment_element_name(child)
+            binding = ::Moxml::Adapter::Leptris.to_binding(child.native)
+            name = binding.name.to_s
+            return name unless name.empty?
+
+            child.expanded_name.to_s
+          rescue StandardError
+            child.expanded_name.to_s
           end
 
           # Attributes in document order when the instance recorded it
