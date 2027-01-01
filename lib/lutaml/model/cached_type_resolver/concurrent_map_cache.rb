@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "concurrent"
-
 module Lutaml
   module Model
     class CachedTypeResolver
@@ -11,7 +9,11 @@ module Lutaml
       # resolution can re-enter the cache. Under concurrent misses, more than
       # one thread may compute; the first stored value wins.
       class ConcurrentMapCache
-        def initialize(store: Concurrent::Map.new)
+        def initialize(store: nil)
+          if store.nil?
+            Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
+            store = Concurrent::Map.new
+          end
           @store = store
         end
 

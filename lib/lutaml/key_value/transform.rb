@@ -193,12 +193,15 @@ module Lutaml
       # :scalar, :model, :child_map or :unmapped; child_rows is the child
       # model's own row set. A recursive model graph compiles as a
       # self-referential plan: child_rows may be the plan itself.
-      # Concurrent::Map — the RULE_RECORDS pattern.
-      # Writes are idempotent (the same deterministic plan is computed),
-      # so a lost race costs a duplicate build, never a wrong value.
-      KV_GROUP_PLANS = begin
-        Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-        Concurrent::Map.new
+      # Lazily initialized so requiring lutaml/model does not load
+      # concurrent-ruby at startup. Writes are idempotent (the same
+      # deterministic plan is computed), so a lost race costs a duplicate
+      # build, never a wrong value.
+      def self.kv_group_plans
+        @kv_group_plans ||= begin
+          Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
+          Concurrent::Map.new
+        end
       end
 
       # [model class, register, format, generation] -> { rule => plan }.
@@ -208,10 +211,12 @@ module Lutaml
       # process_mapping_rule stops re-probing rule predicates at every
       # node (~12 predicate calls plus a key array per rule per node;
       # 154k+154k allocations per heroku.json parse). Same
-      # idempotent-write pattern as KV_GROUP_PLANS.
-      KV_WALK_PLANS = begin
-        Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-        Concurrent::Map.new
+      # idempotent-write pattern as kv_group_plans; lazily initialized.
+      def self.kv_walk_plans
+        @kv_walk_plans ||= begin
+          Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
+          Concurrent::Map.new
+        end
       end
 
       def self.kv_group_plan(model_class, format, register)
@@ -222,7 +227,7 @@ module Lutaml
         # objects. The generation key retires stale plans for free.
         key = [model_class, format, register,
                Lutaml::Model::GlobalContext.context_generation]
-        plan = KV_GROUP_PLANS[key]
+        plan = kv_group_plans[key]
         return plan unless plan.nil?
 
         # A recursive model graph (a tree: the model references itself,
@@ -257,7 +262,7 @@ module Lutaml
             session&.each do |built_key, result|
               next unless built || (built == false && result == false)
 
-              KV_GROUP_PLANS.put_if_absent(built_key, result)
+              kv_group_plans.put_if_absent(built_key, result)
             end
           end
         end
@@ -1474,7 +1479,7 @@ partition = nil, cast_options = nil)
                  @lutaml_mapping_override]
           @lutaml_walk_plans =
             if Lutaml::Context.main?
-              (KV_WALK_PLANS[key] ||= build_walk_plans(format))
+              (Lutaml::KeyValue::Transform.kv_walk_plans[key] ||= build_walk_plans(format))
             else
               cache = Lutaml::Context.local(:__lutaml_kv_walk_plans__, {})
               cache[key] ||= build_walk_plans(format)

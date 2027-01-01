@@ -31,7 +31,7 @@ module Lutaml
       )
 
       # @return [Object] The delegate resolver (typically TypeResolver)
-      attr_reader :delegate, :cache_backend
+      attr_reader :delegate
 
       # A negative resolution entry. Carries the name's registration epoch at
       # failure time so a later registration of the same name retries the
@@ -44,12 +44,20 @@ module Lutaml
 
       # Create a new CachedTypeResolver.
       #
+      # The default backend is created lazily on first use so requiring
+      # lutaml/model does not load concurrent-ruby at startup.
+      #
       # @param delegate [Object] Any object responding to #resolve(name, context)
       # @param cache_backend [Object] Any object implementing the resolver cache
       #   interface used internally by CachedTypeResolver
-      def initialize(delegate:, cache_backend: self.class.default_cache_backend)
+      def initialize(delegate:, cache_backend: nil)
         @delegate = delegate
         @cache_backend = cache_backend
+      end
+
+      # @return [Object] The resolver cache backend
+      def cache_backend
+        @cache_backend ||= self.class.default_cache_backend
       end
 
       # Resolve a type name to a class, using cache if available.
@@ -73,14 +81,15 @@ module Lutaml
         return @delegate.resolve(name, context, materialize: false) unless materialize
 
         key = type_cache_key(name, context)
-        cached = @cache_backend.fetch_or_store(key) do
+        backend = cache_backend
+        cached = backend.fetch_or_store(key) do
           compute_resolution(name, context)
         end
         if cached.is_a?(CachedFailure)
           raise cached.error if cached.epoch == registration_epoch(name)
 
-          @cache_backend.delete(key)
-          cached = @cache_backend.fetch_or_store(key) do
+          backend.delete(key)
+          cached = backend.fetch_or_store(key) do
             compute_resolution(name, context)
           end
           raise cached.error if cached.is_a?(CachedFailure)
@@ -117,21 +126,21 @@ module Lutaml
       # @param context_id [Symbol] The context ID to clear caches for
       # @return [void]
       def clear_cache(context_id)
-        @cache_backend.clear_context(context_id)
+        cache_backend.clear_context(context_id)
       end
 
       # Clear all caches.
       #
       # @return [void]
       def clear_all_caches
-        @cache_backend.clear
+        cache_backend.clear
       end
 
       # Get cache statistics (useful for debugging/monitoring).
       #
       # @return [Hash] Cache statistics
       def cache_stats
-        keys = @cache_backend.keys
+        keys = cache_backend.keys
 
         {
           size: keys.size,
