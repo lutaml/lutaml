@@ -349,7 +349,9 @@ Per workload the profiler runs:
   with `warmup` untimed and `samples` measured iterations. Each measured
   iteration starts with `GC.start`, disables GC, and records process CPU
   (`CLOCK_PROCESS_CPUTIME_ID`), wall (`CLOCK_MONOTONIC`), and
-  `total_allocated_objects` / `heap_live_slots` deltas.
+  `total_allocated_objects` / `heap_live_slots` deltas. Each workload also
+  records `gc_totals` (allocated/freed deltas, major/minor GC counts, heap slot
+  delta, and full GC start/end snapshots) and `rss_kb` (before/after/peak).
 * Component phases: raw engine parse/emit, adapter parse, interpretive
   hydration, complement scan, plan compile cold (`PlanCompiler.invalidate_all!`
   / `Native.clear_cached_plans!` before each sample) and warm, descriptor

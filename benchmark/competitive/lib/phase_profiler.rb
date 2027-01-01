@@ -303,7 +303,7 @@ module CompetitiveBench
               name: "end_to_end_emit", kind: "end_to_end",
               callable: -> { model.public_send(:"to_#{format}", object) },
               config: lane_cfg, evidence: true,
-              facts: ->(value) { { "bytes" => value.respond_to?(:bytesize) ? value.bytesize : nil } },
+              facts: ->(value) { { "bytes" => value.is_a?(String) ? value.bytesize : nil } },
             )
 
             if native
@@ -384,7 +384,7 @@ module CompetitiveBench
                          .public_send(:"to_#{format}")
                 },
                 config: ruby_cfg,
-                facts: ->(value) { { "bytes" => value.respond_to?(:bytesize) ? value.bytesize : nil } },
+                facts: ->(value) { { "bytes" => value.is_a?(String) ? value.bytesize : nil } },
               )
             end
 
@@ -419,7 +419,7 @@ module CompetitiveBench
         "expected_facts" => entry["expected_facts"],
         "parsed_facts_match" => facts == entry["expected_facts"],
         "roundtrip_facts_match" => reparse_facts == entry["expected_facts"],
-        "output_bytes" => output.respond_to?(:bytesize) ? output.bytesize : output_text.bytesize,
+        "output_bytes" => output.is_a?(String) ? output.bytesize : output_text.bytesize,
       }
     rescue StandardError => e
       { "error" => "#{e.class}: #{e.message}" }
@@ -557,7 +557,7 @@ module CompetitiveBench
       plan = state[:plan]
       report = state[:report]
       adapter_class = state[:adapter_class]
-      complement_merge = object.respond_to?(:complement) &&
+      complement_merge = object.is_a?(Lutaml::Model::Complementable) &&
         object.complement&.merge_required?
       serializable = leptris && plan && Lutaml::Xml::Leptris::PlanSerializer.serializable?(plan)
 
@@ -572,7 +572,7 @@ module CompetitiveBench
         name: "end_to_end_to_xml", kind: "end_to_end",
         callable: -> { object.to_xml },
         config: adapter_cfg, evidence: true,
-        facts: ->(value) { { "bytes" => value.respond_to?(:bytesize) ? value.bytesize : nil } },
+        facts: ->(value) { { "bytes" => value.is_a?(String) ? value.bytesize : nil } },
       )
       phases << Phase.new(
         name: "raw_parse", kind: "raw_baseline",
@@ -940,6 +940,8 @@ module CompetitiveBench
     # ----------------------------------------------------------- phase running
 
     def run_workload(workload, opts, scratch)
+      gc_start = ProcessStats.gc_snapshot
+      rss_start = ProcessStats.current_rss_kb
       phases = {}
       workload.phases.each do |phase|
         measured = measure_phase(phase, samples: opts[:samples], warmup: opts[:warmup])
@@ -949,6 +951,7 @@ module CompetitiveBench
         end
         phases[phase.name] = measured
       end
+      gc_end = ProcessStats.gc_snapshot
       result = {
         "id" => workload.id,
         "family" => workload.family,
@@ -957,6 +960,12 @@ module CompetitiveBench
         "slow" => workload.slow,
         "fixture" => workload.fixture,
         "verification" => workload.verification,
+        "gc_totals" => gc_totals(gc_start, gc_end),
+        "rss_kb" => {
+          "before" => rss_start,
+          "after" => ProcessStats.current_rss_kb,
+          "peak" => ProcessStats.peak_rss_kb,
+        },
         "phases" => phases,
       }
       if opts[:fresh] && workload.fresh
@@ -973,6 +982,19 @@ module CompetitiveBench
         "id" => workload.id, "family" => workload.family, "tier" => workload.tier,
         "lane" => workload.lane, "fixture" => workload.fixture,
         "error" => "#{e.class}: #{e.message}", "phases" => {},
+      }
+    end
+
+    def gc_totals(gc_start, gc_end)
+      {
+        "start" => gc_start,
+        "end" => gc_end,
+        "allocated_delta" => gc_end["total_allocated_objects"] - gc_start["total_allocated_objects"],
+        "freed_delta" => gc_end["total_freed_objects"] - gc_start["total_freed_objects"],
+        "major_gc_delta" => gc_end["major_gc_count"] - gc_start["major_gc_count"],
+        "minor_gc_delta" => gc_end["minor_gc_count"] - gc_start["minor_gc_count"],
+        "gc_count_delta" => gc_end["gc_count"] - gc_start["gc_count"],
+        "heap_live_slots_delta" => gc_end["heap_live_slots"] - gc_start["heap_live_slots"],
       }
     end
 

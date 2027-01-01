@@ -102,7 +102,7 @@ module CompetitiveBench
       counts = Hash.new { |hash, key| hash[key] = 0 }
       trace = TracePoint.new(:call, :c_call) do |tp|
         klass = tp.defined_class
-        label = klass.respond_to?(:name) && klass.name ? klass.name : klass.inspect
+        label = klass.name || klass.inspect
         counts["#{tp.event}:#{label}##{tp.method_id}"] += 1
       end
       trace.enable { yield }

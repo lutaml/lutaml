@@ -284,28 +284,24 @@ module CompetitiveBench
           "element_count" => count,
         }
       when "ox"
-        # Ox generic nodes are plain Ruby objects; count via a conservative
-        # traversal of the document root when present.
-        root = document.respond_to?(:root) ? document.root : document
-        count = ox_count(root)
+        # Ox generic nodes are plain Ruby objects; Document wraps the root
+        # element in its nodes list.
+        root = document.is_a?(::Ox::Document) ? Array(document.nodes).first : document
         {
           "root_name" => ox_root_name(root),
-          "element_count" => count,
+          "element_count" => ox_count(root),
         }
       end
     end
 
     def ox_count(node)
-      return 0 unless node.respond_to?(:nodes)
-      return 1 + Array(node.nodes).sum { |child| ox_count(child) } if node.respond_to?(:value) && node.value.is_a?(String)
+      return 0 unless node.is_a?(::Ox::Element)
 
-      1
+      1 + Array(node.nodes).sum { |child| ox_count(child) }
     end
 
     def ox_root_name(node)
-      return nil unless node.respond_to?(:value)
-
-      node.value.to_s
+      node.is_a?(::Ox::Element) ? node.value.to_s : nil
     end
 
     # ------------------------------------------------------ independent decode

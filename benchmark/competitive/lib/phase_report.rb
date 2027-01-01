@@ -273,6 +273,8 @@ module CompetitiveBench
                "sha256 `#{fixture['sha256'].to_s[0, 12]}`); lane `#{workload['lane']}`; " \
                "tier `#{workload['tier']}`."
       lines << "Verification: #{verification_label(workload['verification'])}"
+      memory = memory_label(workload)
+      lines << "Memory / GC: #{memory}" unless memory.empty?
       lines << ""
       lines << "| Phase | Kind | n | CPU median ms | CPU min ms | Wall median ms | " \
                "Allocs | Heap slots delta | Facts / notes |"
@@ -289,6 +291,25 @@ module CompetitiveBench
                  "#{heap.empty? ? '-' : int_or_dash(heap.max)} | #{cell(status)} |"
       end
       lines
+    end
+
+    def memory_label(workload)
+      parts = []
+      rss = workload["rss_kb"]
+      if rss.is_a?(Hash)
+        parts << "RSS before=#{int_or_dash(rss['before'])} KiB, " \
+                 "after=#{int_or_dash(rss['after'])} KiB, " \
+                 "peak=#{int_or_dash(rss['peak'])} KiB"
+      end
+      gc = workload["gc_totals"]
+      if gc.is_a?(Hash)
+        parts << "GC during workload: allocated=#{int_or_dash(gc['allocated_delta'])}, " \
+                 "freed=#{int_or_dash(gc['freed_delta'])}, " \
+                 "major=#{int_or_dash(gc['major_gc_delta'])}, " \
+                 "minor=#{int_or_dash(gc['minor_gc_delta'])}, " \
+                 "heap_live_slots_delta=#{int_or_dash(gc['heap_live_slots_delta'])}"
+      end
+      parts.join("; ")
     end
 
     def facts_summary(phase)
