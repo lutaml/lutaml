@@ -82,7 +82,7 @@ RSpec.describe Release::NativeBridge do
   it "rejects Cargo.toml default feature drift" do
     with_native_tree do |root|
       cargo = File.join(root, "ext/lutaml_rs_native/Cargo.toml")
-      File.write(cargo, File.read(cargo).sub('default = ["grammar", "canon"]',
+      File.write(cargo, File.read(cargo).sub('default = ["canon"]',
                                              'default = ["grammar"]'))
       expect(validate(root: root, docs: false).join("\n"))
         .to include("Cargo.toml default features")

@@ -26,6 +26,39 @@ end
 
 require "rb_sys/mkmf"
 
+# The extension's feature set when LUTAML_RS_NATIVE_FEATURES is not pinned.
+# The crate declares rust-version = "1.85": its default `canon` feature
+# (canon-rs) builds on that floor, while `grammar` pulls parsanol, whose
+# declared Rust floor is 1.86. Enabling `grammar` only on toolchains that
+# meet parsanol's floor keeps a 1.85 install working (KV/graph/registry/
+# canon lanes; the Ruby LML lanes stay on the reference path through the
+# capability probes) and gives modern toolchains the bundled native LML
+# entries. The release workflow pins Rust 1.100.1 and sets the feature list
+# explicitly.
+def toolchain_supports_grammar?
+  output = IO.popen(["rustc", "--version"], "r", err: File::NULL, &:read)
+  match = output.to_s.match(/\Arustc\s+(\d+)\.(\d+)/)
+  return false unless match
+
+  major = match[1].to_i
+  minor = match[2].to_i
+  major > 1 || (major == 1 && minor >= 86)
+rescue StandardError
+  false
+end
+
+def native_features_from_toolchain
+  toolchain_supports_grammar? ? %w[grammar canon] : %w[canon]
+end
+
+def native_features_requested
+  if ENV.key?("LUTAML_RS_NATIVE_FEATURES")
+    ENV["LUTAML_RS_NATIVE_FEATURES"].split(",").map(&:strip).reject(&:empty?)
+  else
+    native_features_from_toolchain
+  end
+end
+
 # RubyInstaller Rubies (mingw) need the Rust target matching the Ruby
 # platform: rustup's default host toolchain on Windows is MSVC, whose
 # linker cannot consume the mingw Ruby import libs (LNK1181 pthread.lib).
@@ -42,8 +75,7 @@ if RUBY_PLATFORM.include?("mingw") &&
 end
 
 create_rust_makefile("lutaml_rs/lutaml_rs_native") do |config|
-  features = ENV.fetch("LUTAML_RS_NATIVE_FEATURES", "")
-                .split(",").map(&:strip).reject(&:empty?)
+  features = native_features_requested
   config.features = features unless features.empty?
   config.extra_cargo_args = ["--locked"]
   if RbConfig::CONFIG["host_os"].include?("darwin")

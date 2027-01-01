@@ -30,6 +30,7 @@ jobs:
       - name: Install the source gem (builds the Rust extension on mswin)
         env:
           RB_SYS_CARGO_PROFILE: release
+          LUTAML_RS_NATIVE_FEATURES: "grammar,canon"
         run: |
           $gem = (Get-Item ./lutaml-*.gem).FullName
           gem install $gem --no-document

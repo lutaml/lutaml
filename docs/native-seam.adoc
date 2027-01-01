@@ -93,12 +93,14 @@ never need a hard native dependency.
 | native
 | `Lutaml::Native.plan_path_compatible?` requires `:kv_hydrate` and `:kv_emit`
 capabilities and `Lutaml::Native.version >= MIN_NATIVE_VERSION` (0.1.0).
-The extension's default Cargo features include the `grammar` and `canon`
-features, so shipped builds report `:lml_parse`, `:grammar_lens`,
+The extension's `canon` Cargo feature is a default and the `grammar` feature
+is enabled by the shipped builds (the release cross-build exports
+`LUTAML_RS_NATIVE_FEATURES=grammar,canon`; `extconf.rb` enables it on
+Rust >= 1.86), so shipped builds report `:lml_parse`, `:grammar_lens`,
 `:constrained_decoding`, and `:canonical_equivalence`; the Ruby seam claims
 only what the loaded extension advertises, so an extension built without
-those features (an older gem or `--no-default-features`) keeps the
-pure-Ruby lanes.
+those features (an older gem, a 1.85 source build, or
+`--no-default-features`) keeps the pure-Ruby lanes.
 
 | Native LML parse
 | parity, fallback-routed
@@ -235,19 +237,23 @@ cycles, and `UnsupportedPlanShapeError` for refused shapes.
 
 == Extension distribution and CHECKSUMS
 
-The shipped platform gems build `ext/lutaml_rs_native` with its default
-Cargo features: the KV plan lanes, graph and registry capabilities plus the
-`grammar` and `canon` features (`grammar = ["lutaml-rs/grammar"]`,
-`canon = ["lutaml-rs/canon"]` in `ext/lutaml_rs_native/Cargo.toml`), which
-compile the native LML parser, grammar-lens entries, constrained decoder and
-canon-rs canonical lane. The source gem's `extconf.rb` build enables the same
-defaults, so platform and source installs advertise the same capabilities.
-An older gem's extension, or a direct `cargo build --no-default-features`
-of the extension crate, advertises only the KV/graph/registry atoms and the
-seam keeps the pure-Ruby lanes (`Lutaml::Native.capabilities` reports what
-the loaded extension carries). The `grammar` feature pulls parsanol, whose
-declared Rust floor is 1.86 (the extension crate pins `rust-version = "1.86"`);
-the release cross-build pins Rust 1.100.1.
+The shipped platform gems build `ext/lutaml_rs_native` with the KV plan
+lanes, graph and registry capabilities plus the `canon` and `grammar`
+features (`canon = ["lutaml-rs/canon"]` is a default feature;
+`grammar = ["lutaml-rs/grammar"]` is enabled by the release cross-build
+through `LUTAML_RS_NATIVE_FEATURES=grammar,canon`), which compile the native
+LML parser, grammar-lens entries, constrained decoder and canon-rs canonical
+lane. The crate declares `rust-version = "1.85"`: `canon` (canon-rs 0.1.2)
+builds on that floor, while `grammar` pulls parsanol, whose declared Rust
+floor is 1.86. The source gem's `extconf.rb` therefore enables `grammar`
+only when the local `rustc` is at least 1.86 (unless
+`LUTAML_RS_NATIVE_FEATURES` is set explicitly), so a 1.85 install still
+builds the KV/graph/registry/canon extension and the Ruby LML lanes fall
+back, while modern toolchains get the full feature set. The release
+cross-build pins Rust 1.100.1. An older gem's extension, or a direct
+`cargo build --no-default-features` of the extension crate, advertises only
+the KV/graph/registry atoms and the seam keeps the pure-Ruby lanes
+(`Lutaml::Native.capabilities` reports what the loaded extension carries).
 
 `ext/lutaml_rs_native` builds against the published Rust crate and
 bundles its fixtures. The pinned bridge stack is `lutaml-rs` 0.1.11,

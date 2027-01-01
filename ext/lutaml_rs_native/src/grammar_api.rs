@@ -1,8 +1,10 @@
 //! Grammar-lens and LML-parse entries (compiled with the `grammar` feature).
 //!
-//! The bundled extension enables `grammar` by default (lutaml/lutaml#2139),
-//! which turns on `lutaml-rs/grammar` and with it parsanol; a build with
-//! `--no-default-features` omits this module.
+//! The bundled builds enable `grammar` (lutaml/lutaml#2139), which turns on
+//! `lutaml-rs/grammar` and with it parsanol: `extconf.rb` enables it when
+//! the local rustc meets parsanol's 1.86 floor and the release build pins
+//! that feature set explicitly; a 1.85 install, an older gem, or a
+//! `--no-default-features` build omits this module.
 
 #![allow(clippy::result_large_err)] // the lutaml-rs grammar errors are large by design
 

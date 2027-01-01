@@ -68,15 +68,17 @@ jobs:
         run: cargo fmt --manifest-path ext/lutaml_rs_native/Cargo.toml -- --check
 
       - name: Run Rust tests
-        run: cargo test --locked --manifest-path ext/lutaml_rs_native/Cargo.toml
+        run: cargo test --locked --features grammar,canon --manifest-path ext/lutaml_rs_native/Cargo.toml
 
       - name: Run Clippy
-        run: cargo clippy --locked --manifest-path ext/lutaml_rs_native/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --locked --features grammar,canon --manifest-path ext/lutaml_rs_native/Cargo.toml --all-targets -- -D warnings
 
       - name: Install dependencies
         run: bundle install
 
       - name: Compile the native extension
+        env:
+          LUTAML_RS_NATIVE_FEATURES: "grammar,canon"
         run: bundle exec rake compile
 
       - name: Run the extension Ruby specs

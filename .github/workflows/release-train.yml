@@ -173,6 +173,7 @@ jobs:
       - name: Clean-install smoke and testsuite Ruby runner
         env:
           VERSION: ${{ needs.manifest.outputs.version }}
+          LUTAML_RS_NATIVE_FEATURES: "grammar,canon"
           LUTAML_SMOKE_COMMAND: ruby "$GITHUB_WORKSPACE/testsuite/runners/ruby/run.rb"
           LUTAML_SMOKE_HOOK_OUT: ${{ github.workspace }}/runtime-reports/ruby.json
         run: |

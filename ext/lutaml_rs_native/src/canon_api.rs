@@ -1,7 +1,7 @@
 //! Canonical-equivalence entries over canon-rs (compiled with the `canon`
 //! feature).
 //!
-//! The bundled extension enables `canon` by default (lutaml/lutaml#2139),
+//! `canon` is a default feature of the extension (lutaml/lutaml#2139),
 //! which turns on `lutaml-rs/canon` and exposes the same canonical forms,
 //! digests, equivalence oracle and structured diff as the Rust
 //! `lutaml_rs::canon` module and the Python/WASM surfaces; a build with

@@ -11,10 +11,11 @@
     "rb_sys_version": "0.9.130",
     "minimum_extension_version": "0.1.0",
     "default_features": [
-      "grammar",
       "canon"
     ],
-    "optional_features": [],
+    "optional_features": [
+      "grammar"
+    ],
     "cargo_toml": "ext/lutaml_rs_native/Cargo.toml",
     "cargo_lock": "ext/lutaml_rs_native/Cargo.lock",
     "ruby_seam": "lib/lutaml/native.rb",
