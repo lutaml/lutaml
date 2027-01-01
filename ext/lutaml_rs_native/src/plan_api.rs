@@ -259,12 +259,6 @@ pub(crate) fn register_plan(
     plan: Value,
 ) -> Result<Obj<PlanHandle>, Error> {
     let key = key_from_args(ruby, model_id, format, register, context_generation)?;
-    if !key.format.is_kv() {
-        return Err(unsupported_plan_shape(
-            ruby,
-            "XML plans are not executable by this binding: capabilities omit xml_hydrate and xml_emit",
-        ));
-    }
     let graph = parse_plan(ruby, plan)?;
     let root_plan_id = select_root_plan(&graph, &key).map_err(|message| argument(ruby, message))?;
     let mut claimed_keys = HashMap::new();
@@ -1346,6 +1340,140 @@ pub(crate) fn hydrate_kv(ruby: &Ruby, args: &[Value]) -> Result<Value, Error> {
 pub(crate) fn hydrate_models(ruby: &Ruby, args: &[Value]) -> Result<Value, Error> {
     check_arity(ruby, args, 3, 4, "hydrate_models")?;
     hydrate_kv(ruby, args)
+}
+
+// ---- XML plan lane -----------------------------------------------------------
+
+fn xml_plan_entry(ruby: &Ruby, handle: &PlanHandle, name: &str) -> Result<Arc<PlanEntry>, Error> {
+    let is_xml = handle
+        .entry
+        .graph
+        .plan(&handle.entry.root_plan_id)
+        .is_some_and(|plan| plan.format == PlanFormat::Xml);
+    if !is_xml {
+        return Err(unsupported_plan_shape(
+            ruby,
+            format!("{name} requires an XML plan handle"),
+        ));
+    }
+    Ok(handle.entry.clone())
+}
+
+fn xml_local_name(text: &str) -> &str {
+    let text = match text.rsplit_once('}') {
+        Some((_, local)) => local,
+        None => text,
+    };
+    text.rsplit(':').next().unwrap_or(text)
+}
+
+fn neutral_root_local(neutral: &Neutral) -> Option<String> {
+    let map = neutral.as_object()?;
+    let root = match map.get("xml") {
+        Some(value) if map.len() == 1 => value.as_object()?,
+        _ => map,
+    };
+    let name = root.get("name")?.as_str()?;
+    Some(xml_local_name(name).to_owned())
+}
+
+fn check_xml_root(ruby: &Ruby, entry: &PlanEntry, neutral: &Neutral) -> Result<(), Error> {
+    let expected = entry
+        .graph
+        .plan(&entry.root_plan_id)
+        .map(|plan| plan.root_element_name())
+        .unwrap_or_else(|| entry.root_plan_id.clone());
+    let expected_local = xml_local_name(&expected);
+    match neutral_root_local(neutral) {
+        Some(found) if found == expected_local => Ok(()),
+        Some(found) => Err(argument(
+            ruby,
+            format!("expected root element <{expected_local}>, found <{found}>"),
+        )),
+        None => Err(argument(
+            ruby,
+            "hydrate_xml input carries no XML root element name",
+        )),
+    }
+}
+
+fn xml_input_neutral(ruby: &Ruby, input: Value) -> Result<Neutral, Error> {
+    if let Some(text) = magnus::RString::from_value(input) {
+        let text = text
+            .to_string()
+            .map_err(|_| argument(ruby, "hydrate_xml input is not valid UTF-8"))?;
+        return crate::run_pure(|| crate::xml_codec::parse_xml_to_neutral(&text))
+            .map_err(|error| execution_error(ruby, &error));
+    }
+    ruby_to_neutral(ruby, input)
+}
+
+/// Hydrate an XML string or neutral XML tree through a registered XML plan.
+///
+/// With no model class argument the result is the typed `ModelValue`
+/// wrapper; passing a model class constructs real Ruby model instances
+/// through the same construction seam the key-value lane uses.
+pub(crate) fn hydrate_xml(ruby: &Ruby, args: &[Value]) -> Result<Value, Error> {
+    check_arity(ruby, args, 2, 4, "hydrate_xml")?;
+    let handle = Obj::<PlanHandle>::try_convert(args[0])?;
+    let input = args[1];
+    let (model_class, register) = model_class_and_register(ruby, args)?;
+    let entry = xml_plan_entry(ruby, &handle, "hydrate_xml")?;
+    let neutral = xml_input_neutral(ruby, input)?;
+    check_xml_root(ruby, &entry, &neutral)?;
+    let executor = Executor::new();
+    let hydrated =
+        crate::run_pure(|| executor.hydrate(&entry.graph, &entry.root_plan_id, &neutral))
+            .map_err(|error| execution_error(ruby, &error))?;
+    if let Some(model_class) = model_class {
+        crate::host::hydrate_models(
+            ruby,
+            &entry,
+            &hydrated,
+            model_class,
+            register.as_deref(),
+            None,
+        )
+    } else {
+        let document = Arc::new(hydrated);
+        let root = document.root;
+        Ok(ruby
+            .obj_wrap(ModelValueHandle {
+                document,
+                node: root,
+            })
+            .as_value())
+    }
+}
+
+/// Emit a real Ruby model instance through a registered XML plan and return
+/// the rendered XML document text.
+pub(crate) fn emit_xml(ruby: &Ruby, args: &[Value]) -> Result<String, Error> {
+    check_arity(ruby, args, 2, 3, "emit_xml")?;
+    let handle = Obj::<PlanHandle>::try_convert(args[0])?;
+    let input = args[1];
+    if let Some(value) = args.get(2).copied() {
+        if !value.is_nil() {
+            let format = parse_format(ruby, value)?;
+            if format != PlanFormat::Xml {
+                return Err(argument(ruby, "emit_xml requires the xml format"));
+            }
+        }
+    }
+    let entry = xml_plan_entry(ruby, &handle, "emit_xml")?;
+    if !crate::host::is_model_instance(ruby, input) {
+        return Err(argument(
+            ruby,
+            "emit_xml expects a Lutaml::Model::Serialize instance",
+        ));
+    }
+    let document = crate::host::build_xml_model_document(ruby, &entry, input)?;
+    crate::run_pure(|| {
+        let executor = Executor::new();
+        let emitted = executor.emit(&entry.graph, &entry.root_plan_id, &document)?;
+        crate::xml_codec::neutral_xml_to_text(&emitted)
+    })
+    .map_err(|error| execution_error(ruby, &error))
 }
 
 // ---- Emission ----------------------------------------------------------------

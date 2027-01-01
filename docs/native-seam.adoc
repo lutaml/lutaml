@@ -1,7 +1,7 @@
-= Native key-value lane and the bundled native extension
+= Native key-value, XML plan, and LML lanes and the bundled native extension
 
-Status:: Active implementation record for lutaml/lutaml-rs issues #71, #76, #78, the fused KV lane work (#1733–#1736), and the LML/grammar/canonical lanes (#2139).
-Ruby seam:: `lib/lutaml/native.rb`, `lib/lutaml/native/{plan_builder,kv_instantiator,kv_emitter,lml_seam}.rb`, `lib/lutaml/lml/native_parse.rb`, and `lib/lutaml/model/{config,configuration}.rb`.
+Status:: Active implementation record for lutaml/lutaml-rs issues #71, #76, #78, the fused KV lane work (#1733–#1736), the XML plan lane (lutaml/lutaml#2137), and the LML/grammar/canonical lanes (#2139).
+Ruby seam:: `lib/lutaml/native.rb`, `lib/lutaml/native/{plan_builder,xml_plan_builder,kv_instantiator,kv_emitter,lml_seam}.rb`, `lib/lutaml/lml/native_parse.rb`, and `lib/lutaml/model/{config,configuration}.rb`.
 Extension:: `ext/lutaml_rs_native` bundled in the `lutaml` gem (precompiled platform gems and `Lutaml::Native`).
 
 == Installation, upgrade, and rollback
@@ -17,7 +17,11 @@ gem install lutaml
 When `require "lutaml_rs/lutaml_rs_native"` succeeds, `Lutaml::Native`
 advertises the capability atoms from `Lutaml::Native.capabilities` and the
 key-value lane uses the Rust plan executor automatically (no environment
-variables). When the extension is absent, below `MIN_NATIVE_VERSION`, or a plan
+variables). The `:xml_plan` atom advertises the XML plan lane; when it is
+present, eligible XML models ride the native XML plan executor through the
+existing XML plan fast path (`Config.xml_plan_fast_path`), with every
+ineligible shape falling back to the Ruby/leptris lane by name. When the
+extension is absent, below `MIN_NATIVE_VERSION`, or a plan
 shape is ineligible, the permanent pure-Ruby lane executes. Expected plan-shape
 fallbacks (for example a missing attribute that needs the interpretive walk)
 are silent; genuine engine errors emit a structured warning unless strict mode
@@ -46,28 +50,32 @@ with no configuration change.
 
 | `Config.native_kv_lane`
 | `:auto` (default), `:native`, `:ruby`
-| `:auto` uses the native lane when the extension is compatible and the
-compiled plan is eligible. `:native` requires the extension and raises in
-strict mode when unavailable. `:ruby` forces the pure-Ruby lane. Aliases:
-`native_lane`, `:pure_ruby`/`false` map to `:ruby`.
+| Selects the native lane for both the key-value and XML plan lanes. `:auto`
+uses the native lane when the extension is compatible and the compiled plan is
+eligible. `:native` requires the extension and raises in strict mode when
+unavailable. `:ruby` forces the pure-Ruby lane. Aliases: `native_lane`,
+`:pure_ruby`/`false` map to `:ruby`.
 
 | `Config.native_strict`
 | `true` / `false` (default)
 | Raises `Lutaml::Native::FallbackError` instead of warning and falling back
-for unsupported shapes, engine errors, or an unavailable extension. Alias:
-`native_fallback_strict`.
+for unsupported shapes, engine errors, or an unavailable extension. Applies to
+both native lanes. Alias: `native_fallback_strict`.
 
 | `Config.native_kv_min_nodes`
 | Integer (default `16`)
 | Small-document size gate for `:auto` mode: documents/model trees below this
-node count stay on the Ruby lane, where the fixed seam cost is not paid.
-`:native` and `native_strict` bypass the gate. Set to `0` to disable.
+node count stay on the Ruby lane, where the fixed seam cost is not paid. The
+XML plan lane applies the same threshold to its emission side, counting
+collection items alongside model nodes. `:native` and
+`native_strict` bypass the gate. Set to `0` to disable.
 
 | `Config.native_kv_min_bytes`
 | Integer (default `512`)
-| Raw-JSON byte threshold for the native raw-JSON hydration fast path in
-`:auto` mode. Documents below this size stay on the Ruby adapter lane.
-`native_strict` and `:native` bypass the gate. Set to `0` to disable.
+| Raw-source byte threshold for the native raw-source hydration fast paths in
+`:auto` mode: the raw JSON lane and the XML plan lane. Documents below this
+size stay on the Ruby adapter lane. `native_strict` and `:native` bypass the
+gate. Set to `0` to disable.
 |===
 
 No environment variable participates in lane selection.
@@ -100,7 +108,9 @@ Rust >= 1.86), so shipped builds report `:lml_parse`, `:grammar_lens`,
 `:constrained_decoding`, and `:canonical_equivalence`; the Ruby seam claims
 only what the loaded extension advertises, so an extension built without
 those features (an older gem, a 1.85 source build, or
-`--no-default-features`) keeps the pure-Ruby lanes.
+`--no-default-features`) keeps the pure-Ruby lanes. `Lutaml::Native.xml_plan_compatible?`
+requires the `:xml_plan` capability and the `hydrate_xml` / `emit_xml`
+entries; the extension reports `:xml_plan` for the XML plan executor.
 
 | Native LML parse
 | parity, fallback-routed
@@ -202,6 +212,29 @@ whose class is not the one its row planned (a subclass of the declared type,
 which carries attributes the plan has no rows for) is refused on both plan
 lanes: the Ruby transform serializes the runtime class, so the document rides
 the interpretive lane instead of losing the subclass attributes.
+
+| Native XML plan lane
+| parity (MVP slice)
+| `Lutaml::Native::XmlPlanBuilder` lowers the compiled Ruby XML plan
+(`Lutaml::Xml::Leptris::PlanCompiler`) into the versioned XML row graph
+(`attribute`, `scalar`, `collection_native`, `spelling`, `nested`) and
+registers it through `register_plan` with format `xml`. `hydrate_xml` parses
+XML text with moxml-rs into the neutral tree, executes the plan, and constructs
+real Ruby model instances through the shared construction seam; `emit_xml`
+reads instance attributes through the XML rows, executes the plan, and renders
+the neutral tree to XML text with moxml-rs using the Ruby default writer
+formatting. `Lutaml::Native.hydrate_xml_source` and
+`Lutaml::Native.emit_xml_source` select the lane under the same `:auto`,
+`:native`, and `:ruby` configuration, byte threshold, small-model gate, and
+strict fallback contracts as the KV lane. Eligible shapes are namespace-free
+root plans of the row kinds above, with CDATA rules and plain multi-spelling
+rows; namespaced, ordered/mixed, content, raw, deferred, polymorphic,
+custom-method, delegate, partition, wildcard, shared-collection, aliased,
+transform, derived-attribute, non-portable-type, construction-hook, and
+emission-policy shapes refuse by name and fall back to the Ruby/leptris lane. `from_xml` integration
+rides the existing XML plan fast path and restores the parse-time document
+metadata, clean complement, and `element_order` summary on the native-hydrated
+instances.
 
 | Explicit shapes refused to the Ruby lane
 | named fallback
@@ -570,24 +603,27 @@ loading is not counted as streaming memory.
 
 == Extension distribution and CHECKSUMS
 
-The shipped platform gems build `ext/lutaml_rs_native` with the KV plan
-lanes, graph and registry capabilities, the streaming lanes (JSONL always;
-YAMLS through the enabled `lutaml-rs/yaml` feature), plus the `canon` and
-`grammar` features (`canon = ["lutaml-rs/canon"]` is a default feature;
+The shipped platform gems build `ext/lutaml_rs_native` with the KV and XML
+plan lanes, graph and registry capabilities, the streaming lanes (JSONL
+always; YAMLS through the enabled `lutaml-rs/yaml` feature), plus the `canon`
+and `grammar` features (`canon = ["lutaml-rs/canon"]` is a default feature;
 `grammar = ["lutaml-rs/grammar"]` is enabled by the release cross-build
 through `LUTAML_RS_NATIVE_FEATURES=grammar,canon`), which compile the native
 LML parser, grammar-lens entries, constrained decoder and canon-rs canonical
-lane. The crate declares `rust-version = "1.85"`: `canon` (canon-rs 0.1.2)
+lane. The extension enables the published crate's `xml` feature
+(`lutaml-rs` `runtime` + `yaml` + `xml`), which compiles the moxml-rs neutral
+XML tree binding the XML plan lane uses; it adds no dependencies. The crate declares
+`rust-version = "1.85"`: `canon` (canon-rs 0.1.2)
 builds on that floor, while `grammar` pulls parsanol, whose declared Rust
 floor is 1.86. The source gem's `extconf.rb` therefore enables `grammar`
 only when the local `rustc` is at least 1.86 (unless
 `LUTAML_RS_NATIVE_FEATURES` is set explicitly), so a 1.85 install still
-builds the KV/graph/registry/canon extension and the Ruby LML lanes fall
+builds the KV/graph/registry/canon/XML extension and the Ruby LML lanes fall
 back, while modern toolchains get the full feature set. The release
-cross-build pins Rust 1.100.1. An older gem's extension, or a direct
-`cargo build --no-default-features` of the extension crate, advertises only
-the KV/graph/registry atoms and the seam keeps the pure-Ruby lanes
-(`Lutaml::Native.capabilities` reports what the loaded extension carries).
+cross-build pins Rust 1.100.1. An older gem's extension (built before the
+XML plan lane) advertises only the KV/graph/registry atoms, and the seam
+keeps the pure-Ruby lanes (`Lutaml::Native.capabilities` reports what the
+loaded extension carries).
 
 `ext/lutaml_rs_native` builds against the published Rust crate and
 bundles its fixtures. The pinned bridge stack is `lutaml-rs` 0.1.11,
@@ -622,6 +658,7 @@ ruby scripts/release/native_bridge.rb validate --docs
 bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb
 bundle exec rspec spec/lutaml/native_lml_differential_spec.rb
 bundle exec rspec spec/lutaml/native_stream_spec.rb
+bundle exec rspec spec/lutaml/native_xml_differential_spec.rb
 bundle exec rake performance:native_kv
 bundle exec ruby -Ilib bench/bench_native_lml.rb
 ```
@@ -678,5 +715,9 @@ lutaml/lutaml-rs#78.
 
 | `native KV lane runs only in the main Ractor`
 | Native lane invoked from a non-main Ractor
-| Auto: Ruby lane; strict: `FallbackError`
+| Auto: Ruby lane; strict: `FallbackError` (the XML lane reports `native XML lane runs only in the main Ractor`)
+
+| XML shapes outside the native slice
+| Namespaced, ordered/mixed, content, raw, deferred, polymorphic, custom-method, delegate, partition, wildcard, shared-collection, aliased, transform, derived-attribute, non-portable-type, construction-hook, or emission-policy XML plans
+| Auto: Ruby/leptris lane; strict: `FallbackError` naming the shape
 |===

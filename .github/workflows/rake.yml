@@ -88,7 +88,7 @@ jobs:
       # extension is not loaded; run them on the leg that compiles it
       # (lutaml/lutaml#1991, #2138).
       - name: Run the native lane specs
-        run: bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb spec/lutaml/native_lml_differential_spec.rb spec/lutaml/native_stream_spec.rb
+        run: bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb spec/lutaml/native_lml_differential_spec.rb spec/lutaml/native_stream_spec.rb spec/lutaml/native_xml_differential_spec.rb
 
   pure-ruby:
     runs-on: ubuntu-latest

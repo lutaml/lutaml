@@ -269,6 +269,20 @@ module Lutaml
             result
           end
 
+          # Root metadata a native-hydrated XML root carries, matching
+          # what #hydrate records for a Ruby-hydrated root: the input
+          # declaration plan and the raw xsi:schemaLocation attribute.
+          def record_root_metadata(instance, node, model_class, register,
+                                   declaration_plan_mode: :eager)
+            return instance unless node
+
+            if declaration_plan_mode != :skip
+              record_declaration_plan(instance, node, model_class)
+            end
+            record_schema_location(instance, node, model_class, register)
+            instance
+          end
+
           private
 
           def record_declaration_plan(instance, node, model_class)

@@ -256,6 +256,41 @@ module NativeSpecFixtures
   def grammar_fixture(name)
     File.expand_path("../fixtures/grammar/#{name}", __dir__)
   end
+
+  def xml_plan
+    {
+      plan_version: 1,
+      plans: {
+        'NativeXmlSpecRecord@default' => {
+          plan_version: 1,
+          format: 'xml',
+          model: 'NativeXmlSpecRecord',
+          register: 'default',
+          root: 'record',
+          rows: [
+            { kind: 'attribute', attribute: 'id', spelling: ['id'], type: 'string' },
+            { kind: 'scalar', attribute: 'title', spelling: ['title'], type: 'string' },
+            { kind: 'collection_native', attribute: 'tags', spelling: ['tag'],
+              type: 'string', collection: true }
+          ]
+        }
+      }
+    }
+  end
+end
+
+class NativeXmlSpecRecord
+  include Lutaml::Model::Serialize
+  attribute :id, :string
+  attribute :title, :string
+  attribute :tags, :string, collection: true
+
+  xml do
+    element 'record'
+    map_attribute 'id', to: :id
+    map_element 'title', to: :title
+    map_element 'tag', to: :tags
+  end
 end
 
 RSpec.describe Lutaml::Native do
@@ -276,9 +311,9 @@ RSpec.describe Lutaml::Native do
     it 'claims only implemented lanes as symbols' do
       capabilities = described_class.capabilities
       expect(capabilities).to all(be_a(Symbol))
-      expect(capabilities).to include(:kv_hydrate, :kv_emit, :kv_fused, :graph, :registry)
+      expect(capabilities).to include(:kv_hydrate, :kv_emit, :kv_fused, :graph, :registry, :xml_plan)
       expect(capabilities).not_to include(:xml_hydrate, :xml_emit)
-      expect(capabilities - %i[kv_hydrate kv_emit kv_fused graph registry
+      expect(capabilities - %i[kv_hydrate kv_emit kv_fused graph registry xml_plan
                                stream stream_jsonl stream_yamls
                                lml_parse grammar_lens constrained_decoding canonical_equivalence])
         .to be_empty
@@ -642,14 +677,11 @@ RSpec.describe Lutaml::Native do
       end.to raise_error(ArgumentError, /plan must be a JSON String or a Hash/)
     end
 
-    it 'raises the dedicated error class for XML plans' do
+    it 'raises the dedicated error class for malformed XML plans' do
       expect do
         described_class.register_plan('Node', :xml, 'default', 1,
                                       NativeSpecFixtures.node_plan)
-      end.to raise_error(
-        Lutaml::Native::UnsupportedPlanShapeError,
-        /XML plans are not executable/
-      )
+      end.to raise_error(ArgumentError, /no plan for model/)
     end
 
     it 'raises ArgumentError for malformed hydrate input' do
@@ -943,6 +975,88 @@ RSpec.describe Lutaml::Native do
       it 'does not expose grammar lane symbols' do
         expect(described_class.capabilities).not_to include(:lml_parse, :grammar_lens)
       end
+    end
+  end
+
+  describe 'XML plan lane' do
+    let(:xml) do
+      '<record id="7"><title>t</title><tag>a</tag><tag>b</tag></record>'
+    end
+
+    def register_xml
+      described_class.register_plan(
+        'NativeXmlSpecRecord', :xml, 'default', 1,
+        NativeSpecFixtures.xml_plan
+      )
+    end
+
+    it 'registers and hydrates an XML plan into real model instances' do
+      handle = register_xml
+      expect(handle.format).to eq(:xml)
+      instance = described_class.hydrate_xml(
+        handle, xml, NativeXmlSpecRecord
+      )
+      expect(instance).to be_a(NativeXmlSpecRecord)
+      expect(instance.id).to eq('7')
+      expect(instance.title).to eq('t')
+      expect(instance.tags).to eq(%w[a b])
+    end
+
+    it 'hydrates an XML plan into the typed ModelValue wrapper' do
+      handle = register_xml
+      wrapped = described_class.hydrate_xml(handle, xml)
+      expect(wrapped).to be_a(described_class::ModelValue)
+      expect(wrapped.to_h).to include(
+        id: '7', title: 't', tags: %w[a b]
+      )
+    end
+
+    it 'emits a real model instance through the XML plan' do
+      handle = register_xml
+      instance = NativeXmlSpecRecord.new(
+        id: '7', title: 't', tags: %w[a b]
+      )
+      emitted = described_class.emit_xml(handle, instance)
+      expect(emitted).to eq(instance.to_xml)
+      expect(emitted).to include('<title>t</title>')
+      expect(emitted).to include('<tag>a</tag>')
+    end
+
+    it 'round-trips through hydrate_xml and emit_xml' do
+      handle = register_xml
+      instance = described_class.hydrate_xml(
+        handle, xml, NativeXmlSpecRecord
+      )
+      expect(described_class.emit_xml(handle, instance))
+        .to eq(NativeXmlSpecRecord.from_xml(xml).to_xml)
+    end
+
+    it 'rejects a root element that does not match the plan' do
+      handle = register_xml
+      expect do
+        described_class.hydrate_xml(handle, '<other/>', NativeXmlSpecRecord)
+      end.to raise_error(ArgumentError, /expected root element <record>/)
+    end
+
+    it 'rejects malformed XML input' do
+      handle = register_xml
+      expect do
+        described_class.hydrate_xml(handle, '<record><title></record>')
+      end.to raise_error(ArgumentError, /invalid XML/)
+    end
+
+    it 'requires an XML plan handle for the XML entries' do
+      handle = register_node
+      expect { described_class.hydrate_xml(handle, xml) }
+        .to raise_error(Lutaml::Native::UnsupportedPlanShapeError, /XML plan handle/)
+    end
+
+    it 'requires a model instance for emit_xml' do
+      handle = register_xml
+      expect { described_class.emit_xml(handle, { id: '7' }) }
+        .to raise_error(ArgumentError, /Serialize instance/)
+      expect { described_class.emit_xml(handle, NativeXmlSpecRecord.new, :json) }
+        .to raise_error(ArgumentError, /xml format/)
     end
   end
 

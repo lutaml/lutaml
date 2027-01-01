@@ -79,13 +79,13 @@
     },
     {
       "atom": "xml_plan",
-      "status": "planned",
+      "status": "shipped",
       "lane": "xml",
       "formats": [
         "xml"
       ],
-      "minimum_version": null,
-      "issue": "https://github.com/lutaml/lutaml/issues/2137"
+      "minimum_version": "0.1.11",
+      "issue": null
     },
     {
       "atom": "stream",
@@ -195,14 +195,13 @@
     },
     {
       "id": "xml",
-      "status": "planned",
+      "status": "shipped",
       "formats": [
         "xml"
       ],
       "capabilities": [
         "xml_plan"
-      ],
-      "issue": "https://github.com/lutaml/lutaml/issues/2137"
+      ]
     },
     {
       "id": "streaming",
@@ -254,7 +253,8 @@
       "registry",
       "stream",
       "stream_jsonl",
-      "stream_yamls"
+      "stream_yamls",
+      "xml_plan"
     ],
     "minimum_extension_version": "0.1.0",
     "documented_commands": [
@@ -262,6 +262,7 @@
       "bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb",
       "bundle exec rspec spec/lutaml/native_lml_differential_spec.rb",
       "bundle exec rspec spec/lutaml/native_stream_spec.rb",
+      "bundle exec rspec spec/lutaml/native_xml_differential_spec.rb",
       "bundle exec rake performance:native_kv",
       "bundle exec ruby -Ilib bench/bench_native_lml.rb"
     ]
