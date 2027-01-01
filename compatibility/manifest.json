@@ -276,7 +276,7 @@
   ],
   "conformance": {
     "testsuite_repository": "https://github.com/lutaml/lutaml-testsuite",
-    "testsuite_revision": "85de8efc2087dbcb969a1ba50d6f0d15dbae685a",
+    "testsuite_revision": "d82dd69d1687d75dc107adfe23b50e591a2fb505",
     "corpus_packages": [
       "core",
       "preservation",

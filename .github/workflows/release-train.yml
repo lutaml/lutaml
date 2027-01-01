@@ -21,6 +21,11 @@ on:
         required: false
         type: string
         default: ""
+      sha:
+        description: "Commit to verify (release.yml passes the merged bump commit)"
+        required: false
+        type: string
+        default: ""
     outputs:
       result:
         description: "Gate result: pass or fail"
@@ -34,6 +39,11 @@ on:
         default: ""
       package_artifact:
         description: "Prebuilt gem artifact name from release.yml; empty builds the source gem"
+        required: false
+        type: string
+        default: ""
+      sha:
+        description: "Commit to verify (release.yml passes the merged bump commit)"
         required: false
         type: string
         default: ""
@@ -65,6 +75,8 @@ jobs:
       lutaml_ts_revision: ${{ steps.pins.outputs.lutaml_ts_revision }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
@@ -85,6 +97,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
@@ -119,6 +133,8 @@ jobs:
       PACKAGE_ARTIFACT: ${{ inputs.package_artifact }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
@@ -269,6 +285,7 @@ jobs:
       - name: Check out this lutaml repository for the artifact verifier
         uses: actions/checkout@v6
         with:
+          ref: ${{ inputs.sha || github.sha }}
           path: lutaml
       - uses: actions/checkout@v6
         with:
@@ -285,6 +302,10 @@ jobs:
         with:
           ruby-version: "3.4"
           bundler: none
+      - name: Install Ruby dependencies for the artifact verifier
+        run: |
+          cd "$GITHUB_WORKSPACE/lutaml"
+          bundle install
       - run: npm ci
       - name: Build and run the TypeScript test suite
         run: |
@@ -385,6 +406,8 @@ jobs:
       result: ${{ steps.aggregate.outputs.result }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.sha || github.sha }}
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
