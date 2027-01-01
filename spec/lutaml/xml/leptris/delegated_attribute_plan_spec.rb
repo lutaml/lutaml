@@ -47,6 +47,18 @@ module DelegatedAttributePlanSpec
       map_element "note", to: :note, delegate: :style
     end
   end
+
+  class OrderedEnvelope < Lutaml::Model::Serializable
+    attribute :style, Target
+
+    xml do
+      element "holder"
+      ordered
+      map_attribute "finish", to: :finish, delegate: :style
+      map_element "note", to: :note, delegate: :style
+      map_element "tgt", to: :style
+    end
+  end
 end
 
 RSpec.describe "delegated XML mappings on the plan lanes" do
@@ -150,5 +162,19 @@ RSpec.describe "delegated XML mappings on the plan lanes" do
     expect(out).to include(%(display="x"))
     expect(out).not_to include("extra")
     expect(out).not_to include("finish")
+  end
+
+  it "keeps delegated rules ordered around a nested target replacement" do
+    [
+      %(<holder><tgt finish="x"><note>y</note></tgt></holder>),
+      %(<holder finish="m"><note>n</note><tgt finish="x">) +
+        "<note>y</note></tgt></holder>",
+    ].each do |xml|
+      parsed = parse_lanes(DelegatedAttributePlanSpec::OrderedEnvelope, xml)
+      expect(state(parsed[true])).to eq(state(parsed[false]))
+
+      emitted = lanes(parsed[true])
+      expect(emitted[true]).to eq(emitted[false])
+    end
   end
 end

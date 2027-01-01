@@ -226,7 +226,7 @@ module Lutaml
                                  buckets, run_children,
                                  element_children: element_children)
             end
-            append_absent_delegate_defaults(plan, register, delegates)
+            append_absent_delegate_defaults(plan, register, delegates, kwargs)
             route_delegates(delegates, instance, register)
             apply_all_attributes(instance, plan, node) if plan[:all_attributes_rule]
             CollectionConsolidation.call(instance, register)
@@ -1202,24 +1202,46 @@ module Lutaml
           # Present values already sit in +delegates+; add the absent
           # rules' implicit writes after instance construction so the
           # target exists for route_delegates.
-          def append_absent_delegate_defaults(plan, register, delegates)
+          def append_absent_delegate_defaults(plan, register, delegates,
+                                              kwargs = {})
             instructions = delegate_hydration_instructions(plan, register)
             return if instructions.empty?
 
+            # A present non-delegated rule that writes the parent's
+            # delegate attribute (a nested child row assigning the
+            # target) replaces the target instance: delegated rules
+            # earlier in the mapping operated on the discarded target
+            # and must not be replayed against the replacement.
+            last_replacement = {}
+            instructions.each_with_index do |instruction, index|
+              next unless instruction[0] == :replace_parent
+
+              name = instruction[1]
+              if kwargs.key?(name) && !kwargs[name].nil?
+                last_replacement[name] = index
+              end
+            end
             present = {}.compare_by_identity
             delegates.each do |entry|
               present[entry[0]] = entry
             end
             ordered = []
             seen_to = {}
-            instructions.each do |instruction|
+            instructions.each_with_index do |instruction, index|
               if instruction[0] == :seen
+                seen_to[instruction[1]] = true
+                next
+              end
+              if instruction[0] == :replace_parent
                 seen_to[instruction[1]] = true
                 next
               end
 
               _tag, rule, attr, delegate = instruction
               entry = present.delete(rule)
+              replacement = last_replacement[delegate]
+              next if replacement && index < replacement
+
               entry ||= [
                 rule, delegate, attr,
                 delegate_default_value(attr, register, seen_to[rule.to])
@@ -1239,17 +1261,20 @@ module Lutaml
 
             meta = {}.compare_by_identity
             tos = {}
+            delegate_names = {}
             plan[:attr_rows].each do |rule, attr, _name, delegate|
               next unless delegate
 
               meta[rule] = [attr, delegate]
               tos[rule.to] = true
+              delegate_names[delegate] = true
             end
             plan[:rows].each do |rule, attr, kind, _spelling, delegate|
               next unless delegate && DELEGATE_ASSIGN_ROW_KINDS.include?(kind)
 
               meta[rule] = [attr, delegate]
               tos[rule.to] = true
+              delegate_names[delegate] = true
             end
             cache[register] = if meta.empty?
                                 []
@@ -1260,6 +1285,8 @@ module Lutaml
                                   attr, delegate = meta[rule]
                                   if delegate
                                     [:delegate, rule, attr, delegate]
+                                  elsif delegate_names[rule.to]
+                                    [:replace_parent, rule.to]
                                   elsif tos[rule.to]
                                     # A non-delegated rule earlier in the
                                     # mapping with the same attribute
