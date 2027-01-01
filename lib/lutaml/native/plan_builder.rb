@@ -557,7 +557,10 @@ module Lutaml
         return nil if seen[model_class]
 
         seen[model_class] = true
-        mapping = model_class.mappings_for(@format, register)
+        mapping = model_class.mappings_for(
+          Lutaml::KeyValue::Transform.kv_mapping_format(model_class, @format),
+          register,
+        )
         return nil unless mapping
 
         attrs = model_class.attributes(register)

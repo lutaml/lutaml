@@ -561,7 +561,7 @@ register, context_register = nil)
         if poly.is_a?(ValuePolymorphic)
           discriminator = doc[poly.discriminator]
           discriminator = doc[poly.discriminator.to_sym] if discriminator.nil?
-          klass_name = discriminator ? poly.class_map[discriminator.to_s] : nil
+          klass_name = discriminator.nil? ? nil : poly.class_map[discriminator.to_s]
           return [type, rows, register] if klass_name.nil?
 
           klass = kv_resolve_value_polymorphic_class(attr, klass_name,
@@ -578,7 +578,10 @@ register, context_register = nil)
         end
 
         key = doc[poly.name]
-        klass_name = key && poly.polymorphic_map[key]
+        klass_name = poly.polymorphic_map[key]
+        if klass_name.nil? && !key.nil?
+          klass_name = poly.polymorphic_map[key.to_s]
+        end
         return nil unless klass_name
 
         klass = Object.const_get(klass_name)

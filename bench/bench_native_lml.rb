@@ -21,6 +21,11 @@
 # Prints SKIP (exit 0) when the extension or its grammar/canon capabilities
 # are unavailable.
 
+# Canon 0.3.158+ defaults XML C14N to its leptris native implementation;
+# the gate compares the native canon-rs lane against the pure-Ruby Canon
+# reference, so pin the reference lane to the Ruby C14N processor.
+ENV["CANON_C14N_BACKEND"] = "ruby"
+
 require "lutaml/lml"
 require "canon"
 require "digest"

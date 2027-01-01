@@ -237,6 +237,17 @@ module Lutaml
 
           private
 
+          # A mapping class that declares a separate instance model
+          # (`model ItemData`): the interpretive attribute cast constructs
+          # the declared class, while a compiled plan would hydrate the
+          # declaring mapping class. Such a child is hydrated through the
+          # interpretive island path and needs its source node.
+          def declared_model_class?(type)
+            type.is_a?(Class) &&
+              type.include?(::Lutaml::Model::Serialize) &&
+              (declared = type.model) && declared != type
+          end
+
           def build(model_class, register)
             return nil unless model_class.is_a?(Class) &&
               model_class.include?(::Lutaml::Model::Serialize)
@@ -279,7 +290,7 @@ module Lutaml
               mapping.raw_mapping
 
             rows = []
-            attr_rows = [] # [[rule, attr, row_name]] hydration metadata
+            attr_rows = [] # [[rule, attr, row_name, delegate]] hydration metadata
             plan_attrs = [] # [{name:, kind:}] rows for the engine plan
             compiled = [] # [rule, attr, kind, spelling, delegate_name(, type)]
             ns_attr_names = [] # exact-URI attribute rows (ambiguity guard)
@@ -383,7 +394,8 @@ module Lutaml
               if rule.attribute?
                 opt = compile_attribute_row(rule, attr, register, mapping,
                                             attr_rows, plan_attrs,
-                                            ns_attr_names, attr_local_claims)
+                                            ns_attr_names, attr_local_claims,
+                                            delegate_ref)
                 return opt_out!(opt) if opt
               elsif rule.content_mapping?
                 return opt_out!(:multi_content) if content_rows(rows) >= 1
@@ -435,6 +447,12 @@ module Lutaml
                   # — needs the node handed down (#1355 parity).
                   needs_nodes = true if child.nil? || child[:ordered] ||
                     child[:records_order]
+                  # A class declaring a separate instance model (`model
+                  # ItemData`) hydrates through the attribute's
+                  # interpretive cast on the source node (the plan
+                  # hydrator's island path), so the node buckets must
+                  # carry that child's element.
+                  needs_nodes = true if declared_model_class?(type)
                   compiled_entry, row = child_row_for(
                     rule, attr, type, child, delegate_ref, model_ns,
                     child_local_form(child, type, register, model_ns, rule,
@@ -817,7 +835,7 @@ module Lutaml
           # no URI to express in a row.
           def compile_attribute_row(rule, attr, register, mapping,
                                     attr_rows, plan_attrs, ns_attr_names,
-                                    attr_local_claims)
+                                    attr_local_claims, delegate_ref = nil)
             return :non_scalar unless scalar_type?(attr, register)
 
             raw_name = rule.name.to_s
@@ -828,7 +846,7 @@ module Lutaml
             if raw_name.start_with?("xml:")
               attr_local_claims[raw_name][:plain] += 1
               plan_attrs << { name: raw_name }
-              attr_rows << [rule, attr, raw_name]
+              attr_rows << [rule, attr, raw_name, delegate_ref]
               return nil
             end
             type_ns = attr.type_namespace_class(register)
@@ -850,13 +868,13 @@ module Lutaml
                                 ns: { exact: ns_class.uri.to_s,
                                       prefix: ns_class.prefix_default&.to_s } }
                 ns_attr_names << row_name
-                attr_rows << [rule, attr, row_name]
+                attr_rows << [rule, attr, row_name, delegate_ref]
                 return nil
               end
 
               attr_local_claims[raw_name][:plain] += 1
               plan_attrs << { name: raw_name }
-              attr_rows << [rule, attr, raw_name]
+              attr_rows << [rule, attr, raw_name, delegate_ref]
               return nil
             end
             return :attr_type_ns_symbol if type_ns.is_a?(Symbol)
@@ -875,7 +893,7 @@ module Lutaml
                             ns: { exact: type_ns.uri.to_s,
                                   prefix: type_ns.prefix_default&.to_s } }
             ns_attr_names << row_name
-            attr_rows << [rule, attr, row_name]
+            attr_rows << [rule, attr, row_name, delegate_ref]
             nil
           end
 

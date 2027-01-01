@@ -18,6 +18,14 @@ module Lutaml
         # Row kinds whose child type/plan resolve once per plan (see
         # child_row_plans).
         CHILD_ROW_KINDS = %i[nested ordered_deferred].freeze
+        # Row kinds whose delegated rule values route through the
+        # post-instance delegate pass (the delegated rules the
+        # interpretive walk always visits; see
+        # append_absent_delegate_defaults).
+        DELEGATE_ASSIGN_ROW_KINDS = %i[
+          scalar collection_native collection_cb nested child_deferred
+          content spelling
+        ].freeze
         XSI_URI = "http://www.w3.org/2001/XMLSchema-instance"
         # Fiber-local bridge context and its nesting depth (see call).
         BRIDGE_CONTEXT_KEY = :lutaml_plan_hydrator_bridge_context
@@ -121,18 +129,26 @@ module Lutaml
                                         plan[:unqualified_names])
                       end
             absent_bound = []
+            has_delegates = plan[:has_delegates]
+            if has_delegates.nil?
+              has_delegates = plan[:has_delegates] =
+                plan[:attr_rows].any? { |row| row[3] } ||
+                plan[:rows].any? { |row| row[4] }
+            end
+            delegates = has_delegates ? [] : nil
             kwargs = attributes_kwargs(plan, value, node, register,
-                                       absent_bound)
+                                       absent_bound, delegates)
             has_rows = !plan[:rows].empty?
             if has_rows
-              children, delegates, run_children, element_children =
+              children, _child_delegates, run_children, element_children =
                 children_kwargs(model_class, plan, value, buckets, register,
                                 intern, node: node, parent_prefix: own_prefix,
                                         into: kwargs,
                                         absent_bound: absent_bound,
-                                        child_complements: child_complements)
+                                        child_complements: child_complements,
+                                        delegates: delegates)
             else
-              children = delegates = run_children = nil
+              children = run_children = nil
               element_children = false
             end
             # A collection absent from the document keeps the
@@ -215,6 +231,9 @@ module Lutaml
               interpret_deferred(model_class, plan, value, instance, node,
                                  buckets, run_children,
                                  element_children: element_children)
+            end
+            if has_delegates
+              append_absent_delegate_defaults(plan, register, delegates, kwargs)
               route_delegates(delegates, instance, register)
             end
             apply_all_attributes(instance, plan, node) if plan[:all_attributes_rule]
@@ -326,7 +345,7 @@ module Lutaml
           end
 
           def attributes_kwargs(plan, value, node = nil, register = nil,
-                                _absent_bound = nil)
+                                _absent_bound = nil, delegates = nil)
             register ||= Lutaml::Model::Config.default_register
             kwargs = {}
             sole_claimants = sole_claimant_names(plan)
@@ -337,7 +356,7 @@ module Lutaml
             # #1670 batch face (leptris 1.9.351.1): one FFI crossing
             # per node instead of one per (node x attribute name).
             bound = value.attributes_snapshot
-            rows.each do |rule, attr, name|
+            rows.each do |rule, attr, name, delegate|
               # Derived attributes have no stored state or writer: the
               # interpretive reader skips them (`next if record.derived`),
               # so hydration must not hand them to the constructor either.
@@ -365,8 +384,15 @@ module Lutaml
               if rule.as_list && rule.as_list[:import]
                 v = rule.as_list[:import].call(v)
               end
-              kwargs[attr.name.to_sym] = import_transformed(rule, attr,
-                                                             xml_hooked_cast(attr, v, register))
+              casted = import_transformed(rule, attr,
+                                          xml_hooked_cast(attr, v, register))
+              # Delegated attribute values wait for the target instance
+              # (route_delegates), exactly like delegated element rows.
+              if delegate
+                delegates << [rule, delegate, attr, casted]
+              else
+                kwargs[attr.name.to_sym] = casted
+              end
             end
             kwargs
           end
@@ -599,8 +625,8 @@ module Lutaml
           # hash, and a parse after a serialize read those strings as
           # [rule, attr, row_name] tuples — binding no attributes.
           def plan_attr_rows(plan)
-            plan[:hydrator_attr_rows] ||= plan[:attr_rows].map do |rule, attr, row_name|
-              [rule, attr, row_name || rule.name.to_s]
+            plan[:hydrator_attr_rows] ||= plan[:attr_rows].map do |rule, attr, row_name, delegate|
+              [rule, attr, row_name || rule.name.to_s, delegate]
             end
           end
 
@@ -611,14 +637,14 @@ module Lutaml
           def children_kwargs(_model_class, plan, value, buckets = nil,
                               register = nil, intern = {}, node: nil,
                               parent_prefix: nil, into: nil,
-                              absent_bound: nil, child_complements: nil)
+                              absent_bound: nil, child_complements: nil,
+                              delegates: nil)
             register ||= Lutaml::Model::Config.default_register
             grouped, tagged, run_children = group_children(value,
                                                            plan[:row_tags])
             buckets = nil unless buckets && plan[:needs_nodes]
             kwargs = into || {}
             children = nil
-            delegates = []
             # xsi:nil marks of the source node's children — read on the
             # first empty capture that needs them (see xsi_nil_marks).
             marks = nil
@@ -742,13 +768,16 @@ module Lutaml
                 # node's children. Without one (direct PlanHydrator
                 # use), the subtree fragment-parses interpretively.
                 if buckets && row_memo[idx]
-                  child_type, child_plan, child_register, contested = row_memo[idx]
-                  if child_plan.nil?
+                  child_type, child_plan, child_register, contested, delegated =
+                    row_memo[idx]
+                  if child_plan.nil? || delegated
                     # The child's plan opted out (its compile returned
-                    # nil — shared_collection_unsafe and friends): the
-                    # island path. Each source node casts through the
-                    # attribute's full interpretive machinery — the
-                    # child_deferred semantics on this row.
+                    # nil — shared_collection_unsafe and friends), or
+                    # the class declares a separate instance model
+                    # (`model ItemData`): the island path. Each source
+                    # node casts through the attribute's full
+                    # interpretive machinery — the child_deferred
+                    # semantics on this row.
                     contested_uri = if plan[:contested_names]&.include?(name)
                                       child_type_uri(attr, register)
                                     end
@@ -858,13 +887,16 @@ module Lutaml
                 spellings ||= Hash.new { |h, k| h[k] = [] }
                 spellings[[rule, attr]] << grouped[spelling.to_s].to_a
               when :nested
-                child_type, child_plan, child_register, contested = row_memo[idx]
-                if child_plan.nil?
+                child_type, child_plan, child_register, contested, delegated =
+                  row_memo[idx]
+                if child_plan.nil? || delegated
                   # The child's plan opted out (its compile returned
-                  # nil — shared_collection_unsafe and friends): the
-                  # island path. Each source node casts through the
-                  # attribute's full interpretive machinery — the
-                  # child_deferred semantics on this row.
+                  # nil — shared_collection_unsafe and friends), or
+                  # the class declares a separate instance model
+                  # (`model ItemData`): the island path. Each source
+                  # node casts through the attribute's full
+                  # interpretive machinery — the child_deferred
+                  # semantics on this row.
                   contested_uri = if plan[:contested_names]&.include?(name)
                                     child_type_uri(attr, register)
                                   end
@@ -1162,6 +1194,17 @@ module Lutaml
             type.mappings_for(:xml, register)&.namespace_uri
           end
 
+          # A mapping class declaring a separate instance model (`model
+          # ItemData`): the interpretive attribute cast builds the declared
+          # class, while hydrate() would build the declaring mapping class.
+          # Its child rows take the island path (attr.cast on the source
+          # node), exactly like a plan-less child.
+          def delegated_model_type?(type)
+            type.is_a?(Class) &&
+              type.include?(::Lutaml::Model::Serialize) &&
+              (declared = type.model) && declared != type
+          end
+
           def contested_name?(plan, rule)
             plan[:contested_names]&.include?(rule.name.to_s) || false
           end
@@ -1174,6 +1217,121 @@ module Lutaml
 
           def bridge_context
             Lutaml::Context.current.fetch(BRIDGE_CONTEXT_KEY) { Moxml::Context.new(:leptris) }
+          end
+
+          # Delegated rules are always visited by the interpretive walk:
+          # for an absent document value it writes the delegate
+          # attribute's default (or nil when there is none) through the
+          # target's writer, creating the target instance when the
+          # parent's delegate attribute is nil. That write clears the
+          # target attribute's using_default? mark, which the later
+          # serialization reads (a render_default: false rule then
+          # omits it on the fast lane and renders it on the Ruby lane).
+          # Present values already sit in +delegates+; add the absent
+          # rules' implicit writes after instance construction so the
+          # target exists for route_delegates.
+          def append_absent_delegate_defaults(plan, register, delegates,
+                                              kwargs = {})
+            instructions = delegate_hydration_instructions(plan, register)
+            return if instructions.empty?
+
+            # A present non-delegated rule that writes the parent's
+            # delegate attribute (a nested child row assigning the
+            # target) replaces the target instance: delegated rules
+            # earlier in the mapping operated on the discarded target
+            # and must not be replayed against the replacement.
+            last_replacement = {}
+            instructions.each_with_index do |instruction, index|
+              next unless instruction[0] == :replace_parent
+
+              name = instruction[1]
+              if kwargs.key?(name) && !kwargs[name].nil?
+                last_replacement[name] = index
+              end
+            end
+            present = {}.compare_by_identity
+            delegates.each do |entry|
+              present[entry[0]] = entry
+            end
+            ordered = []
+            seen_to = {}
+            instructions.each_with_index do |instruction, index|
+              if instruction[0] == :seen
+                seen_to[instruction[1]] = true
+                next
+              end
+              if instruction[0] == :replace_parent
+                seen_to[instruction[1]] = true
+                next
+              end
+
+              _tag, rule, attr, delegate = instruction
+              entry = present.delete(rule)
+              replacement = last_replacement[delegate]
+              next if replacement && index < replacement
+
+              entry ||= [
+                rule, delegate, attr,
+                delegate_default_value(attr, register, seen_to[rule.to])
+              ]
+              ordered << entry
+              seen_to[rule.to] = true
+            end
+            # Present delegates whose rule did not compile to a row kind
+            # this pass owns (raw/custom/deferred) keep their routing.
+            delegates.each { |entry| ordered << entry if present.key?(entry[0]) }
+            delegates.replace(ordered)
+          end
+
+          def delegate_hydration_instructions(plan, register)
+            cache = (plan[:delegate_hydration_instructions] ||= {})
+            return cache[register] if cache.key?(register)
+
+            meta = {}.compare_by_identity
+            tos = {}
+            delegate_names = {}
+            plan[:attr_rows].each do |rule, attr, _name, delegate|
+              next unless delegate
+
+              meta[rule] = [attr, delegate]
+              tos[rule.to] = true
+              delegate_names[delegate] = true
+            end
+            plan[:rows].each do |rule, attr, kind, _spelling, delegate|
+              next unless delegate && DELEGATE_ASSIGN_ROW_KINDS.include?(kind)
+
+              meta[rule] = [attr, delegate]
+              tos[rule.to] = true
+              delegate_names[delegate] = true
+            end
+            cache[register] = if meta.empty?
+                                []
+                              else
+                                mapping = plan[:mapping]
+                                rules = mapping ? mapping.mappings(register) : []
+                                rules.filter_map do |rule|
+                                  attr, delegate = meta[rule]
+                                  if delegate
+                                    [:delegate, rule, attr, delegate]
+                                  elsif delegate_names[rule.to]
+                                    [:replace_parent, rule.to]
+                                  elsif tos[rule.to]
+                                    # A non-delegated rule earlier in the
+                                    # mapping with the same attribute
+                                    # name marks the parent's
+                                    # using_default? false before the
+                                    # delegated rule runs.
+                                    [:seen, rule.to]
+                                  end
+                                end
+                              end
+          end
+
+          def delegate_default_value(attr, register, seen_to)
+            return nil if seen_to
+
+            value = attr&.default(register)
+            ::Lutaml::Model::Utils.uninitialized?(value) ? nil : value
           end
 
           # Rows carry the delegate NAME (the interpretive
@@ -1455,7 +1613,8 @@ module Lutaml
               )
               child_plan = PlanCompiler.compile(child_type, child_register)
               [child_type, child_plan, child_register,
-               contested_name?(plan, rule)]
+               contested_name?(plan, rule),
+               delegated_model_type?(child_type)]
             end
           end
 

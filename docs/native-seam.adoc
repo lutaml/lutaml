@@ -1,7 +1,7 @@
 = Native key-value, XML plan, and LML lanes and the bundled native extension
 
 Status:: Active implementation record for lutaml/lutaml-rs issues #71, #76, #78, the fused KV lane work (#1733–#1736), the XML plan lane (lutaml/lutaml#2137), and the LML/grammar/canonical lanes (#2139).
-Ruby seam:: `lib/lutaml/native.rb`, `lib/lutaml/native/{plan_builder,xml_plan_builder,kv_instantiator,kv_emitter,lml_seam}.rb`, `lib/lutaml/lml/native_parse.rb`, and `lib/lutaml/model/{config,configuration}.rb`.
+Ruby seam:: `lib/lutaml/native.rb`, `lib/lutaml/native/{plan_builder,xml_plan_builder,kv_instantiator,kv_emitter,lml_seam,stream_seam,stream_report}.rb`, `lib/lutaml/lml/native_parse.rb`, and `lib/lutaml/model/{config,configuration}.rb`.
 Extension:: `ext/lutaml_rs_native` bundled in the `lutaml` gem (precompiled platform gems and `Lutaml::Native`).
 
 == Installation, upgrade, and rollback
@@ -447,7 +447,13 @@ transforms). `Collection.from_jsonl` / `from_yamls` and `#to_jsonl` /
 `#to_yamls` use the same native fast path when eligible, and return to the
 Ruby lane when the stream skips records (so Ruby diagnostics and edge
 semantics stay exact), when options require the Ruby lane, or when the plan
-is ineligible.
+is ineligible. Plans with polymorphic model rows hydrate on the native lane
+but emit through the Ruby lane: the engine's stream writer converts child
+scalars through the declared child plan, which would lose the concrete case
+plan's scalar typing (strict mode raises `FallbackError`). Stream bounds and
+cancellation errors raised by a native `Collection` hook propagate as their
+structured `Lutaml::Native::StreamBoundsError` /
+`StreamCancelledError` classes rather than falling back to the Ruby lane.
 
 Every high-level call returns the stats Hash with the extension keys plus:
 
@@ -716,6 +722,10 @@ lutaml/lutaml-rs#78.
 | `native KV lane runs only in the main Ractor`
 | Native lane invoked from a non-main Ractor
 | Auto: Ruby lane; strict: `FallbackError` (the XML lane reports `native XML lane runs only in the main Ractor`)
+
+| `polymorphic model rows require the Ruby streaming emission lane`
+| An eligible JSONL/YAMLS stream plan carries a polymorphic model row in an emitting call (`stream_emit`, `stream_pipe`, `#to_jsonl`/`#to_yamls`)
+| Auto: Ruby lane; strict: `FallbackError`
 
 | XML shapes outside the native slice
 | Namespaced, ordered/mixed, content, raw, deferred, polymorphic, custom-method, delegate, partition, wildcard, shared-collection, aliased, transform, derived-attribute, non-portable-type, construction-hook, or emission-policy XML plans

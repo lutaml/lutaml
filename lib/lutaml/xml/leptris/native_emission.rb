@@ -610,12 +610,13 @@ module Lutaml
           # ops spelling matches it, inherited down the tree.
           def ns_emittable?(ns_form, prefixed_source = nil)
             return true if ns_form.nil? || ns_form == :unqualified
-            # A :blank row (a local element of a form-not-set parent —
-            # in no namespace) follows the enclosing namespace's format:
-            # under a prefix-preserved root the ops spelling inherits
-            # the prefix, like the DOM lane; under the default-namespace
-            # one it must opt out with xmlns="" — the DOM lane's.
-            return prefixed_source ? true : false if ns_form == :blank
+            # A :blank row is shorthand for NO namespace: the DOM lane
+            # and interpretive writer spell it bare (no prefix, and
+            # xmlns="" under a default-namespace root). The ops lane
+            # has no bare spelling under a prefixed root — a nameless
+            # row inherits the root's prefix — so :blank rows stay on
+            # the DOM lane for every source format.
+            return false if ns_form == :blank
 
             return false unless ns_form.is_a?(Hash) && ns_form[:prefix] &&
               !ns_form[:prefix].empty?
@@ -1088,7 +1089,8 @@ module Lutaml
 
             plan[:rows].each_with_index do |(rule, attr, kind, _spelling, delegate), row_index|
               value = value_of(instance, attr, delegate)
-              next unless rule.render?(value, instance)
+              next unless PlanSerializer.render_value?(rule, value, instance,
+                                                       delegate)
 
               case kind
               when :scalar
@@ -1295,7 +1297,8 @@ module Lutaml
               # The DOM lane's write_attribute contract: render_default:
               # false suppresses an attribute whose value is still the
               # default (a parse that omitted it), derived rules excepted.
-              next unless rule.render?(value, instance)
+              next unless PlanSerializer.render_value?(rule, value, instance,
+                                                       delegate)
 
               row_index = row_indices[name]
               next unless row_index
@@ -1326,7 +1329,8 @@ module Lutaml
               value = value_of(instance, attr, delegate)
               next if value.nil?
               # Same render_default contract as the plain path.
-              next unless rule.render?(value, instance)
+              next unless PlanSerializer.render_value?(rule, value, instance,
+                                                       delegate)
 
               row_index = row_indices[name]
               next unless row_index

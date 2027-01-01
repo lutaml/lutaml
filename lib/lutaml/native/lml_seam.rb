@@ -5,9 +5,11 @@ module Lutaml
     # Ruby seam over the bundled extension's LML, grammar-lens and
     # canonical lanes (lutaml/lutaml#2139).
     #
-    # The bundled extension compiles these entries with the crate's
-    # `grammar` and `canon` Cargo features, both defaults of
-    # `ext/lutaml_rs_native`:
+    # The extension compiles these entries with the crate's `grammar`
+    # and `canon` Cargo features: `canon` is the crate's default
+    # feature, shipped builds enable `grammar` as well (`extconf.rb`
+    # enables it on Rust >= 1.86 and the release build pins
+    # `LUTAML_RS_NATIVE_FEATURES=grammar,canon`):
     #
     # * `grammar` — `parse_lml`, `load_lml_artifact`, `verify_artifact`,
     #   `load_lens`, `lens_parse_and_bind`, `lens_write`, `lens_render`,
@@ -253,7 +255,7 @@ module Lutaml
           raise FallbackError,
                 "native LML/grammar/canonical lane requested but the " \
                 "extension does not advertise the required capability " \
-                "(build with the bundled default grammar and canon features)"
+                "(build with the bundled grammar and canon features)"
         end
         false
       end

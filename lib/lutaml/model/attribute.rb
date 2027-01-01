@@ -1816,7 +1816,7 @@ instance_object = nil)
         return false unless poly.is_a?(::Hash) && !poly.empty?
 
         attribute = poly[:attribute] || poly["attribute"]
-        !!polymorphic_discriminator(attribute, value)
+        !polymorphic_discriminator(attribute, value).nil?
       end
 
       # The discriminator field of the document value. A symbol attribute

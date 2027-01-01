@@ -2845,6 +2845,7 @@ fn insert_complement_at(
 struct EmittedWire {
     wire: Neutral,
     originals: Option<OriginalScalars>,
+    document: HydratedDocument,
 }
 
 /// Clears a reusable plan scratch array when an emit returns or unwinds,
@@ -2874,7 +2875,11 @@ fn emit_model_wire_with_originals(
     let mut wire = crate::run_pure(|| executor.emit(&entry.graph, &entry.root_plan_id, &document))
         .map_err(|error| crate::plan_api::execution_error(ruby, &error))?;
     merge_complements_into_wire(entry, &document, &complements, explicit, &mut wire);
-    Ok(EmittedWire { wire, originals })
+    Ok(EmittedWire {
+        wire,
+        originals,
+        document,
+    })
 }
 
 fn emit_model_wire_neutral(
@@ -3173,12 +3178,12 @@ fn insert_ruby_child_map_path(
     Ok(())
 }
 
-/// Resolve the concrete plan for a `KvRow::Model` row that carries a
-/// class-level `polymorphic_map:`, reading the discriminator from the
-/// emitted child wire object. Mirrors the hydration resolver: a case
-/// plan matching the discriminator wins, an unmatched discriminator
-/// takes the declared fallthrough when present, and otherwise the row
-/// keeps its declared child plan.
+/// Resolve the concrete plan for a `KvRow::Model` row from its
+/// polymorphic discriminator in the emitted wire, for conversion inputs
+/// that have no hydrated model document (child-map entries). Mirrors the
+/// hydration resolver: a case plan matching the discriminator wins, an
+/// unmatched discriminator takes the declared fallthrough when present,
+/// and otherwise the row keeps its declared child plan.
 fn resolve_polymorphic_wire_plan<'a>(
     graph: &'a PlanGraph,
     declared: &'a str,
@@ -3213,10 +3218,96 @@ fn resolve_polymorphic_wire_plan<'a>(
     declared
 }
 
+/// The child node of a singular model row in the hydrated document that
+/// produced the emitted wire. The wire conversion must apply the same
+/// per-node plan the emitter used (the runtime class or concrete plan),
+/// not a plan guessed from the wire discriminator: a programmatically
+/// built polymorphic child whose discriminator is absent or does not
+/// name its own class must keep its case-plan scalar typing.
+fn emitted_singular_child_doc_node(
+    document: Option<&HydratedDocument>,
+    doc_node: Option<NodeId>,
+    attribute: &str,
+) -> Option<NodeId> {
+    let (Some(document), Some(doc_node)) = (document, doc_node) else {
+        return None;
+    };
+    let (_, field) = document
+        .node(doc_node)
+        .fields
+        .iter()
+        .find(|(name, _)| name == attribute)?;
+    match field.value() {
+        Some(HydratedValue::Model(id)) => Some(*id),
+        _ => None,
+    }
+}
+
+/// The child nodes of a collection model row in the hydrated document,
+/// aligned with the emitted wire array's items (None when the document
+/// has no aligned entry, so the converter falls back to the wire
+/// discriminator).
+fn emitted_collection_child_doc_nodes(
+    document: Option<&HydratedDocument>,
+    doc_node: Option<NodeId>,
+    attribute: &str,
+    value: &Neutral,
+) -> Vec<Option<NodeId>> {
+    let (Some(document), Some(doc_node)) = (document, doc_node) else {
+        return Vec::new();
+    };
+    let Some((_, field)) = document
+        .node(doc_node)
+        .fields
+        .iter()
+        .find(|(name, _)| name == attribute)
+    else {
+        return Vec::new();
+    };
+    let Some(HydratedValue::Array(items)) = field.value() else {
+        return Vec::new();
+    };
+    let Neutral::Array(wire_items) = value else {
+        return Vec::new();
+    };
+    if items.len() != wire_items.len() {
+        return Vec::new();
+    }
+    items
+        .iter()
+        .map(|item| match item {
+            HydratedValue::Model(id) => Some(*id),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The plan a converted model wire node was emitted under. A hydrated
+/// model document always knows the node's plan; only document-less wire
+/// shapes (child-map entries) fall back to the discriminator resolver.
+fn resolve_emitted_model_plan<'a>(
+    graph: &'a PlanGraph,
+    document: Option<&'a HydratedDocument>,
+    declared: &'a str,
+    polymorphic: Option<&'a PolymorphicMap>,
+    value: &Neutral,
+    doc_node: Option<NodeId>,
+) -> &'a str {
+    if let (Some(document), Some(node_id)) = (document, doc_node) {
+        if let Some(node) = document.nodes.get(node_id) {
+            if graph.plan(&node.plan_id).is_some() {
+                return node.plan_id.as_str();
+            }
+        }
+    }
+    resolve_polymorphic_wire_plan(graph, declared, polymorphic, value)
+}
+
 fn convert_wire_for_json<'a>(
     graph: &'a PlanGraph,
     root_plan_id: &'a str,
     wire: Neutral,
+    document: Option<&'a HydratedDocument>,
 ) -> Result<Neutral, String> {
     let mut row_maps: HashMap<&str, HashMap<&str, &'a KvRow>> = HashMap::new();
     for (plan_id, plan) in &graph.plans {
@@ -3234,6 +3325,7 @@ fn convert_wire_for_json<'a>(
         Node {
             plan_id: &'a str,
             object: ObjectMap,
+            doc_node: Option<NodeId>,
         },
         ScalarRow {
             row: &'a KvRow,
@@ -3248,11 +3340,14 @@ fn convert_wire_for_json<'a>(
             polymorphic: Option<&'a PolymorphicMap>,
             collection: bool,
             value: Neutral,
+            doc_node: Option<NodeId>,
+            doc_nodes: Vec<Option<NodeId>>,
         },
         ModelItem {
             plan_id: &'a str,
             polymorphic: Option<&'a PolymorphicMap>,
             value: Neutral,
+            doc_node: Option<NodeId>,
         },
         Generic(Neutral),
         BuildArray {
@@ -3299,11 +3394,16 @@ fn convert_wire_for_json<'a>(
         None => vec![Task::Node {
             plan_id: root_plan_id,
             object: root_object,
+            doc_node: document.map(|doc| doc.root),
         }],
     };
     while let Some(task) = actions.pop() {
         match task {
-            Task::Node { plan_id, object } => {
+            Task::Node {
+                plan_id,
+                object,
+                doc_node,
+            } => {
                 let row_map = row_maps.get(plan_id);
                 let entries = object.into_entries();
                 let mut keys = Vec::with_capacity(entries.len());
@@ -3325,14 +3425,32 @@ fn convert_wire_for_json<'a>(
                                 plan: child_plan,
                                 polymorphic_map,
                                 collection,
+                                attribute,
                                 ..
                             } => {
                                 drop_empty.push(true);
+                                let (doc_node, doc_nodes) = if *collection {
+                                    (
+                                        None,
+                                        emitted_collection_child_doc_nodes(
+                                            document, doc_node, attribute, &value,
+                                        ),
+                                    )
+                                } else {
+                                    (
+                                        emitted_singular_child_doc_node(
+                                            document, doc_node, attribute,
+                                        ),
+                                        Vec::new(),
+                                    )
+                                };
                                 children.push(Task::ModelRow {
                                     plan_id: child_plan.as_str(),
                                     polymorphic: polymorphic_map.as_ref(),
                                     collection: *collection,
                                     value,
+                                    doc_node,
+                                    doc_nodes,
                                 });
                             }
                             _ => {
@@ -3377,6 +3495,8 @@ fn convert_wire_for_json<'a>(
                 polymorphic,
                 collection,
                 value,
+                doc_node,
+                doc_nodes,
             } => {
                 if value.is_null() {
                     results.push(Neutral::Null);
@@ -3388,23 +3508,31 @@ fn convert_wire_for_json<'a>(
                                 len,
                                 drop_empty: true,
                             });
-                            for item in items.into_iter().rev() {
+                            for (index, item) in items.into_iter().enumerate().rev() {
                                 actions.push(Task::ModelItem {
                                     plan_id,
                                     polymorphic,
                                     value: item,
+                                    doc_node: doc_nodes.get(index).copied().flatten(),
                                 });
                             }
                         }
                         other => actions.push(Task::Generic(other)),
                     }
                 } else {
-                    let resolved =
-                        resolve_polymorphic_wire_plan(graph, plan_id, polymorphic, &value);
+                    let resolved = resolve_emitted_model_plan(
+                        graph,
+                        document,
+                        plan_id,
+                        polymorphic,
+                        &value,
+                        doc_node,
+                    );
                     match value {
                         Neutral::Object(map) => actions.push(Task::Node {
                             plan_id: resolved,
                             object: map,
+                            doc_node,
                         }),
                         Neutral::String(text) if text.is_empty() => {
                             results.push(Neutral::String(text));
@@ -3417,13 +3545,25 @@ fn convert_wire_for_json<'a>(
                 plan_id,
                 polymorphic,
                 value,
+                doc_node,
             } => {
-                let resolved = resolve_polymorphic_wire_plan(graph, plan_id, polymorphic, &value);
+                if value.is_null() {
+                    results.push(Neutral::Null);
+                    continue;
+                }
+                let resolved = resolve_emitted_model_plan(
+                    graph,
+                    document,
+                    plan_id,
+                    polymorphic,
+                    &value,
+                    doc_node,
+                );
                 match value {
-                    Neutral::Null => results.push(Neutral::Null),
                     Neutral::Object(map) => actions.push(Task::Node {
                         plan_id: resolved,
                         object: map,
+                        doc_node,
                     }),
                     other => actions.push(Task::Generic(other)),
                 }
@@ -3512,6 +3652,7 @@ fn convert_wire_for_json<'a>(
                             Neutral::Object(map) => actions.push(Task::Node {
                                 plan_id: child_plan_id,
                                 object: map,
+                                doc_node: None,
                             }),
                             other => actions.push(Task::Generic(other)),
                         }
@@ -3583,6 +3724,8 @@ fn convert_wire_for_json<'a>(
                     polymorphic: polymorphic_map.as_ref(),
                     collection: *collection,
                     value,
+                    doc_node: None,
+                    doc_nodes: Vec::new(),
                 }),
                 _ => results.push(value),
             },
@@ -3718,6 +3861,7 @@ fn convert_ruby_scalar_item(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn convert_wire_for_ruby<'a>(
     ruby: &Ruby,
     graph: &'a PlanGraph,
@@ -3726,6 +3870,7 @@ fn convert_wire_for_ruby<'a>(
     format: PlanFormat,
     originals: Option<&OriginalScalars>,
     wire_keys: Option<RArray>,
+    document: Option<&'a HydratedDocument>,
 ) -> Result<Value, Error> {
     let mut row_maps: HashMap<&str, HashMap<&str, &'a KvRow>> = HashMap::new();
     for (plan_id, plan) in &graph.plans {
@@ -3743,6 +3888,7 @@ fn convert_wire_for_ruby<'a>(
         Node {
             plan_id: &'a str,
             object: &'a ObjectMap,
+            doc_node: Option<NodeId>,
         },
         ScalarRow {
             row: &'a KvRow,
@@ -3757,11 +3903,14 @@ fn convert_wire_for_ruby<'a>(
             polymorphic: Option<&'a PolymorphicMap>,
             collection: bool,
             value: &'a Neutral,
+            doc_node: Option<NodeId>,
+            doc_nodes: Vec<Option<NodeId>>,
         },
         ModelItem {
             plan_id: &'a str,
             polymorphic: Option<&'a PolymorphicMap>,
             value: &'a Neutral,
+            doc_node: Option<NodeId>,
         },
         Generic(&'a Neutral),
         BuildArray {
@@ -3831,11 +3980,16 @@ fn convert_wire_for_ruby<'a>(
         None => vec![Task::Node {
             plan_id: root_plan_id,
             object: root_object,
+            doc_node: document.map(|doc| doc.root),
         }],
     };
     while let Some(task) = actions.pop() {
         match task {
-            Task::Node { plan_id, object } => {
+            Task::Node {
+                plan_id,
+                object,
+                doc_node,
+            } => {
                 let row_map = row_maps.get(plan_id);
                 let entries = object.entries();
                 let mut keys = Vec::with_capacity(entries.len());
@@ -3857,14 +4011,32 @@ fn convert_wire_for_ruby<'a>(
                                 plan: child_plan,
                                 polymorphic_map,
                                 collection,
+                                attribute,
                                 ..
                             } => {
                                 drop_empty.push(true);
+                                let (doc_node, doc_nodes) = if *collection {
+                                    (
+                                        None,
+                                        emitted_collection_child_doc_nodes(
+                                            document, doc_node, attribute, value,
+                                        ),
+                                    )
+                                } else {
+                                    (
+                                        emitted_singular_child_doc_node(
+                                            document, doc_node, attribute,
+                                        ),
+                                        Vec::new(),
+                                    )
+                                };
                                 children.push(Task::ModelRow {
                                     plan_id: child_plan.as_str(),
                                     polymorphic: polymorphic_map.as_ref(),
                                     collection: *collection,
                                     value,
+                                    doc_node,
+                                    doc_nodes,
                                 });
                             }
                             _ => {
@@ -3910,6 +4082,8 @@ fn convert_wire_for_ruby<'a>(
                 polymorphic,
                 collection,
                 value,
+                doc_node,
+                doc_nodes,
             } => {
                 if value.is_null() {
                     results.push(ruby.qnil().as_value())?;
@@ -3921,23 +4095,31 @@ fn convert_wire_for_ruby<'a>(
                                 len,
                                 drop_empty: true,
                             });
-                            for item in items.iter().rev() {
+                            for (index, item) in items.iter().enumerate().rev() {
                                 actions.push(Task::ModelItem {
                                     plan_id,
                                     polymorphic,
                                     value: item,
+                                    doc_node: doc_nodes.get(index).copied().flatten(),
                                 });
                             }
                         }
                         other => actions.push(Task::Generic(other)),
                     }
                 } else {
-                    let resolved =
-                        resolve_polymorphic_wire_plan(graph, plan_id, polymorphic, value);
+                    let resolved = resolve_emitted_model_plan(
+                        graph,
+                        document,
+                        plan_id,
+                        polymorphic,
+                        value,
+                        doc_node,
+                    );
                     match value {
                         Neutral::Object(map) => actions.push(Task::Node {
                             plan_id: resolved,
                             object: map,
+                            doc_node,
                         }),
                         Neutral::String(text) if text.is_empty() => {
                             results.push(ruby.str_new("").as_value())?;
@@ -3950,13 +4132,25 @@ fn convert_wire_for_ruby<'a>(
                 plan_id,
                 polymorphic,
                 value,
+                doc_node,
             } => {
-                let resolved = resolve_polymorphic_wire_plan(graph, plan_id, polymorphic, value);
+                if value.is_null() {
+                    results.push(ruby.qnil().as_value())?;
+                    continue;
+                }
+                let resolved = resolve_emitted_model_plan(
+                    graph,
+                    document,
+                    plan_id,
+                    polymorphic,
+                    value,
+                    doc_node,
+                );
                 match value {
-                    Neutral::Null => results.push(ruby.qnil().as_value())?,
                     Neutral::Object(map) => actions.push(Task::Node {
                         plan_id: resolved,
                         object: map,
+                        doc_node,
                     }),
                     other => actions.push(Task::Generic(other)),
                 }
@@ -4110,6 +4304,7 @@ fn convert_wire_for_ruby<'a>(
                             Neutral::Object(map) => actions.push(Task::Node {
                                 plan_id: child_plan_id,
                                 object: map,
+                                doc_node: None,
                             }),
                             _ => actions.push(Task::Generic(value)),
                         }
@@ -4186,6 +4381,8 @@ fn convert_wire_for_ruby<'a>(
                     polymorphic: polymorphic_map.as_ref(),
                     collection: *collection,
                     value,
+                    doc_node: None,
+                    doc_nodes: Vec::new(),
                 }),
                 _ => {
                     let converted = neutral_to_ruby(ruby, value)?;
@@ -4246,8 +4443,9 @@ pub(crate) fn emit_model_json_text(
     format: PlanFormat,
     explicit: &[(String, Neutral)],
 ) -> Result<String, Error> {
-    let wire = emit_model_wire_neutral(ruby, entry, instance, format, explicit)?;
-    let typed = convert_wire_for_json(&entry.graph, &entry.root_plan_id, wire)
+    let EmittedWire { wire, document, .. } =
+        emit_model_wire_with_originals(ruby, entry, instance, format, explicit, false, None)?;
+    let typed = convert_wire_for_json(&entry.graph, &entry.root_plan_id, wire, Some(&document))
         .map_err(|message| argument(ruby, message))?;
     Ok(typed.to_json_string())
 }
@@ -4264,7 +4462,11 @@ pub(crate) fn emit_model_wire_ruby(
     let reusable = scratch.filter(|array| array.is_empty());
     let _scratch_guard = reusable.map(|array| ScratchArray { array });
     let anchors = reusable.unwrap_or_else(|| ruby.ary_new());
-    let EmittedWire { wire, originals } = emit_model_wire_with_originals(
+    let EmittedWire {
+        wire,
+        originals,
+        document,
+    } = emit_model_wire_with_originals(
         ruby,
         entry,
         instance,
@@ -4281,5 +4483,6 @@ pub(crate) fn emit_model_wire_ruby(
         format,
         originals.as_ref(),
         wire_keys,
+        Some(&document),
     )
 }

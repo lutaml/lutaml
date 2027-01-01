@@ -154,6 +154,51 @@ module DelegatedModelPlanSpec
       map_element "leaf", to: :leaves
     end
   end
+
+  # A raw `map_all` child that still compiles to a nested plan (relaton's
+  # Bib::Title shape): its content is captured by the plan's raw row.
+  class RawTitle < Lutaml::Model::Serializable
+    attribute :content, :string
+    attribute :type, :string
+
+    xml do
+      map_attribute "type", to: :type
+      map_all to: :content
+    end
+  end
+
+  class BibData
+    attr_accessor :type, :title
+
+    def initialize(type: nil, title: nil)
+      @type = type
+      @title = Array(title)
+    end
+  end
+
+  class Bib < Lutaml::Model::Serializable
+    model BibData
+    attribute :type, :string
+    attribute :title, RawTitle, collection: true
+    attribute :schema_version, :string, method: :get_schema_version
+
+    def get_schema_version = "v1"
+
+    xml do
+      root "bib"
+      map_attribute "type", to: :type
+      map_element "title", to: :title
+    end
+  end
+
+  class BibHolder < Lutaml::Model::Serializable
+    attribute :bib, Bib
+
+    xml do
+      root "doc"
+      map_element "bib", to: :bib
+    end
+  end
 end
 
 RSpec.describe "delegated model instances on the XML plan lane" do
@@ -302,5 +347,29 @@ RSpec.describe "delegated model instances on the XML plan lane" do
     expect(DelegatedModelPlanSpec::Item.to_xml(parsed)).to eq(
       interpretive { DelegatedModelPlanSpec::Item.to_xml(parsed) },
     )
+  end
+
+  it "hydrates a nested delegated mapping into its declared model class " \
+     "with raw child content" do
+    xml = <<~XML
+      <doc><bib type="standard"><title type="main">hello title</title><title type="title-intro">intro</title></bib></doc>
+    XML
+
+    doc = DelegatedModelPlanSpec::BibHolder.from_xml(xml)
+
+    expect(doc.bib).to be_a(DelegatedModelPlanSpec::BibData)
+    expect(doc.bib.type).to eq("standard")
+    expect(doc.bib.title.map(&:class)).to all(
+      eq(DelegatedModelPlanSpec::RawTitle),
+    )
+    expect(doc.bib.title.map(&:content)).to eq(["hello title", "intro"])
+    expect(doc.to_xml).to include(
+      '<bib type="standard">',
+      '<title type="main">hello title</title>',
+      '<title type="title-intro">intro</title>',
+    )
+
+    slow = interpretive { DelegatedModelPlanSpec::BibHolder.from_xml(xml) }
+    expect(doc.to_xml).to eq(slow.to_xml)
   end
 end
