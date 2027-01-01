@@ -535,4 +535,38 @@ RSpec.describe "Native KV differential corpus" do
     expect(wire_row[:kind]).to eq("child_map")
     expect(wire_row[:root]).to be(true)
   end
+
+  it "keeps class-level polymorphic maps on the fused lane without fallback" do
+    instance = NativeKvDifferentialSpec::PolyMapDoc.new(
+      shape: NativeKvDifferentialSpec::PolyMapCircle.new(
+        _class: "NativeKvDifferentialSpec::PolyMapCircle",
+        name: "c", radius: 2
+      ),
+      shapes: [
+        NativeKvDifferentialSpec::PolyMapSquare.new(
+          _class: "NativeKvDifferentialSpec::PolyMapSquare",
+          name: "s", side: 3
+        ),
+        NativeKvDifferentialSpec::PolyMapBase.new(
+          _class: "NativeKvDifferentialSpec::PolyMapBase",
+          name: "bare",
+        ),
+      ],
+    )
+    ruby = render_in(:ruby, instance)
+    use_lane(:auto) do
+      Lutaml::Model::Config.native_strict = true
+      expect(instance.to_json).to eq(ruby[:json])
+      expect(instance.to_hash).to eq(ruby[:hash])
+      hydrated = NativeKvDifferentialSpec::PolyMapDoc.from_json(ruby[:json])
+      expect(hydrated.shape).to be_a(NativeKvDifferentialSpec::PolyMapCircle)
+      expect(hydrated.shape.radius).to eq(2)
+      expect(hydrated.shapes.map(&:class)).to eq(
+        [
+          NativeKvDifferentialSpec::PolyMapSquare,
+          NativeKvDifferentialSpec::PolyMapBase,
+        ],
+      )
+    end
+  end
 end
