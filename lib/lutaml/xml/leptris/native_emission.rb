@@ -133,6 +133,7 @@ module Lutaml
               prefixed_source?(instance) && compat[:unqualified]
             return false if plan[:ordered] && instance.is_a?(::Lutaml::Model::Serialize) &&
               instance.element_order.nil?
+            return false if empty_mixed_order?(plan, instance)
             # An UNORDERED instance (no parse-captured element_order)
             # over a MULTI-NAMESPACE EXACT tree spells through the
             # flat emission layout, whose slot numbering diverges from
@@ -369,6 +370,7 @@ module Lutaml
 
             if plan[:ordered] && instance.is_a?(::Lutaml::Model::Serialize)
               return false if instance.element_order.nil?
+              return false if empty_mixed_order?(plan, instance)
               return false if instance.mutated_after_parse?
               return false unless instance.element_order.all? do |o|
                 PlanSerializer.order_entry?(o) &&
@@ -700,7 +702,8 @@ module Lutaml
                         flat_graph_for(plan)
                       end
               root_index = graph[graph.tree_for(plan, register)]
-              len = if plan[:ordered] && !instance.element_order.nil?
+              len = if plan[:ordered] && instance.element_order &&
+                  !instance.element_order.empty?
                       emit_ordered(context, buf, len + 1, instance, plan,
                                    register, root_index, graph, output)
                     else
@@ -889,6 +892,8 @@ module Lutaml
               ::Lutaml::Xml::Leptris::PlanSerializer.ordered_layout_for(
                 plan, inherited_ns, ns_index, register
               )
+            duplicates =
+              ::Lutaml::Xml::Leptris::PlanSerializer.duplicate_row_indexes(plan)
             content_entry, content_row_index = content_row_for(plan)
             content_attr = content_entry && content_entry[1]
             content_value = content_attr &&
@@ -947,6 +952,8 @@ module Lutaml
 
                 rule, attr, kind, _spelling, delegate, _row_ns,
                   row_index = entry
+                next if duplicates[row_index]
+
                 value = value_of(instance, attr, delegate)
                 case kind
                 when :collection_native, :collection_cb
@@ -989,7 +996,7 @@ module Lutaml
                   buf[len][:plan_index] = my_index
                   buf[len][:row_index] = row_index
                   len += 1
-                  len = if PlanSerializer.ordered_walk?(child_plan, item)
+                  len = if ordered_emit?(child_plan, item)
                           emit_ordered(context, buf, len, item, child_plan,
                                        register, child_index, graph, output)
                         else
@@ -1037,6 +1044,27 @@ module Lutaml
               end
             end
             len
+          end
+
+          # A parsed self-closing mixed-content element carries an empty
+          # element_order with content [""]: the interpreter's
+          # apply_standard_rules spells it as an empty text node (the
+          # open/close pair), which the ops lane cannot express — the
+          # DOM walk owns that shape.
+          def empty_mixed_order?(plan, instance)
+            plan[:tree][:mixed_mapping] &&
+              instance.is_a?(::Lutaml::Model::Serialize) &&
+              instance.element_order && instance.element_order.empty?
+          end
+
+          # The ordered replay applies only to a non-empty element_order;
+          # an empty order is the interpretive writer's
+          # apply_standard_rules case (a parsed childless element), so
+          # the row walk emits it.
+          def ordered_emit?(plan, item)
+            PlanSerializer.ordered_walk?(plan, item) &&
+              item.is_a?(::Lutaml::Model::Serialize) &&
+              item.element_order && !item.element_order.empty?
           end
 
           # [content row tuple, plan-children row index] — the mixed-
@@ -1087,7 +1115,11 @@ module Lutaml
 
             len = emit_attributes(context, buf, len, instance, plan, my_index, register)
 
+            duplicates =
+              ::Lutaml::Xml::Leptris::PlanSerializer.duplicate_row_indexes(plan)
             plan[:rows].each_with_index do |(rule, attr, kind, _spelling, delegate), row_index|
+              next if duplicates[row_index]
+
               value = value_of(instance, attr, delegate)
               next unless PlanSerializer.render_value?(rule, value, instance,
                                                        delegate)
@@ -1175,7 +1207,7 @@ module Lutaml
                   buf[len][:plan_index] = my_index
                   buf[len][:row_index] = row_index
                   len += 1
-                  len = if PlanSerializer.ordered_walk?(child_plan, item)
+                  len = if ordered_emit?(child_plan, item)
                           emit_ordered(context, buf, len, item, child_plan,
                                        register, child_index, graph, output)
                         else
