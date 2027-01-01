@@ -116,11 +116,6 @@ In-process plan-compilation probes on representative models measured:
   14,467 allocations before, and about 6.0–7.7 ms and 10,439 allocations
   after; the LML transform walk itself dropped from 1.74 ms and 6,227
   allocations to 0.90 ms and 2,343 allocations.
-* XSD validation and parse for a small schema: about 4.9 ms and 3,286
-  allocations before, and about 3.4 ms and 1,931 allocations after;
-  `SchemaValidator.validate_for_parse` validates and detects the version in
-  one parse instead of three. `XmlCompiler.to_models` for the same schema
-  allocates about 4,400 objects warm, down from about 5,800.
 
 The load-shape and allocation budgets are guarded by
 `spec/lutaml/model/startup_plan_perf_guard_spec.rb`.

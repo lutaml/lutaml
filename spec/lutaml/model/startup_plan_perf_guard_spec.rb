@@ -146,16 +146,6 @@ module StartupPlanGuardFixture
     </xs:schema>
   XSD
 
-  XSD_11_DOC = <<~XSD
-    <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
-      <xs:element name="root">
-        <xs:complexType>
-          <xs:assert test="true()"/>
-        </xs:complexType>
-      </xs:element>
-    </xs:schema>
-  XSD
-
   LML_SOURCE = <<~LML
     models StartupGuardModels {
       class Document {
@@ -472,23 +462,6 @@ RSpec.describe "cold-start loading and plan compile guards" do
         expect(transform.line_and_column(slice, offset))
           .to eq(slice.line_and_column)
       end
-    end
-
-    it "validates an XSD document in one parse" do
-      version = nil
-      allocs = StartupPlanGuardFixture.allocations_of do
-        version = Lutaml::Xml::Schema::Xsd::SchemaValidator.validate_for_parse(
-          StartupPlanGuardFixture::XSD_DOC,
-        )
-      end
-
-      expect(version).to eq("1.0")
-      expect(allocs).to be < 2000
-      expect(
-        Lutaml::Xml::Schema::Xsd::SchemaValidator.validate_for_parse(
-          StartupPlanGuardFixture::XSD_11_DOC,
-        ),
-      ).to eq("1.1")
     end
 
     it "compiles an XSD schema within an allocation budget" do

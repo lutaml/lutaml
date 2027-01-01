@@ -158,7 +158,9 @@ module Lutaml
 
           # Validate XSD schema structure before parsing (unless disabled)
           if validate_schema && !nested_schema
-            SchemaValidator.validate_for_parse(xsd)
+            detected_version = SchemaValidator.detect_version(xsd)
+            validator = SchemaValidator.new(version: detected_version)
+            validator.validate(xsd)
           end
 
           register ||= self.register
