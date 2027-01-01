@@ -685,24 +685,25 @@ mapping_override: nil)
           return false if count >= limit
 
           node.rows.each do |row|
-            next unless row.kind == :nested
-
-            child_node = entry.nodes.fetch(row.child_plan_id)
             value = object.public_send(row.attribute)
             next if value.nil?
 
-            items = if row.collection
-                      value.is_a?(::Array) ? value : [value]
-                    end
-            if items
+            items = value.is_a?(::Array) ? value : nil
+            if row.kind == :nested
+              child_node = entry.nodes.fetch(row.child_plan_id)
+              if items
+                count += items.length
+                return false if count >= limit
+
+                items.each do |child|
+                  stack << [child_node, child] unless child.nil?
+                end
+              else
+                stack << [child_node, value]
+              end
+            elsif items
               count += items.length
               return false if count >= limit
-
-              items.each do |child|
-                stack << [child_node, child] unless child.nil?
-              end
-            else
-              stack << [child_node, value]
             end
           end
         end

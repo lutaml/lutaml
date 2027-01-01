@@ -55,11 +55,9 @@ struct PendingElement {
 }
 
 fn neutral_from_rows(rows: &[ElementRow]) -> Result<Neutral, ExecutionError> {
-    let root = rows
-        .get(0)
-        .ok_or_else(|| ExecutionError::InvalidInput {
-            detail: "invalid XML: document has no root element".into(),
-        })?;
+    let root = rows.first().ok_or_else(|| ExecutionError::InvalidInput {
+        detail: "invalid XML: document has no root element".into(),
+    })?;
     let mut stack = vec![PendingElement {
         ordinal: 0,
         content_index: 0,
@@ -88,9 +86,11 @@ fn neutral_from_rows(rows: &[ElementRow]) -> Result<Neutral, ExecutionError> {
         let item = &row.content[top.content_index];
         match item {
             ContentRow::Element(child) => {
-                let child_row = rows.get(*child).ok_or_else(|| ExecutionError::InvalidInput {
-                    detail: "invalid XML: content refers to a missing element".into(),
-                })?;
+                let child_row = rows
+                    .get(*child)
+                    .ok_or_else(|| ExecutionError::InvalidInput {
+                        detail: "invalid XML: content refers to a missing element".into(),
+                    })?;
                 stack.push(PendingElement {
                     ordinal: *child,
                     content_index: 0,
@@ -108,8 +108,10 @@ fn neutral_from_rows(rows: &[ElementRow]) -> Result<Neutral, ExecutionError> {
                 top.content_index += 1;
             }
             ContentRow::Comment(text) => {
-                top.content
-                    .push(Neutral::object([("comment", Neutral::String(text.clone()))]));
+                top.content.push(Neutral::object([(
+                    "comment",
+                    Neutral::String(text.clone()),
+                )]));
                 top.content_index += 1;
             }
             ContentRow::ProcessingInstruction { target, data } => {
@@ -120,8 +122,7 @@ fn neutral_from_rows(rows: &[ElementRow]) -> Result<Neutral, ExecutionError> {
                 top.content_index += 1;
             }
             ContentRow::EntityReference(name) => {
-                top.content
-                    .push(Neutral::String(format!("&{name};")));
+                top.content.push(Neutral::String(format!("&{name};")));
                 top.content_index += 1;
             }
         }
@@ -230,12 +231,10 @@ fn element_spec(element: &XmlElement) -> ElementSpec {
             XmlNode::Text(text) => ContentSpec::Text(text.clone()),
             XmlNode::CData(text) => ContentSpec::CData(text.clone()),
             XmlNode::Comment(text) => ContentSpec::Comment(text.clone()),
-            XmlNode::ProcessingInstruction { target, data } => {
-                ContentSpec::ProcessingInstruction {
-                    target: target.clone(),
-                    data: data.clone(),
-                }
-            }
+            XmlNode::ProcessingInstruction { target, data } => ContentSpec::ProcessingInstruction {
+                target: target.clone(),
+                data: data.clone(),
+            },
         });
     }
     spec

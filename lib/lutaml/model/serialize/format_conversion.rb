@@ -379,6 +379,12 @@ module Lutaml
             )
             unless native.equal?(Lutaml::Native::NOT_HANDLED)
               assign_native_plan_order(native, plan, root)
+              Lutaml::Xml::Leptris::PlanHydrator.record_root_metadata(
+                native, root, self, register,
+                declaration_plan_mode: options.fetch(
+                  :import_declaration_plan, :eager
+                )
+              )
               Lutaml::Xml::Leptris::ComplementScanner.attach_clean(
                 native, report.complement
               )

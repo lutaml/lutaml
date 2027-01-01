@@ -325,6 +325,19 @@ RSpec.describe "Native XML plan differential corpus" do
     end
   end
 
+  it "preserves a source default namespace declaration on a namespace-less model" do
+    xml = '<record xmlns="urn:foo"><title>t</title></record>'
+    ruby_instance = use_lane(:ruby) do
+      NativeXmlDifferentialSpec::Record.from_xml(xml)
+    end
+    native_instance = use_lane(:native) do
+      NativeXmlDifferentialSpec::Record.from_xml(xml)
+    end
+    expect(native_instance.import_declaration_plan).not_to be_nil
+    expect(use_lane(:native) { native_instance.to_xml })
+      .to eq(use_lane(:ruby) { ruby_instance.to_xml })
+  end
+
   it "never uses the native lane when native_kv_lane is :ruby" do
     instance = NativeXmlDifferentialSpec::Record.new(title: "t")
     use_lane(:ruby) do
@@ -340,6 +353,29 @@ RSpec.describe "Native XML plan differential corpus" do
         ),
       ).to equal(Lutaml::Native::NOT_HANDLED)
     end
+  end
+
+  it "raises for the strict native XML lane from a worker Ractor" do
+    skip_without_ractor_workers
+
+    error = begin
+      ractor = Ractor.new do
+        Lutaml::Model::Config.native_kv_lane = :native
+        Lutaml::Model::Config.native_strict = true
+        Lutaml::Native.hydrate_xml_source(
+          NativeXmlDifferentialSpec::Record,
+          :default,
+          NativeXmlDifferentialSpec::RECORD_XML,
+        )
+      end
+      ractor.respond_to?(:value) ? ractor.value : ractor.take
+      nil
+    rescue Ractor::RemoteError => e
+      e.cause || e
+    end
+    expect(error).to be_a(Lutaml::Native::FallbackError)
+    expect(error.message)
+      .to include("native XML lane runs only in the main Ractor")
   end
 
   it "keeps small XML sources on the Ruby lane in auto mode" do

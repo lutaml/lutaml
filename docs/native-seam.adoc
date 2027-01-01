@@ -66,7 +66,8 @@ both native lanes. Alias: `native_fallback_strict`.
 | Integer (default `16`)
 | Small-document size gate for `:auto` mode: documents/model trees below this
 node count stay on the Ruby lane, where the fixed seam cost is not paid. The
-XML plan lane applies the same count to its emission side. `:native` and
+XML plan lane applies the same threshold to its emission side, counting
+collection items alongside model nodes. `:native` and
 `native_strict` bypass the gate. Set to `0` to disable.
 
 | `Config.native_kv_min_bytes`

@@ -1422,10 +1422,9 @@ pub(crate) fn hydrate_xml(ruby: &Ruby, args: &[Value]) -> Result<Value, Error> {
     let neutral = xml_input_neutral(ruby, input)?;
     check_xml_root(ruby, &entry, &neutral)?;
     let executor = Executor::new();
-    let hydrated = crate::run_pure(|| {
-        executor.hydrate(&entry.graph, &entry.root_plan_id, &neutral)
-    })
-    .map_err(|error| execution_error(ruby, &error))?;
+    let hydrated =
+        crate::run_pure(|| executor.hydrate(&entry.graph, &entry.root_plan_id, &neutral))
+            .map_err(|error| execution_error(ruby, &error))?;
     if let Some(model_class) = model_class {
         crate::host::hydrate_models(
             ruby,

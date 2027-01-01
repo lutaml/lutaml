@@ -799,8 +799,7 @@ pub(crate) fn hydrate_models(
             collect_field_model_ids_into(value, &mut child_ids);
             let row = row_maps
                 .get(node.plan_id.as_str())
-                .and_then(|map| map.get(attribute.as_str()))
-                .copied();
+                .and_then(|map| map.get(attribute.as_str()));
             for &child_id in &child_ids {
                 if visited[child_id] {
                     continue;
@@ -916,6 +915,30 @@ pub(crate) fn hydrate_models(
     let mut node_maybe_frozen = vec![true; node_count];
     let children = build_children(document);
     let order = postorder(document, &children);
+
+    // XML plans hydrate with the parsed-model construction seam
+    // (`instantiate`): absent attributes take their defaults and
+    // using-default marks exactly as the Ruby plan hydrator produces.
+    let xml_plan = entry
+        .graph
+        .plan(&entry.root_plan_id)
+        .is_some_and(|plan| plan.format == PlanFormat::Xml);
+    if xml_plan {
+        let root = build_xml_instances(
+            ruby,
+            entry,
+            document,
+            classes,
+            &class_ids,
+            &registers,
+            register,
+            &order,
+            &children,
+            &mut cache,
+            &mut node_serialize,
+        )?;
+        return Ok(root);
+    }
 
     for &node_id in &order {
         let node = document.node(node_id);
@@ -1141,6 +1164,101 @@ fn attach_stream_complements(
     Ok(())
 }
 
+/// Construct the Ruby instances of an XML plan document in post-order
+/// through each model class's `instantiate` seam (the same constructor the
+/// Ruby XML plan hydrator calls), then wire the parent/root links.
+#[allow(clippy::too_many_arguments)]
+fn build_xml_instances(
+    ruby: &Ruby,
+    entry: &PlanEntry,
+    document: &HydratedDocument,
+    classes: RArray,
+    class_ids: &[Option<u64>],
+    registers: &[Option<String>],
+    register: Option<&str>,
+    order: &[NodeId],
+    children: &[Vec<NodeId>],
+    cache: &mut HostCache,
+    node_serialize: &mut Vec<bool>,
+) -> Result<Value, Error> {
+    let node_count = document.nodes.len();
+    let built = ruby.ary_new_capa(node_count);
+    for _ in 0..node_count {
+        built.push(ruby.qnil())?;
+    }
+    let scratch = ruby.ary_new();
+    let instantiate_id = cache.id(ruby, "instantiate");
+    let serialize_module = model_serialize_module(ruby);
+    let mut serialize_flags = vec![false; node_count];
+    let node_maybe_frozen = vec![true; node_count];
+
+    for &node_id in order {
+        let node = document.node(node_id);
+        let class_value = classes.entry::<Value>(node_id as isize)?;
+        if class_value.is_nil() {
+            return Err(argument(
+                ruby,
+                format!("model class for node {node_id} was not resolved"),
+            ));
+        }
+        let class_id = class_ids[node_id].ok_or_else(|| {
+            argument(
+                ruby,
+                format!("model class id for node {node_id} was not resolved"),
+            )
+        })?;
+        serialize_flags[node_id] =
+            serialize_module.is_some_and(|module| class_value.is_kind_of(module));
+        let node_register: Option<&str> = registers[node_id]
+            .as_deref()
+            .or(entry.key.register.as_deref())
+            .or(register);
+        let effective_register =
+            cached_resolve_register(ruby, class_value, class_id, node_register, cache)?;
+        let attrs = ruby.hash_new();
+        for (attribute, field) in &node.fields {
+            match field {
+                FieldValue::Absent => continue,
+                FieldValue::Null => {
+                    attrs.aset(ruby.to_symbol(attribute), ruby.qnil())?;
+                }
+                FieldValue::Value(value) => {
+                    let converted = hydrated_value_to_host(ruby, built, scratch, value)?;
+                    attrs.aset(ruby.to_symbol(attribute), converted)?;
+                }
+            }
+        }
+        let instance: Value = class_value.funcall(instantiate_id, (attrs, effective_register))?;
+        built.store(node_id as isize, instance)?;
+    }
+
+    *node_serialize = serialize_flags;
+    let root = built.entry::<Value>(document.root as isize)?;
+    if root.is_nil() {
+        return Err(argument(ruby, "root model instance was not constructed"));
+    }
+    let parent_ivar_id = ruby.intern("@lutaml_parent");
+    let root_ivar_id = ruby.intern("@lutaml_root");
+    for &node_id in order {
+        let instance = built.entry::<Value>(node_id as isize)?;
+        if instance.is_nil() {
+            continue;
+        }
+        wire_child_links(
+            ruby,
+            built,
+            &children[node_id],
+            instance,
+            root,
+            node_serialize,
+            &node_maybe_frozen,
+            parent_ivar_id,
+            root_ivar_id,
+        )?;
+    }
+    Ok(root)
+}
+
 // ---- XML emission: real Ruby model instances -> hydrated document --------
 
 enum XmlBuildTask {
@@ -1173,16 +1291,19 @@ fn xml_render_attribute(
     if !using_default(instance, attribute_id, using_default_id)? {
         return Ok(true);
     }
-    if collection {
-        if let Some(value) = value {
-            if !value.is_nil() {
-                if let Some(empty) = collection_is_empty(ruby, value)? {
-                    return Ok(!empty);
-                }
-            }
-        }
+    if !collection {
+        return Ok(false);
     }
-    Ok(false)
+    let Some(value) = value else {
+        return Ok(false);
+    };
+    if value.is_nil() {
+        return Ok(false);
+    }
+    match collection_is_empty(ruby, value)? {
+        Some(empty) => Ok(!empty),
+        None => Ok(false),
+    }
 }
 
 /// Build the hydrated document for a real Ruby model instance through an XML
@@ -1226,14 +1347,11 @@ pub(crate) fn build_xml_model_document(
                     ));
                 };
                 let Some(rows) = plan.xml_rows() else {
-                    return Err(argument(
-                        ruby,
-                        format!("plan {plan_id:?} has no XML rows"),
-                    ));
+                    return Err(argument(ruby, format!("plan {plan_id:?} has no XML rows")));
                 };
-                let tracks_children = rows
-                    .iter()
-                    .any(|row| matches!(row.kind, XmlRowKind::Nested | XmlRowKind::OrderedDeferred));
+                let tracks_children = rows.iter().any(|row| {
+                    matches!(row.kind, XmlRowKind::Nested | XmlRowKind::OrderedDeferred)
+                });
                 let identity = if tracks_children {
                     let identity = object_identity_with(ruby, instance, object_id_id)?;
                     if path.contains(&identity) {
@@ -1276,10 +1394,7 @@ pub(crate) fn build_xml_model_document(
                     ) {
                         return Err(unsupported_plan_shape(
                             ruby,
-                            format!(
-                                "xml row kind {} is not emittable",
-                                kind.wire_name()
-                            ),
+                            format!("xml row kind {} is not emittable", kind.wire_name()),
                         ));
                     }
 
@@ -1287,7 +1402,10 @@ pub(crate) fn build_xml_model_document(
                     let value = read_attribute_id(ruby, instance, getter_id);
                     let collection = row.collection
                         || matches!(kind, XmlRowKind::CollectionNative)
-                        || matches!(kind, XmlRowKind::Nested) && value.as_ref().is_some_and(|value| RArray::from_value(*value).is_some());
+                        || matches!(kind, XmlRowKind::Nested)
+                            && value
+                                .as_ref()
+                                .is_some_and(|value| RArray::from_value(*value).is_some());
                     let render = xml_render_attribute(
                         ruby,
                         instance,
@@ -1379,13 +1497,7 @@ pub(crate) fn build_xml_model_document(
                     let mut hydrated = Vec::with_capacity(anchors_list.len());
                     for item_anchor in anchors_list {
                         let item: Value = anchors.entry(item_anchor as isize)?;
-                        hydrated.push(serialize_scalar_item(
-                            ruby,
-                            type_value,
-                            item,
-                            false,
-                            None,
-                        )?);
+                        hydrated.push(serialize_scalar_item(ruby, type_value, item, false, None)?);
                     }
                     let field = if is_multiple {
                         FieldValue::Value(HydratedValue::Array(hydrated))
