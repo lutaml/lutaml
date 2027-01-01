@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "bigdecimal"
 require "lutaml/json/adapter/yeptris_adapter"
 
 RSpec.describe Lutaml::Json::Adapter::YeptrisAdapter do
@@ -42,6 +43,24 @@ RSpec.describe Lutaml::Json::Adapter::YeptrisAdapter do
     it "honors the indent option" do
       pretty = document.to_json(pretty: true, indent: "    ")
       expect(pretty).to eq(JSON.pretty_generate(attributes, indent: "    "))
+    end
+
+    context "with BigDecimal values in a collection" do
+      let(:attributes) { { "prices" => [BigDecimal("12345678901234567890.5")] } }
+
+      it "preserves the json gem's exact decimal spelling" do
+        expect(document.to_json).to eq(JSON.generate(attributes))
+      end
+
+      it "preserves pretty printing and custom indentation" do
+        expect(document.to_json(pretty: true, indent: "    "))
+          .to eq(JSON.pretty_generate(attributes, indent: "    "))
+      end
+    end
+
+    it "still reports unsupported objects other than BigDecimal" do
+      expect { described_class.generate({ "value" => Object.new }) }
+        .to raise_error(Yeptris::JSON::DumpError)
     end
 
     it "keeps the json State protocol on the standard lane" do

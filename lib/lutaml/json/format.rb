@@ -12,6 +12,7 @@ module Lutaml
   module Json
     class Error < StandardError; end
 
+    require_relative "adapter"
     require_relative "adapter/document"
     require_relative "adapter/mapping"
     require_relative "adapter/mapping_rule"
