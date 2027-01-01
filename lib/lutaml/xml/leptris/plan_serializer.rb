@@ -734,7 +734,7 @@ module Lutaml
                   )
                   ns_ctx&.collect(child_plan[:tree])
                   child_ns = child_effective_ns_class(
-                    child_plan, item, rule, element_ns_class, reg
+                    child_plan, rule, element_ns_class
                   )
                   if ordered_walk?(child_plan, item)
                     build_ordered(child, item, child_plan,
@@ -1067,7 +1067,7 @@ module Lutaml
                              scope, ns_ctx),
                   )
                   child_ns = child_effective_ns_class(
-                    child_plan, item, row_rule, element_ns_class, reg
+                    child_plan, row_rule, element_ns_class
                   )
                   if ordered_walk?(child_plan, item)
                     return nil unless build_ordered(child, item, child_plan,
@@ -1377,7 +1377,7 @@ module Lutaml
                                     scope, ns_ctx)
                   )
                   child_element_ns = child_effective_ns_class(
-                    child_plan, item, row_rule, element_ns_class, reg
+                    child_plan, row_rule, element_ns_class
                   )
                   if ordered_walk?(child_plan, item)
                     return nil unless build_ordered(child, item, child_plan,
@@ -1411,8 +1411,7 @@ module Lutaml
           # interpretive transformation leaves it: the child mapping's
           # namespace, cleared when an explicitly :unqualified parent
           # form swallows an element in the same namespace.
-          def child_effective_ns_class(child_plan, _item, rule, parent_ns_class,
-                                       _reg)
+          def child_effective_ns_class(child_plan, rule, parent_ns_class)
             child_mapping = if child_plan
                               child_plan[:mapping]
                             end
