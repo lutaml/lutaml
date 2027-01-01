@@ -114,6 +114,21 @@ module NativeXmlDifferentialSpec
     end
   end
 
+  class DerivedRecord < Lutaml::Model::Serializable
+    attribute :id, :string
+    attribute :computed, :string, method: :get_computed
+
+    xml do
+      element "derived"
+      map_attribute "id", to: :id
+      map_element "computed", to: :computed
+    end
+
+    def get_computed
+      "#{id}-computed"
+    end
+  end
+
   RECORD_XML = '<record id="r1"><title>Hello</title><count>3</count>' \
                "<active>true</active><tag>a</tag><tag>b</tag>" \
                "<child><label>c</label><count>2</count></child>" \
@@ -141,6 +156,9 @@ module NativeXmlDifferentialSpec
     ["namespaced model", NamespacedRecord,
      '<ns:doc xmlns:ns="urn:native:ns"><ns:title>t</ns:title></ns:doc>',
      /declares namespaces/],
+    ["derived attribute model", DerivedRecord,
+     '<derived id="d1"><computed>decoy</computed></derived>',
+     /derived attribute/],
   ].freeze
 
   def self.values(value)

@@ -230,8 +230,8 @@ strict fallback contracts as the KV lane. Eligible shapes are namespace-free
 root plans of the row kinds above, with CDATA rules and plain multi-spelling
 rows; namespaced, ordered/mixed, content, raw, deferred, polymorphic,
 custom-method, delegate, partition, wildcard, shared-collection, aliased,
-transform, non-portable-type, construction-hook, and emission-policy shapes
-refuse by name and fall back to the Ruby/leptris lane. `from_xml` integration
+transform, derived-attribute, non-portable-type, construction-hook, and
+emission-policy shapes refuse by name and fall back to the Ruby/leptris lane. `from_xml` integration
 rides the existing XML plan fast path and restores the parse-time document
 metadata, clean complement, and `element_order` summary on the native-hydrated
 instances.
@@ -718,6 +718,6 @@ lutaml/lutaml-rs#78.
 | Auto: Ruby lane; strict: `FallbackError` (the XML lane reports `native XML lane runs only in the main Ractor`)
 
 | XML shapes outside the native slice
-| Namespaced, ordered/mixed, content, raw, deferred, polymorphic, custom-method, delegate, partition, wildcard, shared-collection, aliased, transform, non-portable-type, construction-hook, or emission-policy XML plans
+| Namespaced, ordered/mixed, content, raw, deferred, polymorphic, custom-method, delegate, partition, wildcard, shared-collection, aliased, transform, derived-attribute, non-portable-type, construction-hook, or emission-policy XML plans
 | Auto: Ruby/leptris lane; strict: `FallbackError` naming the shape
 |===

@@ -233,18 +233,23 @@ module Lutaml
         !attr_transform.nil? && !(attr_transform.respond_to?(:empty?) && attr_transform.empty?)
       end
 
-      def emission_policy_reason(rule, attr)
+      def emission_policy_reason(rule)
         return "custom serialization method" if rule.has_custom_method_for_serialization?
         return "render_nil policy" if rule.render_nil?
         return "render_empty policy" if rule.render_empty?
         return "render_default policy" if rule.render_default?
         return "hydrate-only mapping" unless rule.serialize?
-        return "derived attribute" if attr.derived?
 
         nil
       end
 
       def hydration_policy_reason(rule, attr)
+        # Derived (method-backed) attributes are reader-computed and have no
+        # writer: the Ruby hydrator skips their rows. The native XML row
+        # vocabulary carries no derived marker, so such plans stay on the
+        # Ruby lane by name rather than handing a decoy document value to
+        # the constructor.
+        return "derived attribute" if attr.derived?
         return "custom deserialization method" if rule.has_custom_method_for_deserialization?
         return "custom value_map policy" unless value_map_from_default?(rule)
         return "transform policy" if transform_present?(rule, attr)
@@ -386,7 +391,7 @@ module Lutaml
           fail!("#{hydration} on attribute #{entry[:name]}")
           return true
         end
-        @emission_reason ||= emission_policy_reason(rule, attr)
+        @emission_reason ||= emission_policy_reason(rule)
         false
       end
 
@@ -419,7 +424,7 @@ module Lutaml
             fail!("#{hydration} on #{context}")
             return false
           end
-          @emission_reason ||= emission_policy_reason(rule, attr)
+          @emission_reason ||= emission_policy_reason(rule)
           ns_form = resolve_ns(tree_row[:ns], context)
           return false if @failure
 
