@@ -129,18 +129,24 @@ module Lutaml
                                         plan[:unqualified_names])
                       end
             absent_bound = []
-            delegates = []
+            has_delegates = plan[:has_delegates]
+            if has_delegates.nil?
+              has_delegates = plan[:has_delegates] =
+                plan[:attr_rows].any? { |row| row[3] } ||
+                plan[:rows].any? { |row| row[4] }
+            end
+            delegates = has_delegates ? [] : nil
             kwargs = attributes_kwargs(plan, value, node, register,
                                        absent_bound, delegates)
             has_rows = !plan[:rows].empty?
             if has_rows
-              children, child_delegates, run_children, element_children =
+              children, _child_delegates, run_children, element_children =
                 children_kwargs(model_class, plan, value, buckets, register,
                                 intern, node: node, parent_prefix: own_prefix,
                                         into: kwargs,
                                         absent_bound: absent_bound,
-                                        child_complements: child_complements)
-              delegates.concat(child_delegates) if child_delegates
+                                        child_complements: child_complements,
+                                        delegates: delegates)
             else
               children = run_children = nil
               element_children = false
@@ -226,8 +232,10 @@ module Lutaml
                                  buckets, run_children,
                                  element_children: element_children)
             end
-            append_absent_delegate_defaults(plan, register, delegates, kwargs)
-            route_delegates(delegates, instance, register)
+            if has_delegates
+              append_absent_delegate_defaults(plan, register, delegates, kwargs)
+              route_delegates(delegates, instance, register)
+            end
             apply_all_attributes(instance, plan, node) if plan[:all_attributes_rule]
             CollectionConsolidation.call(instance, register)
             release_node_buckets(buckets) if buckets
@@ -340,7 +348,6 @@ module Lutaml
                                 _absent_bound = nil, delegates = nil)
             register ||= Lutaml::Model::Config.default_register
             kwargs = {}
-            delegates ||= []
             sole_claimants = sole_claimant_names(plan)
             ns_attr_names = plan[:ns_attr_names]
             rows = plan_attr_rows(plan)
@@ -381,7 +388,11 @@ module Lutaml
                                           xml_hooked_cast(attr, v, register))
               # Delegated attribute values wait for the target instance
               # (route_delegates), exactly like delegated element rows.
-              assign(kwargs, delegates, delegate, rule, attr, casted)
+              if delegate
+                delegates << [rule, delegate, attr, casted]
+              else
+                kwargs[attr.name.to_sym] = casted
+              end
             end
             kwargs
           end
@@ -626,14 +637,14 @@ module Lutaml
           def children_kwargs(_model_class, plan, value, buckets = nil,
                               register = nil, intern = {}, node: nil,
                               parent_prefix: nil, into: nil,
-                              absent_bound: nil, child_complements: nil)
+                              absent_bound: nil, child_complements: nil,
+                              delegates: nil)
             register ||= Lutaml::Model::Config.default_register
             grouped, tagged, run_children = group_children(value,
                                                            plan[:row_tags])
             buckets = nil unless buckets && plan[:needs_nodes]
             kwargs = into || {}
             children = nil
-            delegates = []
             # xsi:nil marks of the source node's children — read on the
             # first empty capture that needs them (see xsi_nil_marks).
             marks = nil
@@ -757,8 +768,9 @@ module Lutaml
                 # node's children. Without one (direct PlanHydrator
                 # use), the subtree fragment-parses interpretively.
                 if buckets && row_memo[idx]
-                  child_type, child_plan, child_register, contested = row_memo[idx]
-                  if child_plan.nil? || delegated_model_type?(child_type)
+                  child_type, child_plan, child_register, contested, delegated =
+                    row_memo[idx]
+                  if child_plan.nil? || delegated
                     # The child's plan opted out (its compile returned
                     # nil — shared_collection_unsafe and friends), or
                     # the class declares a separate instance model
@@ -875,8 +887,9 @@ module Lutaml
                 spellings ||= Hash.new { |h, k| h[k] = [] }
                 spellings[[rule, attr]] << grouped[spelling.to_s].to_a
               when :nested
-                child_type, child_plan, child_register, contested = row_memo[idx]
-                if child_plan.nil? || delegated_model_type?(child_type)
+                child_type, child_plan, child_register, contested, delegated =
+                  row_memo[idx]
+                if child_plan.nil? || delegated
                   # The child's plan opted out (its compile returned
                   # nil — shared_collection_unsafe and friends), or
                   # the class declares a separate instance model
@@ -1600,7 +1613,8 @@ module Lutaml
               )
               child_plan = PlanCompiler.compile(child_type, child_register)
               [child_type, child_plan, child_register,
-               contested_name?(plan, rule)]
+               contested_name?(plan, rule),
+               delegated_model_type?(child_type)]
             end
           end
 
