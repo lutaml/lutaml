@@ -23,6 +23,21 @@ RSpec.describe Lutaml::Rdf::Mapping do
       expect(mapping.rdf_subject).to be_a(Proc)
     end
 
+    it "stores a portable template string" do
+      mapping.subject("http://example.org/concept/{name}")
+      expect(mapping.rdf_subject).to eq("http://example.org/concept/{name}")
+    end
+
+    it "rejects a template combined with a block" do
+      expect do
+        mapping.subject("http://example.org/{name}", &:to_s)
+      end.to raise_error(ArgumentError, /either a template string or a block/)
+    end
+
+    it "rejects a non-string template" do
+      expect { mapping.subject(42) }.to raise_error(ArgumentError, /String or a block/)
+    end
+
     it "returns nil when no subject block given" do
       expect(mapping.rdf_subject).to be_nil
     end

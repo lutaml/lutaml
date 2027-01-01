@@ -17,7 +17,7 @@
     "builtinType": {
       "enum": ["string", "token", "uri", "email", "hostname", "ip", "boolean", "integer", "decimal", "float", "rational", "date", "time", "date_time", "time_without_date", "duration", "qname", "base64_binary", "hex_binary", "symbol", "hash", "email_address", "ip_v4_address", "ip_v6_address", "uuid", "reference", "uri_reference", "date_with_timezone", "date_time_with_timezone", "day_time_duration", "year_month_duration", "positive_integer", "non_negative_integer", "g_year", "g_year_month", "g_month", "g_month_day", "g_day", "idrefs", "nmtokens"]
     },
-    "formats": {"enum": ["xml", "json", "yaml", "toml"]},
+    "formats": {"enum": ["xml", "json", "yaml", "toml", "rdf"]},
     "documentV1": {
       "type": "object",
       "required": ["lml", "model"],
@@ -122,6 +122,81 @@
         "child_mappings": {}
       }
     },
+    "rdfPredicate": {
+      "type": "object", "additionalProperties": false, "required": ["predicate", "to"],
+      "properties": {
+        "predicate": {"type": "string", "minLength": 1},
+        "to": {"type": "string", "minLength": 1},
+        "namespace": {"type": "string", "minLength": 1},
+        "namespace_uri": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["plain", "lang_tagged", "uri_reference"]},
+        "lang_tagged": {"type": "boolean"},
+        "uri_reference": {"type": "boolean"}
+      }
+    },
+    "rdfMemberLink": {
+      "oneOf": [
+        {"type": "string", "minLength": 1},
+        {"type": "object", "additionalProperties": false,
+         "properties": {
+           "predicate": {"type": "string", "minLength": 1},
+           "namespace": {"type": "string", "minLength": 1},
+           "namespace_uri": {"type": "string", "minLength": 1},
+           "host": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.:-]*$"}
+         }}
+      ]
+    },
+    "rdfMapping": {
+      "type": "object", "additionalProperties": false, "required": ["version"],
+      "properties": {
+        "version": {"const": 1},
+        "namespaces": {
+          "type": "array",
+          "items": {"type": "object", "additionalProperties": false, "required": ["prefix", "uri"],
+            "properties": {
+              "prefix": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.:-]*$"},
+              "uri": {"type": "string", "minLength": 1}
+            }}
+        },
+        "subject": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "template": {"type": "string", "minLength": 1},
+            "host": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.:-]*$"}
+          }
+        },
+        "types": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "predicates": {"type": "array", "items": {"$ref": "#/$defs/rdfPredicate"}},
+        "members": {
+          "type": "array",
+          "items": {"type": "object", "additionalProperties": false, "required": ["attr"],
+            "properties": {
+              "attr": {"type": "string", "minLength": 1},
+              "link": {"$ref": "#/$defs/rdfMemberLink"}
+            }}
+        },
+        "context": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "vocab": {"type": "string", "minLength": 1},
+            "language": {"type": "string", "minLength": 1},
+            "base": {"type": "string", "minLength": 1},
+            "terms": {
+              "type": "array",
+              "items": {"type": "object", "additionalProperties": false, "required": ["name"],
+                "properties": {
+                  "name": {"type": "string", "minLength": 1},
+                  "id": {"type": "string", "minLength": 1},
+                  "type": {"type": "string", "minLength": 1},
+                  "container": {"type": "string", "minLength": 1},
+                  "language": {"type": "string", "minLength": 1},
+                  "reverse": {"type": "boolean"}
+                }}
+            }
+          }
+        }
+      }
+    },
     "documentV2": {
       "type": "object", "additionalProperties": false,
       "required": ["lml", "model", "register", "attributes"],
@@ -131,7 +206,7 @@
         "register": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]+$"},
         "custom_initialize": {"const": true},
         "attributes": {"type": "array", "items": {"$ref": "#/$defs/attribute"}},
-        "mappings": {"type": "object", "propertyNames": {"$ref": "#/$defs/formats"}, "additionalProperties": {"$ref": "#/$defs/mapping"}},
+        "mappings": {"type": "object", "propertyNames": {"$ref": "#/$defs/formats"}, "additionalProperties": {"oneOf": [{"$ref": "#/$defs/mapping"}, {"$ref": "#/$defs/rdfMapping"}]}},
         "ordered_content": {
           "type": "object", "required": ["member", "version"], "additionalProperties": false,
           "properties": {"member": {"const": "__lml_content"}, "version": {"const": 1}}

@@ -92,6 +92,19 @@ the model instance:
 subject { |m| "http://example.org/concept/#{m.code}" }
 ----
 
+A template string is the declarative equivalent, interpolating `{attribute}`
+placeholders with each attribute's Ruby `to_s`:
+
+[source,ruby]
+----
+subject "http://example.org/concept/{code}"
+----
+
+Template subjects are the portable form projected to LML v2 `mappings.rdf`
+and carried by Rust codecs. Subject blocks are executable host code: they
+continue to work for direct Ruby serialization but have no portable LML
+declaration.
+
 ==== type
 
 Sets the RDF type (`rdf:type`). Accepts a single compact IRI or an array of

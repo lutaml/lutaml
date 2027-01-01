@@ -91,8 +91,26 @@ RSpec.describe LmlParityCorpus do
     expect(errors).to include("id" => "format.unclassified", "error" => "format has no case or refusal")
   end
 
+  it "covers the RDF linked-data formats with matched cases instead of refusals" do
+    rdf_cases = cases.select { |entry| entry.fetch("feature_ids").include?("format.rdf") }
+    expect(rdf_cases.map { |entry| entry.fetch("format") }.uniq).to contain_exactly("jsonld", "yamlld", "turtle")
+    expect(rdf_cases.map { |entry| entry.fetch("feature_id") }.uniq).to contain_exactly(
+      "format.jsonld", "format.yamlld", "format.turtle"
+    )
+    refused_ids = index.fetch("refused").map { |entry| entry.fetch("feature_id") }
+    expect(refused_ids).not_to include("format.jsonld", "format.yamlld", "format.rdf", "format.turtle")
+    concept = cases.find { |entry| entry.fetch("id") == "rdf-concept-jsonld" }
+    expect(concept.fetch("expected_data")).to eq("code" => "2119", "name" => "component")
+    expect(JSON.parse(concept.fetch("expected_output")).fetch("@type")).to eq("skos:Concept")
+    turtle = cases.find { |entry| entry.fetch("id") == "rdf-concept-turtle" }
+    expect(turtle.fetch("expected_output")).to include("ex:concept\\/2119 a skos:Concept")
+  end
+
   it "pins formats, exact typed values and fixture refusals" do
-    expect(cases.map { |entry| entry.fetch("format") }.uniq).to contain_exactly("json", "xml", "yaml", "toml", "hash", "jsonl", "yamls", "lml")
+    expect(cases.map { |entry| entry.fetch("format") }.uniq).to contain_exactly(
+      "json", "xml", "yaml", "toml", "hash", "jsonl", "yamls", "lml",
+      "jsonld", "yamlld", "turtle"
+    )
     expect(cases).to all(include("feature_id" => a_kind_of(String), "feature_ids" => a_kind_of(Array)))
     sample = cases.find { |entry| entry.fetch("id") == "sample-yaml" }
     expect(sample.fetch("expected_data")).to include(

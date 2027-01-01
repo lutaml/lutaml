@@ -18,5 +18,6 @@ module Lutaml
     autoload :Context, "#{__dir__}/rdf/context"
     autoload :TermDefinition, "#{__dir__}/rdf/term_definition"
     autoload :LinkedDataTransform, "#{__dir__}/rdf/linked_data_transform"
+    autoload :SubjectTemplate, "#{__dir__}/rdf/subject_template"
   end
 end

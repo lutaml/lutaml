@@ -22,6 +22,7 @@ module Lutaml
       # Exporter::V2Projector (the portable v2 Hash), which fill the
       # extension hooks below.
       class Exporter
+        autoload :RdfProjector, "#{__dir__}/exporter/rdf_projector"
         autoload :V1Projector, "#{__dir__}/exporter/v1_projector"
         autoload :V2Projector, "#{__dir__}/exporter/v2_projector"
 
@@ -494,9 +495,18 @@ module Lutaml
           # projection. A format registered lml_export: false is not a
           # contract format at all (a grammar lens) and is not projected.
           formats = @klass.mappings.keys.select { |format| Lutaml::Model::FormatRegistry.lml_export?(format) }
+          rdf_formats, formats = formats.partition { |format| rdf_mapping?(format) }
           projected = formats.to_h { |format| [format.to_s, project_format(format)] }
+          unless rdf_formats.empty?
+            projected["rdf"] = RdfProjector.new(@klass, @register).project(rdf_formats)
+          end
           finish_mappings!(projected)
           projected
+        end
+
+        def rdf_mapping?(format)
+          defined?(Lutaml::Rdf::Mapping) &&
+            @klass.mappings_for(format, @register).is_a?(Lutaml::Rdf::Mapping)
         end
 
         def project_format(format)
