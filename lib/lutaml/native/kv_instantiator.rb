@@ -15,8 +15,10 @@ module Lutaml
     #   * children are linked to their parent/root (except frozen ones),
     #   * unmapped extras are merged from the original document keys.
     #
-    # Classes with custom construction hooks are refused by the plan
-    # builder, so this instantiator only sees standard classes.
+    # Classes overriding `self.new`, `allocate_for_walk`, or
+    # `init_walk_state` are refused by the plan builder; a class with its
+    # own `initialize` is constructed through the seeded `allocate_for_walk`
+    # path above, the same seam the Ruby lanes use.
     #
     # The traversal uses explicit heap stacks so documents up to
     # `Lutaml::Native::MAX_NATIVE_DEPTH` levels do not consume Ruby VM

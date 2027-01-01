@@ -21,7 +21,9 @@ use lutaml_rs::contracts::BuiltinType;
 use lutaml_rs::executor::{
     Executor, FieldValue, HydratedDocument, HydratedModel, HydratedValue, NodeId, ScalarValue,
 };
-use lutaml_rs::plan::{ChildMapPath, KvRow, PlanFormat, PlanGraph, PolymorphicMap};
+use lutaml_rs::plan::{
+    AbsentAction, ChildMapPath, KvRow, PlanFormat, PlanGraph, PolymorphicMap, RenderNil,
+};
 use lutaml_rs::value::{ObjectMap, Value as Neutral};
 use magnus::{
     prelude::*, r_hash::ForEach, value::Id, Error, Float, Integer, KwArgs, RArray, RClass, RHash,
@@ -1468,7 +1470,19 @@ fn should_render_row_attribute(
     row: &KvRow,
 ) -> Result<bool, Error> {
     if let Some(actual) = value {
-        if !actual.is_nil() && row.default_value().is_none() && !row.empty_collection_default() {
+        // A row whose declaration needed the interpretive absent path
+        // (`absent_action = walk`) carries an unencodable default (a proc
+        // default, for example); its value may be non-nil while still
+        // `using_default?`, so the Ruby render policy below must decide.
+        // Empty collections whose render_empty policy keeps them on the
+        // wire still render under that policy.
+        let unencoded_default = matches!(row.absent_action(), Some(AbsentAction::Walk))
+            && (!collection || matches!(row.render_empty(), RenderNil::Omit));
+        if !actual.is_nil()
+            && row.default_value().is_none()
+            && !row.empty_collection_default()
+            && !unencoded_default
+        {
             return Ok(true);
         }
     }

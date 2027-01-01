@@ -197,17 +197,16 @@ module Lutaml
         rid ? "#{model_id}@#{rid}" : model_id
       end
 
-      # Construction seams the native instantiator supports: the standard
-      # allocate_for_walk seeding with the standard writer contract. A
-      # class overriding `initialize`, `self.new`, or the walk seed is
-      # consumer construction contract and keeps the Ruby lane.
+      # Construction seams the native instantiator supports:
+      # `allocate_for_walk` runs a class's custom `initialize` against the
+      # compiled walk seed with `lutaml_register` (the same path the
+      # interpretive and compiled Ruby lanes start from), so a custom
+      # initializer is supported. A class overriding `self.new`,
+      # `allocate_for_walk`, or `init_walk_state` keeps the Ruby lane.
       def construction_unsupported_reason(klass)
         return "model #{klass.inspect} is not a Serialize model class" unless serialize_class?(klass)
 
-        if klass.constructs_through_initialize?
-          return "model #{model_name(klass)} defines a custom initialize (construction hook)"
-        end
-        if klass.constructs_through_custom_new?
+        if klass.method(:new).owner != ::Class
           return "model #{model_name(klass)} defines a custom self.new (construction hook)"
         end
         unless klass.method(:allocate_for_walk).owner == ::Lutaml::Model::Serialize::Initialization

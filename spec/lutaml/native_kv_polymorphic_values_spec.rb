@@ -229,22 +229,93 @@ module NativeKvValuePolymorphicSpec
     [Node, Node::Root, Node::Paragraph].each { |klass| declare(klass) }
   end
 
+  # Exact DefinitionItem/ListItem equivalents: custom initialize with
+  # DefinitionItem's terms seeding from term and ListItem's nested ->
+  # nested_list constructor alias and accessor alias.
+  module CustomInitModels
+    class DefinitionItemLike < Lutaml::Model::Serializable
+      attribute :type, :string,
+                default: -> { self.class.name.split("::").last }
+      attribute :term, :string
+      attribute :terms, :string, collection: true, default: []
+      attr_reader :term_children
+
+      def initialize(args = {})
+        @term_children = args.delete(:term_children) || []
+        super
+        self.terms = [term].compact if terms.empty? && !term.to_s.empty?
+      end
+
+      key_value do
+        map "type", to: :type, render_default: true
+        map "term", to: :term
+        map "terms", to: :terms
+      end
+    end
+
+    class NestedListLike < Lutaml::Model::Serializable
+      attribute :type, :string,
+                default: -> { self.class.name.split("::").last }
+      attribute :items, :string, collection: true
+
+      key_value do
+        map "type", to: :type, render_default: true
+        map "items", to: :items
+      end
+    end
+
+    class ListItemLike < Lutaml::Model::Serializable
+      attribute :type, :string,
+                default: -> { self.class.name.split("::").last }
+      attribute :marker, :string
+      attribute :content, :string
+      attribute :nested_list, NestedListLike, polymorphic_class: true
+
+      def initialize(args = {})
+        args[:nested_list] = args.delete(:nested) if args.key?(:nested)
+        super
+      end
+
+      def nested
+        nested_list
+      end
+
+      def nested=(value)
+        self.nested_list = value
+      end
+
+      key_value do
+        map "type", to: :type, render_default: true
+        map "marker", to: :marker
+        map "content", to: :content
+        map "nested_list", to: :nested_list, polymorphic: {
+          attribute: "type",
+          class_map: {
+            "NestedListLike" => "NativeKvValuePolymorphicSpec::CustomInitModels::NestedListLike",
+          },
+        }
+      end
+    end
+  end
+
   # AsciiDoc-style mixed scalar/model polymorphic collection: the native
   # KV model row cannot carry scalar items, so the model stays on the
   # Ruby walk with a named reason.
   module ScalarMembers
-    class TextPiece < Lutaml::Model::Serializable
+    class Base < Lutaml::Model::Serializable
       attribute :model, :string
+
+      key_value { map "model", to: :model }
+    end
+
+    class TextPiece < Base
       attribute :text, :string
 
-      key_value do
-        map "model", to: :model
-        map "text", to: :text
-      end
+      key_value { map "text", to: :text }
     end
 
     class MixedContent < Lutaml::Model::Serializable
-      attribute :content, Lutaml::Model::Serializable,
+      attribute :content, Base,
                 collection: true,
                 polymorphic: [Lutaml::Model::Type::String, TextPiece]
 
@@ -442,6 +513,26 @@ module NativeKvValuePolymorphicSpec
           class_map: {
             "dog" => "NativeKvValuePolymorphicSpec::Forms::Dog",
             "custom" => "NativeKvValuePolymorphicSpec::Forms::CustomInitAnimal",
+          },
+        }
+      end
+    end
+
+    class CustomNewAnimal < Animal
+      def self.new(**attrs)
+        super
+      end
+    end
+
+    class CustomNewZoo < Lutaml::Model::Serializable
+      attribute :animals, Animal, collection: true
+
+      key_value do
+        map "animals", to: :animals, polymorphic: {
+          attribute: "kind",
+          class_map: {
+            "dog" => "NativeKvValuePolymorphicSpec::Forms::Dog",
+            "new" => "NativeKvValuePolymorphicSpec::Forms::CustomNewAnimal",
           },
         }
       end
@@ -800,12 +891,12 @@ RSpec.describe "Native KV value-level polymorphic mappings" do
     it "reports concrete case eligibility failures with a specific reason" do
       forms = NativeKvValuePolymorphicSpec::Forms
 
-      custom_init = Lutaml::Native::PlanBuilder.build(
-        forms::CustomInitZoo, :json, :default
+      custom_new = Lutaml::Native::PlanBuilder.build(
+        forms::CustomNewZoo, :json, :default
       )
-      expect(custom_init).to be_a(Lutaml::Native::PlanBuilder::BuildFailure)
-      expect(custom_init.reason).to include(
-        "CustomInitAnimal", "custom initialize"
+      expect(custom_new).to be_a(Lutaml::Native::PlanBuilder::BuildFailure)
+      expect(custom_new.reason).to include(
+        "CustomNewAnimal", "custom self.new"
       )
 
       ranged = Lutaml::Native::PlanBuilder.build(
@@ -958,6 +1049,107 @@ RSpec.describe "Native KV value-level polymorphic mappings" do
       use_lane(:auto, strict: true) do
         expect(c::DocumentBlock.to_json(instance)).to eq(ruby[:json])
         expect(c::DocumentBlock.to_hash(instance)).to eq(ruby[:hash])
+      end
+    end
+
+    it "hydrates and emits a custom-initialize polymorphic case on the native lane" do
+      f = NativeKvValuePolymorphicSpec::Forms
+      instance = f::CustomInitZoo.new(
+        animals: [f::CustomInitAnimal.new(kind: "custom", name: "C")],
+      )
+      ruby = render_in(:ruby, f::CustomInitZoo, instance)
+      ruby_model = hydrate_in(
+        :ruby, f::CustomInitZoo, ruby[:json], format: :json
+      )
+      native_model = nil
+      expect do
+        use_lane(:auto, strict: true) do
+          native_model = f::CustomInitZoo.from_json(ruby[:json])
+        end
+      end.not_to output.to_stderr
+      expect(native_model.animals.map(&:class)).to eq([f::CustomInitAnimal])
+      expect(native_model.animals.first.seeded).to be(true)
+      expect(native_model.animals.first.seeded)
+        .to eq(ruby_model.animals.first.seeded)
+      expect(NativeKvValuePolymorphicSpec.attributes_state(native_model))
+        .to eq(NativeKvValuePolymorphicSpec.attributes_state(ruby_model))
+      use_lane(:auto, strict: true) do
+        expect(f::CustomInitZoo.to_json(native_model)).to eq(ruby[:json])
+        expect(f::CustomInitZoo.to_hash(native_model)).to eq(ruby[:hash])
+      end
+    end
+
+    it "hydrates and emits a DefinitionItem-style custom initialize with term seeding parity" do
+      c = NativeKvValuePolymorphicSpec::CustomInitModels
+      json = '{"type":"DefinitionItemLike","term":"StructuralElement",' \
+             '"terms":["StructuralElement"]}'
+      ruby_model = hydrate_in(:ruby, c::DefinitionItemLike, json, format: :json)
+      native_model = nil
+      expect do
+        use_lane(:auto, strict: true) do
+          native_model = c::DefinitionItemLike.from_json(json)
+        end
+      end.not_to output.to_stderr
+      expect(native_model.term).to eq("StructuralElement")
+      expect(native_model.terms).to eq(["StructuralElement"])
+      expect(native_model.term_children).to eq([])
+      expect(NativeKvValuePolymorphicSpec.attributes_state(native_model))
+        .to eq(NativeKvValuePolymorphicSpec.attributes_state(ruby_model))
+
+      term_only = '{"type":"DefinitionItemLike","term":"T"}'
+      ruby_term = hydrate_in(
+        :ruby, c::DefinitionItemLike, term_only, format: :json
+      )
+      native_term = nil
+      use_lane(:auto, strict: true) do
+        native_term = c::DefinitionItemLike.from_json(term_only)
+      end
+      expect(native_term.term).to eq("T")
+      expect(native_term.terms).to eq(ruby_term.terms)
+      expect(NativeKvValuePolymorphicSpec.attributes_state(native_term))
+        .to eq(NativeKvValuePolymorphicSpec.attributes_state(ruby_term))
+
+      direct = c::DefinitionItemLike.new(term: "Direct")
+      expect(direct.terms).to eq(["Direct"])
+      ruby_direct = render_in(:ruby, c::DefinitionItemLike, direct)
+      use_lane(:auto, strict: true) do
+        expect(c::DefinitionItemLike.to_json(direct)).to eq(ruby_direct[:json])
+        expect(c::DefinitionItemLike.to_hash(direct)).to eq(ruby_direct[:hash])
+      end
+    end
+
+    it "hydrates and emits a ListItem-style nested alias on the native lane" do
+      c = NativeKvValuePolymorphicSpec::CustomInitModels
+      json = '{"type":"ListItemLike","marker":"*","content":"a",' \
+             '"nested_list":{"type":"NestedListLike","items":["b"]}}'
+      ruby_model = hydrate_in(:ruby, c::ListItemLike, json, format: :json)
+      ruby = render_in(:ruby, c::ListItemLike, ruby_model)
+      native_model = nil
+      expect do
+        use_lane(:auto, strict: true) do
+          native_model = c::ListItemLike.from_json(json)
+        end
+      end.not_to output.to_stderr
+      expect(native_model.nested_list).to be_a(c::NestedListLike)
+      expect(native_model.nested).to equal(native_model.nested_list)
+      expect(native_model.nested_list.items).to eq(["b"])
+      expect(NativeKvValuePolymorphicSpec.attributes_state(native_model))
+        .to eq(NativeKvValuePolymorphicSpec.attributes_state(ruby_model))
+      use_lane(:auto, strict: true) do
+        expect(c::ListItemLike.to_json(native_model)).to eq(ruby[:json])
+        expect(c::ListItemLike.to_hash(native_model)).to eq(ruby[:hash])
+      end
+
+      direct = c::ListItemLike.new(
+        marker: "*", content: "a",
+        nested: c::NestedListLike.new(items: ["b"])
+      )
+      expect(direct.nested_list).to be_a(c::NestedListLike)
+      expect(direct.nested).to equal(direct.nested_list)
+      ruby_direct = render_in(:ruby, c::ListItemLike, direct)
+      use_lane(:auto, strict: true) do
+        expect(c::ListItemLike.to_json(direct)).to eq(ruby_direct[:json])
+        expect(c::ListItemLike.to_hash(direct)).to eq(ruby_direct[:hash])
       end
     end
 

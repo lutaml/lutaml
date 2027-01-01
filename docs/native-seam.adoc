@@ -171,9 +171,12 @@ on the Ruby `Canon::Json::JCS` / Parsanol canonicalizer reference lanes.
 versioned plan graph: scalar (`string`, `integer`, `positive_integer`,
 `non_negative_integer`, `float`, `boolean`, `symbol`, temporal builtins, `hash`),
 model collections, child maps, unmapped keys, aliases, absent/default actions,
-`render_nil`, `render_empty`, `render_default`, and value maps. Custom construction hooks
-(`initialize`, `self.new`) refuse with a named reason; custom serialization
-methods mark plans emission-incompatible and fall back by name.
+`render_nil`, `render_empty`, `render_default`, and value maps. A custom
+`initialize` runs against the compiled walk seed through `allocate_for_walk`
+(the same constructor seam the Ruby lanes use); custom `self.new`,
+`allocate_for_walk`, or `init_walk_state` overrides refuse with a named
+reason. Custom serialization methods mark plans emission-incompatible and
+fall back by name.
 
 | Native hydration
 | parity
@@ -203,8 +206,10 @@ the interpretive lane instead of losing the subclass attributes.
 | Explicit shapes refused to the Ruby lane
 | named fallback
 | Proc defaults (`absent_action = walk`) require the interpretive walk; custom
-serialization methods report `custom serialization method`; custom
-`initialize` / `self.new` report `custom initialize` / `custom self.new`;
+serialization methods report `custom serialization method`; custom `self.new`,
+`allocate_for_walk`, or `init_walk_state` overrides report `custom self.new` /
+`overrides allocate_for_walk` / `overrides init_walk_state` (a custom
+`initialize` is supported through the seeded `allocate_for_walk` path);
 non-eligible mapping rows or runtime value-map overrides fall back to the Ruby
 lane with the plan builder's named reason. Strict mode raises
 `FallbackError`; auto mode warns and uses the Ruby lane.
@@ -430,7 +435,7 @@ Every high-level call returns the stats Hash with the extension keys plus:
 
 | `:fallback_reason`
 | The named plan/hook reason for other ineligible shapes (for example
-`model ... defines a custom initialize (construction hook)` or
+`model ... defines a custom self.new (construction hook)` or
 `options require the Ruby lane: :adapter`).
 
 |===
@@ -651,8 +656,8 @@ lutaml/lutaml-rs#78.
 | Mapping uses rows outside the compiled KV lane
 | Auto: Ruby lane; strict: `FallbackError`
 
-| `custom initialize` / `custom self.new`
-| Model class overrides construction hooks
+| `custom self.new` / `overrides allocate_for_walk` / `overrides init_walk_state`
+| Model class overrides a construction seam other than the seeded `initialize`
 | Auto: Ruby lane; strict: `FallbackError`
 
 | `custom serialization method`
