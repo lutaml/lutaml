@@ -4,6 +4,11 @@ require_relative "../../spec_helper"
 
 module HotPathPerfSpec
   class PlainRecord < Lutaml::Model::Serializable
+    # The allocation assertion isolates the walk mark table: reference
+    # registration is a separate, model-independent cost that turns on
+    # process-wide once any model uses a Reference attribute.
+    skip_reference_registration
+
     attribute :name, :string
     attribute :tags, :string, collection: true
 
