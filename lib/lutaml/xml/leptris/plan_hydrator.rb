@@ -324,6 +324,11 @@ module Lutaml
             # per node instead of one per (node x attribute name).
             bound = value.attributes_snapshot
             rows.each do |rule, attr, name|
+              # Derived attributes have no stored state or writer: the
+              # interpretive reader skips them (`next if record.derived`),
+              # so hydration must not hand them to the constructor either.
+              next if attr.derived?
+
               v = bound[name]
               if v.nil? && node && sole_claimants.include?(name)
                 # #754/#790 parity: a sole-claimant attribute rule binds
@@ -470,7 +475,7 @@ module Lutaml
           # lane's absent mark (the audit's settled rows).
           def plain_absent_scalar?(rule, attr, register)
             rule.delegate.nil? &&
-              attr && !attr.collection? &&
+              attr && !attr.derived? && !attr.collection? &&
               attr.default_kind == :none && attr.options[:values].nil? &&
               attr.cast_value(nil, register).nil?
           end
@@ -625,6 +630,11 @@ module Lutaml
             rows.each do |row|
               idx += 1
               rule, attr, kind, spelling, delegate, _row_type = row
+              # A derived attribute is never hydrated (the interpretive
+              # reader's `next if record.derived`): its value is recomputed
+              # by the model's reader, never written from the document.
+              next if attr.derived?
+
               tag = row_tags&.[](idx)
               name = wire_names[idx]
               case kind
@@ -939,7 +949,7 @@ module Lutaml
             # instead of four arm-local copies (attrs/reordered family,
             # lutaml#1395).
             rows.each do |(rule, attr, _kind)|
-              next if kwargs.key?(rule.to) ||
+              next if attr&.derived? || kwargs.key?(rule.to) ||
                 !plain_absent_scalar?(rule, attr, register)
 
               absent_bound << rule if absent_bound
@@ -966,6 +976,11 @@ module Lutaml
               rule = row[0]
               attr = row[1]
               kind = row[2]
+              # Derived attributes have no writer; the interpretive reader
+              # skips their rules outright, so deferred rows (custom
+              # methods, raw, polymorphic, ...) do too.
+              next if attr.derived?
+
               wire_name = row_wire_names(plan)[idx]
               case kind
               when :content_deferred

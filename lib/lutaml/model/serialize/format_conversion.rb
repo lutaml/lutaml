@@ -212,14 +212,15 @@ module Lutaml
           return nil unless defined?(::Leptris::XML::Document)
           return nil if options.key?(:only) || options.key?(:except) ||
             options.key?(:mappings) || options.key?(:adapter) ||
-            options.key?(:_adapter_override) || options.key?(:encoding) ||
-            options.key?(:indent) || options.key?(:xml_declaration) ||
-            options.key?(:declaration) || options.key?(:doctype) ||
+            options.key?(:_adapter_override) || options.key?(:xml_declaration) ||
+            options.key?(:doctype) || options.key?(:omit_doctype) ||
             # prefix requests ride the interpretive writer's use_prefix
             # option (planner Tier-1) — the plan emission has no
             # option-aware spelling. The instance-level option prep
             # rewrites :prefix to :use_prefix before this gate.
-            options.key?(:prefix) || options.key?(:use_prefix)
+            options.key?(:prefix) || options.key?(:use_prefix) ||
+            options.key?(:namespaces) || options.key?(:mapper_class) ||
+            !plan_serialization_options_supported?(options)
 
           # Editing rung 1: a complement requiring merge (residue or
           # namespace additions) cannot ride the compiled emission — it
@@ -243,7 +244,7 @@ module Lutaml
           adapter = Lutaml::Model::Config.adapter_for(:xml)
           return nil unless adapter&.engine_name == :leptris
 
-          register = extract_register_id(nil)
+          register = extract_register_id(options[:register])
           plan = Lutaml::Xml::Leptris::PlanCompiler.compile(self, register)
           return nil unless plan &&
             Lutaml::Xml::Leptris::PlanSerializer.serializable?(plan)
@@ -254,7 +255,9 @@ module Lutaml
           # unspellable shape answers nil there and falls back
           # interpretively.
           Lutaml::Xml::Leptris::PlanSerializer.call(
-            instance, plan, nil, pretty: options[:pretty] ? true : false
+            instance, plan, register,
+            pretty: options[:pretty] ? true : false,
+            options: options
           )
         end
 
@@ -262,6 +265,44 @@ module Lutaml
           return unless defined?(Lutaml::Xml::Leptris::ComplementScanner)
 
           Lutaml::Xml::Leptris::ComplementScanner.record_complement(complement)
+        end
+
+        # Whether every serialization option the plan lane accepts has
+        # implemented semantics in DocumentOutput::Options — anything
+        # else keeps the interpretive writer so no option is silently
+        # ignored.
+        def plan_serialization_options_supported?(options)
+          if options.key?(:encoding) && !options[:encoding].nil? &&
+              !options[:encoding].is_a?(::String)
+            return false
+          end
+          if options.key?(:parse_encoding) && !options[:parse_encoding].nil? &&
+              !options[:parse_encoding].is_a?(::String)
+            return false
+          end
+          if options.key?(:indent) &&
+              !(options[:indent].is_a?(::Integer) && options[:indent] >= 0)
+            return false
+          end
+          if options.key?(:line_ending) &&
+              !["\n", "\r\n"].include?(options[:line_ending])
+            return false
+          end
+
+          if options.key?(:declaration)
+            value = options[:declaration]
+            return false unless value.nil? || value == true || value == false ||
+              value == :preserve ||
+              (value.is_a?(::String) && ["1.0", "1.1"].include?(value))
+          end
+          if options.key?(:standalone) &&
+              ![true, false, "yes", "no", :preserve].include?(
+                options[:standalone],
+              )
+            return false
+          end
+
+          true
         end
 
         # Whole-document native materialization (Phase 5): compile the

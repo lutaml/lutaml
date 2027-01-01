@@ -19,7 +19,9 @@ module Lutaml
       #     children capture :raw and interpret post-walk
       #   - ordered/mixed root mappings compile; the entry points
       #     reconstruct element_order from the node surface
-      #   - attributes not derived/union/polymorphic
+      #   - attributes not union/polymorphic (derived reader-backed
+      #     attributes compile; hydration skips them like the
+      #     interpretive reader)
       #
       # The fast path is opt-in (Config.xml_plan_fast_path) while the
       # full semantics audit (parent links, consolidation, ordering
@@ -324,6 +326,7 @@ module Lutaml
             # closed), so any number routes without callbacks.
             true
 
+            # rubocop:disable-next Metrics/BlockLength -- rule-kind dispatch table
             mapping.mappings(register).each do |rule|
               delegate_target = nil
               attr = if rule.delegate
@@ -341,7 +344,12 @@ module Lutaml
               # row made every delegate: rule crash the leptris lanes.
               delegate_ref = delegate_target && rule.delegate
               return opt_out!(:attr_nil) if attr.nil?
-              return opt_out!(:derived) if attr.derived?
+
+              # Derived attributes (a `method:`-backed reader) compile as
+              # ordinary rows: the model's reader answers the value for
+              # serialization, and the hydrator skips them on the way in
+              # exactly as the interpretive reader does (the attribute has
+              # no writer to hydrate through).
 
               # A Hash-typed value has no scalar spelling: the interpretive
               # writer expands it into child elements and the reader
