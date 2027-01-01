@@ -58,16 +58,21 @@ module Lutaml
         type isa parent_class parent instance_type return_type parameter_type
         target namespace_ref wire field to association
       ].freeze
+      REFERENCE_KEY_SET = REFERENCE_KEYS.to_h { |key| [key, true] }.freeze
+      BLOCK_KEY_SET = BLOCK_KEYS.to_h { |key| [key, true] }.freeze
 
       def apply(tree, context = nil)
         processed = super
         attach_positions(tree, processed)
-        strip_block_layout(processed)
+        processed
       end
 
       # Retains the source position of name/key captures as a :position
-      # hash beside the transformed value. The document builder moves it
-      # onto the model as non-serialized metadata (see Positioned).
+      # hash beside the transformed value, and strips block layout from
+      # the definition/comments captures. One walk serves both: the
+      # separate strip pass copied every node of the processed tree.
+      # The document builder moves :position onto the model as
+      # non-serialized metadata (see Positioned).
       def attach_positions(raw, processed)
         case raw
         when Hash
@@ -77,29 +82,33 @@ module Lutaml
             capture_slice(raw[:value_name]) || capture_slice(raw[:lml_version]) ||
             capture_slice(raw[:target])
           processed[:position] = position_hash(slice) if slice
-          attach_reference_positions(raw, processed)
 
-          raw.each_key do |key|
-            attach_positions(raw[key], processed[key]) if processed.key?(key)
+          positions = nil
+          raw.each do |key, raw_value|
+            next unless processed.key?(key)
+
+            if REFERENCE_KEY_SET.key?(key)
+              found = first_slice(raw_value)
+              (positions ||= {})[key] = position_hash(found) if found
+            end
+            value = processed[key]
+            if BLOCK_KEY_SET.key?(key) && value.is_a?(String)
+              processed[key] = value.strip
+            else
+              attach_positions(raw_value, value)
+            end
           end
+          processed[:reference_positions] = positions if positions
         when Array
           return unless processed.is_a?(Array)
 
+          length = processed.length
           raw.each_with_index do |item, index|
-            attach_positions(item, processed[index]) if index < processed.length
+            break if index >= length
+
+            attach_positions(item, processed[index])
           end
         end
-      end
-
-      def attach_reference_positions(raw, processed)
-        positions = {}
-        REFERENCE_KEYS.each do |key|
-          next unless raw.key?(key)
-
-          slice = first_slice(raw[key])
-          positions[key] = position_hash(slice) if slice
-        end
-        processed[:reference_positions] = positions unless positions.empty?
       end
 
       # A name capture is either a bare token (a Slice) or a quoted
@@ -132,26 +141,58 @@ module Lutaml
       end
 
       def position_hash(slice)
-        line, column = slice.line_and_column
+        offset = slice.offset
+        line, column = line_and_column(slice, offset)
         {
           line: line,
           column: column,
-          offset: slice.offset,
+          offset: offset,
           length: slice.content.to_s.bytesize,
         }
+      end
+
+      # Line/column lookup for a String input. Parsanol's Slice
+      # recomputes the line by scanning the whole prefix for every
+      # position; a document with many positioned captures was
+      # quadratic in its size. Index the newline offsets once per
+      # input and binary-search each position instead.
+      def line_and_column(slice, offset)
+        input = slice.input
+        return slice.line_and_column unless input.is_a?(String)
+
+        starts = line_starts(input)
+        line = starts.bsearch_index { |start| start > offset } || starts.size
+        line_start = starts[line - 1]
+        tail = input.byteslice(line_start, offset - line_start).to_s
+        [line, tail.force_encoding(Encoding::UTF_8).length + 1]
+      end
+
+      def line_starts(input)
+        return @line_starts if @line_starts_input.equal?(input)
+
+        starts = [0]
+        bytes = input.b
+        position = 0
+        while (index = bytes.index("\n".b, position))
+          position = index + 1
+          starts << position
+        end
+        @line_starts_input = input
+        @line_starts = starts.freeze
       end
 
       def strip_block_layout(node)
         case node
         when Hash
-          node.each_with_object({}) do |(key, value), result|
-            result[key] = if BLOCK_KEYS.include?(key) && value.is_a?(String)
-                            value.strip
-                          else
-                            strip_block_layout(value)
-                          end
+          node.each do |key, value|
+            node[key] = if BLOCK_KEY_SET.key?(key) && value.is_a?(String)
+                          value.strip
+                        else
+                          strip_block_layout(value)
+                        end
           end
-        when Array then node.map { |item| strip_block_layout(item) }
+          node
+        when Array then node.map! { |item| strip_block_layout(item) }
         else node
         end
       end

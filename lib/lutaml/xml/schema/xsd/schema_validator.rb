@@ -52,6 +52,18 @@ module Lutaml
             dayTimeDuration
           ].freeze
 
+          # One XPath union for every 1.1 element under both prefixes the
+          # validator recognises: a single engine query instead of up to
+          # ten, and one namespace map for both bindings.
+          XSD_1_1_ELEMENT_XPATH =
+            XSD_1_1_ELEMENTS.flat_map do |element_name|
+              ["//xs:#{element_name}", "//xsd:#{element_name}"]
+            end.join(" | ").freeze
+          XSD_NAMESPACES = {
+            "xs" => XSD_NAMESPACE,
+            "xsd" => XSD_NAMESPACE,
+          }.freeze
+
           attr_reader :version
 
           # Initialize a new SchemaValidator
@@ -75,10 +87,20 @@ module Lutaml
           # @return [true] if validation succeeds
           # @raise [SchemaValidationError] if validation fails with specific error message
           def validate(content)
-            validate_xml_syntax(content)
-            doc = parse_xml(content)
+            doc = self.class.parse_for_validation(content)
+            validate_document(doc)
+          end
+
+          # Validate an already-parsed document: root element and version
+          # compatibility. `check_version: false` skips the 1.1 feature
+          # scan when the version was detected from this same document.
+          #
+          # @param doc [Moxml::Document] Parsed document
+          # @param check_version [Boolean] perform the 1.0 feature check
+          # @return [true] if validation succeeds
+          def validate_document(doc, check_version: true)
             validate_schema_root(doc)
-            validate_schema_version(doc)
+            validate_schema_version(doc) if check_version
             true
           end
 
@@ -88,24 +110,55 @@ module Lutaml
           # @return [String] Detected version ("1.0" or "1.1")
           def self.detect_version(content)
             doc = parse_context.parse(content)
-            root = doc.root
-            return "1.0" unless root
-
-            # Check for XSD 1.1 specific features
-            if has_xsd_1_1_features?(doc)
-              "1.1"
-            else
-              # Check version attribute if present
-              version_attr = root["version"]
-              if version_attr&.start_with?("1.1")
-                "1.1"
-              else
-                "1.0"
-              end
-            end
+            version_for_document(doc)
           rescue Moxml::ParseError
             "1.0" # Default to 1.0 if cannot parse
           end
+
+          # Validate schema content and detect its version in one parse.
+          # Xsd.parse needs both; calling detect_version and validate
+          # separately parsed the same document three times before the
+          # model parse.
+          #
+          # @param content [String] XML content to validate
+          # @return [String] the detected version ("1.0" or "1.1")
+          # @raise [SchemaValidationError] if validation fails
+          def self.validate_for_parse(content)
+            doc = parse_for_validation(content)
+            version = version_for_document(doc)
+            new(version: version).validate_document(doc, check_version: false)
+            version
+          end
+
+          # Parse content strictly, normalizing parse failures to the
+          # validator's error contract.
+          #
+          # @param content [String] XML content
+          # @return [Moxml::Document] parsed document
+          # @raise [SchemaValidationError] on malformed XML
+          def self.parse_for_validation(content)
+            parse_context.parse(content, strict: true)
+          rescue Moxml::ParseError => e
+            raise SchemaValidationError, "Invalid XML syntax: #{e.message}"
+          end
+
+          # The XSD version of an already-parsed document.
+          #
+          # @param doc [Moxml::Document] parsed document
+          # @return [String] "1.0" or "1.1"
+          def self.version_for_document(doc)
+            root = doc.root
+            return "1.0" unless root
+
+            if has_xsd_1_1_features?(doc)
+              "1.1"
+            elsif root["version"]&.start_with?("1.1")
+              "1.1"
+            else
+              "1.0"
+            end
+          end
+          private_class_method :version_for_document
 
           # The configured engine as a moxml backend symbol. Config's
           # plain symbol — NOT the AdapterResolver's configured type,
@@ -122,14 +175,8 @@ module Lutaml
           # @param doc [Moxml::Document] Parsed XML document
           # @return [Boolean] true if XSD 1.1 features are present
           def self.has_xsd_1_1_features?(doc)
-            # Check for XSD 1.1 specific elements
-            XSD_1_1_ELEMENTS.each do |element_name|
-              nodes = doc.xpath("//xs:#{element_name}", "xs" => XSD_NAMESPACE)
-              return true if nodes.any?
-
-              nodes = doc.xpath("//xsd:#{element_name}", "xsd" => XSD_NAMESPACE)
-              return true if nodes.any?
-            end
+            return true if doc.xpath(XSD_1_1_ELEMENT_XPATH,
+                                     XSD_NAMESPACES).any?
 
             # Check for XSD 1.1 specific attributes
             root = doc.root

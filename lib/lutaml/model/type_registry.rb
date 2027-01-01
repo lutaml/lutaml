@@ -26,7 +26,13 @@ module Lutaml
     #   registry.names #=> [:string, :integer, :boolean]
     #
     class TypeRegistry
-      attr_reader :types
+      # Raw registry entries: values may be Proc/LazyClass references
+      # until first lookup. Internal consumers that need shareable
+      # entries (the Ractor snapshot) read this; callers that need the
+      # resolved name => class map use #types.
+      def raw_types
+        @entries
+      end
 
       # Shareable lazy reference to a built-in type class by fully
       # qualified constant name. Built-in types register through this
@@ -50,7 +56,8 @@ module Lutaml
 
       # Initialize a new empty TypeRegistry
       def initialize
-        @types = {}
+        @entries = {}
+        @types = nil
       end
 
       # Register a type class with a given name.
@@ -68,13 +75,29 @@ module Lutaml
       #   autoload :Divergence, "mml/v3/vector_calculus"
       #   registry.register(:divergence, -> { Mml::V3::Divergence })
       def register(name, klass)
-        @types[name.to_sym] = klass
+        @entries[name.to_sym] = klass
+        @types = nil
         RegistrationEpoch.bump!(name)
         if defined?(Lutaml::Model::GlobalContext) &&
             Lutaml::Model::GlobalContext.respond_to?(:publish_snapshot!)
           Lutaml::Model::GlobalContext.publish_snapshot!
         end
         klass
+      end
+
+      # Resolved name => class map. Lazy references are resolved here so
+      # callers inspecting the registry (built-in name lookups, schema
+      # exporters, namespace type selection) always see real classes.
+      # The first call resolves every entry once; the map is rebuilt
+      # after a registration or clear.
+      def types
+        @types ||= @entries.each_with_object({}) do |(name, value), map|
+          map[name] = if value.is_a?(Proc) || value.is_a?(LazyClass)
+                        lookup(name)
+                      else
+                        value
+                      end
+        end
       end
 
       # Look up a type class by name. If the type was registered as a Proc
@@ -89,11 +112,12 @@ module Lutaml
       #   registry.lookup(:unknown) #=> nil
       def lookup(name)
         key = name.to_sym
-        value = @types[key]
+        value = @entries[key]
 
         if value.is_a?(Proc) || value.is_a?(LazyClass)
           resolved = value.call
-          @types[key] = resolved
+          @entries[key] = resolved
+          @types[key] = resolved if @types
           resolved
         else
           value
@@ -109,7 +133,7 @@ module Lutaml
       #   registry.registered?(:string) #=> true
       #   registry.registered?(:unknown) #=> false
       def registered?(name)
-        @types.key?(name.to_sym)
+        @entries.key?(name.to_sym)
       end
 
       # Get all registered type names
@@ -119,7 +143,7 @@ module Lutaml
       # @example
       #   registry.names #=> [:string, :integer, :boolean]
       def names
-        @types.keys
+        @entries.keys
       end
 
       # Clear all registered types
@@ -131,21 +155,22 @@ module Lutaml
       # @example
       #   registry.clear #=> {}
       def clear
-        @types.clear
+        @entries.clear
+        @types = nil
       end
 
       # Check if the registry is empty
       #
       # @return [Boolean] true if no types are registered
       def empty?
-        @types.empty?
+        @entries.empty?
       end
 
       # Get the number of registered types
       #
       # @return [Integer] Number of registered types
       def size
-        @types.size
+        @entries.size
       end
 
       # Iterate over all registered types
@@ -156,7 +181,7 @@ module Lutaml
       # @example
       #   registry.each { |name, klass| puts "#{name}: #{klass}" }
       def each(&block)
-        @types.each(&block)
+        types.each(&block)
       end
 
       # Create a copy of this registry
@@ -164,7 +189,7 @@ module Lutaml
       # @return [TypeRegistry] A new registry with the same types
       def dup
         new_registry = self.class.new
-        @types.each do |name, klass|
+        @entries.each do |name, klass|
           new_registry.register(name, klass)
         end
         new_registry
@@ -175,7 +200,7 @@ module Lutaml
       # @param other [TypeRegistry] Another registry to merge
       # @return [TypeRegistry] self for chaining
       def merge!(other)
-        other.types.each do |name, klass|
+        other.raw_types.each do |name, klass|
           register(name, klass) unless registered?(name)
         end
         self

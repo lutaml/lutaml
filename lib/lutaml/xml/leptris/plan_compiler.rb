@@ -170,24 +170,26 @@ module Lutaml
             # resolution while the two counts stay equal (#1720).
             signature = PLAN_SIGNATURES[key]
             mapping = model_class.mappings_for(:xml, register)
-            if PLAN_CACHE.key?(key)
-              if signature &&
-                  signature[0] == model_class.attributes(register).size &&
-                  signature[1] == mapping&.mappings(register)&.size
-                return PLAN_CACHE[key] if signature[2].equal?(mapping) &&
-                  signature[3] == mapping&.rule_records_version &&
-                  signature[4] ==
-                    Lutaml::Model::GlobalContext.context_generation
-
-                PLAN_CACHE.delete(key)
-                PLAN_SIGNATURES.delete(key)
-              else
+            cached = PLAN_CACHE[key]
+            if cached || PLAN_CACHE.key?(key)
+              if !signature ||
+                  signature[0] != model_class.attributes(register).size ||
+                  signature[1] != mapping&.mappings(register)&.size
                 # The class changed under its compiled plan (the XMI
                 # extension loader re-runs the xml DSL on a defined
                 # class): a late-bound class belongs to the interpretive
                 # pipeline.
                 return opt_out!(:class_changed)
               end
+              if signature[2].equal?(mapping) &&
+                  signature[3] == mapping&.rule_records_version &&
+                  signature[4] ==
+                      Lutaml::Model::GlobalContext.context_generation
+                return cached
+              end
+
+              PLAN_CACHE.delete(key)
+              PLAN_SIGNATURES.delete(key)
             end
 
             # Cycle guard: a self-referential model (JATS sec-in-sec) must
@@ -206,7 +208,8 @@ module Lutaml
             stack.push(key)
             begin
               PLAN_CACHE[key] = plan = build(model_class, register)
-              PLAN_SIGNATURES[key] = plan_signature(model_class, register)
+              PLAN_SIGNATURES[key] = plan_signature(model_class, register,
+                                                    mapping)
             ensure
               stack.pop
             end
@@ -223,11 +226,11 @@ module Lutaml
             !stack.nil? && stack.include?([model_class, register])
           end
 
-          def plan_signature(model_class, register)
+          def plan_signature(model_class, register, mapping = nil)
             return nil unless model_class.is_a?(Class) &&
               model_class.include?(::Lutaml::Model::Serialize)
 
-            mapping = model_class.mappings_for(:xml, register)
+            mapping ||= model_class.mappings_for(:xml, register)
             [model_class.attributes(register).size,
              mapping&.mappings(register)&.size,
              mapping,
@@ -635,7 +638,11 @@ module Lutaml
             # now.
             begin
               # Lazy: the leptris require only belongs on the
-              # engines-enabled path.
+              # engines-enabled path. The gem itself is loaded first:
+              # moxml is no longer configured at require time, so
+              # `::Leptris` may not be defined yet when the first plan
+              # compiles (descriptor.rb expects the gem's namespace).
+              require "leptris"
               require "leptris/xml/descriptor"
               # :blank is the serializer's no-namespace form. The engine
               # captures such a row by name at any qualification (no ns
@@ -648,7 +655,7 @@ module Lutaml
                 r[:ns] == :blank ? r.except(:ns) : r
               end
               descriptor = ::Leptris::XML::Descriptor.build(**engine)
-            rescue StandardError
+            rescue LoadError, StandardError
               return nil
             end
 

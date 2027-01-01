@@ -183,6 +183,28 @@ module Lutaml
     autoload :BlankNamespace, "#{__dir__}/blank_namespace"
     autoload :EncodingNormalizer, "#{__dir__}/encoding_normalizer"
     autoload :W3c, "#{__dir__}/w3c"
+
+    # W3C symbol type names registered lazily at load: the W3c namespace
+    # module (and its XML type DSL) loads on the first reference to any
+    # W3C namespace/type, not on requiring lutaml/model.
+    W3C_TYPE_CLASS_NAMES = {
+      xml_lang: "Lutaml::Xml::W3c::XmlLangType",
+      xml_space: "Lutaml::Xml::W3c::XmlSpaceType",
+      xml_base: "Lutaml::Xml::W3c::XmlBaseType",
+      xml_id: "Lutaml::Xml::W3c::XmlIdType",
+      xsi_type: "Lutaml::Xml::W3c::XsiType",
+      xsi_nil: "Lutaml::Xml::W3c::XsiNil",
+      xsi_schema_location: "Lutaml::Xml::W3c::XsiSchemaLocationType",
+      xsi_no_namespace_schema_location:
+        "Lutaml::Xml::W3c::XsiNoNamespaceSchemaLocationType",
+      xlink_href: "Lutaml::Xml::W3c::XlinkHrefType",
+      xlink_type: "Lutaml::Xml::W3c::XlinkTypeAttrType",
+      xlink_role: "Lutaml::Xml::W3c::XlinkRoleType",
+      xlink_arcrole: "Lutaml::Xml::W3c::XlinkArcroleType",
+      xlink_title: "Lutaml::Xml::W3c::XlinkTitleType",
+      xlink_show: "Lutaml::Xml::W3c::XlinkShowType",
+      xlink_actuate: "Lutaml::Xml::W3c::XlinkActuateType",
+    }.freeze
     autoload :NamespaceResolutionStrategy,
              "#{__dir__}/namespace_resolution_strategy"
     autoload :NamespaceInheritanceStrategy,
@@ -393,8 +415,16 @@ Lutaml::Model::GlobalContext.register_format_registry(
   :xml, Lutaml::Xml::NamespaceClassRegistry.new
 )
 
-# Eagerly load W3C namespace definitions (has registration side effects)
-require_relative "w3c"
+# Register W3C symbol types lazily: resolving one of these symbols
+# loads the W3c module (whose own register_types! replaces the lazy
+# entries with the real classes). The eager W3c require was the last
+# load-time dependency on the XML namespace/type tree.
+Lutaml::Xml::W3C_TYPE_CLASS_NAMES.each do |symbol, class_name|
+  Lutaml::Model::Type.register(
+    symbol,
+    Lutaml::Model::TypeRegistry::LazyClass.new(class_name),
+  )
+end
 
 # Auto-detection is now handled lazily by AdapterResolver on first use.
 # No eager adapter selection at require time — libraries can configure

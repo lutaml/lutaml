@@ -342,6 +342,10 @@ module Lutaml
       warm_autoloads(namespace, seen, 3)
     end
     warm_adapters
+    # Register every lazy format type-serializer module on main: their
+    # constants and procs are main-Ractor objects a worker must not
+    # load itself.
+    Lutaml::Model::Type::Value.load_all_lazy_format_type_serializers!
     Lutaml::Model::Config.refresh_shared_state!
     nil
   end

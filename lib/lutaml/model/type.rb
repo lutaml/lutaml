@@ -139,7 +139,7 @@ module Lutaml
         # @deprecated Use {register_builtin_types_in} instead
         # @return [void]
         def register_builtin_types
-          ensure_main_ractor!(:register)
+          ensure_main_ractor!(:builtin)
           @registry = registry.merge(builtin_registry).freeze
           builtin_registry.each_key do |type_name|
             Lutaml::Model::RegistrationEpoch.bump!(type_name)
@@ -164,7 +164,7 @@ module Lutaml
           # main Ractor republishes, and a worker cannot write the
           # module's ivar — fail with the instruction instead of Ruby's
           # raw refusal (lutaml/lutaml#1905).
-          ensure_main_ractor!(:register)
+          ensure_main_ractor!(type_name)
 
           @registry = registry.merge(type_name.to_sym => type_class).freeze
           Lutaml::Model::RegistrationEpoch.bump!(type_name) if defined?(Lutaml::Model::RegistrationEpoch)
@@ -238,12 +238,12 @@ module Lutaml
           entry.is_a?(TypeRegistry::LazyClass) ? entry.call : entry
         end
 
-        def ensure_main_ractor!(action)
+        def ensure_main_ractor!(type_name)
           return if Lutaml::Context.main?
 
           raise Lutaml::Model::Error,
-                "Type.#{action} is main-Ractor setup: a non-main Ractor " \
-                "cannot register a type. Register the " \
+                "Type.register is main-Ractor setup: a non-main Ractor " \
+                "cannot register the type :#{type_name}. Register the " \
                 "type in the main Ractor — before spawning workers — " \
                 "and use the registered type from the workers"
         end

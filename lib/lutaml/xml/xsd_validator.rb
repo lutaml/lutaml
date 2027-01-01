@@ -75,7 +75,7 @@ module Lutaml
       # state: a compiled schema object is not shareable, and a non-main
       # Ractor can neither read nor write the module's own ivars
       # (lutaml/lutaml#1901). The main Ractor keeps the process-wide
-      # Concurrent::Maps; a worker keeps plain Hashes in its own Context.
+      # thread-safe maps; a worker keeps plain Hashes in its own Context.
       CONTEXT_SLOT = :__lutaml_xsd_validator_context__
       SCHEMAS_SLOT = :__lutaml_xsd_validator_schemas__
       NOKOGIRI_SCHEMAS_SLOT = :__lutaml_xsd_validator_nokogiri_schemas__
