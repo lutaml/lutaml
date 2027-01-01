@@ -400,7 +400,7 @@ module Lutaml
           # `when_attribute` partition (the grouped DSL form expanded at
           # definition time, so every exported rule carries one pair set).
           def when_attribute_field(rule)
-            pairs = rule.respond_to?(:when_attribute) ? rule.when_attribute : nil
+            pairs = rule.when_attribute
             return nil unless pairs.is_a?(::Hash) && pairs.any?
 
             pairs.to_h { |name, value| [name.to_s, value.to_s] }
@@ -409,7 +409,9 @@ module Lutaml
           # The unmatched policy travels only when it departs from the default
           # `:drop`; `:raise` fails the parse on an unclaimed occurrence.
           def unmatched_field(rule)
-            return nil unless rule.respond_to?(:unmatched) && rule.unmatched == :raise
+            return nil unless rule.is_a?(::Lutaml::Xml::MappingRule) ||
+              rule.is_a?(::Lutaml::KeyValue::MappingRule)
+            return nil unless rule.unmatched == :raise
 
             "raise"
           end
