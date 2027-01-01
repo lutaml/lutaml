@@ -249,8 +249,6 @@ module LmlParityCorpus
         "detail" => "Portable declarations have collection bounds but no Ruby collection class." },
       { "feature_id" => "liquid", "reason" => "unsupported_format",
         "detail" => "LML bundles do not describe Liquid templates." },
-      { "feature_id" => "format.serialization-profile", "reason" => "unsupported_format",
-        "detail" => "LML v2 does not declare named mapping profiles." },
     ]
   end
 
