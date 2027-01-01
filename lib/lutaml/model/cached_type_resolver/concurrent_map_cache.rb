@@ -9,19 +9,22 @@ module Lutaml
       # resolution can re-enter the cache. Under concurrent misses, more than
       # one thread may compute; the first stored value wins.
       class ConcurrentMapCache
+        # Main Ractor: thread-safe Concurrent::Map. Worker Ractor: plain
+        # Hash owned by the Context-local resolver (never shared across
+        # Ractors), so workers never load or touch concurrent-ruby.
         def initialize(store: nil)
-          if store.nil?
-            Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-            store = Concurrent::Map.new
-          end
-          @store = store
+          @store = store || default_store
         end
 
         def fetch_or_store(cache_key)
           return @store[cache_key] if @store.key?(cache_key)
 
           value = yield
-          @store.put_if_absent(cache_key, value)
+          if @store.is_a?(::Hash)
+            @store[cache_key] = value unless @store.key?(cache_key)
+          else
+            @store.put_if_absent(cache_key, value)
+          end
           @store[cache_key]
         end
 
@@ -47,6 +50,15 @@ module Lutaml
 
         def keys
           @store.keys
+        end
+
+        private
+
+        def default_store
+          return {} unless Lutaml::Context.main?
+
+          Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
+          Concurrent::Map.new
         end
       end
     end

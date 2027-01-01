@@ -5,10 +5,8 @@ module Lutaml
       # the name array rebuilt per node is pure churn (~145k
       # allocations per heroku.json parse). Rules are stable per
       # (class, register); the bounded cache tracks their arrays.
-      RULE_NAMES_CACHE = begin
-        Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-        Concurrent::Map.new
-      end
+      RULE_NAMES_CACHE =
+        Lutaml::Model::RuntimeCompatibility::LazyConcurrentMap.new
 
       # The extractor is pure stateless logic over its arguments; the
       # per-call `new(*args).call` instance (Services::Base's default)

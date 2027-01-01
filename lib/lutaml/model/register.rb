@@ -2,8 +2,6 @@
 
 require_relative "runtime_compatibility"
 
-Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-
 module Lutaml
   module Model
     # Register is a collection of models (types) for a specific context.
@@ -48,14 +46,10 @@ module Lutaml
       # Cache for resolve_for_child results.
       # Key: [child_class.object_id, parent_register] → Value: resolved register Symbol or nil.
       # Classes are singletons so object_id is stable for the process lifetime.
-      # Concurrent is required here (not at boot): requiring it while a
-      # require is still in flight makes concurrent-ruby's optional
-      # native-extension requires raise inside RubyGems' unresolved-tree
-      # resolution, which walks every installed gem on gem-heavy machines.
-      RESOLVE_CACHE = begin
-        Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-        Concurrent::Map.new
-      end
+      # Main Ractor: lazy Concurrent::Map (thread-safe across main threads).
+      # Worker Ractors never touch it; they use Context.local plain Hashes.
+      RESOLVE_CACHE =
+        Lutaml::Model::RuntimeCompatibility::LazyConcurrentMap.new
 
       WORKER_CACHE_SLOT = :__lutaml_register_resolve_cache__
 

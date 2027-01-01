@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "concurrent"
-
 module Lutaml
   module Xml
     # Validates a serialized XML string against an XSD schema file.
@@ -24,8 +22,8 @@ module Lutaml
     # Not to be confused with Schema::Xsd::SchemaValidator, which checks
     # that an XSD document itself is well-formed XSD.
     module XsdValidator
-      @schemas = ::Concurrent::Map.new
-      @nokogiri_schemas = ::Concurrent::Map.new
+      @schemas = Lutaml::Model::RuntimeCompatibility::LazyConcurrentMap.new
+      @nokogiri_schemas = Lutaml::Model::RuntimeCompatibility::LazyConcurrentMap.new
 
       # @param xml [String] an XML document
       # @param schema_paths [Array<String>] paths to XSD schema files
