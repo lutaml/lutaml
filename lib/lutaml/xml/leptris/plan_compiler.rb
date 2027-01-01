@@ -651,6 +651,7 @@ module Lutaml
 
             { descriptor: descriptor, tree: tree, rows: compiled,
               attr_rows: attr_rows, mapping: mapping,
+              model_class: model_class,
               row_tags: row_tags, namespaced: namespaced,
               shared_collections: shared_collections,
               all_attributes_rule: all_attributes_rule,

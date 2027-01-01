@@ -93,15 +93,34 @@ module Lutaml
           # normalizes declaration/encoding/indent/escape_entities and
           # the other supported serialization options.
           def call(instance, plan, register = nil, pretty: false, options: nil)
+            # A root carrying unmodeled residue needs the interpretive
+            # complement merge (the delegated `model` instances carry the
+            # accessor without the Complementable mixin, hence the
+            # respond_to? test).
+            return nil if complement_merge_required?(instance)
+
+            model_class = model_class_for(plan, instance)
             # The child model's declared lutaml_default_register takes
             # precedence over the ambient register — the resolve_for_child
             # contract (#876); without it, child plans and attribute
-            # serialization resolve in the parent context.
+            # serialization resolve in the parent context. A delegated
+            # `model` instance carries the declaring class's register.
             register = Lutaml::Model::Register.resolve_for_child(
-              instance.class,
+              model_class,
               register || Lutaml::Model::Config.default_register,
             )
-            return nil if plan[:ordered] && instance.element_order.nil?
+            # A delegated `model` instance (a plain data class bound
+            # through the class-level mapper, e.g. relaton's ItemData)
+            # has no element_order or mutation state and the namespace
+            # collector's instance walk is Serializable-bound: ordered
+            # and namespaced plans keep the interpretive writer for it.
+            serializable_instance = instance.is_a?(::Lutaml::Model::Serialize)
+            if plan[:ordered]
+              return nil unless serializable_instance
+              return nil if instance.element_order.nil?
+            end
+            return nil if !serializable_instance &&
+              NativeEmission.namespaced_tree?(plan[:tree])
 
             output = DocumentOutput::Options.new(options, pretty: pretty)
             pretty = output.pretty?
@@ -118,12 +137,15 @@ module Lutaml
             # element_order is the order contract: a model carrying a
             # tracked one (#977) serializes through the ordered walk
             # below, not the flat schema-order native ops layout — the
-            # native gate refuses those instances.
+            # native gate refuses those instances. A delegated instance
+            # has no Serializable state for that gate to read, so it
+            # takes the DOM lane (byte-identical by construction).
             return NativeEmission.emit(instance, plan, register, output) if
-              NativeEmission.compatible?(plan, instance, register)
+              serializable_instance &&
+                NativeEmission.compatible?(plan, instance, register)
 
             doc = ::Leptris::XML::Document.create
-            ns_ctx = Namespaces.new(instance, plan, register)
+            ns_ctx = Namespaces.new(instance, plan, register, model_class)
             return nil if ns_ctx.unspellable?
 
             root = doc.create_element(
@@ -134,7 +156,7 @@ module Lutaml
             # The interpretive writer's raw schemaLocation re-emission
             # (handle_schema_location): the parse-captured string rides
             # back as xsi:schemaLocation with its declaration.
-            if instance.is_a?(::Lutaml::Model::Serialize) &&
+            if instance.respond_to?(:raw_schema_location) &&
                 instance.raw_schema_location &&
                 !instance.raw_schema_location.empty?
               ns_ctx.declare_xsi_on(root)
@@ -176,7 +198,8 @@ module Lutaml
           class Namespaces
             attr_reader :unspellable
 
-            def initialize(instance, plan, register)
+            def initialize(instance, plan, register, model_class = nil)
+              model_class ||= instance.class
               @register = register
               @model_prefix = nil
               @forms = {}
@@ -196,10 +219,10 @@ module Lutaml
               # analysis) hoists every declared need and diverges
               # (`<w:b xmlns:w>` vs the interpretive `<b xmlns>` when
               # val=true omits the only prefixed attribute).
-              ns_prefix = if instance.is_a?(::Lutaml::Model::Serialize)
+              ns_prefix = if instance.respond_to?(:xml_namespace_prefix)
                             instance.xml_namespace_prefix
                           end
-              collect_options = { mapper_class: instance.class }
+              collect_options = { mapper_class: model_class }
               if ns_prefix && !ns_prefix.empty?
                 collect_options[:__xml_namespace_prefix] = ns_prefix
               end
@@ -208,7 +231,7 @@ module Lutaml
               )
               planner = Lutaml::Xml::DeclarationPlanner.new(register)
               declared_plan = planner.plan(
-                instance.class, mapping, needs, options: {}
+                model_class, mapping, needs, options: {}
               )
               declared_plan.root_node&.hoisted_declarations&.each do |prefix, uri|
                 @hoisted[uri] = prefix
@@ -269,7 +292,8 @@ module Lutaml
               # bound a declared URI to a prefix keeps that second
               # declaration (the doubly-defined root); a prefixed source
               # does not (the interpretive merge skips it).
-              stored = if instance.is_a?(::Lutaml::Model::Serialize)
+              stored = if instance.is_a?(::Lutaml::Model::Serialize) ||
+                  instance.respond_to?(:import_declaration_plan)
                          instance.import_declaration_plan
                        end
               if stored.is_a?(Lutaml::Xml::DeclarationPlan) &&
@@ -298,10 +322,12 @@ module Lutaml
               # :qualified) take the model prefix instead of falling
               # into no namespace.
               ns_class = mapping.namespace_class
-              constructed = instance.element_order.nil? &&
-                !instance.import_declaration_plan.is_a?(
-                  Lutaml::Xml::DeclarationPlan,
-                )
+              element_order = if instance.respond_to?(:element_order)
+                                instance.element_order
+                              end
+              constructed = element_order.nil? && !stored.is_a?(
+                Lutaml::Xml::DeclarationPlan,
+              )
               if constructed && ns_class &&
                   ns_class.attribute_form_default == :qualified &&
                   !ns_class.prefix_default.to_s.empty?
@@ -412,14 +438,14 @@ module Lutaml
               return form unless form.is_a?(::Hash)
               return form if @hoisted.key?(form[:exact])
 
-              recorded = if item.is_a?(::Lutaml::Model::Serialize)
-                           item.xml_namespace_prefix
-                         end
+              recorded = item.xml_namespace_prefix if
+                item.respond_to?(:xml_namespace_prefix)
               prefix = if recorded && !recorded.empty?
                          recorded
                        else
                          (@nested_prefixes ||= {}.compare_by_identity)[child_plan] ||=
-                           root_prefix_for(item.class, child_plan)
+                           root_prefix_for(child_plan[:model_class] || item.class,
+                                           child_plan)
                        end
               return form if prefix.to_s == form[:prefix].to_s
               return nil if @parsed && !form[:prefix].to_s.empty?
@@ -472,9 +498,8 @@ module Lutaml
                 return { exact: uri, prefix: prefix, nested: true }
               end
 
-              recorded = if item.is_a?(::Lutaml::Model::Serialize)
-                           item.xml_namespace_prefix
-                         end
+              recorded = item.xml_namespace_prefix if
+                item.respond_to?(:xml_namespace_prefix)
               if recorded && !recorded.empty?
                 return form if recorded == form[:prefix].to_s
                 return nil if @parsed && !form[:prefix].to_s.empty?
@@ -630,7 +655,7 @@ module Lutaml
             # inside the block would be block-local, reset per iteration.
             emitted = nil
             # rubocop:disable-next Metrics/BlockLength -- row-kind dispatch table
-            plan[:rows].each do |rule, attr, kind, spelling, delegate|
+            plan[:rows].each do |rule, attr, kind, spelling, delegate, row_type|
               value = value_of(instance, attr, delegate)
               next unless render_value?(rule, value, instance, delegate)
 
@@ -704,12 +729,20 @@ module Lutaml
                 ValueItems.each_item(value) do |item|
                   next unless item
 
+                  # A nested value carrying an unmodeled residue
+                  # complement is merged by the interpretive child
+                  # transformation (ComplementSupport.merge): the plan
+                  # lane has no complement merge, so the document keeps
+                  # the interpretive writer.
+                  return nil if complement_merge_required?(item)
+
                   # Keyed by the member class alone: the compiled plan
                   # is a function of (class, register), and the row's
                   # own wire name is spelled separately — the old
                   # [class, name] pair minted one Array per emitted
                   # nested item (round-9 emission audit, #1359).
-                  child_plan = nested_child_plan(nested_plans, item.class, reg)
+                  child_plan = nested_child_plan(nested_plans, item.class, reg,
+                                                 row_type || attr.type(reg))
                   # A value whose own class has no compiled plan (an
                   # ad-hoc subclass, a shape that opted out) cannot ride
                   # the nested row: keep the whole model interpretive.
@@ -808,11 +841,25 @@ module Lutaml
           # The compiled child plan for a nested item, memoised per
           # plan. PlanCompiler.compile answers nil for an opted-out
           # child; the caller hands the document to the interpretive
-          # writer (lutaml#1886).
-          def nested_child_plan(nested_plans, child_class, reg)
-            nested_plans[child_class] ||
-              (nested_plans[child_class] =
-                 PlanCompiler.compile(child_class, reg))
+          # writer (lutaml#1886). A delegated `model` value (a plain
+          # data class, e.g. relaton's ItemData) has no mapping of its
+          # own: the interpretive writer builds it through the row's
+          # declared attribute type's transformation, and the plan
+          # resolves that type's plan the same way.
+          def nested_child_plan(nested_plans, child_class, reg,
+                                declared_type = nil)
+            if child_class.is_a?(Class) &&
+                child_class.include?(::Lutaml::Model::Serialize)
+              return nested_plans[child_class] ||
+                  (nested_plans[child_class] =
+                     PlanCompiler.compile(child_class, reg))
+            end
+            return nil unless declared_type.is_a?(Class) &&
+              declared_type.include?(::Lutaml::Model::Serialize)
+
+            nested_plans[declared_type] ||
+              (nested_plans[declared_type] = PlanCompiler.compile(declared_type,
+                                                                  reg))
           end
 
           # The row's exact element URI — the child type's namespace,
@@ -896,6 +943,11 @@ module Lutaml
           def build_ordered(element, instance, plan, doc, reg = nil,
                             ns_ctx = nil, inherited_ns = nil, scope: nil,
                             escape_entities: false, element_ns_class: nil)
+            # A delegated `model` instance carries no element_order or
+            # mutation state: ordered plans keep the interpretive writer
+            # for it (the caller falls back when this answers nil).
+            return nil unless instance.is_a?(::Lutaml::Model::Serialize)
+
             if instance.element_order.nil?
               return build(element, instance, plan, doc, reg, ns_ctx,
                            inherited_ns, scope: scope,
@@ -934,7 +986,7 @@ module Lutaml
             rules = if instance.mutated_after_parse? ||
                 order_uncovered?(instance, plan, rows_by_name,
                                  name_keys, instance.element_order, reg)
-                      compiled_rules_for(instance.class, reg)
+                      compiled_rules_for(model_class_for(plan, instance), reg)
                     end
             if rules
               order, fallback_rules =
@@ -989,7 +1041,8 @@ module Lutaml
                 entry = rows_by_name[dispatch_key]
                 next unless entry
 
-                row_rule, attr, kind, _spelling, delegate, row_ns = entry
+                row_rule, attr, kind, _spelling, delegate, row_ns,
+                  row_index = entry
                 value = value_of(instance, attr, delegate)
                 blank = blank_row_form?(row_ns, plan)
                 row_ns = spelled_form(row_ns, inherited_ns, plan)
@@ -1047,8 +1100,13 @@ module Lutaml
                     next
                   end
 
+                  return nil if complement_merge_required?(item)
+
                   # Class-keyed memo — see #build's nested case (#1359).
-                  child_plan = nested_child_plan(nested_plans_for(plan), item.class, reg)
+                  child_plan = nested_child_plan(
+                    nested_plans_for(plan), item.class, reg,
+                    plan[:rows][row_index]&.[](5) || attr.type(reg)
+                  )
                   return nil unless child_plan
 
                   child_ns = nested_child_ns(child_plan, row_ns, inherited_ns,
@@ -1274,7 +1332,7 @@ module Lutaml
           # to the reconciler's own expected count, which knows the
           # default and derived exemptions (a parsed default is never
           # a deficit).
-          def order_uncovered?(instance, _plan, rows_by_name, name_keys,
+          def order_uncovered?(instance, plan, rows_by_name, name_keys,
                                order, reg)
             consumed = ::Hash.new(0)
             order.each do |object|
@@ -1288,7 +1346,8 @@ module Lutaml
               next if emission_count(rule, attr, kind,
                                      value_of(instance, attr, delegate)) <= consumed[key]
 
-              compiled ||= compiled_rule_index_for(instance.class, reg)
+              compiled ||= compiled_rule_index_for(model_class_for(plan, instance),
+                                                   reg)
               compiled_rule = compiled &&
                 compiled[[attr.name, rule.name.to_s]]
               next unless compiled_rule
@@ -1328,7 +1387,7 @@ module Lutaml
 
               # The fallback speaks CompiledRule; the wire name, the
               # render policy and the cdata flag ride the plan's own row.
-              row_rule, attr, kind, spelling, delegate, _type = entry
+              row_rule, attr, kind, spelling, delegate, row_type = entry
               value = value_of(instance, attr, delegate)
               next unless render_value?(row_rule, value, instance, delegate)
 
@@ -1360,10 +1419,12 @@ module Lutaml
                            ns_form, blank, scope, ns_ctx)
                 when :nested, :ordered_deferred
                   next if item.nil?
+                  return false if complement_merge_required?(item)
 
                   # Class-keyed memo — see #build's nested case (#1359).
                   child_plan = nested_child_plan(nested_plans_for(plan),
-                                                 item.class, reg)
+                                                 item.class, reg,
+                                                 row_type || attr.type(reg))
                   return false unless child_plan
 
                   child_ns = nested_child_ns(child_plan, ns_form, inherited_ns,
@@ -1407,7 +1468,29 @@ module Lutaml
             true
           end
 
+          # The model class the plan was compiled for. A delegated
+          # `model` instance (a plain data class bound through the
+          # class-level mapper) is not an instance of the declaring
+          # Serializable class, so rule and transformation lookups use
+          # the plan's class.
+          def model_class_for(plan, instance)
+            plan[:model_class] || instance.class
+          end
+
+          # Whether a nested value carries unmodeled residue that the
+          # interpretive serializers merge through ComplementSupport:
+          # the plan lanes have no complement merge and hand the whole
+          # document to the interpretive writer.
+          def complement_merge_required?(item)
+            return false unless item.respond_to?(:complement)
+
+            item.complement&.merge_required?
+          end
+          public :complement_merge_required?
+
           def compiled_rules_for(klass, reg)
+            return nil unless klass.respond_to?(:transformation_for)
+
             klass.transformation_for(:xml, reg)&.compiled_rules
           end
 
@@ -1447,7 +1530,8 @@ module Lutaml
           def serialize_deferred_value?(element, instance, rule, attr, value,
                                        doc, reg, ns_ctx, scope, plan,
                                        element_ns_class, escape_entities)
-            compiled = compiled_rule_for_deferred(instance, rule, attr, reg)
+            model_class = model_class_for(plan, instance)
+            compiled = compiled_rule_for_deferred(model_class, rule, attr, reg)
             return false unless compiled
             # A custom `to:` method writes through the parent element
             # directly; the interpretive writer owns that shape.
@@ -1456,13 +1540,15 @@ module Lutaml
             if compiled.value_transformer
               value = compiled.transform_value(value, :export)
             end
-            transformation = instance.class.transformation_for(:xml, reg)
+            transformation = if model_class.respond_to?(:transformation_for)
+                               model_class.transformation_for(:xml, reg)
+                             end
             return false unless transformation.is_a?(::Lutaml::Xml::Transformation)
 
             dummy = deferred_parent_element(instance, plan, element_ns_class)
             transformation.apply_element_rule(
               dummy, compiled, value, { current_model: instance },
-              instance.class, reg, reg
+              model_class, reg, reg
             )
             items = ValueItems.items(value)
             root_klass = deferred_root_class(items, attr, reg)
@@ -1487,8 +1573,8 @@ module Lutaml
             type.is_a?(Class) ? type : nil
           end
 
-          def compiled_rule_for_deferred(instance, rule, attr, reg)
-            rules = compiled_rules_for(instance.class, reg)
+          def compiled_rule_for_deferred(model_class, rule, attr, reg)
+            rules = compiled_rules_for(model_class, reg)
             return nil unless rules
 
             name = rule.name.to_s
@@ -1510,7 +1596,7 @@ module Lutaml
             dummy = ::Lutaml::Xml::DataModel::XmlElement.new(
               plan[:tree][:name].to_s, element_ns_class
             )
-            if instance.is_a?(::Lutaml::Model::Serialize)
+            if instance.respond_to?(:xml_namespace_prefix)
               prefix = instance.xml_namespace_prefix
               dummy.xml_namespace_prefix = prefix if prefix && !prefix.empty?
             end

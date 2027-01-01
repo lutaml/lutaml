@@ -393,6 +393,11 @@ module Lutaml
             attr_ok = entry[:attr] = attr_gate_ok?(plan, register) if attr_ok.nil?
             return false unless attr_ok
 
+            # A value carrying unmodeled residue is merged by the
+            # interpretive transformation; the native ops lane has no
+            # complement merge (PlanSerializer.build refuses too).
+            return false if PlanSerializer.complement_merge_required?(instance)
+
             return true unless instance.is_a?(::Lutaml::Model::Serialize)
 
             rows = entry[:rows]
