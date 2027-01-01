@@ -20,6 +20,7 @@ mod graph_api;
 mod host;
 mod plan_api;
 mod stream_api;
+mod xml_codec;
 
 #[cfg(feature = "canon")]
 mod canon_api;
@@ -190,6 +191,7 @@ fn capabilities(ruby: &Ruby) -> Result<RArray, Error> {
         "registry",
         "stream",
         "stream_jsonl",
+        "xml_plan",
     ];
     if lutaml_rs::stream::capabilities().iter().any(|capability| {
         capability.format == lutaml_rs::plan::PlanFormat::Yamls && capability.available
@@ -264,11 +266,13 @@ fn define_lutaml_native(ruby: &Ruby) -> Result<(), Error> {
     native.define_singleton_method("plan_cache_size", function!(plan_api::plan_cache_size, 0))?;
     native.define_singleton_method("hydrate_kv", function!(plan_api::hydrate_kv, -1))?;
     native.define_singleton_method("hydrate_models", function!(plan_api::hydrate_models, -1))?;
+    native.define_singleton_method("hydrate_xml", function!(plan_api::hydrate_xml, -1))?;
     native.define_singleton_method("emit_kv", function!(plan_api::emit_kv, -1))?;
     native.define_singleton_method("emit_kv_json", function!(plan_api::emit_kv_json, -1))?;
     native.define_singleton_method("emit_models", function!(plan_api::emit_models, -1))?;
     native.define_singleton_method("emit_model_wire", function!(plan_api::emit_model_wire, -1))?;
     native.define_singleton_method("emit_model_json", function!(plan_api::emit_model_json, -1))?;
+    native.define_singleton_method("emit_xml", function!(plan_api::emit_xml, -1))?;
 
     plan_api::init(ruby, native)?;
     graph_api::init(ruby, native)?;

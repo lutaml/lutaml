@@ -48,6 +48,7 @@ module Lutaml
     PlanFailure = ::Struct.new(:kind, :reason, keyword_init: true)
 
     autoload :PlanBuilder, "#{__dir__}/native/plan_builder"
+    autoload :XmlPlanBuilder, "#{__dir__}/native/xml_plan_builder"
     autoload :KvInstantiator, "#{__dir__}/native/kv_instantiator"
     autoload :KvEmitter, "#{__dir__}/native/kv_emitter"
     autoload :LmlSeam, "#{__dir__}/native/lml_seam"
@@ -55,6 +56,7 @@ module Lutaml
     autoload :StreamReport, "#{__dir__}/native/stream_report"
 
     KV_FORMATS = %i[json yaml toml hash].freeze
+    XML_FORMATS = %i[xml].freeze
 
     class << self
       include LmlSeam
@@ -75,6 +77,18 @@ module Lutaml
       def extension_loaded?
         ensure_extension_loaded!
         @extension_loaded ? true : false
+      end
+
+      # True when the loaded extension advertises the XML plan capability
+      # and exposes its hydration and emission entries.
+      def xml_plan_compatible?
+        return false unless Lutaml::Context.main?
+        return @xml_plan_compatible if defined?(@xml_plan_compatible)
+
+        @xml_plan_compatible = plan_path_compatible? &&
+          capability?(:xml_plan) &&
+          extension_singleton_methods.include?(:hydrate_xml) &&
+          extension_singleton_methods.include?(:emit_xml)
       end
 
       def extension_version
@@ -130,8 +144,9 @@ module Lutaml
         end
         entry = plan_entries[key]
         unless entry
-          built = PlanBuilder.build(model_class, format, register)
-          entry = if built.is_a?(PlanBuilder::BuildFailure)
+          built = build_plan(model_class, format, register)
+          entry = if built.is_a?(PlanBuilder::BuildFailure) ||
+              built.is_a?(XmlPlanBuilder::BuildFailure)
                     PlanFailure.new(kind: :ineligible, reason: built.reason)
                   elsif built.requires_fused &&
                       (!fused_kv_lane? || !fusible_plan?(built))
@@ -153,11 +168,12 @@ module Lutaml
                         built.graph,
                       )
                       (@plan_model_ids ||= {})[built.model_id] = model_class
+                      xml = xml_format?(format)
                       PlanEntry.new(
                         handle: handle,
                         result: built,
-                        fusible: fusible_plan?(built),
-                        emit_fusible: fusible_plan?(built),
+                        fusible: !xml && fusible_plan?(built),
+                        emit_fusible: !xml && fusible_plan?(built),
                         wire_keys: built.wire_keys,
                         scratch: [],
                       )
@@ -495,6 +511,105 @@ mapping_override: nil)
         end
       end
 
+      # --- XML lane entries ------------------------------------------------
+
+      # Hydrate an XML source string through the native XML plan lane.
+      # Returns the model instance, or NOT_HANDLED when the Ruby/leptris
+      # lane should run (unavailable/ineligible/size gate/fallback).
+      def hydrate_xml_source(model_class, register, data, options = {})
+        return NOT_HANDLED unless native_lane_ractor_available?(:xml)
+
+        lane = configured_lane
+        return NOT_HANDLED if lane == :ruby
+
+        if lane == :auto && !configured_strict? && data.is_a?(::String)
+          limit = Lutaml::Model::Config.native_kv_min_bytes
+          return NOT_HANDLED if limit&.positive? && data.bytesize < limit
+        end
+
+        unless xml_plan_compatible?
+          raise_unavailable!(:xml) if configured_strict?
+          return NOT_HANDLED
+        end
+
+        return NOT_HANDLED unless data.is_a?(::String) || data.is_a?(::Hash)
+        return NOT_HANDLED unless options.is_a?(::Hash)
+        return NOT_HANDLED if xml_source_unsupported_options?(options)
+        return NOT_HANDLED unless serialize_model_class?(model_class)
+
+        plan = plan_for(model_class, :xml, register)
+        if plan.is_a?(PlanFailure)
+          return ineligible_fallback(model_class, :xml, plan)
+        end
+
+        entry = plan.result
+        unless entry.hydration_compatible
+          return ineligible_fallback(
+            model_class,
+            :xml,
+            PlanFailure.new(
+              kind: :ineligible,
+              reason: entry.hydration_reason || "plan is not hydration-compatible",
+            ),
+          )
+        end
+
+        begin
+          hydrate_xml(plan.handle, data, model_class)
+        rescue StandardError => e
+          engine_fallback(model_class, :xml, e)
+        end
+      end
+
+      # Emit a model instance to XML text through the native XML plan lane.
+      # Returns the rendered XML String, or NOT_HANDLED when the
+      # Ruby/leptris lane should run.
+      def emit_xml_source(model_class, register, instance, options = {})
+        return NOT_HANDLED unless native_lane_ractor_available?(:xml)
+
+        lane = configured_lane
+        return NOT_HANDLED if lane == :ruby
+
+        unless xml_plan_compatible?
+          raise_unavailable!(:xml) if configured_strict?
+          return NOT_HANDLED
+        end
+
+        return NOT_HANDLED unless options.is_a?(::Hash)
+        return NOT_HANDLED unless xml_emit_options_supported?(options)
+        return NOT_HANDLED unless serialize_model_class?(model_class)
+        return NOT_HANDLED unless instance.instance_of?(model_class)
+        return NOT_HANDLED if xml_emit_metadata_present?(instance)
+
+        plan = plan_for(model_class, :xml, register)
+        if plan.is_a?(PlanFailure)
+          return ineligible_fallback(model_class, :xml, plan)
+        end
+
+        entry = plan.result
+        unless entry.emission_compatible
+          return ineligible_fallback(
+            model_class,
+            :xml,
+            PlanFailure.new(
+              kind: :ineligible,
+              reason: entry.emission_reason || "plan is not emission-compatible",
+            ),
+          )
+        end
+
+        if lane == :auto && !configured_strict? &&
+            small_xml_emit_model?(entry, instance)
+          return NOT_HANDLED
+        end
+
+        begin
+          emit_xml(plan.handle, instance)
+        rescue StandardError => e
+          engine_fallback(model_class, :xml, e)
+        end
+      end
+
       # --- Failure handling ------------------------------------------------
 
       # Structured warning for an engine-level fallback (non-strict mode).
@@ -507,15 +622,92 @@ mapping_override: nil)
 
         warned.clear if warned.size >= MAX_PLAN_CACHE_ENTRIES
         warned[key] = true
+        lane_label = xml_format?(format) ? "XML" : "KV"
         Lutaml::Model::Diagnostics.warn(
           code: "LUTAML_NATIVE_FALLBACK",
           message:
-            "[Lutaml::Model] native KV fallback for #{model_label(model_class)} " \
+            "[Lutaml::Model] native #{lane_label} fallback for #{model_label(model_class)} " \
             "(#{format}); falling back to the Ruby lane: #{reason}",
         )
       end
 
       private
+
+      def build_plan(model_class, format, register)
+        if xml_format?(format)
+          XmlPlanBuilder.build(model_class, format, register)
+        else
+          PlanBuilder.build(model_class, format, register)
+        end
+      end
+
+      def xml_format?(format)
+        format.to_s == "xml"
+      end
+
+      def xml_source_unsupported_options?(options)
+        options.key?(:adapter) || options.key?(:_adapter_override) ||
+          options.key?(:only) || options.key?(:except) ||
+          options.key?(:mappings) || options.key?(:mapping) ||
+          options.key?(:register)
+      end
+
+      def xml_emit_options_supported?(options)
+        return false if options[:pretty]
+        return true if options.empty?
+
+        options.keys == [:pretty]
+      end
+
+      def xml_emit_metadata_present?(instance)
+        return true if instance.xml_declaration
+        return true if instance.doctype
+        return true if instance.import_declaration_plan
+
+        location = instance.raw_schema_location
+        return true if location && !location.empty?
+
+        order = instance.element_order
+        !order.nil? && !order.empty? && !order.frozen?
+      end
+
+      # Small-model gate for the XML emission lane: mirrors the KV
+      # `native_kv_min_nodes` gate by counting model nodes and nested items.
+      def small_xml_emit_model?(entry, instance)
+        limit = Lutaml::Model::Config.native_kv_min_nodes
+        return false unless limit&.positive?
+
+        count = 0
+        stack = [[entry.root_node, instance]]
+        until stack.empty?
+          node, object = stack.pop
+          count += 1
+          return false if count >= limit
+
+          node.rows.each do |row|
+            next unless row.kind == :nested
+
+            child_node = entry.nodes.fetch(row.child_plan_id)
+            value = object.public_send(row.attribute)
+            next if value.nil?
+
+            items = if row.collection
+                      value.is_a?(::Array) ? value : [value]
+                    end
+            if items
+              count += items.length
+              return false if count >= limit
+
+              items.each do |child|
+                stack << [child_node, child] unless child.nil?
+              end
+            else
+              stack << [child_node, value]
+            end
+          end
+        end
+        true
+      end
 
       def extension_singleton_methods
         singleton_class.instance_methods(false)
@@ -586,11 +778,13 @@ mapping_override: nil)
       # Whether the native lane may run in this Ractor. Strict `:native`
       # mode raises in a worker instead of silently degrading to the
       # pure-Ruby lane.
-      def native_lane_ractor_available?
+      def native_lane_ractor_available?(lane = :kv)
         return true if Lutaml::Context.main?
 
         if configured_strict? && configured_lane == :native
-          raise FallbackError, "native KV lane runs only in the main Ractor"
+          lane_label = lane == :xml ? "XML" : "KV"
+          raise FallbackError,
+                "native #{lane_label} lane runs only in the main Ractor"
         end
 
         false
@@ -816,8 +1010,9 @@ mapping_override: nil)
         end
 
         if configured_strict?
+          lane_label = xml_format?(format) ? "XML" : "KV"
           raise FallbackError,
-                "native KV plan unavailable for #{model_label(model_class)} " \
+                "native #{lane_label} plan unavailable for #{model_label(model_class)} " \
                 "(#{format}): #{failure.reason}"
         end
         NOT_HANDLED
@@ -842,15 +1037,22 @@ mapping_override: nil)
                  end
 
         if configured_strict?
+          lane_label = xml_format?(format) ? "XML" : "KV"
           raise FallbackError,
-                "native KV fallback for #{model_label(model_class)} (#{format}): #{reason}"
+                "native #{lane_label} fallback for #{model_label(model_class)} (#{format}): #{reason}"
         end
 
         warn_fallback(model_class, format, reason)
         NOT_HANDLED
       end
 
-      def raise_unavailable!
+      def raise_unavailable!(lane = :kv)
+        if lane == :xml
+          raise FallbackError,
+                "native XML lane requested but the native extension is " \
+                "unavailable or does not advertise the :xml_plan capability"
+        end
+
         raise FallbackError,
               "native KV lane requested but the native extension is " \
               "unavailable or below MIN_NATIVE_VERSION #{MIN_NATIVE_VERSION}"

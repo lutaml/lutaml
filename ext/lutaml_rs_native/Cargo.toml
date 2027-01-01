@@ -24,7 +24,8 @@ canon = ["lutaml-rs/canon"]
 [dependencies]
 # `yaml` enables the YAMLS streaming lane (`stream::yamls`); the yeptris
 # crate is already in the lockfile through moxml and built vendored.
-lutaml-rs = { version = "=0.1.11", default-features = false, features = ["runtime", "yaml"] }
+# `xml` compiles the moxml-rs neutral XML tree binding for the XML plan lane.
+lutaml-rs = { version = "=0.1.11", default-features = false, features = ["runtime", "yaml", "xml"] }
 # magnus 0.9.5 carries the Ruby 4.1 rb_len_t fix for 64-bit Windows
 # (lutaml#1995).
 magnus = { version = "=0.9.5", features = ["rb-sys"] }

@@ -254,6 +254,11 @@ module Lutaml
           # (the #847 xmlns drop is fixed in PlanSerializer); any
           # unspellable shape answers nil there and falls back
           # interpretively.
+          native = Lutaml::Native.emit_xml_source(
+            self, register, instance, options
+          )
+          return native unless native.equal?(Lutaml::Native::NOT_HANDLED)
+
           Lutaml::Xml::Leptris::PlanSerializer.call(
             instance, plan, register,
             pretty: options[:pretty] ? true : false,
@@ -362,6 +367,26 @@ module Lutaml
             return nil
           end
 
+          # Native XML plan lane: a clean document on a compiled plan is
+          # the native lane's input when the lane selects it. Child
+          # complements (residue below a modeled child) attach only
+          # through the Ruby hydrator, so their presence keeps this
+          # document on the Ruby lane. Ineligible shapes fall back to the
+          # Ruby hydrator below by name.
+          if report.child_complements.empty?
+            native = Lutaml::Native.hydrate_xml_source(
+              self, register, data.to_s, options
+            )
+            unless native.equal?(Lutaml::Native::NOT_HANDLED)
+              assign_native_plan_order(native, plan, root)
+              Lutaml::Xml::Leptris::ComplementScanner.attach_clean(
+                native, report.complement
+              )
+              record_document_metadata(native, data, options, adapter)
+              return native
+            end
+          end
+
           instance = Lutaml::Xml::Leptris::PlanHydrator.call(self, plan,
                                                              plan[:descriptor].walk(root),
                                                              node: root,
@@ -390,6 +415,73 @@ module Lutaml
           instance
         rescue ::Leptris::XML::ParseError => e
           raise Lutaml::Model::InvalidFormatError.new(:xml, e.message)
+        end
+
+        # The parser's per-instance order summaries and pristine-mutation
+        # state for a native-hydrated root. The extension constructs the
+        # model instances; the document-order record is rebuilt here from
+        # the parsed engine nodes (the PlanHydrator contract: every
+        # instance carries element_order when tracking is on).
+        def assign_native_plan_order(instance, plan, root)
+          tracking = Lutaml::Model::Config.instance.element_order_tracking
+
+          intern = {}
+          stack = [[plan, root, instance]]
+          until stack.empty?
+            compiled_plan, node, model = stack.pop
+            next unless node && model.is_a?(::Lutaml::Model::Serialize)
+
+            model.clear_mutated_after_parse!
+            if tracking
+              model.element_order =
+                Lutaml::Xml::Leptris::PlanOrder.build(node, intern)
+            end
+            children = node.children
+            next unless children
+
+            nested_rows_for(compiled_plan).each do |row|
+              matched = children.select do |child|
+                child.is_a?(::Leptris::XML::Element) &&
+                  child.name.to_s == row[:wire]
+              end
+              next if matched.empty?
+
+              value = model.public_send(row[:attribute])
+              items = row[:collection] ? Array(value) : [value]
+              items.each_with_index do |child_model, index|
+                child_node = matched[index]
+                break unless child_node && child_model
+
+                stack << [row[:plan], child_node, child_model]
+              end
+            end
+          end
+        end
+
+        def nested_rows_for(compiled_plan)
+          rows = []
+          children = compiled_plan[:tree][:children] || []
+          (compiled_plan[:rows] || []).each_with_index do |entry, index|
+            _rule, attr, kind = entry
+            next unless kind == :nested
+
+            tree_row = children[index]
+            child_tree = tree_row && tree_row[:plan]
+            next unless child_tree
+
+            child_class = child_tree[:mapping]&.mapper_class
+            child_register = child_tree[:mapping_register]
+            child_plan = child_class && Lutaml::Xml::Leptris::PlanCompiler.compile(
+              child_class, child_register
+            )
+            rows << {
+              wire: tree_row[:name].to_s,
+              attribute: attr.name,
+              collection: attr.collection?,
+              plan: child_plan,
+            }
+          end
+          rows
         end
 
         # The document metadata a round trip replays: the interpretive
