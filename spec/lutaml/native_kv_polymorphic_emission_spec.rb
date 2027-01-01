@@ -162,6 +162,11 @@ RSpec.describe "Native KV polymorphic emission and discrimination" do
     end
   end
 
+  before do
+    skip "lutaml_rs native extension is not available" unless
+      Lutaml::Native.plan_path_compatible?
+  end
+
   def use_lane(lane, strict: false)
     Lutaml::Model::Config.native_kv_lane = lane
     Lutaml::Model::Config.native_strict = strict

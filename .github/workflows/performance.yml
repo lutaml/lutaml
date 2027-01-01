@@ -68,7 +68,7 @@ jobs:
         run: bundle exec ruby scripts/release/native_bridge.rb validate --docs
 
       - name: Run native seam differential specs
-        run: bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb spec/lutaml/native_xml_differential_spec.rb
+        run: bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb spec/lutaml/native_xml_differential_spec.rb spec/lutaml/native_kv_polymorphic_emission_spec.rb
 
       - name: Run native LML, grammar-lens and canonical differential specs
         run: bundle exec rspec spec/lutaml/native_lml_differential_spec.rb

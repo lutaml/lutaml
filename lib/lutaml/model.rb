@@ -335,9 +335,29 @@ module Lutaml
     ractor_warm_namespaces.each do |namespace|
       warm_autoloads(namespace, seen, 3)
     end
+    warm_adapters
     Lutaml::Model::Config.refresh_shared_state!
     nil
   end
+
+  # Resolve each format's adapter in the main Ractor. Adapter detection
+  # lazily requires the adapter file (`load_adapter_file`), and Ruby 3.3
+  # refuses `require` from a non-main Ractor; the resolved class rides
+  # the published resolver snapshot, so a worker answers its adapter
+  # lookup without loading files.
+  def self.warm_adapters
+    Lutaml::Model::Config.available_formats.each do |format|
+      warm_adapter(format)
+    end
+  end
+  private_class_method :warm_adapters
+
+  def self.warm_adapter(format)
+    Lutaml::Model::Config.adapter_for(format)
+  rescue StandardError, LoadError
+    nil
+  end
+  private_class_method :warm_adapter
 
   # The namespaces a worker reads: the model core plus every format
   # lane loaded in this process. The format lanes are part of the set
