@@ -242,7 +242,11 @@ module Lutaml
               model_class.include?(::Lutaml::Model::Serialize)
 
             mapping = model_class.mappings_for(:xml, register)
-            return nil unless compilable_mapping?(mapping)
+            # A class may answer nil while its mapping is resolved on
+            # demand (a deferred/lazy element type): no plan means the
+            # parent row defers to the interpretive lane per node
+            # (child_row_for's :child_deferred row).
+            return nil unless mapping && compilable_mapping?(mapping)
             # Ordered/mixed models ride the plan path while the flag is
             # on (the default): the per-node ordered hydration beats the
             # interpretive lane on time but allocates above the
@@ -1181,8 +1185,9 @@ module Lutaml
           # bound to the URI (#754 adoption semantics on the engine).
           def plan_namespace(_model_class, mapping, _register)
             # Mapping's uniform interface: namespace_class defaults
-            # to nil on the base (Xml overrides).
-            ns_class = mapping.namespace_class
+            # to nil on the base (Xml overrides). A nil mapping (a
+            # deferred child type with no plan yet) is namespace-free.
+            ns_class = mapping&.namespace_class
             return nil unless ns_class&.uri
 
             { exact: ns_class.uri.to_s,
