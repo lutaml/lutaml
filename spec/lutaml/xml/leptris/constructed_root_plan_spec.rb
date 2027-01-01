@@ -322,7 +322,7 @@ RSpec.describe "constructed root shape on the XML plan lane" do
 
   it "keeps an empty mixed-content element an open/close pair when parsed" do
     instance = ConstructedRootPlanSpec::EmptyLink.from_xml(
-      '<link target="x"/>'
+      '<link target="x"/>',
     )
 
     out = plan_call(instance)

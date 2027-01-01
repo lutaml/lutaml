@@ -355,6 +355,17 @@ module Lutaml
               @unspellable
             end
 
+            # Per-call cache for the attribute prefix map of one plan:
+            # lives on this Namespaces context (one per serialization), not
+            # on the cached plan — a plan-level identity cache keyed by the
+            # context retained one entry per to_xml call.
+            def attr_prefixes_for(plan)
+              cache = (@attr_prefixes_cache ||= {}.compare_by_identity)
+              return cache[plan] if cache.key?(plan)
+
+              cache[plan] = yield
+            end
+
             # The xsi prefix for a raw xsi:schemaLocation — declared once
             # with the plan's other declarations (a parsed source's own
             # declaration is kept above).
@@ -510,9 +521,15 @@ module Lutaml
               prefix = if recorded && !recorded.empty?
                          recorded
                        else
-                         (@nested_prefixes ||= {}.compare_by_identity)[child_plan] ||=
-                           root_prefix_for(child_plan[:model_class] || item.class,
-                                           child_plan)
+                         cache = (@nested_prefixes ||= {}.compare_by_identity)
+                         if cache.key?(child_plan)
+                           cache[child_plan]
+                         else
+                           cache[child_plan] = root_prefix_for(
+                             child_plan[:model_class] || item.class,
+                             child_plan,
+                           )
+                         end
                        end
               return form if prefix.to_s == form[:prefix].to_s
               return nil if @parsed && !form[:prefix].to_s.empty?
@@ -575,8 +592,13 @@ module Lutaml
               end
 
               prefix = if klass
-                         (@deferred_prefixes ||= {}.compare_by_identity)[klass] ||=
-                           root_prefix_for_mapping(klass, mapping, uri)
+                         cache = (@deferred_prefixes ||= {}.compare_by_identity)
+                         if cache.key?(klass)
+                           cache[klass]
+                         else
+                           cache[klass] =
+                             root_prefix_for_mapping(klass, mapping, uri)
+                         end
                        elsif ns_class.attribute_form_default == :qualified
                          ns_class.prefix_default&.to_s
                        end
@@ -999,8 +1021,18 @@ module Lutaml
           end
 
           def ordered_layout_for(plan, inherited_ns, ns_index, reg)
-            cache = plan[:ordered_layouts] ||= {}.compare_by_identity
-            return cache[inherited_ns] if cache.key?(inherited_ns)
+            # Keyed by the inherited form's value: the per-element
+            # namespace form hashes are rebuilt per call, so an identity
+            # cache recomputed the layout (and retained one entry) per
+            # element.
+            cache = plan[:ordered_layouts] ||= {}
+            key = if inherited_ns.is_a?(::Hash)
+                    [inherited_ns[:exact], inherited_ns[:prefix],
+                     inherited_ns[:nested] == true]
+                  else
+                    inherited_ns
+                  end
+            return cache[key] if cache.key?(key)
 
             rows_by_name = {}
             name_keys = ::Hash.new { |h, k| h[k] = [] }
@@ -2127,21 +2159,20 @@ module Lutaml
             return nil unless ns_ctx
             return nil if (plan[:tree][:attributes] || []).empty?
 
-            cache = (plan[:attr_prefixes] ||= {}.compare_by_identity)
-            return cache[ns_ctx] if cache.key?(ns_ctx)
-
-            cache[ns_ctx] = plan[:tree][:attributes].each_with_object({}) do |a, h|
-              form = a[:ns].is_a?(Hash) ? a[:ns] : nil
-              # Namespaced attributes always spell prefixed (W3C:
-              # attributes cannot use the default namespace) — the
-              # interpretive writer emits the type namespace's own
-              # prefix even when the element hoists the same URI as
-              # the default namespace (updateFields w:val under
-              # xmlns="...").
-              h[a[:name]] =
-                if form
-                  form[:prefix] || ns_ctx.prefix_for(form[:exact])
-                end
+            ns_ctx.attr_prefixes_for(plan) do
+              plan[:tree][:attributes].each_with_object({}) do |a, h|
+                form = a[:ns].is_a?(Hash) ? a[:ns] : nil
+                # Namespaced attributes always spell prefixed (W3C:
+                # attributes cannot use the default namespace) — the
+                # interpretive writer emits the type namespace's own
+                # prefix even when the element hoists the same URI as
+                # the default namespace (updateFields w:val under
+                # xmlns="...").
+                h[a[:name]] =
+                  if form
+                    form[:prefix] || ns_ctx.prefix_for(form[:exact])
+                  end
+              end
             end
           end
 
