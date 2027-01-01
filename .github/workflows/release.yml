@@ -635,6 +635,7 @@ jobs:
     with:
       version: ${{ needs.prepare-version.outputs.version }}
       package_artifact: cross-gem-x86_64-linux-gnu
+      sha: ${{ needs.prepare-version.outputs.sha }}
     secrets: inherit
 
   release:
