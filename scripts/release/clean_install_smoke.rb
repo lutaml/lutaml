@@ -88,6 +88,24 @@ portable = Lutaml::Model::Lml.portable_json(model)
 check.call(JSON.parse(portable).fetch("count") == "3", "portable-exact-json-v1 encodes integers as strings")
 
 native = Lutaml::Native.extension_loaded? ? Lutaml::Native.extension_version : nil
+
+if Lutaml::Native.extension_loaded?
+  capabilities = Lutaml::Native.native_capabilities
+  %i[lml_parse grammar_lens constrained_decoding canonical_equivalence].each do |atom|
+    check.call(capabilities.include?(atom), "native extension advertises #{atom}")
+  end
+  check.call(
+    Lutaml::Native.canonical_form("xml", '<r b="2" a="1"/>') == '<r a="1" b="2"></r>',
+    "native canonical_form(xml) canonicalizes",
+  )
+  require "lutaml/lml"
+  tree = Lutaml::Native.parse_lml(
+    "lml \"1.0\"\nclass Smoke { attribute name, String }\n",
+    Lutaml::Lml::Grammar::ARTIFACT_PATH,
+    Lutaml::Lml::Grammar::ENTRY,
+  )
+  check.call(tree.is_a?(Hash), "native parse_lml returns the shape tree")
+end
 puts JSON.generate(
   runtime: "ruby",
   version: Lutaml::Model::VERSION,

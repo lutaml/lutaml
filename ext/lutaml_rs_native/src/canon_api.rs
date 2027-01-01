@@ -1,10 +1,11 @@
-//! Canonical-equivalence entries over canon-rs (compiled with
-//! `--features canon`).
+//! Canonical-equivalence entries over canon-rs (compiled with the `canon`
+//! feature).
 //!
-//! The default build does not compile canon-rs; enabling the extension's
-//! optional `canon` feature (which turns on `lutaml-rs/canon`) exposes the
-//! same canonical forms, digests, equivalence oracle and structured diff as
-//! the Rust `lutaml_rs::canon` module and the Python/WASM surfaces.
+//! `canon` is a default feature of the extension (lutaml/lutaml#2139),
+//! which turns on `lutaml-rs/canon` and exposes the same canonical forms,
+//! digests, equivalence oracle and structured diff as the Rust
+//! `lutaml_rs::canon` module and the Python/WASM surfaces; a build with
+//! `--no-default-features` omits this module.
 
 use lutaml_rs::canon::{self, CanonError, Format};
 use magnus::typed_data::Obj;

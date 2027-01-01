@@ -50,10 +50,13 @@ module Lutaml
     autoload :PlanBuilder, "#{__dir__}/native/plan_builder"
     autoload :KvInstantiator, "#{__dir__}/native/kv_instantiator"
     autoload :KvEmitter, "#{__dir__}/native/kv_emitter"
+    autoload :LmlSeam, "#{__dir__}/native/lml_seam"
 
     KV_FORMATS = %i[json yaml toml hash].freeze
 
     class << self
+      include LmlSeam
+
       # --- Capability probe ------------------------------------------------
 
       # True when the native extension is loaded, implements the KV
@@ -191,6 +194,7 @@ module Lutaml
         @plan_last_entry = nil
         @small_emit_gate_cache = nil
         @warned_fallbacks = nil
+        @warned_lml_fallbacks = nil
         if @extension_loaded && extension_singleton_methods.include?(:clear_plans)
           begin
             clear_plans

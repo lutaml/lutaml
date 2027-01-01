@@ -10,10 +10,14 @@ name = "lutaml_rs_native"
 crate-type = ["cdylib"]
 
 [features]
-# Grammar-lens and native LML-parse entries. Off by default so the default
-# build stays parsanol-free and rust-version 1.85 compatible (parsanol 1.8.x
-# declares rust-version 1.86).
-default = []
+# `canon` (canon-rs) builds on the crate's 1.85 floor and is a default
+# feature. `grammar` pulls parsanol, whose declared Rust floor is 1.86, so
+# it stays out of the default set to keep the crate's declared
+# rust-version = "1.85" honest: extconf.rb enables it on toolchains >= 1.86
+# (the release build pins 1.100.1 and exports
+# LUTAML_RS_NATIVE_FEATURES=grammar,canon), while a 1.85 install builds the
+# KV/graph/registry/canon lanes and falls back to the Ruby LML lanes.
+default = ["canon"]
 grammar = ["lutaml-rs/grammar"]
 canon = ["lutaml-rs/canon"]
 

@@ -347,7 +347,7 @@ jobs:
           # the musl crt flag inside the build shell so the toolchain sees it.
           # Keep this a single line: the action joins pre-script arguments
           # with spaces.
-          pre-script: 'if echo "$RUBY_TARGET" | grep -q musl; then export RUSTFLAGS="-C target-feature=-crt-static"; fi'
+          pre-script: 'if echo "$RUBY_TARGET" | grep -q musl; then export RUSTFLAGS="-C target-feature=-crt-static"; fi; export LUTAML_RS_NATIVE_FEATURES="grammar,canon"'
       - uses: actions/upload-artifact@v4
         with:
           name: cross-gem-${{ matrix.ruby-platform }}
@@ -594,6 +594,8 @@ jobs:
       # exercises it instead of skipping the fused-lane examples
       # (lutaml/lutaml#1991).
       - name: Compile the native extension
+        env:
+          LUTAML_RS_NATIVE_FEATURES: "grammar,canon"
         run: bundle exec rake compile
 
       - name: Validate the native bridge manifest and docs

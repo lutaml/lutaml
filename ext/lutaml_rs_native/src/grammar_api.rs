@@ -1,8 +1,12 @@
-//! Grammar-lens and LML-parse entries (compiled only with `--features grammar`).
+//! Grammar-lens and LML-parse entries (compiled with the `grammar` feature).
 //!
-//! The default build stays parsanol-free: this module is behind
-//! `#[cfg(feature = "grammar")]` and is only declared when the extension's
-//! optional `grammar` feature (which enables `lutaml-rs/grammar`) is on.
+//! The bundled builds enable `grammar` (lutaml/lutaml#2139), which turns on
+//! `lutaml-rs/grammar` and with it parsanol: `extconf.rb` enables it when
+//! the local rustc meets parsanol's 1.86 floor and the release build pins
+//! that feature set explicitly; a 1.85 install, an older gem, or a
+//! `--no-default-features` build omits this module.
+
+#![allow(clippy::result_large_err)] // the lutaml-rs grammar errors are large by design
 
 use std::collections::BTreeMap;
 use std::path::Path;

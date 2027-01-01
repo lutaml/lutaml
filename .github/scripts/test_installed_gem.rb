@@ -30,6 +30,34 @@ unless Lutaml::Native.capability?(:kv_fused)
   raise "bundled native extension is missing kv_fused capability"
 end
 
+# The shipped build enables the grammar and canon features
+# (lutaml/lutaml#2139): the LML, grammar-lens and canonical lanes must be
+# compiled into the installed extension.
+%i[lml_parse grammar_lens constrained_decoding canonical_equivalence].each do |atom|
+  unless Lutaml::Native.capability?(atom)
+    raise "bundled native extension is missing #{atom} capability"
+  end
+end
+
+native_canonical = Lutaml::Native.canonical_form("xml", '<r b="2" a="1"/>')
+unless native_canonical == '<r a="1" b="2"></r>'
+  raise "native canonical_form(xml) returned #{native_canonical.inspect}"
+end
+
+lml_artifact = File.join(gem_root, "lib/lutaml/lml/grammar/lml.artifact.json")
+lml_tree = Lutaml::Native.parse_lml(
+  "lml \"1.0\"\nclass Smoke { attribute name, String }\n",
+  lml_artifact,
+  "diagram",
+)
+raise "native parse_lml did not return a tree" unless lml_tree.is_a?(Hash)
+
+lens_artifact = File.join(gem_root, "ext/lutaml_rs_native/fixtures/grammar/ini.parg")
+lens_bound = Lutaml::Native.lens_parse_and_bind(lens_artifact, "main", "[core]\nname = x\n")
+unless lens_bound.is_a?(Hash) && lens_bound["sections"].is_a?(Array)
+  raise "native grammar lens returned #{lens_bound.inspect}"
+end
+
 class Smoke < Lutaml::Model::Serializable
   attribute :name, :string
   attribute :count, :integer

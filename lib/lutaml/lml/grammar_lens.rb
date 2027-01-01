@@ -72,9 +72,13 @@ module Lutaml
                   "GrammarLens binds new formats and re-binds its own"
           end
 
+          artifact, artifact_path = load_grammar_with_path(
+            grammar, tables_dir: tables_dir
+          )
           lens = new(
             format: format,
-            artifact: load_grammar(grammar, tables_dir: tables_dir),
+            artifact: artifact,
+            artifact_path: artifact_path,
             entry: entry.to_s,
             mode: mode,
             put: put,
@@ -92,17 +96,29 @@ module Lutaml
         # artifact (.json, or .pargc — the loader prefers the packed
         # sibling), or PARG source text.
         def load_grammar(grammar, tables_dir: nil)
-          return grammar if grammar.is_a?(Parsanol::PARG::Artifact)
+          load_grammar_with_path(grammar, tables_dir: tables_dir).first
+        end
+
+        # The loaded artifact plus the path the native grammar-lens lane
+        # can load it from (nil when the grammar was supplied as an
+        # artifact object or inline PARG source text, which has no path).
+        def load_grammar_with_path(grammar, tables_dir: nil)
+          return [grammar, nil] if grammar.is_a?(Parsanol::PARG::Artifact)
 
           path = grammar.to_s
           if File.exist?(path)
-            return compile_source(File.read(path, encoding: "UTF-8")) if path.end_with?(".parg")
-
-            return Parsanol::PARG::Artifact.load(path, tables_dir: tables_dir)
+            artifact = if path.end_with?(".parg")
+                         compile_source(File.read(path, encoding: "UTF-8"))
+                       else
+                         Parsanol::PARG::Artifact.load(
+                           path, tables_dir: tables_dir
+                         )
+                       end
+            return [artifact, path]
           end
           raise Error, "grammar file not found: #{path}" if path.end_with?(".parg", ".pargc", ".json")
 
-          compile_source(path)
+          [compile_source(path), nil]
         end
 
         def compile_source(source)
@@ -161,6 +177,7 @@ module Lutaml
             format: format,
             entry: entry.to_s.dup.freeze,
             mode: mode,
+            artifact_path: lens.artifact_path&.dup&.freeze,
             put: (put || {}).to_h { |key, template| [key.to_s.dup.freeze, template.to_s.dup.freeze] },
             envelope: Lutaml::Context.shareable_copy(lens.artifact.envelope),
           }
@@ -179,6 +196,7 @@ module Lutaml
           new(
             format: descriptor[:format],
             artifact: artifact,
+            artifact_path: descriptor[:artifact_path],
             entry: descriptor[:entry],
             mode: descriptor[:mode],
             put: descriptor[:put],
@@ -197,20 +215,54 @@ module Lutaml
         end
       end
 
-      attr_reader :format, :artifact, :entry, :mode, :put
+      attr_reader :format, :artifact, :artifact_path, :entry, :mode, :put
 
-      def initialize(format:, artifact:, entry:, mode: :native, put: nil)
+      def initialize(format:, artifact:, entry:, mode: :native, put: nil,
+                     artifact_path: nil)
         @format = format
         @artifact = artifact
+        @artifact_path = artifact_path
         @entry = entry
         @mode = mode
         @put = (put || {}).to_h { |key, template| [key.to_s, template] }
+        @native_lane = [:native, "native"].include?(mode) &&
+          !artifact_path.nil?
       end
 
       # The attribute map for +input+: the grammar's bindings applied
       # to its parse tree.
+      #
+      # When the lens was bound from an artifact file path, the caller
+      # asked for the native engine, and the Parsanol native backend is
+      # absent, the bundled extension's native grammar-lens lane
+      # (lutaml/lutaml#2139) runs the parse-and-bind in one call; its
+      # bound map is restored to the Parsanol lane's symbol-keyed shape.
+      # A native refusal (including a parse failure, where the Parsanol
+      # lane owns the Ruby exception class) falls back to the Parsanol
+      # artifact lane.
       def values(input)
-        artifact.parse_and_bind(entry, input, mode: mode)
+        native_error = nil
+        if native_lane_eligible?
+          begin
+            bound = Lutaml::Native.native_lens_parse_and_bind(
+              @artifact_path, entry, input
+            )
+            unless bound.equal?(Lutaml::Native::NOT_HANDLED)
+              return symbolize_bound(bound)
+            end
+          rescue StandardError => e
+            raise unless Lutaml::Native.native_lane_error?(e)
+
+            native_error = e
+          end
+        end
+        bound = artifact.parse_and_bind(entry, input, mode: mode)
+        if native_error
+          Lutaml::Native.warn_lml_fallback(
+            :grammar_lens, "#{native_error.class}: #{native_error.message}"
+          )
+        end
+        bound
       end
 
       # Whether to_<format> can write: the lens carries emission
@@ -224,8 +276,70 @@ module Lutaml
       # templates, keyed by the bound attribute, in the map's order. A
       # non-empty value without a template raises — writing it silently
       # would break GetPut.
+      #
+      # With the native grammar-lens lane available the write runs in
+      # the extension; a refusal falls back to the Ruby renderer so the
+      # Ruby `MissingTemplateError` stays the raised class.
       def write(instance)
-        instance.to_hash.filter_map do |key, value|
+        values = instance.to_hash
+        native_error = nil
+        if native_lane_eligible?
+          begin
+            rendered = Lutaml::Native.native_lens_write(
+              @artifact_path, entry, values, put
+            )
+            return rendered unless rendered.equal?(Lutaml::Native::NOT_HANDLED)
+          rescue StandardError => e
+            raise unless Lutaml::Native.native_lane_error?(e)
+
+            native_error = e
+          end
+        end
+        rendered = ruby_write(values)
+        if native_error
+          Lutaml::Native.warn_lml_fallback(
+            :grammar_lens_write,
+            "#{native_error.class}: #{native_error.message}",
+          )
+        end
+        rendered
+      end
+
+      private
+
+      # The native lane can serve a lens only when the grammar came from
+      # an artifact file path and the caller asked for the native engine,
+      # and only when the Parsanol native backend is absent: when it is
+      # present the Parsanol batch lane is the faster native lane (about
+      # 0.11 ms versus 0.15 ms per INI parse-and-bind); when it is absent
+      # the Parsanol lane falls back to its pure-Ruby interpreter (about
+      # 0.40 ms) and the bundled extension is selected. `mode: :ruby` and
+      # `mode: :reference` stay on their Parsanol lanes. Lane availability
+      # (main Ractor, config, compiled features) is the seam's gate.
+      def native_lane_eligible?
+        @native_lane && Lutaml::Context.main? &&
+          Lutaml::Native.native_grammar_lens_selected?
+      end
+
+      # The Parsanol lane's bound map is symbol-keyed at every level
+      # (scalar bindings, array-group prefixes and element fields); the
+      # native JSON wire returns string keys, so they are restored here.
+      def symbolize_bound(value)
+        case value
+        when ::Hash
+          value.each_with_object({}) do |(key, item), out|
+            out[key.is_a?(::String) ? key.to_sym : key] =
+              symbolize_bound(item)
+          end
+        when ::Array
+          value.map { |item| symbolize_bound(item) }
+        else
+          value
+        end
+      end
+
+      def ruby_write(values)
+        values.filter_map do |key, value|
           template = put[key.to_s]
           if template.nil?
             raise MissingTemplateError,
@@ -236,6 +350,8 @@ module Lutaml
           render_template(template, value)
         end.join
       end
+
+      public
 
       def register
         format_name = format

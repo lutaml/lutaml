@@ -1,7 +1,7 @@
 = Native key-value lane and the bundled native extension
 
-Status:: Active implementation record for lutaml/lutaml-rs issues #71, #76, #78 and the fused KV lane work (#1733–#1736).
-Ruby seam:: `lib/lutaml/native.rb`, `lib/lutaml/native/{plan_builder,kv_instantiator,kv_emitter}.rb`, and `lib/lutaml/model/{config,configuration}.rb`.
+Status:: Active implementation record for lutaml/lutaml-rs issues #71, #76, #78, the fused KV lane work (#1733–#1736), and the LML/grammar/canonical lanes (#2139).
+Ruby seam:: `lib/lutaml/native.rb`, `lib/lutaml/native/{plan_builder,kv_instantiator,kv_emitter,lml_seam}.rb`, `lib/lutaml/lml/native_parse.rb`, and `lib/lutaml/model/{config,configuration}.rb`.
 Extension:: `ext/lutaml_rs_native` bundled in the `lutaml` gem (precompiled platform gems and `Lutaml::Native`).
 
 == Installation, upgrade, and rollback
@@ -93,9 +93,77 @@ never need a hard native dependency.
 | native
 | `Lutaml::Native.plan_path_compatible?` requires `:kv_hydrate` and `:kv_emit`
 capabilities and `Lutaml::Native.version >= MIN_NATIVE_VERSION` (0.1.0).
-The extension reports `:lml_parse`, `:grammar_lens`, `:constrained_decoding`,
-and `:canonical_equivalence` when built with those optional features; the Ruby
-seam claims only what the loaded extension advertises.
+The extension's `canon` Cargo feature is a default and the `grammar` feature
+is enabled by the shipped builds (the release cross-build exports
+`LUTAML_RS_NATIVE_FEATURES=grammar,canon`; `extconf.rb` enables it on
+Rust >= 1.86), so shipped builds report `:lml_parse`, `:grammar_lens`,
+`:constrained_decoding`, and `:canonical_equivalence`; the Ruby seam claims
+only what the loaded extension advertises, so an extension built without
+those features (an older gem, a 1.85 source build, or
+`--no-default-features`) keeps the pure-Ruby lanes.
+
+| Native LML parse
+| parity, fallback-routed
+| `Lutaml::Native.lml_parse_available?` gates the bundled PARG parser over
+`lib/lutaml/lml/grammar/lml.artifact.json` (`:lml_parse`):
+`Lutaml::Native.parse_lml`, `load_lml_artifact`, and `verify_artifact` return
+the native JSON shape tree, and `Lutaml::Lml::NativeParse.tree(source)`
+converts it to the Parsanol tree shape (symbol capture keys,
+`Parsanol::Slice` leaves carrying the source line/column/offset) that
+`Lutaml::Lml::Transform` consumes. The differential spec proves tree, slice
+and position parity on all 26 RS 3001 and 56 profile-interchange fixtures.
+`Lutaml::Lml::Parser` selects the bundled entry only when the Parsanol native
+backend is absent (`Lutaml::Native.native_lml_parse_selected?`): the Parsanol
+lane then falls back to its pure-Ruby interpreter (about 9.1 ms on RS 3001
+fixture 03) while the bundled parse takes about 5.5 ms (1.6x). When the
+Parsanol native backend is present it runs the same parsanol Rust engine
+through its batch decoder (about 0.6 ms) and stays the lane; the JSON shape
+wire is about 9x slower there (lutaml/lutaml-rs#231). Native parse failures
+raise `Lutaml::Native::ParseError` carrying `parse/LML-001` / `parse/LML-002`;
+a fallback to the Parsanol lane keeps the `Lutaml::Lml::ParsingError` class
+and structured `Lutaml::Lml::Diagnostic`, and a fallback that still parses
+emits one `LUTAML_NATIVE_FALLBACK` warning. The Rust document parser and
+canonical formatter are not routed: they diverge from the Ruby LML grammar on
+the broader 188-fixture corpus (lutaml/lutaml-rs#232).
+
+| Native grammar lenses
+| parity, fallback-routed
+| `Lutaml::Native.grammar_lens_available?` gates the native `GrammarLens`
+lane (`:grammar_lens`): a lens bound from an artifact file path (`.parg`,
+`.json`, or the packed `.pargc` sibling) runs parse-and-bind and the
+template writer (`put`) through `lens_parse_and_bind` / `lens_write` in the
+main Ractor. Routing follows the same selection rule as the parser: the
+bundled lane is used when the Parsanol native backend is absent (about
+0.40 ms pure-Ruby Parsanol versus 0.15 ms bundled, 2.6x); when the Parsanol
+backend is present its batch lane is faster (about 0.11 ms) and stays. The
+native bound map is restored to the Parsanol lane's symbol-keyed shape; a
+native refusal falls back to the Parsanol artifact lane so
+`Parsanol::ParseFailed`, `InvalidFormatError`, and
+`GrammarLens::MissingTemplateError` keep their classes and messages. Lenses
+bound from an artifact object or inline PARG source text, `mode: :ruby` and
+`mode: :reference`, `Config.native_kv_lane = :ruby`, and worker Ractors stay
+on the Parsanol lane.
+
+| Native canonical form, digest, and equivalence
+| parity
+| `Lutaml::Native.canonical_available?` gates the canon-rs lane
+(`:canonical_equivalence`): `native_canonical_form`, `native_canonical_digest`,
+`native_canonical_equivalent?`, and `native_canonical_diff` mirror the
+extension's canon entries over XML, JSON, and YAML. The differential spec
+checks XML canonical form and digest against `Canon::Digest` and the
+equivalence oracle against `Canon::Comparison` explicit profiles (`strict`,
+`rendered`, `spec_friendly`, `content_only`, plus `html4`/`html5`); the XML
+canonical form and digest run about 7-11x faster than the pure-Ruby Canon
+reference and XML equivalence about 10x, which `bench/bench_native_lml.rb`
+gates (>= 3x form/digest, >= 2x equivalence, digest parity). JSON/YAML
+`canonical_form` follow canon-rs's own contract (RFC 8785 JCS for JSON;
+canon-rs YAML), which is not canon's pretty canonical spelling
+(`Canon::Digest.canonical_form`), and the pinned canon-rs 0.1.2 rounds exact
+float ties upward where ECMAScript rounds to even (lutaml/lutaml-rs#233);
+the native JCS entry is also not faster than the Ruby Canon serializer on
+measured contract trees. `Lutaml::Contract::Canonical.json` and
+`Lutaml::Lml::GrammarLens.canonical_json` / `canonical_sha256` therefore stay
+on the Ruby `Canon::Json::JCS` / Parsanol canonicalizer reference lanes.
 
 | Plan compilation from Ruby model classes
 | parity
@@ -169,13 +237,23 @@ cycles, and `UnsupportedPlanShapeError` for refused shapes.
 
 == Extension distribution and CHECKSUMS
 
-The shipped platform gems build `ext/lutaml_rs_native` with its default
-Cargo features only: the KV plan lanes, graph and registry capabilities.
-The optional `grammar` and `canon` features (`grammar = ["lutaml-rs/grammar"]`,
-`canon = ["lutaml-rs/canon"]` in `ext/lutaml_rs_native/Cargo.toml`) are not
-enabled in release builds; a consumer that compiles the extension itself can
-enable them, and the seam claims only the capabilities the loaded extension
-advertises (`Lutaml::Native.capabilities`).
+The shipped platform gems build `ext/lutaml_rs_native` with the KV plan
+lanes, graph and registry capabilities plus the `canon` and `grammar`
+features (`canon = ["lutaml-rs/canon"]` is a default feature;
+`grammar = ["lutaml-rs/grammar"]` is enabled by the release cross-build
+through `LUTAML_RS_NATIVE_FEATURES=grammar,canon`), which compile the native
+LML parser, grammar-lens entries, constrained decoder and canon-rs canonical
+lane. The crate declares `rust-version = "1.85"`: `canon` (canon-rs 0.1.2)
+builds on that floor, while `grammar` pulls parsanol, whose declared Rust
+floor is 1.86. The source gem's `extconf.rb` therefore enables `grammar`
+only when the local `rustc` is at least 1.86 (unless
+`LUTAML_RS_NATIVE_FEATURES` is set explicitly), so a 1.85 install still
+builds the KV/graph/registry/canon extension and the Ruby LML lanes fall
+back, while modern toolchains get the full feature set. The release
+cross-build pins Rust 1.100.1. An older gem's extension, or a direct
+`cargo build --no-default-features` of the extension crate, advertises only
+the KV/graph/registry atoms and the seam keeps the pure-Ruby lanes
+(`Lutaml::Native.capabilities` reports what the loaded extension carries).
 
 `ext/lutaml_rs_native` builds against the published Rust crate and
 bundles its fixtures. The pinned bridge stack is `lutaml-rs` 0.1.11,
@@ -208,7 +286,9 @@ matrix check; the native differential and benchmark gates run:
 ```
 ruby scripts/release/native_bridge.rb validate --docs
 bundle exec rspec spec/lutaml/native_seam_spec.rb spec/lutaml/native_kv_differential_spec.rb
+bundle exec rspec spec/lutaml/native_lml_differential_spec.rb
 bundle exec rake performance:native_kv
+bundle exec ruby -Ilib bench/bench_native_lml.rb
 ```
 
 Version sync is a release gate: when the extension dependency changes, update
