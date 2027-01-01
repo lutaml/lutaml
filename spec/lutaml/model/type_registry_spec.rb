@@ -309,5 +309,20 @@ RSpec.describe Lutaml::Model::TypeRegistry do
       registry.register(:bad_type, -> { Class.new })
       expect(registry.lookup(:bad_type)).to be_a(Class)
     end
+
+    it "returns the backing map so subclass writes reach the registry" do
+      subclass = Class.new(described_class) do
+        def bulk_register(entries)
+          entries.each { |id, klass| @types[id.to_sym] = klass }
+          self
+        end
+      end
+      custom = subclass.new
+      placeholder = Class.new
+      custom.bulk_register(thing: placeholder)
+
+      expect(custom.types[:thing]).to eq(placeholder)
+      expect(custom.lookup(:thing)).to eq(placeholder)
+    end
   end
 end
