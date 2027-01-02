@@ -114,7 +114,25 @@ module Lutaml
             end
           end
 
-          def call_impl(instance, plan, register, pretty:, options:)
+          # Build the output tree as a live Leptris::XML::Document and
+          # return it without serialising to XML text. The document is
+          # owned by the caller (never returned to the per-thread pool).
+          # Returns nil when the instance needs the interpretive writer.
+          def call_document(instance, plan, register = nil, pretty: false,
+                            options: nil)
+            depth = (Lutaml::Context.current.read(RAW_CONTEXT_DEPTH_KEY) || 0) + 1
+            Lutaml::Context.current.write(RAW_CONTEXT_DEPTH_KEY, depth)
+            begin
+              call_impl(instance, plan, register, pretty: pretty,
+                                                  options: options,
+                                                  document: true)
+            ensure
+              release_raw_fragment_context(depth)
+            end
+          end
+
+          def call_impl(instance, plan, register, pretty:, options:,
+                        document: false)
             # A root carrying unmodeled residue needs the interpretive
             # complement merge (the delegated `model` instances carry the
             # accessor without the Complementable mixin, hence the
@@ -164,7 +182,7 @@ module Lutaml
             # has no Serializable state for that gate to read, so it
             # takes the DOM lane (byte-identical by construction).
             return NativeEmission.emit(instance, plan, register, output) if
-              serializable_instance &&
+              !document && serializable_instance &&
                 NativeEmission.compatible?(plan, instance, register)
 
             doc = acquire_document
@@ -198,6 +216,7 @@ module Lutaml
                             element_ns_class: root_ns_class)
                     end
             return nil unless built
+            return doc if document
 
             root_xml = doc.to_xml(indent: output.indent, no_decl: true)
             result = output.finalize(root_xml, doc)
@@ -390,9 +409,16 @@ module Lutaml
               element_order = if instance.respond_to?(:element_order)
                                 instance.element_order
                               end
-              constructed = element_order.nil? && !stored.is_a?(
+              # A parsed model carries a complement (the parse-provenance
+              # record) and/or the stored declaration plan; a constructed
+              # model may still carry element_order when order tracking is
+              # enabled on its builder, so element_order alone does not
+              # mark source provenance.
+              parsed_complement = instance.respond_to?(:complement) &&
+                instance.complement
+              constructed = !stored.is_a?(
                 Lutaml::Xml::DeclarationPlan,
-              )
+              ) && (element_order.nil? || !parsed_complement)
               if constructed && ns_class &&
                   ns_class.attribute_form_default == :qualified &&
                   !ns_class.prefix_default.to_s.empty?
@@ -970,9 +996,18 @@ module Lutaml
                   child_plan = nested_child_plan(nested_plans, item.class, reg,
                                                  row_type || attr.type(reg))
                   # A value whose own class has no compiled plan (an
-                  # ad-hoc subclass, a shape that opted out) cannot ride
-                  # the nested row: keep the whole model interpretive.
-                  return nil unless child_plan
+                  # ad-hoc subclass, a shape that opted out — e.g. a
+                  # mixed-content formatted reference) still serializes
+                  # through the interpretive rule application under this
+                  # element's namespace scope.
+                  unless child_plan
+                    return nil unless serialize_deferred_value?(
+                      element, instance, rule, attr, item, doc, reg, ns_ctx,
+                      scope, plan, element_ns_class, escape_entities
+                    )
+
+                    next
+                  end
 
                   row_ns = nested_child_ns(child_plan, ns_index[name],
                                            inherited_ns, plan[:tree][:ns],
@@ -1379,7 +1414,14 @@ module Lutaml
                     nested_plans_for(plan), item.class, reg,
                     plan[:rows][row_index]&.[](5) || attr.type(reg)
                   )
-                  return nil unless child_plan
+                  unless child_plan
+                    return nil unless serialize_deferred_value?(
+                      element, instance, row_rule, attr, item, doc, reg,
+                      ns_ctx, scope, plan, element_ns_class, escape_entities
+                    )
+
+                    next
+                  end
 
                   child_ns = nested_child_ns(child_plan, row_ns, inherited_ns,
                                              plan[:tree][:ns], row_rule)
@@ -2571,7 +2613,7 @@ module Lutaml
                 (ns_ctx && ns_ctx.spelled_prefix(form).nil?)
               if default_spelled && scope.root_default && !scope.blank &&
                   !(scope.pretty && scope.done)
-                set_attribute(child, "xmlns", "")
+                child.add_namespace_definition(nil, "")
                 scope.done = true
                 BlankScope.new(scope.root_default, true, scope.pretty,
                                prefixes: scope.prefixes,
@@ -2597,14 +2639,19 @@ module Lutaml
             if prefix.nil?
               return if scope.default == uri
 
-              set_attribute(child, "xmlns", uri)
+              # A namespace definition, not a bare xmlns attribute: the
+              # DOM the transformed presentation passes consume resolves
+              # element identity through the namespace binding (setting
+              # the attribute alone leaves the island in the parent's
+              # default namespace).
+              child.add_namespace_definition(nil, uri)
               BlankScope.new(scope.root_default || uri, false, scope.pretty,
                              default: uri, prefixes: scope.prefixes,
                              element_form: scope.element_form)
             else
               return if scope.prefixes[prefix] == uri
 
-              set_attribute(child, "xmlns:#{prefix}", uri)
+              child.add_namespace_definition(prefix, uri)
               BlankScope.new(scope.root_default, false, scope.pretty,
                              default: scope.default,
                              prefixes: scope.prefixes.merge(prefix => uri),

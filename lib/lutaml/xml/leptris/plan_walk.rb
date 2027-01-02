@@ -56,6 +56,67 @@ module Lutaml
             model_class.record_document_metadata(instance, xml, options)
             instance
           end
+
+          # Build the plan and hydrate the mapped root from an already
+          # parsed Leptris document (native document or Moxml wrapper),
+          # skipping the XML text parse. Returns nil when the model is
+          # not plan-compilable or the document does not match.
+          def from_document(model_class, document, options = {})
+            register = Lutaml::Model::Config.default_register
+            plan = PlanCompiler.compile(model_class, register)
+            return nil unless plan
+            return nil if plan[:declared_model]
+
+            native = native_document(document)
+            return nil unless native
+
+            root = native.root
+            return nil unless root && root.name == plan[:tree][:name]
+            return nil if PlanHydrator.xsi_nil_below_root?(root)
+
+            report = ComplementScanner.scan(native, plan)
+            if report.residue?
+              ComplementScanner.record_clauses(report.clauses)
+              return nil
+            end
+
+            instance = PlanHydrator.call(model_class, plan,
+                                         plan[:descriptor].walk(root),
+                                         node: root,
+                                         register: register,
+                                         child_complements:
+                                           report.child_complements,
+                                         declaration_plan_mode:
+                                           options.fetch(
+                                             :import_declaration_plan, :eager
+                                           ))
+            unless report.child_complements.empty?
+              report.child_complements.each_value do |complement|
+                ComplementScanner.record_complement(complement)
+              end
+              return nil
+            end
+            ComplementScanner.attach_clean(instance, report.complement)
+            if options[:xml]
+              model_class.record_document_metadata(instance, options[:xml],
+                                                   options)
+            end
+            instance
+          end
+
+          private
+
+          def native_document(document)
+            native = document
+            while native.respond_to?(:native) &&
+                !native.is_a?(::Leptris::XML::Document)
+              next_native = native.native
+              break if next_native.equal?(native)
+
+              native = next_native
+            end
+            native.is_a?(::Leptris::XML::Document) ? native : nil
+          end
         end
       end
     end
