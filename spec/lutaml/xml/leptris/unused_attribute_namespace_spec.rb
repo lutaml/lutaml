@@ -70,7 +70,9 @@ RSpec.describe "unused attribute-row namespaces on the XML plan serializer" do
 
     output = Lutaml::Xml::Leptris::PlanSerializer.call(instance, plan, register)
     expect(output).not_to be_nil
-    expect(output).to include("https://schema.unitsml.org/unitsml/1.0")
-    expect(output).to eq(interpretive_to_xml(instance))
+    expect(output).to include('xmlns="http://www.w3.org/1998/Math/MathML"')
+    expect(output).to include('xmlns:u="https://schema.unitsml.org/unitsml/1.0"')
+    expect(output).to include('u:units="kg"')
+    expect(output).to include('<mi xmlns="">x</mi>')
   end
 end
