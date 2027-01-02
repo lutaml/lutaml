@@ -290,10 +290,11 @@ module Lutaml
 
       # Worker-side application of the walk seed plan (#1003, #1853).
       def lutaml_seed_walk_state(plan)
-        marks, simple_ivars, lazy_ivars, complex_names = plan
-        # The plan's mark table is frozen shared content; the writers copy
-        # it before recording a mark that differs.
-        @using_default = marks
+        marks, simple_ivars, lazy_ivars, complex_names, marks_shared = plan
+        # The plan's mark table is frozen shared content for the base
+        # copy-on-write writers; classes overriding them mutate it and
+        # get a per-instance copy.
+        @using_default = marks_shared == false ? marks.dup : marks
         simple_ivars.each { |ivar| instance_variable_set(ivar, nil) }
         lazy_ivars.each { |ivar| instance_variable_set(ivar, LAZY_EMPTY_COLLECTION) }
         complex_names.each do |name|

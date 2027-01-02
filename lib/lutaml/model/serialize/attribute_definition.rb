@@ -146,8 +146,19 @@ module Lutaml
                 complex_names << name
               end
             end
+            marks_shared = walk_marks_shareable?
             [marks.freeze, simple_ivars.freeze, lazy_ivars.freeze,
-             complex_names.freeze].freeze
+             complex_names.freeze, marks_shared].freeze
+          end
+        end
+
+        # A frozen shared mark table is safe only for classes using the
+        # base copy-on-write writers. Subclasses that override them
+        # (Expressir's compressed Integer/Hash state) mutate @using_default
+        # directly and need a per-instance table.
+        def walk_marks_shareable?
+          %i[using_default_for value_set_for values_set_for].all? do |name|
+            instance_method(name).owner == ::Lutaml::Model::Serialize
           end
         end
 
@@ -282,7 +293,8 @@ module Lutaml
         end
 
         def compile_walk_state_defaults!(method_name, register_id = nil)
-          marks, simple_ivars, lazy_ivars, complex_names = walk_state_plan(register_id)
+          marks, simple_ivars, lazy_ivars, complex_names, marks_shared =
+            walk_state_plan(register_id)
 
           marks_line = if marks.empty?
                          "@using_default = {}"
@@ -294,13 +306,19 @@ module Lutaml
                          # on the first mark that differs. The generated
                          # method reads the private constant directly, so
                          # a seed pays no per-instance Hash allocation.
+                         # Classes overriding the mark writers get their
+                         # own mutable copy (walk_marks_shareable?).
                          marks_const = walk_state_marks_constant_name(register_id)
                          if const_defined?(marks_const, false)
                            remove_const(marks_const)
                          end
                          const_set(marks_const, marks)
                          private_constant(marks_const)
-                         "@using_default = #{marks_const}"
+                         if marks_shared
+                           "@using_default = #{marks_const}"
+                         else
+                           "@using_default = #{marks_const}.dup"
+                         end
                        end
           simple_lines = simple_ivars.map { |ivar| "#{ivar} = nil" }
           lazy_lines = lazy_ivars.map do |ivar|

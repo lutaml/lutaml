@@ -857,6 +857,15 @@ module Lutaml
             # raises NoRootMappingError interpretively.
             return false if plan[:rootless]
 
+            serializable_rows?(plan)
+          end
+
+          # Whether every row has a serializer-supported shape. Nested
+          # child plans are held to the same contract: a polymorphic or
+          # custom-method row inside a child cannot ride the plan walk
+          # (the builder would silently skip it), so the parent document
+          # must fall back interpretively.
+          def serializable_rows?(plan)
             plan[:rows].all? do |_rule, _attr, kind, _sp, _del|
               PLAN_SERIALIZABLE_KINDS.include?(kind)
             end
@@ -1133,18 +1142,18 @@ module Lutaml
           # resolves that type's plan the same way.
           def nested_child_plan(nested_plans, child_class, reg,
                                 declared_type = nil)
-            if child_class.is_a?(Class) &&
+            plan = if child_class.is_a?(Class) &&
                 child_class.include?(::Lutaml::Model::Serialize)
-              return nested_plans[child_class] ||
-                  (nested_plans[child_class] =
-                     PlanCompiler.compile(child_class, reg))
+              nested_plans[child_class] ||
+                (nested_plans[child_class] =
+                   PlanCompiler.compile(child_class, reg))
+            elsif declared_type.is_a?(Class) &&
+                declared_type.include?(::Lutaml::Model::Serialize)
+              nested_plans[declared_type] ||
+                (nested_plans[declared_type] =
+                   PlanCompiler.compile(declared_type, reg))
             end
-            return nil unless declared_type.is_a?(Class) &&
-              declared_type.include?(::Lutaml::Model::Serialize)
-
-            nested_plans[declared_type] ||
-              (nested_plans[declared_type] = PlanCompiler.compile(declared_type,
-                                                                  reg))
+            plan if plan && serializable_rows?(plan)
           end
 
           # The row's exact element URI — the child type's namespace,
