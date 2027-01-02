@@ -44,8 +44,6 @@ module Lutaml
         end
 
         def to_json(*args)
-          attributes_to_serialize = @attributes
-
           # A JSON::State is the outer json generator's own formatting
           # context (it reaches here only when a document is nested
           # inside another JSON.generate call, which is the standard
@@ -57,13 +55,21 @@ module Lutaml
           return super if (options.keys - NATIVE_DUMP_OPTIONS).any?
 
           raw = args.first || {}
-          output = if raw[:pretty]
-                     ::Yeptris::JSON.dump(attributes_to_serialize,
-                                          pretty: true,
-                                          indent: raw[:indent] || "  ")
-                   else
-                     ::Yeptris::JSON.dump(attributes_to_serialize)
-                   end
+          begin
+            output = if raw[:pretty]
+                       ::Yeptris::JSON.dump(@attributes,
+                                            pretty: true,
+                                            indent: raw[:indent] || "  ")
+                     else
+                       ::Yeptris::JSON.dump(@attributes)
+                     end
+          rescue ::Yeptris::JSON::DumpError => e
+            # Yeptris only identifies the unsupported type in the message.
+            # Retry decimals without pre-scanning every document.
+            raise unless e.message.start_with?("cannot dump BigDecimal:")
+
+            return super
+          end
 
           if !output.valid_encoding? ||
               NON_FINITE_MARKERS.any? { |marker| output.include?(marker) }
