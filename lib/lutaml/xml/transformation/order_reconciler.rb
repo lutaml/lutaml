@@ -17,6 +17,91 @@ module Lutaml
       # The model's own element_order is never modified: the reconciled array
       # is a local view, so repeated to_xml calls stay idempotent.
       module OrderReconciler
+        class << self
+          # Memo registry for the per-compiled-rules views used by the
+          # ordered walk: the element rule subset and each reconciliation
+          # descriptor list. Transformations are cached per (class,
+          # register), bounding the registry, and the host Transformation
+          # is frozen, so the memo cannot live on it.
+          def cache_registry
+            if !defined?(Ractor) || Lutaml::Context.main?
+              @cache_registry ||= {}.compare_by_identity
+            else
+              Lutaml::Context.local(
+                :lutaml_order_reconciler_cache, {}.compare_by_identity
+              )
+            end
+          end
+
+          def cache_entry_for(compiled_rules)
+            cache_registry[compiled_rules] ||= {}
+          end
+
+          # Element-typed compiled rules, selected once per compiled rules
+          # identity instead of per visited node.
+          def element_typed_rules_for(compiled_rules)
+            entry = cache_entry_for(compiled_rules)
+            entry[:element_rules] ||= compiled_rules.select do |rule|
+              rule.is_a?(::Lutaml::Model::CompiledRule) &&
+                rule.option(:mapping_type) == :element
+            end.freeze
+          end
+
+          # Reconcilable element descriptors: `[rule, mode]` pairs in
+          # mapping order, where `:zero` marks an attributeless custom
+          # rule (no measurable value), `:untouched_default` marks a rule
+          # whose untouched, still-default value is always zero, and
+          # `:value` defers to expected_element_count.
+          def reconciliation_descriptors_for(compiled_rules, model_class,
+register)
+            by_rules = cache_entry_for(compiled_rules)
+            by_class = (by_rules[:descriptors] ||= {}.compare_by_identity)
+            per_class = by_class[model_class] ||= {}
+            cached = per_class[register]
+            return cached if cached
+
+            attributes = if model_class.is_a?(Class) &&
+                model_class.include?(::Lutaml::Model::Serialize)
+                           model_class.attributes(register) || {}
+                         else
+                           {}
+                         end
+            descriptors = element_typed_rules_for(compiled_rules).map do |rule|
+              [rule, descriptor_mode(rule, attributes)].freeze
+            end.freeze
+            per_class[register] = descriptors
+          end
+
+          private
+
+          def descriptor_mode(rule, attributes)
+            return :zero if attributeless_custom_rule?(rule)
+            return :untouched_default if untouched_default_rule?(rule, attributes)
+
+            :value
+          end
+
+          def attributeless_custom_rule?(rule)
+            rule.has_custom_methods? && rule.attribute_type.nil?
+          end
+
+          def untouched_default_rule?(rule, attributes)
+            return false if rule.option(:delegate_from) || rule.delegate_option
+            return false if rule.option(:render_default)
+            return false unless rule.custom_methods.empty?
+
+            attr = attribute_definition(attributes, rule.attribute_name)
+            attr && attr.default_kind == :none && !attr.derived? &&
+              attr.delegate.nil?
+          end
+
+          def attribute_definition(attributes, attribute_name)
+            return nil if attribute_name.nil?
+
+            attributes[attribute_name] || attributes[attribute_name.to_sym]
+          end
+        end
+
         # @param model_instance [Object] The model instance
         # @param compiled_rules [Array<CompiledRule>] The compiled rules
         # @param options [Hash] Transformation options
@@ -28,6 +113,19 @@ module Lutaml
         def reconciled_element_order(model_instance, compiled_rules, options)
           order = model_instance.element_order
           element_rules = element_typed_rules(compiled_rules)
+          descriptors = reconciliation_descriptors(compiled_rules,
+                                                   model_instance)
+
+          # A pristine parsed instance whose order already covers every
+          # explicitly set value reconciles to the identity view: no
+          # deficit and no fallback reach the walk. The coverage check is
+          # the same measurement reconciliation would make, but reads
+          # untouched defaults through the sparse state instead of the
+          # public getters (which materialize an empty collection per
+          # untouched collection attribute).
+          return [order, []] if pristine_order_covers_values?(
+            model_instance, compiled_rules, order, descriptors
+          )
 
           # Resolve every entry to its rule once. Coverage, insertion
           # anchors and the final array all read from this, so no later
@@ -36,8 +134,8 @@ module Lutaml
           coverage = ::Hash.new(0)
           resolved.each { |rule| coverage[rule] += 1 if rule }
 
-          deficits, fallback = classify_rules(element_rules, coverage,
-                                              model_instance, options)
+          deficits, fallback = classify_rules(element_rules, descriptors,
+                                              coverage, model_instance, options)
           return [order, fallback] if deficits.empty?
 
           [insert_deficits(order, deficits, element_rules, resolved), fallback]
@@ -46,10 +144,61 @@ module Lutaml
         private
 
         def element_typed_rules(compiled_rules)
-          compiled_rules.select do |rule|
-            rule.is_a?(::Lutaml::Model::CompiledRule) &&
-              rule.option(:mapping_type) == :element
+          OrderReconciler.element_typed_rules_for(compiled_rules)
+        end
+
+        def reconciliation_descriptors(compiled_rules, model_instance)
+          model_class = model_instance.class
+          model_class = nil unless model_class.is_a?(Class)
+          register = if model_instance.is_a?(::Lutaml::Model::Serialize)
+                       model_instance.lutaml_register
+                     end
+          OrderReconciler.reconciliation_descriptors_for(
+            compiled_rules, model_class, register
+          )
+        end
+
+        # Whether the parse-built order already accounts for every value
+        # a reconciliation would otherwise place. Only a pristine parsed
+        # instance can skip: a writer setter marks the instance, and an
+        # in-place collection mutation keeps the instance pristine but
+        # materializes the collection ivar, so the value is read and its
+        # count compared against the order.
+        def pristine_order_covers_values?(model_instance, compiled_rules,
+order, descriptors)
+          return false unless model_instance.is_a?(::Lutaml::Model::Serialize)
+          return false if model_instance.mutated_after_parse?
+
+          coverage = ::Hash.new(0)
+          order.each do |object|
+            rule = find_rule_for_element(object, compiled_rules)
+            coverage[rule] += 1 if rule
           end
+
+          descriptors.all? do |rule, mode|
+            expected_count_for(rule, mode, model_instance) <= coverage[rule]
+          end
+        end
+
+        def expected_count_for(rule, mode, model_instance)
+          case mode
+          when :zero
+            0
+          when :untouched_default
+            if untouched_attribute?(model_instance, rule.attribute_name)
+              0
+            else
+              expected_element_count(rule, model_instance)
+            end
+          else
+            expected_element_count(rule, model_instance)
+          end
+        end
+
+        def untouched_attribute?(model_instance, attribute_name)
+          model_instance.is_a?(::Lutaml::Model::Serialize) &&
+            model_instance.lutaml_attribute_untouched?(attribute_name) &&
+            model_instance.using_default?(attribute_name)
         end
 
         # Custom-method element rules are compiled without a backing
@@ -72,17 +221,18 @@ module Lutaml
         # ordinary way. Dropping it would be the very data loss this file
         # exists to stop.
         #
-        # A rule that is neither short nor unemitted costs only the
-        # `using_default?` lookup inside expected_element_count, and the
-        # ambiguity scan runs solely for the ones that are short.
+        # The descriptors carry the same measurement expected_element_count
+        # performs, except that a rule whose value is an untouched default
+        # costs one sparse-state probe instead of a reader call.
         #
         # @return [Array(Hash<CompiledRule, Integer>, Array<CompiledRule>)]
-        def classify_rules(element_rules, coverage, model_instance, options)
+        def classify_rules(element_rules, descriptors, coverage, model_instance,
+options)
           deficits = {}
           fallback = []
 
-          element_rules.each do |rule|
-            missing = expected_element_count(rule, model_instance) -
+          descriptors.each do |rule, mode|
+            missing = expected_count_for(rule, mode, model_instance) -
               coverage[rule]
             next unless missing.positive?
 
@@ -159,6 +309,7 @@ module Lutaml
           # value to measure, and reading one would call a method that does
           # not exist.
           return 0 if attributeless_custom_rule?(rule)
+          return 0 if untouched_default_value?(owner, rule)
 
           value = extract_ordered_rule_value(rule, model_instance)
           return 0 if unmutated_default?(owner, rule, value)
@@ -210,6 +361,37 @@ module Lutaml
             !::Lutaml::Model::Utils.empty?(value)
 
           true
+        end
+
+        # The sparse-state form of unmutated_default?: a parsed instance
+        # leaves an untouched attribute without an ivar, so both the
+        # untouched probe and the default mark answer without reading the
+        # value and without materializing an empty collection. Everything
+        # that could make an untouched value count (render_default, a
+        # derived reader, a delegated attribute, a default other than the
+        # uninitialized marker) stays on the reader path.
+        def untouched_default_value?(owner, rule)
+          return false unless owner.is_a?(::Lutaml::Model::Serialize)
+          return false if rule.option(:delegate_from) || rule.delegate_option
+          return false unless rule.custom_methods.empty?
+
+          name = rule.attribute_name
+          return false unless owner.using_default?(name) &&
+            owner.lutaml_attribute_untouched?(name)
+          return false if rule.option(:render_default)
+
+          attr = attribute_definition_for(owner, name)
+          attr && attr.default_kind == :none && !attr.derived? &&
+            attr.delegate.nil?
+        end
+
+        def attribute_definition_for(owner, attribute_name)
+          return nil if attribute_name.nil?
+
+          attributes = owner.class.attributes(owner.lutaml_register)
+          return nil unless attributes
+
+          attributes[attribute_name] || attributes[attribute_name.to_sym]
         end
 
         def value_owner(rule, model_instance)
