@@ -476,12 +476,18 @@ module Lutaml
             children = node.children
             next unless children
 
-            nested_rows_for(compiled_plan).each do |row|
-              matched = children.select do |child|
-                child.is_a?(::Leptris::XML::Element) &&
-                  child.name.to_s == row[:wire]
-              end
-              next if matched.empty?
+            rows = nested_rows_for(compiled_plan)
+            next if rows.empty?
+
+            by_name = {}
+            children.each do |child|
+              next unless child.is_a?(::Leptris::XML::Element)
+
+              (by_name[child.name.to_s] ||= []) << child
+            end
+            rows.each do |row|
+              matched = by_name[row[:wire]]
+              next unless matched
 
               value = model.public_send(row[:attribute])
               items = row[:collection] ? Array(value) : [value]
@@ -496,29 +502,31 @@ module Lutaml
         end
 
         def nested_rows_for(compiled_plan)
-          rows = []
-          children = compiled_plan[:tree][:children] || []
-          (compiled_plan[:rows] || []).each_with_index do |entry, index|
-            _rule, attr, kind = entry
-            next unless kind == :nested
+          compiled_plan[:native_order_rows] ||= begin
+            rows = []
+            children = compiled_plan[:tree][:children] || []
+            (compiled_plan[:rows] || []).each_with_index do |entry, index|
+              _rule, attr, kind = entry
+              next unless kind == :nested
 
-            tree_row = children[index]
-            child_tree = tree_row && tree_row[:plan]
-            next unless child_tree
+              tree_row = children[index]
+              child_tree = tree_row && tree_row[:plan]
+              next unless child_tree
 
-            child_class = child_tree[:mapping]&.mapper_class
-            child_register = child_tree[:mapping_register]
-            child_plan = child_class && Lutaml::Xml::Leptris::PlanCompiler.compile(
-              child_class, child_register
-            )
-            rows << {
-              wire: tree_row[:name].to_s,
-              attribute: attr.name,
-              collection: attr.collection?,
-              plan: child_plan,
-            }
+              child_class = child_tree[:mapping]&.mapper_class
+              child_register = child_tree[:mapping_register]
+              child_plan = child_class && Lutaml::Xml::Leptris::PlanCompiler.compile(
+                child_class, child_register
+              )
+              rows << {
+                wire: tree_row[:name].to_s,
+                attribute: attr.name,
+                collection: attr.collection?,
+                plan: child_plan,
+              }
+            end
+            rows.freeze
           end
-          rows
         end
 
         # The document metadata a round trip replays: the interpretive
