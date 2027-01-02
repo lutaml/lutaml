@@ -560,6 +560,7 @@ residue_consumed = {})
 mapping, processed_text_nodes, fallback_rules)
           attr_order = model_instance.is_a?(Lutaml::Model::Serialize) &&
             model_instance.attribute_order
+          attr_order = nil unless attr_order.is_a?(::Array) && !attr_order.empty?
           fallback = unless fallback_rules.empty?
                        fallback_rules.each_with_object({}.compare_by_identity) do |rule, set|
                          set[rule] = true
