@@ -37,7 +37,7 @@ module BenchOrderedWalk
     require "mml"
   end
 
-  def formula_15
+  def formula_small
     <<~XML
       <math xmlns="http://www.w3.org/1998/Math/MathML">
         <mrow>
@@ -77,25 +77,26 @@ module BenchOrderedWalk
     XML
   end
 
-  def measure_time(iterations)
+  def measure_time(iterations, &block)
     GC.start
     GC.disable
     started = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
-    iterations.times { yield }
+    iterations.times(&block)
     elapsed = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) - started
     GC.enable
     elapsed
   end
 
-  def measure(name, iterations: ITERATIONS)
-    WARMUP.times { yield }
+  def measure(name, iterations: ITERATIONS, &block)
+    WARMUP.times(&block)
     per_op = Array.new(SAMPLES) do
-      measure_time(iterations) { yield } / iterations
+      measure_time(iterations, &block) / iterations
     end
     min = per_op.min
     median = per_op.sort[per_op.length / 2]
-    printf "  %-38s min %7.3f ms CPU/op   median %7.3f ms CPU/op\n",
-           name, min * 1000, median * 1000
+    printf "  %<name>-38s min %<min>7.3f ms CPU/op   " \
+           "median %<median>7.3f ms CPU/op\n",
+           name: name, min: min * 1000, median: median * 1000
     min * 1000
   end
 
@@ -116,7 +117,7 @@ module BenchOrderedWalk
     [3, 4].each do |version|
       parse = ->(xml) { Mml.parse(xml, version: version) }
       bench_cases(
-        "MML V#{version} 15-node" => [formula_15, parse],
+        "MML V#{version} 15-node" => [formula_small, parse],
         "MML V#{version} big" => [formula_big, parse],
       )
     end
@@ -140,9 +141,10 @@ module BenchOrderedWalk
     Object.const_set(:BenchOrderedNode, node_class) unless
       defined?(BenchOrderedNode)
 
-    xml = "<node><label>root</label>" +
-      (1..14).map { |i| "<node><label>n#{i}</label></node>" }.join +
-      "</node>"
+    children = (1..14).map do |i|
+      "<node><label>n#{i}</label></node>"
+    end.join
+    xml = "<node><label>root</label>#{children}</node>"
     parse = ->(input) { BenchOrderedNode.from_xml(input) }
     bench_cases("synthetic ordered 15-node" => [xml, parse])
   end

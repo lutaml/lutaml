@@ -30,7 +30,7 @@ module Lutaml
             else
               Lutaml::Context.local(
                 :lutaml_ordered_applier_remaining_rules,
-                {}.compare_by_identity
+                {}.compare_by_identity,
               )
             end
           end
