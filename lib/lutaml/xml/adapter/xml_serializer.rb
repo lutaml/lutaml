@@ -102,21 +102,26 @@ module Lutaml
         end
 
         # Engines that can carry document-level prolog residue
-        # (comments, processing instructions, text before or after the
-        # root): moxml's Leptris engine has no document-level prolog
-        # entry (leptris/leptris#1032). Tried in order; the first engine
-        # whose adapter actually loads is used, so a moxml-only bundle
-        # without Nokogiri still serializes prolog residue.
-        PROLOG_RESIDUE_ENGINES = %i[nokogiri rexml].freeze
-        # Nokogiri's document constructor is ractor-unsafe on Ruby 4.x
-        # (Ractor::UnsafeError from create_document), so a worker tries
-        # the other engines first.
-        WORKER_PROLOG_RESIDUE_ENGINES = %i[rexml nokogiri].freeze
+        # (comments and processing instructions before the root):
+        # moxml's Leptris adapter still rejects document-level Comment
+        # children (moxml/moxml-ruby#1020, fixed upstream by
+        # moxml/moxml-ruby#1022, awaiting a gem release; see also
+        # leptris/leptris#1032). REXML is the pure-Ruby engine (a
+        # moxml dependency, so it is available wherever moxml is).
+        # Tried in order; the first engine whose adapter actually loads
+        # is used. Nokogiri is deliberately not a candidate: consumers
+        # such as metanorma/mxg forbid Nokogiri in their stack, and its
+        # document constructor is ractor-unsafe on Ruby 4.x.
+        PROLOG_RESIDUE_ENGINES = %i[rexml].freeze
+        # A worker Ractor uses the same candidate list: every engine
+        # named here must be ractor-safe (REXML is). Kept separate so
+        # a future worker-unsafe candidate can be listed main-only.
+        WORKER_PROLOG_RESIDUE_ENGINES = %i[rexml].freeze
 
-        # moxml's Leptris engine has no document-level comment/PI
-        # prolog entry (leptris/leptris#1032); when the model's
-        # complement carries prolog residue, build the output with a
-        # document-model-capable engine so the residue survives.
+        # moxml's Leptris adapter has no document-level comment entry
+        # (moxml/moxml-ruby#1020); when the model's complement carries
+        # prolog residue, build the output with a document-model-capable
+        # engine so the residue survives.
         def builder_engine
           engine = self.class.engine_name
           return engine unless engine == :leptris
@@ -127,6 +132,10 @@ module Lutaml
           engine
         end
 
+        # The first candidate engine whose adapter loads, else the
+        # caller's engine. When no candidate loads the residue is not
+        # dropped silently: the fallback (:leptris) rejects a
+        # document-level comment with Moxml::NotImplementedError.
         def prolog_residue_engine(fallback)
           candidates = if Lutaml::Context.main?
                          PROLOG_RESIDUE_ENGINES

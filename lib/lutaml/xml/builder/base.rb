@@ -79,6 +79,7 @@ module Lutaml
           @encoding = options[:encoding]
           @current_stack = [doc]
           @declaration_mode = :none
+          @last_document_node_after_root = nil
         end
 
         def current_element
@@ -180,7 +181,13 @@ module Lutaml
             if before_root
               root_node.add_previous_sibling(node)
             else
-              root_node.add_next_sibling(node)
+              # Each epilog node goes after the previous one, not
+              # directly after the root: `root.add_next_sibling`
+              # inserts at the anchor, so repeated calls would emit
+              # the epilog tail in reverse document order.
+              anchor = @last_document_node_after_root || root_node
+              anchor.add_next_sibling(node)
+              @last_document_node_after_root = node
             end
           else
             @doc.add_child(node)
@@ -216,6 +223,8 @@ module Lutaml
 
           result = if @declaration_mode == :none && !has_document_level_nodes?
                      @doc.root.to_xml(declaration: false, expand_empty: false)
+                   elsif rexml_document_residue?
+                     format_rexml_document
                    else
                      @doc.to_xml(declaration: @declaration_mode == :default,
                                  expand_empty: false)
@@ -241,6 +250,56 @@ module Lutaml
             child != @doc.root &&
               !child.is_a?(Moxml::Text)
           end
+        end
+
+        # moxml's REXML adapter serializes every document-level
+        # Comment/PI before the root element (lib/moxml/adapter/rexml.rb),
+        # so an epilog comment or PI is emitted in the prolog and a
+        # document with residue after the root cannot use that path.
+        # moxml's own REXML formatter walks the document's children in
+        # order, so format such a document through it.
+        def rexml_document_residue?
+          @context.config.adapter_name == :rexml &&
+            document_node_after_root?
+        end
+
+        def document_node_after_root?
+          seen_root = false
+          @doc.children.any? do |child|
+            if child.is_a?(Moxml::Element)
+              seen_root = true
+              false
+            else
+              seen_root
+            end
+          end
+        end
+
+        def format_rexml_document
+          formatter = RexmlDocumentFormatter.new(
+            declaration: @declaration_mode == :default,
+            declaration_encoding: @context.config.default_encoding,
+            indentation: @context.config.default_indent || 2,
+            self_close_empty: false,
+            adapter: @context.config.adapter,
+          )
+          output = +""
+          formatter.write(@doc.native, output)
+          result = apply_document_line_ending(output.strip)
+          restore_document_entities(result)
+        end
+
+        def apply_document_line_ending(xml)
+          line_ending = @context.config.default_line_ending
+          return xml if line_ending == "\n" || !xml.include?("\n")
+
+          xml.gsub(/\r?\n/, line_ending)
+        end
+
+        def restore_document_entities(xml)
+          return xml unless @doc.entity_bearing?
+
+          @context.config.adapter.restore_entities(xml)
         end
 
         def resolve_target(element)
