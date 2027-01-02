@@ -236,7 +236,7 @@ module Lutaml
           value = entry[key]
           return value unless value.is_a?(LazyConstant)
 
-          cache = Lutaml::Context.local(RESOLVED_SLOT, {})
+          cache = Lutaml::Context.local(RESOLVED_SLOT) { {} }
           per_format = (cache[format] ||= {})
           return per_format[key] if per_format.key?(key)
 
