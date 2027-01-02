@@ -331,11 +331,25 @@ module Lutaml
   def self.warm_for_ractors!
     return nil unless Context.main?
 
+    # Apply the lenient XML namespace-validation setting on this
+    # (main) Ractor before workers spawn: the Moxml config snapshot
+    # workers seed from then carries :lenient, and no worker has to
+    # probe the XML engine stack itself.
+    Xml.configure_moxml! if defined?(Lutaml::Xml)
+
     seen = {}.compare_by_identity
     ractor_warm_namespaces.each do |namespace|
       warm_autoloads(namespace, seen, 3)
     end
     warm_adapters
+    # Register every lazy format type-serializer module on main: their
+    # constants and procs are main-Ractor objects a worker must not
+    # load itself.
+    Lutaml::Model::Type::Value.load_all_lazy_format_type_serializers!
+    # Resolve each format's adapter on main: a worker must not load an
+    # adapter file (Ruby 3.3 refuses require in a worker), and the
+    # detected adapter published here is the one workers reuse.
+    warm_format_adapters!
     Lutaml::Model::Config.refresh_shared_state!
     nil
   end
@@ -370,6 +384,24 @@ module Lutaml
     end
   end
   private_class_method :ractor_warm_namespaces
+
+  # Load and cache every registered format's adapter on the main
+  # Ractor. An unavailable optional engine is skipped: warm must not
+  # fail for formats a process does not use.
+  def self.warm_format_adapters!
+    Lutaml::Model::FormatRegistry.formats.each do |format|
+      warm_format_adapter(format)
+    end
+    nil
+  end
+  private_class_method :warm_format_adapters!
+
+  def self.warm_format_adapter(format)
+    Lutaml::Model::AdapterResolver.adapter_for(format)
+  rescue StandardError, LoadError
+    nil
+  end
+  private_class_method :warm_format_adapter
 
   # Resolve the autoload entries of `namespace` and of the namespaces
   # nested in it (classes included: `DeclarationPlan::ElementNode` sits

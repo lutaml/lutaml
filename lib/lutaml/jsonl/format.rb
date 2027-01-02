@@ -13,10 +13,11 @@ module Lutaml
   end
 end
 
+lazy = Lutaml::Model::FormatRegistry.method(:lazy_constant)
 Lutaml::Model::FormatRegistry.register(
   :jsonl,
-  mapping_class: Lutaml::Jsonl::Adapter::Mapping,
-  adapter_class: Lutaml::Jsonl::Adapter::StandardAdapter,
-  transformer: Lutaml::Jsonl::Adapter::Transform,
+  mapping_class: lazy.call("Lutaml::Jsonl::Adapter::Mapping"),
+  adapter_class: lazy.call("Lutaml::Jsonl::Adapter::StandardAdapter"),
+  transformer: lazy.call("Lutaml::Jsonl::Adapter::Transform"),
   key_value: true,
 )

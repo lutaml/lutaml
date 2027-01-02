@@ -45,10 +45,7 @@ module Lutaml
       # rules — attribute, derived/valid flags, and #765 group-skip —
       # keyed on the mapping's finalize version so late changes rebuild.
       # The loop body used to re-derive these per parsed instance.
-      # Concurrent::Map; class identity keys.
-      # Concurrent is required here (not at boot) so its first load never
-      # happens inside RubyGems' unresolved-tree resolution (see
-      # TransformationRegistry#initialize).
+      # Thread-safe map; class identity keys (no concurrent-ruby load).
       RULE_RECORDS =
         Lutaml::Model::RuntimeCompatibility::LazyConcurrentMap.new
 
@@ -1452,7 +1449,7 @@ _effective_register)
         per_class = store[model_class.object_id] # rubocop:disable Lint/HashCompareByIdentity
         unless per_class
           per_class = if Lutaml::Context.main?
-                        Concurrent::Map.new
+                        Lutaml::Model::RuntimeCompatibility::ThreadSafeMap.new
                       else
                         {}
                       end
@@ -1592,7 +1589,7 @@ _effective_register)
       # Rule records and dispatch for (model class, register), memoized on
       # the transform instance against the class mapping's
       # `rule_records_version` — the per-element path re-read the
-      # Concurrent::Map cache twice for every parsed element. A late
+      # thread-safe map cache twice for every parsed element. A late
       # mapping change bumps the version and rebuilds here; the transform
       # itself is dropped by `Transform.invalidate_for` on a mapping
       # reset. `mapping` is the class's own mapping: a named-mapping

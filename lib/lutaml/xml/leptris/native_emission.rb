@@ -818,6 +818,7 @@ module Lutaml
 
           def emission_descriptor_for(plan, register)
             plan[:emission_descriptor] ||= begin
+              require "leptris"
               require "leptris/xml/descriptor"
               ::Leptris::XML::Descriptor.build(**emission_tree_for(plan,
                                                                   register))

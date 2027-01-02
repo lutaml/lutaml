@@ -97,8 +97,11 @@ module Lutaml
           # and keeps the old detect-through behavior.
           configured = current[:configured_types][format]
           if configured
-            adapter = current[:resolved][format]
-            return adapter if adapter
+            adapter = resolve_lazy_adapter(current[:resolved][format])
+            if adapter
+              current[:resolved][format] = adapter
+              return adapter
+            end
 
             return load_and_cache(format, configured, current) if configured != FIXED_ADAPTER_TYPE
           end
@@ -295,13 +298,24 @@ module Lutaml
         # @param type_name [Symbol] the adapter type name
         # @return [Class] the adapter class
         def load_and_cache(format, type_name, current = state)
-          cached = current[:resolved][format]
-          return cached if cached
+          cached = resolve_lazy_adapter(current[:resolved][format])
+          if cached
+            current[:resolved][format] = cached
+            return cached
+          end
 
           adapter = load_adapter(format, type_name)
           current[:resolved][format] = adapter
           publish_state!
           adapter
+        end
+
+        # Resolve a lazy format component reference (a FormatRegistry
+        # LazyConstant) to its class; plain classes pass through.
+        def resolve_lazy_adapter(value)
+          return value unless value.is_a?(Lutaml::Model::FormatRegistry::LazyConstant)
+
+          value.call
         end
 
         # Load an adapter file and resolve to its class.
@@ -311,7 +325,8 @@ module Lutaml
         # @return [Class] the adapter class
         def load_adapter(format, type_name)
           if type_name == metadata.dig(format, :default)
-            fixed_class = metadata.dig(format, :fixed_class)
+            fixed_class = resolve_lazy_adapter(metadata.dig(format,
+                                                            :fixed_class))
             return fixed_class if fixed_class
           end
 
@@ -532,6 +547,9 @@ module Lutaml
         #
         # @return [Symbol] adapter type name
         def detect_xml_adapter
+          # Apply the lenient namespace setting before moxml's config is
+          # read; the setting is deferred from require time.
+          Lutaml::Xml.configure_moxml!
           # In a non-main Ractor moxml's per-Ractor capability probe
           # cannot run (Ruby < 3.4 refuses `require` there), so it
           # answers :broken and falls back to nokogiri, which then

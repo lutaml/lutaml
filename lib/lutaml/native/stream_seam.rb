@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "stringio"
-
 module Lutaml
   module Native
     # Ruby seam over the bundled extension's streaming lane
@@ -149,6 +147,7 @@ module Lutaml
 
       # Emit records to a String (convenience over `stream_emit`).
       def stream_emit_string(model_class, format, records, options = {})
+        require "stringio"
         sink = ::StringIO.new
         stream_emit(model_class, format, records, sink, options)
         output = sink.string
@@ -252,6 +251,7 @@ module Lutaml
           return NOT_HANDLED
         end
 
+        require "stringio"
         sink = ::StringIO.new
         begin
           stream_write(

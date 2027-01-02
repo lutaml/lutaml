@@ -148,6 +148,7 @@ module Lutaml
         # Whether moxml can load the named engine's adapter (the engine's
         # gem is installed and its adapter file requires cleanly).
         def engine_loads?(engine)
+          Lutaml::Xml.configure_moxml!
           Moxml.new(engine).config.adapter
           true
         rescue StandardError, LoadError

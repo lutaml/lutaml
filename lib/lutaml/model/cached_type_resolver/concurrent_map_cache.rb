@@ -3,15 +3,15 @@
 module Lutaml
   module Model
     class CachedTypeResolver
-      # Concurrent::Map-backed cache optimized for native Ruby runtimes.
+      # Thread-safe cache backend for native Ruby runtimes.
       #
-      # The value block runs outside an atomic compute section so nested type
+      # The value block runs outside the store update so nested type
       # resolution can re-enter the cache. Under concurrent misses, more than
       # one thread may compute; the first stored value wins.
       class ConcurrentMapCache
-        # Main Ractor: thread-safe Concurrent::Map. Worker Ractor: plain
-        # Hash owned by the Context-local resolver (never shared across
-        # Ractors), so workers never load or touch concurrent-ruby.
+        # Main Ractor: thread-safe pure-Ruby ThreadSafeMap. Worker Ractor:
+        # plain Hash owned by the Context-local resolver (never shared across
+        # Ractors). Neither path loads concurrent-ruby.
         def initialize(store: nil)
           @store = store || default_store
         end
@@ -57,8 +57,7 @@ module Lutaml
         def default_store
           return {} unless Lutaml::Context.main?
 
-          Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-          Concurrent::Map.new
+          Lutaml::Model::RuntimeCompatibility::ThreadSafeMap.new
         end
       end
     end

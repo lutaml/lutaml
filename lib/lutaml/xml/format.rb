@@ -7,7 +7,9 @@
 
 # Ensure base model is loaded
 
-# XML requires moxml for parsing
+# XML requires moxml for parsing. The gem's lazy load keeps Config,
+# Diagnostics/Precono and the adapter lane deferred on Ruby 3.4+; Ruby
+# < 3.4 preloads its global content itself (moxml.rb).
 require "moxml"
 
 module Lutaml
@@ -39,6 +41,7 @@ module Lutaml
     module Type
       autoload :ValueXmlMapping, "#{__dir__}/type/value_xml_mapping"
       autoload :Configurable, "#{__dir__}/type/configurable"
+      autoload :Serializers, "#{__dir__}/type/serializers"
     end
 
     # XML Serialization modules
@@ -116,7 +119,35 @@ module Lutaml
     # adapter name (#1224).
     #
     # @return [Symbol] a Moxml adapter name (:nokogiri, :leptris, ...)
+    # Namespace identifier validation:
+    # - URIs (http://..., urn:...) are valid namespace names per W3C XML
+    #   Namespaces (RFC 3986). URNs are first-class identifiers (RFC 8141).
+    # - Non-URI identifiers (e.g., FPIs like "-//OASIS//...") are also
+    #   accepted for compatibility, though not spec-compliant.
+    # Use lenient mode to support FPIs and non-standard identifiers.
+    #
+    # Deferred from require time: Moxml::Config.default probes the XML
+    # engines to pick its default adapter, which loads leptris, ffi,
+    # moxml's adapter lane and diagnostics — the whole XML engine stack
+    # — for every consumer that merely requires lutaml/model. Every
+    # Lutaml XML entry point calls this before constructing a Moxml
+    # context; the setting is applied once per Ractor. Main publishes
+    # the Moxml config snapshot so workers seeded after it inherit
+    # :lenient; Lutaml.warm_for_ractors! applies it on the main Ractor
+    # before workers spawn.
+    def self.configure_moxml!
+      runtime = Lutaml::Context.runtime
+      return nil if runtime.read(:__lutaml_moxml_configured__)
+
+      Moxml.configure do |config|
+        config.namespace_validation_mode = :lenient
+      end
+      runtime.write(:__lutaml_moxml_configured__, true)
+      nil
+    end
+
     def self.moxml_engine
+      configure_moxml!
       type = Lutaml::Model::Config.xml_adapter_type
       engine = if type.nil? || type == :moxml
                  Moxml::Config.default.adapter_name
@@ -154,6 +185,28 @@ module Lutaml
     autoload :BlankNamespace, "#{__dir__}/blank_namespace"
     autoload :EncodingNormalizer, "#{__dir__}/encoding_normalizer"
     autoload :W3c, "#{__dir__}/w3c"
+
+    # W3C symbol type names registered lazily at load: the W3c namespace
+    # module (and its XML type DSL) loads on the first reference to any
+    # W3C namespace/type, not on requiring lutaml/model.
+    W3C_TYPE_CLASS_NAMES = {
+      xml_lang: "Lutaml::Xml::W3c::XmlLangType",
+      xml_space: "Lutaml::Xml::W3c::XmlSpaceType",
+      xml_base: "Lutaml::Xml::W3c::XmlBaseType",
+      xml_id: "Lutaml::Xml::W3c::XmlIdType",
+      xsi_type: "Lutaml::Xml::W3c::XsiType",
+      xsi_nil: "Lutaml::Xml::W3c::XsiNil",
+      xsi_schema_location: "Lutaml::Xml::W3c::XsiSchemaLocationType",
+      xsi_no_namespace_schema_location:
+        "Lutaml::Xml::W3c::XsiNoNamespaceSchemaLocationType",
+      xlink_href: "Lutaml::Xml::W3c::XlinkHrefType",
+      xlink_type: "Lutaml::Xml::W3c::XlinkTypeAttrType",
+      xlink_role: "Lutaml::Xml::W3c::XlinkRoleType",
+      xlink_arcrole: "Lutaml::Xml::W3c::XlinkArcroleType",
+      xlink_title: "Lutaml::Xml::W3c::XlinkTitleType",
+      xlink_show: "Lutaml::Xml::W3c::XlinkShowType",
+      xlink_actuate: "Lutaml::Xml::W3c::XlinkActuateType",
+    }.freeze
     autoload :NamespaceResolutionStrategy,
              "#{__dir__}/namespace_resolution_strategy"
     autoload :NamespaceInheritanceStrategy,
@@ -203,13 +256,14 @@ module Lutaml
 end
 
 # Register XML format with the model's format registry
+lazy = Lutaml::Model::FormatRegistry.method(:lazy_constant)
 Lutaml::Model::FormatRegistry.register(
   :xml,
-  mapping_class: Lutaml::Xml::Mapping,
+  mapping_class: lazy.call("Lutaml::Xml::Mapping"),
   adapter_class: nil,
-  transformer: Lutaml::Xml::Transform,
-  adapter_loader: Lutaml::Xml::AdapterLoader,
-  castable_type: Lutaml::Xml::XmlElement,
+  transformer: lazy.call("Lutaml::Xml::Transform"),
+  adapter_loader: lazy.call("Lutaml::Xml::AdapterLoader"),
+  castable_type: lazy.call("Lutaml::Xml::XmlElement"),
   key_value: false,
   error_types: %w[
     Moxml::ParseError
@@ -302,8 +356,14 @@ if RUBY_ENGINE == "truffleruby"
 end
 
 # Register XML-specific attribute override warning names
-Lutaml::Model::Attribute.format_specific_warn_names.push(:element_order,
-                                                         :schema_location, :encoding, :doctype, :ordered?, :mixed?)
+Lutaml::Model::FormatRegistry.add_attribute_warn_names(
+  :element_order,
+  :schema_location,
+  :encoding,
+  :doctype,
+  :ordered?,
+  :mixed?,
+)
 
 # Prepend XML-specific Collection overrides (unwrapped collection handling for XML)
 require_relative "serialization/collection_ext"
@@ -311,9 +371,11 @@ Lutaml::Model::Collection.singleton_class.prepend(
   Lutaml::Xml::Serialization::CollectionExt,
 )
 
-# Register XML type serializers
-require_relative "type/serializers"
-Lutaml::Xml::Type::Serializers.register_all!
+# Register XML type serializers (loaded on the first XML lookup)
+Lutaml::Model::Type::Value.register_lazy_format_type_serializers(
+  :xml,
+  "Lutaml::Xml::Type::Serializers",
+)
 
 # Register XML schema methods (inside Schema.class_eval so the
 # defining blocks carry Schema's shareable module self for Ractor use).
@@ -355,19 +417,17 @@ Lutaml::Model::GlobalContext.register_format_registry(
   :xml, Lutaml::Xml::NamespaceClassRegistry.new
 )
 
-# Eagerly load W3C namespace definitions (has registration side effects)
-require_relative "w3c"
+# Register W3C symbol types lazily: resolving one of these symbols
+# loads the W3c module (whose own register_types! replaces the lazy
+# entries with the real classes). The eager W3c require was the last
+# load-time dependency on the XML namespace/type tree.
+Lutaml::Xml::W3C_TYPE_CLASS_NAMES.each do |symbol, class_name|
+  Lutaml::Model::Type.register(
+    symbol,
+    Lutaml::Model::TypeRegistry::LazyClass.new(class_name),
+  )
+end
 
 # Auto-detection is now handled lazily by AdapterResolver on first use.
 # No eager adapter selection at require time — libraries can configure
 # their preferred adapter before any XML operations occur.
-
-# Namespace identifier validation:
-# - URIs (http://..., urn:...) are valid namespace names per W3C XML
-#   Namespaces (RFC 3986). URNs are first-class identifiers (RFC 8141).
-# - Non-URI identifiers (e.g., FPIs like "-//OASIS//...") are also
-#   accepted for compatibility, though not spec-compliant.
-# Use lenient mode to support FPIs and non-standard identifiers.
-Moxml.configure do |config|
-  config.namespace_validation_mode = :lenient
-end

@@ -14,13 +14,14 @@ module Lutaml
   end
 end
 
+lazy = Lutaml::Model::FormatRegistry.method(:lazy_constant)
 Lutaml::Model::FormatRegistry.register(
   :yamls,
-  mapping_class: Lutaml::Yamls::Adapter::Mapping,
-  adapter_class: Lutaml::Yamls::Adapter::StandardAdapter,
-  transformer: Lutaml::Yamls::Adapter::Transform,
+  mapping_class: lazy.call("Lutaml::Yamls::Adapter::Mapping"),
+  adapter_class: lazy.call("Lutaml::Yamls::Adapter::StandardAdapter"),
+  transformer: lazy.call("Lutaml::Yamls::Adapter::Transform"),
   key_value: true,
-  adapter_loader: Lutaml::Yamls::AdapterLoader,
+  adapter_loader: lazy.call("Lutaml::Yamls::AdapterLoader"),
   adapter_options: {
     available: %i[standard yeptris],
     default: :standard,

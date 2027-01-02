@@ -165,9 +165,11 @@ is also skipped on non-MRI engines.
 Ruby 3.3 refuses `require` by an autoload in a non-main Ractor
 (`Ractor::UnsafeError`). Call `Lutaml.warm_for_ractors!` once in the main
 Ractor before spawning workers: it resolves every lazy autoload under
-`Lutaml::Model` and `Lutaml::Xml` (including the nested namespaces) on the
-main Ractor, so a worker never triggers an autoload. It is a no-op outside
-the main Ractor and safe to call repeatedly.
+`Lutaml::Model` and `Lutaml::Xml` (including the nested namespaces),
+registers the format type serializers and resolves each registered format's
+adapter on the main Ractor, so a worker never triggers an autoload or loads
+an adapter file. It is a no-op outside the main Ractor and safe to call
+repeatedly.
 
 [source,ruby]
 ----

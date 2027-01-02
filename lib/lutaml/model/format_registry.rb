@@ -10,7 +10,62 @@ module Lutaml
     #
     class FormatRegistry
       STATE_SLOT = :__lutaml_format_registry_state__
+      RESOLVED_SLOT = :__lutaml_format_registry_resolved__
       @shared_formats = Lutaml::Context.publish({})
+      @attribute_warn_names = []
+      @shared_attribute_warn_names = Lutaml::Context.publish([].freeze)
+
+      # A shareable lazy reference to a format component class by fully
+      # qualified constant name. Format entry files register their
+      # mapping, transformer, adapter and loader classes through this so
+      # requiring lutaml/model defines the format DSL without resolving
+      # (and loading) every format implementation. Accessors resolve on
+      # first use; frozen and self-contained so the published snapshot
+      # carries it to worker Ractors unchanged.
+      class LazyConstant
+        attr_reader :name
+
+        def initialize(name)
+          @name = name.to_s.freeze
+          freeze
+        end
+
+        def call
+          Object.const_get(@name)
+        end
+      end
+
+      def self.lazy_constant(name)
+        LazyConstant.new(name)
+      end
+
+      # Attribute names that warn when overridden. Kept here (not on
+      # Attribute) so format registration does not load the whole
+      # Attribute module at require time; Attribute seeds its list from
+      # these names on first load and later additions are forwarded.
+      def self.add_attribute_warn_name(name)
+        sym = name.to_sym
+        list = (@attribute_warn_names ||= [])
+        unless list.include?(sym)
+          list << sym
+          @shared_attribute_warn_names = Lutaml::Context.publish(list.dup)
+        end
+        if Lutaml::Context.main? &&
+            Lutaml::Model.const_defined?(:Attribute, false) &&
+            Lutaml::Model.autoload?(:Attribute).nil?
+          attr_list = ::Lutaml::Model::Attribute.format_specific_warn_names
+          attr_list.push(sym) unless attr_list.include?(sym)
+        end
+        sym
+      end
+
+      def self.add_attribute_warn_names(*names)
+        names.each { |name| add_attribute_warn_name(name) }
+      end
+
+      def self.attribute_warn_names
+        @shared_attribute_warn_names || [].freeze
+      end
 
       class << self
         # Register a new format with its associated components.
@@ -56,7 +111,7 @@ module Lutaml
           ::Lutaml::Model::Serialize.register_to_format_method(format)
           ::Lutaml::Model::Serialize.register_stream_methods(format) if stream_methods
 
-          ::Lutaml::Model::Attribute.format_specific_warn_names.push(:"to_#{format}")
+          ::Lutaml::Model::FormatRegistry.add_attribute_warn_name(:"to_#{format}")
 
           # Register adapter metadata with AdapterResolver
           if adapter_options
@@ -96,19 +151,19 @@ module Lutaml
         end
 
         def mappings_class_for(format)
-          registered_formats.dig(format, :mapping_class)
+          resolved_entry(format, :mapping_class)
         end
 
         def transformer_for(format)
-          registered_formats.dig(format, :transformer)
+          resolved_entry(format, :transformer)
         end
 
         def adapter_class_for(format)
-          registered_formats.dig(format, :adapter_class)
+          resolved_entry(format, :adapter_class)
         end
 
         def adapter_loader_for(format)
-          registered_formats.dig(format, :adapter_loader)
+          resolved_entry(format, :adapter_loader)
         end
 
         def adapter_options_for(format)
@@ -116,7 +171,7 @@ module Lutaml
         end
 
         def castable_type_for(format)
-          registered_formats.dig(format, :castable_type)
+          resolved_entry(format, :castable_type)
         end
 
         def formats
@@ -150,7 +205,12 @@ module Lutaml
         end
 
         def info(format)
-          registered_formats[format]
+          entry = registered_formats[format]
+          return nil unless entry
+
+          entry.each_with_object({}) do |(key, value), resolved|
+            resolved[key] = value.is_a?(LazyConstant) ? value.call : value
+          end
         end
 
         def all
@@ -164,6 +224,24 @@ module Lutaml
         end
 
         private
+
+        # Resolve a component entry from the per-Ractor format map. A
+        # lazy entry resolves once into a per-Ractor cache; the
+        # published entries stay frozen and shareable so every Ractor
+        # resolves from its own constant table.
+        def resolved_entry(format, key)
+          entry = registered_formats[format]
+          return nil unless entry
+
+          value = entry[key]
+          return value unless value.is_a?(LazyConstant)
+
+          cache = Lutaml::Context.local(RESOLVED_SLOT) { {} }
+          per_format = (cache[format] ||= {})
+          return per_format[key] if per_format.key?(key)
+
+          per_format[key] = value.call
+        end
 
         def registered_formats
           Lutaml::Context.local(STATE_SLOT) { @shared_formats.dup }
@@ -200,9 +278,10 @@ module Lutaml
           end
         end
 
-        # Derive a symbol adapter name from an adapter class.
+        # Derive a symbol adapter name from an adapter class or lazy
+        # class reference.
         #
-        # @param adapter_class [Class] e.g., Lutaml::Json::Adapter::StandardAdapter
+        # @param adapter_class [Class, LazyConstant] e.g., Lutaml::Json::Adapter::StandardAdapter
         # @return [Symbol] e.g., :standard
         def derive_adapter_name(adapter_class)
           name = adapter_class.name
@@ -243,12 +322,12 @@ module Lutaml
             raise ArgumentError, "Format cannot be empty"
           end
 
-          unless mapping_class.is_a?(Class)
+          unless mapping_class.is_a?(Class) || mapping_class.is_a?(LazyConstant)
             raise ArgumentError,
                   "mapping_class must be a Class, got #{mapping_class.class}"
           end
 
-          unless transformer.is_a?(Class)
+          unless transformer.is_a?(Class) || transformer.is_a?(LazyConstant)
             raise ArgumentError,
                   "transformer must be a Class, got #{transformer.class}"
           end

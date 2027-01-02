@@ -46,10 +46,10 @@ module Lutaml
       # Cache for resolve_for_child results.
       # Key: [child_class.object_id, parent_register] → Value: resolved register Symbol or nil.
       # Classes are singletons so object_id is stable for the process lifetime.
-      # Main Ractor: lazy Concurrent::Map (thread-safe across main threads).
+      # Main Ractor: thread-safe pure-Ruby ThreadSafeMap (no concurrent-ruby load).
       # Worker Ractors never touch it; they use Context.local plain Hashes.
       RESOLVE_CACHE =
-        Lutaml::Model::RuntimeCompatibility::LazyConcurrentMap.new
+        Lutaml::Model::RuntimeCompatibility::ThreadSafeMap.new
 
       WORKER_CACHE_SLOT = :__lutaml_register_resolve_cache__
 
@@ -92,8 +92,8 @@ module Lutaml
                                                           parent_register)
         end
 
-        # Read-first: Concurrent::Map#compute_if_absent takes the mutex
-        # on EVERY call, hits included — 1.35 M synchronized blocks per
+        # Read-first: a synchronized lookup takes the mutex on EVERY
+        # call, hits included — 1.35 M synchronized blocks per
         # ISO-13849 parse for answers that never change. The plain #[]
         # read is lock-free; nil is a valid cached answer, hence key?.
         # Nested maps: class → register → result. Every hop keys on a
@@ -104,7 +104,7 @@ module Lutaml
         return per_class[parent_register] if per_class&.key?(parent_register)
 
         per_class = RESOLVE_CACHE.compute_if_absent(child_class) do
-          Concurrent::Map.new
+          Lutaml::Model::RuntimeCompatibility::ThreadSafeMap.new
         end
         per_class.compute_if_absent(parent_register) do
           _resolve_for_child_uncached(child_class, parent_register)

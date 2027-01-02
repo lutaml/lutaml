@@ -115,7 +115,7 @@ module Lutaml
         contexts = {}
         @registry.each do |id, ctx|
           types = {}
-          ctx.registry.types.each do |name, value|
+          ctx.registry.raw_types.each do |name, value|
             shared = shareable_type_value(value)
             types[name.to_sym] = shared unless shared.nil?
           end

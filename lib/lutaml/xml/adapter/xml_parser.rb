@@ -14,6 +14,7 @@ module Lutaml
       # from its ENGINE_CONFIGS per serving engine.
       module XmlParser
         def parse(xml, options = {})
+          Lutaml::Xml.configure_moxml!
           parse_encoding = encoding(xml, options)
           raw_xml = xml
           xml = normalize_xml_for_parse(xml)

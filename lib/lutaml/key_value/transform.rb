@@ -208,7 +208,7 @@ module Lutaml
       # :scalar, :model, :child_map or :unmapped; child_rows is the child
       # model's own row set. A recursive model graph compiles as a
       # self-referential plan: child_rows may be the plan itself.
-      # Concurrent::Map — the RULE_RECORDS pattern.
+      # Thread-safe map — the RULE_RECORDS pattern.
       # Writes are idempotent (the same deterministic plan is computed),
       # so a lost race costs a duplicate build, never a wrong value.
       KV_GROUP_PLANS =
@@ -268,7 +268,8 @@ module Lutaml
             session&.each do |built_key, result|
               next unless built || (built == false && result == false)
 
-              KV_GROUP_PLANS.put_if_absent(built_key, result)
+              stored = KV_GROUP_PLANS.put_if_absent(built_key, result)
+              built = stored if built_key.equal?(key)
             end
           end
         end
@@ -309,6 +310,7 @@ module Lutaml
                 "map_unmapped target :#{unmapped_target} is not a " \
                 "declared attribute of #{model_class}"
         end
+        context = Lutaml::Model::GlobalContext.context(register)
         mapping.mappings(register).each do |rule|
           value_poly = kv_value_polymorphic_config(rule)
           return false if value_poly.equal?(UNSUPPORTED_POLYMORPHIC)
@@ -347,8 +349,7 @@ module Lutaml
             type < Lutaml::Model::Type::Value
           return false if attr.polymorphic? && !polymorphic_scalar &&
             value_poly.nil?
-          return false if Lutaml::Model::GlobalContext.context(register)
-            .substitution_for(type).any?
+          return false if context.substitution_for(type).any?
 
           if rule.root_mapping?
             # Compiled root-mapping row: the whole document is the keyed
@@ -405,7 +406,7 @@ module Lutaml
 
             # child_register rides the row: the plan was BUILT under it,
             # and rebuilding the resolution per model row per document
-            # cost a Concurrent::Map hop each time (TODO.perf 14). The
+            # cost a cache hop each time (TODO.perf 14). The
             # seventh slot is the row's polymorphic dispatch, if any: a
             # rule-level value map (`ValuePolymorphic`, whose discriminator
             # is a field of each child object and whose unmapped/missing

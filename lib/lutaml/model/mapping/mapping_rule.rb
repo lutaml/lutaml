@@ -510,7 +510,7 @@ context = nil, pre_cast: false)
       # that class's attribute, or nil when only a casting writer
       # exists (custom writers, reflective names, enum shorthands).
       # Class-level because mapping rules may be frozen (see the
-      # name-string note above TRANSFORM_DISPATCH). Concurrent::Map —
+      # name-string note above TRANSFORM_DISPATCH). Thread-safe map —
       # writes are idempotent (the same verdict is recomputed).
       PARSED_ASSIGN_WRITERS =
         Lutaml::Model::RuntimeCompatibility::LazyConcurrentMap.new

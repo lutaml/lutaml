@@ -113,10 +113,10 @@ module Lutaml
 
       def initialize
         # The main Ractor shares caches across Ruby threads, so it uses
-        # Concurrent::Map (loaded lazily, never at boot). Worker Ractors
-        # own their registry through Context.local and use plain Hashes,
-        # harmonizing with the Context-local worker caches elsewhere in
-        # the library and avoiding concurrent-ruby in workers entirely.
+        # the pure-Ruby ThreadSafeMap (never loads concurrent-ruby).
+        # Worker Ractors own their registry through Context.local and use
+        # plain Hashes, harmonizing with the Context-local worker caches
+        # elsewhere in the library.
         @transformations = {} # Cache for transformation instances (mutex-protected for cycle detection)
         @mappings = new_cache_map
         # Lock-free hit table for the base (no named mapping) lookup:
@@ -239,21 +239,20 @@ module Lutaml
         mapping
       end
 
-      # Main Ractor: thread-safe Concurrent::Map. Worker Ractor: plain
-      # Hash (Context-local registry, never shared across Ractors).
+      # Main Ractor: thread-safe pure-Ruby ThreadSafeMap (never loads
+      # concurrent-ruby). Worker Ractor: plain Hash (Context-local
+      # registry, never shared across Ractors).
       def new_cache_map
         return {} unless Lutaml::Context.main?
 
-        Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-        ::Concurrent::Map.new
+        Lutaml::Model::RuntimeCompatibility::ThreadSafeMap.new
       end
 
       # Inner cache level container matching the outer map's engine.
       def new_inner_map
         return {} unless Lutaml::Context.main?
 
-        Lutaml::Model::RuntimeCompatibility.require_native("concurrent")
-        ::Concurrent::Map.new
+        Lutaml::Model::RuntimeCompatibility::ThreadSafeMap.new
       end
 
       # Clear all cached data (transformations and mappings).

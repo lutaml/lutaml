@@ -12,17 +12,9 @@ module Lutaml
   module Json
     class Error < StandardError; end
 
-    require_relative "adapter"
-    require_relative "adapter/document"
-    require_relative "adapter/mapping"
-    require_relative "adapter/mapping_rule"
-    require_relative "adapter/transform"
-    require_relative "adapter/standard_adapter"
-    Lutaml::Model::RuntimeCompatibility.require_native(
-      "#{__dir__}/adapter/oj_adapter",
-      "#{__dir__}/adapter/multi_json_adapter",
-    )
-    require_relative "schema"
+    autoload :Adapter, "#{__dir__}/adapter"
+    autoload :Schema, "#{__dir__}/schema"
+    autoload :Type, "#{__dir__}/type"
 
     # Convenience aliases for common classes at the module level
     # Allows Lutaml::Json::Mapping to resolve to Lutaml::Json::Adapter::Mapping
@@ -49,11 +41,12 @@ module Lutaml
   end
 end
 
+lazy = Lutaml::Model::FormatRegistry.method(:lazy_constant)
 Lutaml::Model::FormatRegistry.register(
   :json,
-  mapping_class: Lutaml::Json::Adapter::Mapping,
-  adapter_class: Lutaml::Json::Adapter::StandardAdapter,
-  transformer: Lutaml::Json::Adapter::Transform,
+  mapping_class: lazy.call("Lutaml::Json::Adapter::Mapping"),
+  adapter_class: lazy.call("Lutaml::Json::Adapter::StandardAdapter"),
+  transformer: lazy.call("Lutaml::Json::Adapter::Transform"),
   key_value: true,
   adapter_options: {
     available: %i[standard standard_json multi_json oj yeptris],
@@ -61,5 +54,7 @@ Lutaml::Model::FormatRegistry.register(
   },
 )
 
-require_relative "type/serializers"
-Lutaml::Json::Type::Serializers.register_all!
+Lutaml::Model::Type::Value.register_lazy_format_type_serializers(
+  :json,
+  "Lutaml::Json::Type::Serializers",
+)

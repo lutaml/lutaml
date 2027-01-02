@@ -47,6 +47,7 @@ module Lutaml
         # there is nothing to pre-load here.
         return if type_name.to_sym == :moxml
 
+        Lutaml::Xml.configure_moxml!
         Moxml::Adapter.load(type_name)
       rescue LoadError => e
         raise Lutaml::Model::UnknownAdapterTypeError.new("xml",

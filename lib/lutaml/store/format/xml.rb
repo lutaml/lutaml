@@ -26,6 +26,7 @@ module Lutaml
         end
 
         def deserialize_many(data, model_class)
+          Lutaml::Xml.configure_moxml!
           doc = Moxml.parse(data)
           doc.root.children.select(&:element?).map do |child|
             model_class.from_xml(child.to_xml)
