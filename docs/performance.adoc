@@ -23,6 +23,24 @@ For cross-tool comparisons of LutaML against external XML/model tooling, with
 correctness/fidelity gates and committed raw results, see
 link:competitive-benchmark.adoc[Competitive benchmarks].
 
+For phase-level profiling of representative JSON/YAML/TOML/Hash/XML/LML/RDF
+workloads (plan compile, parse, hydrate, model walk, serialize, allocations,
+RSS, fresh-process first use, and optional allocation-site/method-call
+evidence), run:
+
+[source,sh]
+----
+bundle exec ruby benchmark/competitive/profile_phases.rb \
+  --output-dir /tmp/lutaml-phases --samples 3
+bundle exec rake performance:phases
+----
+
+The latest bottleneck ranking, measured evidence, and optimization
+recommendations are in link:sota-performance-report.adoc[SOTA performance
+report]; the scorecard and target methodology are documented in
+link:competitive-benchmark.adoc[Competitive benchmarks] and
+`benchmark/competitive/README.adoc`.
+
 == Lanes and thresholds
 
 * The native key-value plan lane is selected automatically when the bundled

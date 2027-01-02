@@ -64,6 +64,10 @@ def run_samples(warmup: int, samples: int, func):
 def run_cli(cmd: list[str], cwd: str | None = None, timeout: int = 240):
     cpu0 = children_cpu_time()
     wall0 = time.perf_counter()
+    env = os.environ.copy()
+    bin_dir = str(Path(sys.executable).parent)
+    if bin_dir not in env.get("PATH", "").split(os.pathsep):
+        env["PATH"] = bin_dir + os.pathsep + env.get("PATH", "")
     try:
         proc = subprocess.run(
             cmd,
@@ -72,6 +76,7 @@ def run_cli(cmd: list[str], cwd: str | None = None, timeout: int = 240):
             text=True,
             timeout=timeout,
             check=False,
+            env=env,
         )
     except subprocess.TimeoutExpired as exc:
         return {

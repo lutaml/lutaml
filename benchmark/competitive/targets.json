@@ -1,0 +1,291 @@
+{
+  "schema": "lutaml-sota-targets-v1",
+  "methodology": "Floor = the minimum competitive bar for the current release line; stretch = the SOTA target. Deterministic targets use Ruby allocation counts (total_allocated_objects), loaded feature/file counts, or per-unit allocations divided by the fixture's known element/object count, so they do not depend on CPU speed or host load. Ratio targets divide a LutaML case metric by a raw parser/serializer baseline (or a peer runtime lane) measured in the same run, so host load largely cancels; absolute wall times are deliberately not used as targets because shared hosts vary. Raw baselines are engine floors without schema binding, not equivalent work: ratio targets bound orchestration overhead while allocation targets carry the main SOTA bar. A target whose case/lane was not run (for example competitors unavailable without setup_competitors.sh, or the Rust lane without a built worker) reports no_data and is never estimated. Targets are aspirational and may report below_floor; the per-row status is the finding, not a gate that fails the run. External workload targets (ISO 10303 part41/SRL) evaluate wall time and peak process-tree RSS measured from the MXG build report/log or a live RSS-monitored staged build; they report no_data when those external artifacts are absent, and the harness prints the exact commands to obtain them.",
+  "targets": [
+    {
+      "id": "xml-features-parse-allocs",
+      "suite": "xml",
+      "case_id": "xml/lutaml-ruby-leptris/features/parse",
+      "metric": "median_allocs",
+      "floor": 1800,
+      "stretch": 1200,
+      "unit": "allocations",
+      "basis": "features.xml parse (15 elements, mixed content, residue): floor = no regression beyond current gap; stretch = beat the Nokogiri adapter lane."
+    },
+    {
+      "id": "xml-niso-parse-allocs",
+      "suite": "xml",
+      "case_id": "xml/lutaml-ruby-leptris/niso_sts/parse",
+      "metric": "median_allocs",
+      "floor": 24000,
+      "stretch": 18000,
+      "unit": "allocations",
+      "basis": "NISO STS-like 60.8 KB parse (440 elements): stretch = below the Nokogiri adapter lane's allocation count."
+    },
+    {
+      "id": "xml-oscal-parse-allocs",
+      "suite": "xml",
+      "case_id": "xml/lutaml-ruby-leptris/oscal_catalog/parse",
+      "metric": "median_allocs",
+      "floor": 80000,
+      "stretch": 60000,
+      "unit": "allocations",
+      "basis": "OSCAL catalog-like 82.7 KB parse: stretch = below the Nokogiri adapter lane's allocation count."
+    },
+    {
+      "id": "xml-ubl-parse-allocs",
+      "suite": "xml",
+      "case_id": "xml/lutaml-ruby-leptris/ubl_invoice/parse",
+      "metric": "median_allocs",
+      "floor": 155000,
+      "stretch": 120000,
+      "unit": "allocations",
+      "basis": "UBL invoice-like 95.9 KB parse: stretch = below the Nokogiri adapter lane's allocation count."
+    },
+    {
+      "id": "xml-niso-parse-cpu-vs-raw-leptris",
+      "suite": "xml",
+      "case_id": "xml/lutaml-ruby-leptris/niso_sts/parse",
+      "baseline_case_id": "xml/raw-leptris/niso_sts/parse",
+      "metric": "median_cpu_ms",
+      "ratio": true,
+      "floor": 80,
+      "stretch": 25,
+      "basis": "Same-run ratio of model-binding parse CPU to raw leptris engine parse CPU; raw parse allocates no model objects, so this bounds orchestration overhead."
+    },
+    {
+      "id": "formats-xml-clean-medium-parse-allocs",
+      "suite": "formats",
+      "case_id": "formats/lutaml-ruby-leptris/xml/medium/parse",
+      "metric": "median_allocs",
+      "divisor": 637,
+      "floor": 20,
+      "stretch": 8,
+      "unit": "allocations per element",
+      "basis": "Clean XML medium fixture (637 elements) model binding parse; per-element budget independent of machine speed."
+    },
+    {
+      "id": "formats-json-medium-parse-allocs-native",
+      "suite": "formats",
+      "case_id": "formats/lutaml-ruby-kv-auto/json/medium/parse",
+      "metric": "median_allocs",
+      "divisor": 637,
+      "floor": 4,
+      "stretch": 2,
+      "unit": "allocations per model object",
+      "basis": "JSON medium fixture (637 model objects) native KV auto parse; per-object budget."
+    },
+    {
+      "id": "formats-json-medium-parse-allocs-ruby",
+      "suite": "formats",
+      "case_id": "formats/lutaml-ruby-kv-ruby/json/medium/parse",
+      "metric": "median_allocs",
+      "divisor": 637,
+      "floor": 14,
+      "stretch": 6,
+      "unit": "allocations per model object",
+      "basis": "JSON medium fixture (637 model objects) pure-Ruby KV lane parse; per-object budget."
+    },
+    {
+      "id": "formats-json-medium-parse-cpu-vs-stdlib",
+      "suite": "formats",
+      "case_id": "formats/lutaml-ruby-kv-auto/json/medium/parse",
+      "baseline_case_id": "formats/raw-stdlib_json/json/medium/parse",
+      "metric": "median_cpu_ms",
+      "ratio": true,
+      "floor": 60,
+      "stretch": 25,
+      "basis": "Same-run ratio of LutaML JSON model-binding parse CPU to raw stdlib JSON.parse CPU (engine floor without model objects)."
+    },
+    {
+      "id": "formats-yaml-medium-parse-allocs",
+      "suite": "formats",
+      "case_id": "formats/lutaml-ruby-kv-auto/yaml/medium/parse",
+      "metric": "median_allocs",
+      "divisor": 637,
+      "floor": 14,
+      "stretch": 8,
+      "unit": "allocations per model object",
+      "basis": "YAML medium fixture auto lane parse; includes the YAML engine's own allocations."
+    },
+    {
+      "id": "formats-toml-medium-parse-allocs",
+      "suite": "formats",
+      "case_id": "formats/lutaml-ruby-kv-auto/toml/medium/parse",
+      "metric": "median_allocs",
+      "divisor": 637,
+      "floor": 12,
+      "stretch": 6,
+      "unit": "allocations per model object",
+      "basis": "TOML medium fixture auto lane parse; includes the TOML engine's own allocations."
+    },
+    {
+      "id": "formats-turtle-medium-parse-cpu-vs-raw",
+      "suite": "formats",
+      "case_id": "formats/lutaml-ruby-turtle/turtle/medium/parse",
+      "baseline_case_id": "formats/raw-rdf_turtle/turtle/medium/parse",
+      "metric": "median_cpu_ms",
+      "ratio": true,
+      "floor": 1.5,
+      "stretch": 1.2,
+      "basis": "Same-run ratio of LutaML Turtle parse CPU to raw RDF::Turtle parse CPU; the RDF engine dominates this workload."
+    },
+    {
+      "id": "formats-turtle-medium-parse-allocs",
+      "suite": "formats",
+      "case_id": "formats/lutaml-ruby-turtle/turtle/medium/parse",
+      "metric": "median_allocs",
+      "divisor": 204,
+      "floor": 200,
+      "stretch": 120,
+      "unit": "allocations per RDF statement",
+      "basis": "Turtle medium fixture (204 statements) parse allocations per statement; the RDF graph reader allocates the bulk."
+    },
+    {
+      "id": "lml-parse-validate-cpu-vs-rust",
+      "suite": "multilang",
+      "case_id": "multilang/lutaml-ruby-lml/parse_validate",
+      "baseline_case_id": "multilang/lutaml-rust/parse_validate",
+      "metric": "median_cpu_ms",
+      "ratio": true,
+      "floor": 4,
+      "stretch": 1.5,
+      "basis": "Same-run ratio of LML Ruby parse+validate CPU to the lutaml-rs lane; no_data when the Rust worker is not built."
+    },
+    {
+      "id": "lml-compile-cpu-vs-rust",
+      "suite": "multilang",
+      "case_id": "multilang/lutaml-ruby-lml/compile",
+      "baseline_case_id": "multilang/lutaml-rust/compile",
+      "metric": "median_cpu_ms",
+      "ratio": true,
+      "floor": 50,
+      "stretch": 10,
+      "basis": "Same-run ratio of LML compile CPU to the lutaml-rs lane."
+    },
+    {
+      "id": "lml-startup-wall-vs-rust",
+      "suite": "multilang",
+      "case_id": "multilang/startup/lutaml-ruby-lml",
+      "baseline_case_id": "multilang/startup/lutaml-rust",
+      "metric": "median_wall_ms",
+      "ratio": true,
+      "floor": 150,
+      "stretch": 30,
+      "basis": "Same-run fresh-process startup wall ratio (Ruby LML require vs lutaml-rs); wall includes interpreter boot and host load."
+    },
+    {
+      "id": "startup-lutaml-model-features",
+      "suite": "loads",
+      "load_target": "lutaml/model",
+      "metric": "median_features",
+      "floor": 300,
+      "stretch": 150,
+      "unit": "loaded features",
+      "basis": "Files loaded by require \"lutaml/model\"; deterministic per bundle and captures eager require-graph bloat."
+    },
+    {
+      "id": "startup-lutaml-model-allocs",
+      "suite": "loads",
+      "load_target": "lutaml/model",
+      "metric": "median_require_allocs",
+      "floor": 80000,
+      "stretch": 40000,
+      "unit": "allocations",
+      "basis": "Ruby objects allocated while requiring lutaml/model (fresh process); deterministic per bundle."
+    },
+    {
+      "id": "startup-lutaml-model-cpu-vs-leptris",
+      "suite": "loads",
+      "load_target": "lutaml/model",
+      "baseline_load_target": "leptris",
+      "metric": "median_require_cpu_ms",
+      "ratio": true,
+      "floor": 6,
+      "stretch": 3,
+      "basis": "Same-run ratio of require CPU for lutaml/model to require CPU for the leptris gem; bounds the library's own require graph."
+    },
+    {
+      "id": "formats-json-medium-emit-allocs",
+      "suite": "formats",
+      "case_id": "formats/lutaml-ruby-kv-auto/json/medium/serialize",
+      "metric": "median_allocs",
+      "floor": 20,
+      "stretch": 4,
+      "unit": "allocations",
+      "basis": "Native fused JSON emission of the 18 KB medium fixture; measured 4 Ruby objects allocated per emit."
+    },
+    {
+      "id": "formats-xml-clean-medium-emit-allocs",
+      "suite": "formats",
+      "case_id": "formats/lutaml-ruby-leptris/xml/medium/serialize",
+      "metric": "median_allocs",
+      "divisor": 637,
+      "floor": 2,
+      "stretch": 1.2,
+      "unit": "allocations per element",
+      "basis": "Clean XML medium fixture (637 elements) model-binding emit via the plan/native lane."
+    },
+    {
+      "id": "formats-turtle-medium-emit-allocs",
+      "suite": "formats",
+      "case_id": "formats/lutaml-ruby-turtle/turtle/medium/serialize",
+      "metric": "median_allocs",
+      "divisor": 204,
+      "floor": 300,
+      "stretch": 180,
+      "unit": "allocations per RDF statement",
+      "basis": "Turtle medium fixture (204 statements) emit (graph construction plus RDF::Turtle writer)."
+    },
+    {
+      "id": "lml-parse-validate-allocs",
+      "suite": "multilang",
+      "case_id": "multilang/lutaml-ruby-lml/parse_validate",
+      "metric": "median_allocs",
+      "floor": 500,
+      "stretch": 250,
+      "unit": "allocations",
+      "basis": "LML Ruby parse+validate of the publication fixture (495 bytes)."
+    },
+    {
+      "id": "lml-compile-allocs",
+      "suite": "multilang",
+      "case_id": "multilang/lutaml-ruby-lml/compile",
+      "metric": "median_allocs",
+      "floor": 30000,
+      "stretch": 15000,
+      "unit": "allocations",
+      "basis": "LML Ruby compile of publication.lml (1,657 bytes); warm compile (first compile adds grammar/autoload work)."
+    },
+    {
+      "id": "iso10303-part41-wall",
+      "suite": "iso10303",
+      "external_workload": "iso10303-part41",
+      "metric": "wall_s",
+      "floor": 60.0,
+      "stretch": 30.0,
+      "unit": "s",
+      "basis": "Owner target from metanorma/mxg#133 (next-graph t2b): the full ISO 10303 part41 staged build must complete in under 1 minute wall time. Current baseline: 721.79 s real (isolate-41.log) / 718.32 s report duration on a loaded host; an 89-line source expands to a 93,311-line/1.2 MB preprocessed document, 5.28 MB semantic XML, 13.14 MB presentation XML, and 5.1 MB HTML. Breakdown: parse 66.5 s, attach 31.6 s, part-html 465.1 s (semantic 126.3 s, presentation 292.6 s, html 26.2 s), schema-docs-html 70.6 s, preprocess 2.9 s."
+    },
+    {
+      "id": "iso10303-part41-peak-rss",
+      "suite": "iso10303",
+      "external_workload": "iso10303-part41",
+      "metric": "peak_rss_gb",
+      "floor": 4.5,
+      "stretch": 3.0,
+      "unit": "GB",
+      "basis": "Streaming/memory ceiling for the part41 staged build. Current baseline: 4.29 GB max RSS (4,287,332,352 bytes, /usr/bin/time -l in isolate-41.log); step peaks in the isolate report reach 4.19 GB (part-html) and 4.18 GB (schema-docs-html). Metric uses decimal GB (bytes / 1e9)."
+    },
+    {
+      "id": "iso10303-srl-peak-rss",
+      "suite": "iso10303",
+      "external_workload": "iso10303-srl",
+      "metric": "peak_rss_gb",
+      "floor": 8.0,
+      "stretch": 6.0,
+      "unit": "GB",
+      "basis": "Owner target from metanorma/mxg#133 (next-graph t2b): the full SRL build (43 descriptors) must stay at or below 8 GB RSS. Current reported worker RSS is ~10.3 GB; the target is evaluated only from a measured full-SRL peak artifact (ISO10303_SRL_PEAK_JSON or --iso10303-run-srl) and reports no_data otherwise."
+    }
+  ]
+}

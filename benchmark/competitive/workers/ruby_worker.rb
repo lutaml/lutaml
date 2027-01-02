@@ -914,6 +914,174 @@ module CompetitiveBenchRubyWorker
     { "name" => name, "passed" => passed, "expected" => expected, "actual" => actual }
   end
 
+  # ------------------------------------------------------- raw baselines
+
+  def load_format_support
+    require_relative "../lib/format_fixtures"
+    require_relative "../lib/baselines"
+  end
+
+  def repository_facts_from_object(object)
+    hash = object.to_hash
+    hash = JSON.parse(JSON.generate(hash))
+    CompetitiveBench::FormatFixtures.repository_facts(
+      CompetitiveBench::FormatFixtures.normalize_repository_data(hash),
+    )
+  rescue StandardError
+    {}
+  end
+
+  def format_object_facts(format, object)
+    if format == "turtle"
+      CompetitiveBench::FormatFixtures.concept_facts(object)
+    else
+      repository_facts_from_object(object)
+    end
+  end
+
+  def run_raw_xml_case(spec, scratch_dir)
+    load_format_support
+    baselines = CompetitiveBench::Baselines
+    engine = spec.fetch("engine")
+    path = spec.fetch("fixture_path")
+    input = File.read(path, encoding: "UTF-8")
+    op = spec.fetch("operation")
+    samples = Integer(spec.fetch("samples", 3))
+    warmup = Integer(spec.fetch("warmup", 1))
+    doc = baselines.parse_xml_raw(engine, input)
+
+    block = case op
+            when "raw_parse" then -> { baselines.parse_xml_raw(engine, input) }
+            when "raw_serialize" then -> { baselines.emit_xml_raw(engine, doc) }
+            else raise ArgumentError, "unknown raw XML operation #{op.inspect}"
+            end
+    rows, last = run_samples(warmup: warmup, samples: samples, &block)
+    output = op == "raw_serialize" ? last.to_s : nil
+    output_path = nil
+    if output
+      output_path = File.join(scratch_dir, "#{safe_id(spec)}.out.xml")
+      File.write(output_path, output)
+    end
+    facts = baselines.xml_raw_facts(engine, op == "raw_parse" ? last : doc)
+    {
+      "id" => spec.fetch("id"),
+      "status" => "ok",
+      "metrics" => {
+        "samples" => rows,
+        "peak_rss_kb" => peak_rss_kb,
+        "input_bytes" => input.bytesize,
+        "output_bytes" => output&.bytesize,
+        "output_sha256" => output ? Digest::SHA256.hexdigest(output) : nil,
+      },
+      "facts" => facts,
+      "artifacts" => output_path ? { "output_path" => output_path } : {},
+      "gates" => [],
+      "unsupported" => [],
+    }
+  rescue StandardError => e
+    failed_case(spec, e)
+  end
+
+  def run_format_case(spec, scratch_dir)
+    load_format_support
+    baselines = CompetitiveBench::Baselines
+    fixtures = CompetitiveBench::FormatFixtures
+    fmt = spec.fetch("format")
+    scale = spec.fetch("scale")
+    lane_kind = spec.fetch("lane_kind")
+    op = spec.fetch("operation")
+    samples = Integer(spec.fetch("samples", 3))
+    warmup = Integer(spec.fetch("warmup", 1))
+    fixture_path = spec["fixture_path"]
+    source_text = fixture_path ? File.read(fixture_path, encoding: "UTF-8") : nil
+
+    if lane_kind == "lutaml"
+      require_relative "../models/rdf_models" if fmt == "turtle"
+      model = fmt == "turtle" ? CompetitiveBench::RdfModels::Concept :
+        CompetitiveBench::KvModels::Repository
+      if fmt == "xml"
+        configure_xml_adapter(spec.fetch("adapter"))
+        configure_kv_lane("auto")
+      else
+        configure_kv_lane(spec["native_lane"] == "ruby" ? "ruby" : "auto")
+      end
+      source = fmt == "hash" ? fixtures.repository_data(scale) : source_text
+      object = model.public_send(:"from_#{fmt}", source)
+      block = case op
+              when "parse" then -> { model.public_send(:"from_#{fmt}", source) }
+              when "serialize" then -> { model.public_send(:"to_#{fmt}", object) }
+              when "roundtrip" then lambda {
+                parsed = model.public_send(:"from_#{fmt}", source)
+                model.public_send(:"to_#{fmt}", parsed)
+              }
+              else raise ArgumentError, "unknown format operation #{op.inspect}"
+              end
+      rows, last = run_samples(warmup: warmup, samples: samples, &block)
+      parsed_object = case op
+                      when "parse" then last
+                      when "serialize" then object
+                      when "roundtrip" then model.public_send(:"from_#{fmt}", source)
+                      end
+      facts = format_object_facts(fmt, parsed_object)
+      output = %w[serialize roundtrip].include?(op) ? last : nil
+    else
+      engine = spec.fetch("engine")
+      if fmt == "xml"
+        doc = baselines.parse_xml_raw(engine, source_text)
+        block = if op == "raw_parse"
+                  -> { baselines.parse_xml_raw(engine, source_text) }
+                else
+                  -> { baselines.emit_xml_raw(engine, doc) }
+                end
+        rows, last = run_samples(warmup: warmup, samples: samples, &block)
+        facts = baselines.xml_raw_facts(engine, op == "raw_parse" ? last : doc)
+        output = op == "raw_parse" ? nil : last.to_s
+      else
+        parsed = baselines.parse_kv(engine, fmt, source_text)
+        block = if op == "raw_parse"
+                  -> { baselines.parse_kv(engine, fmt, source_text) }
+                else
+                  -> { baselines.dump_kv(engine, fmt, parsed) }
+                end
+        rows, last = run_samples(warmup: warmup, samples: samples, &block)
+        facts = if fmt == "turtle"
+                  baselines.turtle_graph_facts(op == "raw_parse" ? last : parsed)
+                else
+                  data = op == "raw_parse" ? last : parsed
+                  fixtures.repository_facts(fixtures.normalize_repository_data(data))
+                end
+        output = op == "raw_parse" ? nil : last.to_s
+      end
+    end
+
+    output_bytes = output.is_a?(String) ? output.bytesize : nil
+    output_sha = output.is_a?(String) ? Digest::SHA256.hexdigest(output) : nil
+    artifacts = {}
+    if output.is_a?(String)
+      ext = fixtures.extension(fmt) || "txt"
+      output_path = File.join(scratch_dir, "#{safe_id(spec)}.out.#{ext}")
+      File.write(output_path, output)
+      artifacts["output_path"] = output_path
+    end
+    {
+      "id" => spec.fetch("id"),
+      "status" => "ok",
+      "metrics" => {
+        "samples" => rows,
+        "peak_rss_kb" => peak_rss_kb,
+        "input_bytes" => source_text ? source_text.bytesize : JSON.generate(fixtures.repository_data(scale)).bytesize,
+        "output_bytes" => output_bytes,
+        "output_sha256" => output_sha,
+      },
+      "facts" => facts,
+      "artifacts" => artifacts,
+      "gates" => [],
+      "unsupported" => [],
+    }
+  rescue StandardError => e
+    failed_case(spec, e)
+  end
+
   # ------------------------------------------------------------------- main
 
   def run(job)
@@ -933,6 +1101,8 @@ module CompetitiveBenchRubyWorker
   def dispatch(spec, scratch_dir)
     case spec.fetch("kind")
     when "xml" then run_xml_case(spec, scratch_dir)
+    when "raw_xml" then run_raw_xml_case(spec, scratch_dir)
+    when "format" then run_format_case(spec, scratch_dir)
     when "lml" then run_lml_case(spec, scratch_dir)
     when "standards" then run_standards_case(spec, scratch_dir)
     else

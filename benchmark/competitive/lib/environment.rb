@@ -30,12 +30,48 @@ module CompetitiveBench
         "memory_bytes" => memory_bytes,
         "ruby" => ruby_info,
         "gems" => gem_versions,
+        "ruby_native" => native_info(probe_timeout),
         "git" => git_info(probe_timeout),
         "python" => python_info(options[:python], probe_timeout),
         "node" => node_info(options[:node], options[:node_modules], probe_timeout),
         "rust" => rust_info(options[:rust_worker], probe_timeout),
         "load_average" => load_average,
       }
+    end
+
+    # Probe the bundled native extension in a child process (the parent may
+    # load Lutaml before the extension appears, and a probe must never
+    # perturb the harness process). Reports the KV/XML plan capabilities.
+    def native_info(timeout)
+      code = <<~RUBY
+        require "json"
+        require "lutaml/model"
+        puts JSON.generate({
+          "loaded" => Lutaml::Native.extension_loaded?,
+          "version" => Lutaml::Native.extension_version,
+          "kv_plan" => Lutaml::Native.plan_path_compatible?,
+          "xml_plan" => Lutaml::Native.xml_plan_compatible?,
+          "capabilities" => Lutaml::Native.native_capabilities.map(&:to_s),
+          "load_error" => Lutaml::Native.extension_load_error&.message,
+        })
+      RUBY
+      res = Subprocess.run(
+        [RbConfig.ruby, "-I", File.join(REPO_ROOT, "lib"), "-e", code],
+        timeout: timeout,
+      )
+      if res.success?
+        parsed = JSON.parse(res.stdout.lines.last.to_s)
+        parsed["probe_command"] = "ruby -Ilib -e <native extension probe>"
+        parsed
+      else
+        {
+          "loaded" => false,
+          "error" => failure_message(res),
+          "probe_command" => "ruby -Ilib -e <native extension probe>",
+        }
+      end
+    rescue StandardError => e
+      { "loaded" => false, "error" => "#{e.class}: #{e.message}" }
     end
 
     def os_info

@@ -6,7 +6,10 @@ This scorecard reports cold-start, one-shot process performance: every row is
 a fresh Ruby process that loads its library, reads the fixture, performs one
 parse or serialize operation, and exits. It complements the steady-state
 benchmarks and regression gates in link:performance.adoc[the performance
-guide] and `docs/PERFORMANCE_METHODOLOGY.md`.
+guide], `docs/PERFORMANCE_METHODOLOGY.md`, the phase-level profile and
+bottleneck ranking in link:sota-performance-report.adoc[SOTA performance
+report], and the competitive SOTA targets in
+link:competitive-benchmark.adoc[Competitive benchmarks].
 
 == Method
 

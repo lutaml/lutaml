@@ -13,6 +13,7 @@ module CompetitiveBench
       "xml" => "XML round-trip fidelity and performance",
       "multilang" => "Multi-language model generation and validation",
       "standards" => "Standards import and generation",
+      "formats" => "Format comparison: raw parsers vs model binding",
     }.freeze
 
     def render(result)
@@ -32,15 +33,38 @@ module CompetitiveBench
                "the fixture manifest expectations; failed gates are listed in full below."
       lines << "* Unavailable tools are skipped and listed with their probe result; no competitor " \
                "numbers are estimated or inferred."
+      lines << "* Measurement classes: `model_binding` rows hydrate/emit typed LutaML models; " \
+               "`raw_parse`/`raw_emit` rows call a parser or serializer engine directly " \
+               "without schema mapping or complement capture; `schema_generation` rows are " \
+               "recorded in the standards suite. Raw baselines are engine floors, not " \
+               "equivalent work, and are reported separately from model binding."
+      lines << "* SOTA targets: `benchmark/competitive/targets.json` defines per-workload " \
+               "floor/stretch targets. Deterministic targets use allocation counts, loaded " \
+               "features, or per-unit allocations; ratio targets divide two lanes measured " \
+               "in the same run. Missing lanes report `no_data`; nothing is estimated."
+      lines << "* Host load: the harness records the 1-minute load average at start and end " \
+               "and classifies the run as `quiet` (<= 0.5 per logical CPU) or `loaded`; a " \
+               "loaded host is flagged in the header. Compare allocation counts and " \
+               "same-run ratios first on a loaded host."
       lines << ""
       lines << "## Tool availability"
       lines << ""
       lines.concat(availability_table(result))
       lines << ""
+      if Array(result["loads"]).any?
+        lines.concat(load_table(result))
+        lines << ""
+      end
+      if Array(result["external_workloads"]).any?
+        lines.concat(external_section(result))
+        lines << ""
+      end
       (result["suites"] || []).each do |suite|
         lines.concat(render_suite(suite))
         lines << ""
       end
+      lines.concat(targets_section(result))
+      lines << ""
       lines.concat(gate_failures_section(result))
       lines << ""
       lines.concat(unsupported_section(result))
@@ -66,14 +90,33 @@ module CompetitiveBench
       cpu = env["cpu"] || {}
       ruby = env["ruby"] || {}
       git = env["git"] || {}
-      [
+      load_end = env["load_average_end"]
+      load_status = env["load_status"] || {}
+      native = env["ruby_native"] || {}
+      lines = [
         "Generated: #{result['generated_at']}",
         "Commit: `#{git['commit']}` (#{git['branch']}#{git['tracked_changes'] ? ', dirty' : ''})",
         "Host: #{cpu['model']} (#{cpu['logical_count']} logical CPUs), #{env['os']}",
-        "Load average: #{Array(env['load_average']).join(' ')} (1m 5m 15m, recorded at start)",
+        "Load average: #{Array(env['load_average']).join(' ')} (1m 5m 15m, recorded at start)" \
+        "#{load_end ? "; #{Array(load_end).join(' ')} at end" : ''}",
+        "Host load status: **#{load_status['status'] || 'unknown'}** " \
+        "(#{load_status['load_per_cpu']} per logical CPU; quiet threshold <= " \
+        "#{load_status['quiet_threshold_per_cpu']} per CPU)",
         "Ruby: #{ruby['version']} (#{ruby['platform']}, YJIT=#{ruby['yjit']})",
         "LutaML library version: #{env.dig('lutaml', 'library_version')}",
+        "Native extension probe: loaded=#{native['loaded']}, version=#{native['version']} " \
+        "(kv_plan=#{native['kv_plan']}, xml_plan=#{native['xml_plan']})",
       ]
+      if env["load_caveat"]
+        lines << ""
+        lines << "> **Host load caveat**: the 1-minute load average at start was " \
+                 "#{Array(env['load_average']).join(' ')} on #{cpu['logical_count']} " \
+                 "logical CPUs (#{load_status['load_per_cpu']} per CPU; quiet threshold " \
+                 "#{load_status['quiet_threshold_per_cpu']}). Wall times and some CPU " \
+                 "times include host contention; allocation counts and same-run ratios " \
+                 "are the reliable signals. Re-run on a quiet host for precise timings."
+      end
+      lines
     end
 
     def availability_table(result)
@@ -85,6 +128,74 @@ module CompetitiveBench
                 "#{cell(entry['reason'] || entry['probe'] || '-')} |"
       end
       rows
+    end
+
+    def load_table(result)
+      lines = ["## Library load and setup (fresh process)", ""]
+      lines << "| Target | Requires | n | Require CPU median ms | Process wall median ms | " \
+               "Features | LutaML files | Require allocs | Peak RSS MiB | Gem files | Status |"
+      lines << "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+      Array(result["loads"]).each do |entry|
+        s = entry["summary"] || {}
+        gem_files = s["gem_files"] || {}
+        gems = gem_files.first(5).map { |name, count| "#{name}=#{count}" }.join(", ")
+        lines << "| #{cell(entry['target'])} | #{cell(Array(entry['requires']).join(', '))} | " \
+                 "#{s['sample_count'] || '-'} | #{num(s['median_require_cpu_ms'])} | " \
+                 "#{num(s['median_process_wall_ms'])} | #{int_or_dash(s['median_features'])} | " \
+                 "#{int_or_dash(s['median_lutaml_files'])} | " \
+                 "#{int_or_dash(s['median_require_allocs'])} | " \
+                 "#{mib(s['median_peak_rss_kb'])} | #{cell(gems)} | #{entry['status']} |"
+      end
+      lines
+    end
+
+    def external_section(result)
+      entries = Array(result["external_workloads"])
+      lines = ["## ISO 10303 external workloads (MXG/SRL)", ""]
+      lines << "External workloads run outside this repository (MXG worktree and " \
+               "ISO 10303 data tree). Measurements are read from the MXG build " \
+               "report/log or a live process-tree RSS-monitored run; missing " \
+               "artifacts report `unavailable` with the exact command."
+      lines << ""
+      lines << "| Workload | Status | Wall s | Peak RSS GB | Checks | Details / command |"
+      lines << "| --- | --- | --- | --- | --- | --- |"
+      entries.each do |entry|
+        metrics = entry["metrics"] || {}
+        checks = Array(entry["checks"]).map do |check|
+          state = check["passed"] ? "pass" : "fail"
+          "#{check['name']}=#{state} (#{num(check['actual'])} <= #{num(check['ceiling'])})"
+        end.join("; ")
+        details = []
+        if entry["status"] == "ok"
+          steps = %w[parse_s attach_s part_html_s semantic_s presentation_s html_s
+                     schema_docs_html_s schema_docs_compile_s preprocess_s]
+                  .filter_map do |key|
+                    next if metrics[key].nil?
+
+                    "#{key}=#{num(metrics[key])}"
+                  end
+          details << steps.join(", ") unless steps.empty?
+          bytes = %w[preprocessed_bytes semantic_xml_bytes presentation_xml_bytes
+                     html_bytes].filter_map do |key|
+            next if metrics[key].nil?
+
+            "#{key}=#{metrics[key]}"
+          end
+          details << "bytes: #{bytes.join(', ')}" unless bytes.empty?
+          source = entry["source"] || {}
+          details << "source: #{source.map { |k, v| "#{k}=#{v}" }.join(', ')}" unless source.empty?
+          if metrics["preprocessed_lines"]
+            details << "preprocessed_lines=#{metrics['preprocessed_lines']}"
+          end
+        else
+          details << "reason: #{entry['reason']}"
+          details << "command: `#{entry['command']}`"
+        end
+        lines << "| #{cell(entry['id'])} | #{cell(entry['status'])} | " \
+                 "#{num(metrics['wall_s'])} | #{num(metrics['peak_rss_gb'])} | " \
+                 "#{cell(checks.empty? ? '-' : checks)} | #{cell(details.join('; '))} |"
+      end
+      lines
     end
 
     def render_suite(suite)
@@ -104,25 +215,90 @@ module CompetitiveBench
       when "xml" then lines.concat(xml_table(suite))
       when "multilang" then lines.concat(multilang_tables(suite))
       when "standards" then lines.concat(standards_table(suite))
+      when "formats" then lines.concat(formats_table(suite))
       else lines.concat(generic_table(suite))
       end
       lines
     end
 
     def xml_table(suite)
-      rows = ["| Workload | Lane / tool | Op | n | CPU median ms | CPU min ms | " \
+      rows = ["| Workload | Lane / tool | Class | Op | n | CPU median ms | CPU min ms | " \
               "Wall median ms | Allocs | Peak RSS MiB | MB/s | Gates | Status |",
-              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
       suite["cases"].each do |c|
         m = c["metrics"] || {}
         s = m["summary"] || {}
-        rows << "| #{cell(c['workload'])} | #{cell(c['tool'])} | #{cell(c['operation'])} | " \
+        rows << "| #{cell(c['workload'])} | #{cell(c['tool'])} | " \
+                "#{cell(c['measurement_class'] || 'model_binding')} | #{cell(c['operation'])} | " \
                 "#{s['sample_count'] || '-'} | #{num(s['median_cpu_ms'])} | #{num(s['min_cpu_ms'])} | " \
                 "#{num(s['median_wall_ms'])} | #{int_or_dash(s['median_allocs'])} | " \
                 "#{mib(m['peak_rss_kb'])} | #{num(s['throughput_mb_s'])} | #{gate_summary(c)} | " \
                 "#{status_label(c)} |"
       end
       rows
+    end
+
+    def formats_table(suite)
+      rows = ["| Workload | Lane / tool | Class | Op | n | CPU median ms | CPU min ms | " \
+              "Wall median ms | Allocs | Peak RSS MiB | MB/s | Gates | Status |",
+              "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+      suite["cases"].each do |c|
+        m = c["metrics"] || {}
+        s = m["summary"] || {}
+        rows << "| #{cell(c['workload'])} | #{cell(c['tool'])} | " \
+                "#{cell(c['measurement_class'] || 'model_binding')} | #{cell(c['operation'])} | " \
+                "#{s['sample_count'] || '-'} | #{num(s['median_cpu_ms'])} | #{num(s['min_cpu_ms'])} | " \
+                "#{num(s['median_wall_ms'])} | #{int_or_dash(s['median_allocs'])} | " \
+                "#{mib(m['peak_rss_kb'])} | #{num(s['throughput_mb_s'])} | #{gate_summary(c)} | " \
+                "#{status_label(c)} |"
+      end
+      rows
+    end
+
+    def targets_section(result)
+      targets = result["targets"]
+      return [] unless targets.is_a?(Hash) && targets["rows"].is_a?(Array)
+
+      lines = ["## SOTA targets", ""]
+      lines << "Targets from `benchmark/competitive/targets.json`; summary: " \
+               "#{targets.dig('summary', 'total')} targets, " \
+               "#{targets.dig('summary', 'stretch')} stretch, " \
+               "#{targets.dig('summary', 'floor')} floor, " \
+               "#{targets.dig('summary', 'below_floor')} below floor, " \
+               "#{targets.dig('summary', 'no_data')} no data."
+      lines << ""
+      lines << targets["definitions"] if targets["definitions"]
+      lines << ""
+      lines << "| Target | Workload / metric | Actual | Floor | Stretch | Status | Basis |"
+      lines << "| --- | --- | --- | --- | --- | --- | --- |"
+      targets["rows"].each do |row|
+        actual = row["actual"].nil? ? "-" : format_target_value(row)
+        basis = row["reason"] && row["status"] == "no_data" ? "no_data: #{row['reason']}" : row["basis"]
+        workload = row["case_id"] || row["load_target"] || row["external_workload"]
+        lines << "| `#{row['id']}` | #{cell(workload)} / " \
+                 "#{cell(row['metric'])}#{row['ratio'] ? ' (ratio)' : ''} | #{cell(actual)} | " \
+                 "#{cell(format_target_bound(row, row['floor']))} | " \
+                 "#{cell(format_target_bound(row, row['stretch']))} | #{cell(row['status'])} | " \
+                 "#{cell(basis)} |"
+      end
+      lines
+    end
+
+    def format_target_value(row)
+      suffix = row["unit"] ? " #{row['unit']}" : ""
+      row["ratio"] ? "#{format_target_num(row['actual'])}x" : "#{format_target_num(row['actual'])}#{suffix}"
+    end
+
+    def format_target_bound(row, value)
+      return "-" if value.nil?
+
+      row["ratio"] ? "#{format_target_num(value)}x" : "#{format_target_num(value)}#{row['unit'] ? " #{row['unit']}" : ''}"
+    end
+
+    def format_target_num(value)
+      return "-" if value.nil?
+
+      format("%.3f", value.to_f).sub(/\.?0+\z/, "")
     end
 
     def multilang_tables(suite)

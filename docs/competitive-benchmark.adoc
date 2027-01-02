@@ -5,8 +5,13 @@ Status:: Active harness and methodology (lutaml/lutaml#2103).
 LutaML publishes a reproducible competitive benchmark harness together with
 its raw results. The harness compares LutaML's Ruby, Python, TypeScript, and
 Rust lanes against external tools on the same fixtures: XML round-trip
-fidelity and performance, multi-language model generation and validation, and
-standards schema import/generation.
+fidelity and performance, raw parser/serializer baselines against model
+binding over JSON/YAML/TOML/Hash/XML/Turtle fixtures, multi-language model
+generation and validation, and standards schema import/generation. A
+companion phase-level profiler reports per-phase timings, allocations,
+fresh-process first use, and allocation-site evidence; the analysis and
+recommendations live in link:sota-performance-report.adoc[SOTA performance
+report].
 
 == Methodology
 
@@ -32,9 +37,41 @@ In brief:
   the Rust worker pins `lutaml-rs =0.1.8`. Tools that are unavailable on the
   running machine are skipped and listed with their probe result. No competitor
   number is estimated or inferred.
-* Environment metadata (OS, CPU, memory, runtime versions, commit, sample
-  count) is recorded with every result so a table can be interpreted rather
-  than read as a bare number.
+* Environment metadata (OS, CPU, memory, runtime versions, native extension
+  probe, commit, sample count, start/end load average, and a quiet/loaded
+  classification) is recorded with every result so a table can be interpreted
+  rather than read as a bare number. On a loaded host the Markdown summary
+  carries a caveat banner; allocation counts and same-run ratios are the
+  reliable signals.
+* Raw parser and serialization baselines (stdlib JSON, Oj, yeptris JSON/YAML,
+  Psych, Tomlib, toml-rb, teptris, Nokogiri, REXML, leptris, Ox when
+  installed, and RDF::Turtle) are labelled `raw_parse`/`raw_emit` and kept
+  separate from `model_binding` rows; XML raw rows are also run through the
+  same lossless fidelity gates as model-binding round trips.
+* SOTA targets in `benchmark/competitive/targets.json` assign per-workload
+  floor and stretch values (deterministic allocation/per-unit/loaded-feature
+  metrics or same-run ratios). Missing lanes report `no_data`; targets never
+  cause the run to fail.
+* ISO 10303 external workloads (part41 staged build under 60 s wall, full
+  SRL at or below 8 GB RSS) are opt-in through `--iso10303` /
+  `--iso10303-run-part41` / `--iso10303-run-srl`; they ingest the MXG
+  report/log or run the exact staged MXG command under a process-tree RSS
+  monitor. Missing external artifacts report `unavailable` with the exact
+  command; see `benchmark/competitive/README.adoc` and
+  link:sota-performance-report.adoc[SOTA performance report].
+
+== Phase-level profiler
+
+[source,sh]
+----
+bundle exec ruby benchmark/competitive/profile_phases.rb \
+  --output-dir /tmp/lutaml-phases --samples 3
+bundle exec ruby benchmark/competitive/profile_phases.rb --evidence
+bundle exec ruby benchmark/competitive/profile_phases.rb --slow
+----
+
+See `benchmark/competitive/README.adoc` for the phase definitions, families,
+evidence options, and load caveats.
 
 == Raw data
 

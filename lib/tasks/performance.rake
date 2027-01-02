@@ -67,6 +67,13 @@ namespace :performance do
     raise "Benchmark failed: #{script}" unless success
   end
 
+  desc "Phase-level profile (phase timings, allocations, fresh-process first use)"
+  task :phases do
+    script = File.expand_path("../../benchmark/competitive/profile_phases.rb", __dir__)
+    success = system(Gem.ruby, "-Ilib", script)
+    raise "Benchmark failed: #{script}" unless success
+  end
+
   desc "Run NISO JATS downstream benchmark"
   task :niso do
     run_bench("#{BENCH_DIR}/bench_niso.rb")
