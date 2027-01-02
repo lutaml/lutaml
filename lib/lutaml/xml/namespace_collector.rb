@@ -22,6 +22,7 @@ module Lutaml
     class NamespaceCollector
       PRESENCE_PARAMETERS_CACHE = :lutaml_namespace_presence_parameters
       ELEMENT_PARAMETERS_CACHE = :lutaml_namespace_element_parameters
+      XML_ELEMENT_DESCRIPTORS_CACHE = :lutaml_xml_element_descriptors
       MAX_CACHED_PARAMETER_ROWS = 4096
       PRESENCE_PLAIN_NAME = /\A[a-zA-Z_][a-zA-Z0-9_]*\z/
 
@@ -37,6 +38,17 @@ module Lutaml
           @rows = 0
         end
       end
+
+      # Per-(mapper_class, mapping) lookup tables for the XML element
+      # tree walk, validated against the mapping's elements/attributes
+      # arrays, the class attribute table and the mapping's
+      # namespace_scope_config array so a redefined mapping rebuilds.
+      XmlElementDescriptors = ::Struct.new(
+        :elements, :mapping_attributes, :class_attributes, :scope_config,
+        :attr_refs_by_name, :elem_refs_by_name, :first_elem_rules,
+        :scope_configs, :has_attributes,
+        keyword_init: true
+      )
 
       # Initialize collector with register for type resolution
       #
@@ -412,6 +424,141 @@ module Lutaml
         parameters
       end
 
+      # Per-(mapper_class, mapping) lookup tables for
+      # collect_from_xml_element: present names resolve through these
+      # hashes instead of rescanning mapping.elements/mapping.attributes
+      # and rebuilding a name table on every visited node.
+      def xml_element_descriptors_for(mapper_class, mapping)
+        cache = Lutaml::Context.current.fetch(
+          XML_ELEMENT_DESCRIPTORS_CACHE,
+        ) { ParameterCache.new }
+        per_class = cache.by_register[mapper_class] ||=
+          {}.compare_by_identity
+        entry = per_class[mapping]
+
+        mapping_elements = mapping.elements
+        mapping_attributes = mapping.attributes
+        class_attributes = if mapper_class.is_a?(Class) &&
+            mapper_class.include?(Lutaml::Model::Serialize)
+                             mapper_class.attributes
+                           end
+        scope_config = if mapping.is_a?(Lutaml::Xml::Mapping)
+                         mapping.namespace_scope_config
+                       end
+        if entry &&
+            entry.elements.equal?(mapping_elements) &&
+            entry.mapping_attributes.equal?(mapping_attributes) &&
+            entry.class_attributes.equal?(class_attributes) &&
+            entry.scope_config.equal?(scope_config)
+          return entry
+        end
+
+        descriptors = build_xml_element_descriptors(
+          mapper_class, mapping_elements, mapping_attributes,
+          class_attributes, scope_config
+        )
+        old_rows = if entry
+                     entry.elements.length + entry.mapping_attributes.length
+                   else
+                     0
+                   end
+        cache.rows -= old_rows
+        rows = mapping_elements.length + mapping_attributes.length
+        if cache.rows + rows > MAX_CACHED_PARAMETER_ROWS
+          cache.by_register.clear
+          cache.rows = 0
+          per_class = cache.by_register[mapper_class] ||=
+            {}.compare_by_identity
+        end
+        per_class[mapping] = descriptors
+        cache.rows += rows
+        descriptors
+      end
+
+      def build_xml_element_descriptors(mapper_class, mapping_elements,
+                                        mapping_attributes, class_attributes,
+                                        scope_config)
+        has_attributes = !class_attributes.nil? && class_attributes.any?
+        attr_refs_by_name = {}
+        elem_refs_by_name = {}
+        first_elem_rules = {}
+
+        if has_attributes
+          mapping_attributes.each_with_index do |rule, index|
+            next unless rule.attribute?
+            next if rule.to.nil?
+
+            attr_def = class_attributes[rule.to]
+            next unless attr_def
+
+            ref = TypeNamespace::Reference.new(
+              attr_def, rule, :attribute, mapper_class: mapper_class
+            )
+            (attr_refs_by_name[rule.name.to_s] ||= []) << [index, ref]
+          end
+
+          mapping_elements.each_with_index do |rule, index|
+            attr_def = class_attributes[rule.to]
+            next unless attr_def
+
+            ref = TypeNamespace::Reference.new(
+              attr_def, rule, :element, mapper_class: mapper_class
+            )
+            (elem_refs_by_name[rule.name.to_s] ||= []) << [index, ref]
+          end
+        end
+
+        mapping_elements.each do |rule|
+          first_elem_rules[rule.name.to_s] ||= rule
+        end
+
+        scope_configs = if mapping_scope_config?(scope_config)
+                          scope_config.map do |cfg|
+                            NamespaceScopeConfig.new(
+                              cfg[:namespace], cfg[:declare] || :auto
+                            ).freeze
+                          end.freeze
+                        else
+                          [].freeze
+                        end
+
+        XmlElementDescriptors.new(
+          elements: mapping_elements,
+          mapping_attributes: mapping_attributes,
+          class_attributes: class_attributes,
+          scope_config: scope_config,
+          attr_refs_by_name: attr_refs_by_name.freeze,
+          elem_refs_by_name: elem_refs_by_name.freeze,
+          first_elem_rules: first_elem_rules.freeze,
+          scope_configs: scope_configs,
+          has_attributes: has_attributes,
+        )
+      end
+
+      def mapping_scope_config?(scope_config)
+        scope_config&.any?
+      end
+
+      # References for the names present on one node, in mapping
+      # declaration order: each name's entries are cached in declaration
+      # order, and the matched names sort by their mapping index.
+      def matched_type_refs(refs_by_name, actual_names)
+        return [] if actual_names.empty?
+
+        matched = nil
+        actual_names.each do |name|
+          entries = refs_by_name[name]
+          next unless entries
+
+          entries.each { |entry| (matched ||= []) << entry }
+        end
+        return [] unless matched
+        return [matched.first.last] if matched.length == 1
+
+        matched.sort_by!(&:first)
+        matched.map(&:last)
+      end
+
       # Internal collection method
       #
       # @param element [Object] the model instance (can be nil for type analysis)
@@ -720,96 +867,65 @@ module Lutaml
         # CRITICAL: Collect Type references from mapping
         # Get mapper_class from options (passed from adapter)
         mapper_class = options[:mapper_class]
-        attributes = if mapper_class.is_a?(Class) && mapper_class.include?(Lutaml::Model::Serialize)
-                       mapper_class.attributes
-                     else
-                       {}
-                     end
+        descriptors = xml_element_descriptors_for(mapper_class, mapping)
+        attributes = descriptors.class_attributes
 
-        if attributes.any?
+        if descriptors.has_attributes
           # ✅ INSTANCE-AWARE FIX: Build set of actual attribute names
           # (single pass — no intermediate map Array per element)
           actual_attr_names = Set.new
           element.attributes.each { |attr| actual_attr_names << attr.name }
 
           # Collect Type refs for XML attributes (instance-aware)
-          mapping.attributes.each do |attr_rule|
-            next unless attr_rule.attribute?
-            next if attr_rule.to.nil?
-
-            # ✅ FIX: Skip if attribute not present in actual XmlElement
-            next unless actual_attr_names.include?(attr_rule.name.to_s)
-
-            attr_def = attributes[attr_rule.to]
-            if attr_def
-              ref = TypeNamespace::Reference.new(attr_def, attr_rule,
-                                                 :attribute,
-                                                 mapper_class: options[:mapper_class])
-              needs.add_type_ref(ref)
-            end
+          matched_type_refs(descriptors.attr_refs_by_name,
+                            actual_attr_names).each do |ref|
+            needs.add_type_ref(ref)
           end
 
           # Collect Type refs for XML elements (only for present elements)
-          # Get actual element names from XmlElement children
           actual_elem_names = Set.new
           element.children.each do |child|
-            actual_elem_names << child.name if child.is_a?(Lutaml::Xml::DataModel::XmlElement)
+            next unless child.is_a?(Lutaml::Xml::DataModel::XmlElement)
+
+            actual_elem_names << child.name
           end
-          mapping.elements.each do |elem_rule|
-            # Skip if element not present in XmlElement tree
-            next unless actual_elem_names.include?(elem_rule.name.to_s)
-
-            attr_def = attributes[elem_rule.to]
-            if attr_def
-              # Add Type ref for this element, with mapper_class for register resolution
-              ref = TypeNamespace::Reference.new(attr_def, elem_rule,
-                                                 :element,
-                                                 mapper_class: options[:mapper_class])
-              needs.add_type_ref(ref)
-
-              # ✅ CRITICAL: Don't recursively collect Type refs from child models
-              # Child XmlElements will be collected when we traverse tree below
-              # This prevents bubbling child Type attributes to parent
-            end
+          matched_type_refs(descriptors.elem_refs_by_name,
+                            actual_elem_names).each do |ref|
+            needs.add_type_ref(ref)
           end
         end
 
         # Collect namespace_scope configuration from mapping
-        if mapping.is_a?(Lutaml::Xml::Mapping) && mapping.namespace_scope_config&.any?
-          mapping.namespace_scope_config.each do |cfg|
-            config = NamespaceScopeConfig.new(cfg[:namespace],
-                                              cfg[:declare] || :auto)
-            needs.add_namespace_scope_config(config)
-          end
+        descriptors.scope_configs.each do |config|
+          needs.add_namespace_scope_config(config)
         end
 
         # Recursively collect from children in XmlElement tree
-        rules_by_name = nil
+        rules_by_name = descriptors.first_elem_rules
+        child_register = if descriptors.has_attributes
+                           effective_register_for(mapper_class)
+                         end
         element.children.each do |child|
           if child.is_a?(Lutaml::Xml::DataModel::XmlElement)
             # ✅ FIX: Match child XmlElement to its corresponding element rule
-            # to get the correct child mapping. The name→rule index is built
-            # once per collection instead of a linear find per child.
-            rules_by_name ||= mapping.elements.each_with_object({}) do |rule, index|
-              index[rule.name.to_s] ||= rule
-            end
+            # to get the correct child mapping. The name→rule index comes
+            # from the per-mapping descriptor cache instead of a linear find
+            # or a per-node rebuild.
             child_name = child.name
             matching_rule = rules_by_name[child_name]
 
-            if matching_rule && attributes.any?
+            if matching_rule && descriptors.has_attributes
               # Get child's mapper_class and mapping
               attr_def = attributes[matching_rule.to]
               if attr_def
                 # Resolve type using the owning model's register context
-                mapper_class = options[:mapper_class]
-                child_register = effective_register_for(mapper_class)
                 child_type = attr_def.type(child_register)
                 if child_type.is_a?(Class) && child_type < Lutaml::Model::Serialize
                   child_mapping = child_type.mappings_for(:xml)
                   if child_mapping
                     # Recursively collect with child's mapping and register context
                     child_needs = NamespaceNeeds.new
-                    child_options = if options[:mapper_class] == child_type
+                    child_options = if mapper_class == child_type
                                       options
                                     else
                                       options.merge(mapper_class: child_type)

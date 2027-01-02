@@ -21,6 +21,55 @@ module Lutaml
               Lutaml::Context.local(:lutaml_ordered_applier_candidates, {}.compare_by_identity)
             end
           end
+
+          # Memo registry for the non-element rule views
+          # #apply_remaining_rules needs per compiled-rules identity.
+          def remaining_rules_registry
+            if !defined?(Ractor) || Lutaml::Context.main?
+              @remaining_rules_registry ||= {}.compare_by_identity
+            else
+              Lutaml::Context.local(
+                :lutaml_ordered_applier_remaining_rules,
+                {}.compare_by_identity,
+              )
+            end
+          end
+
+          def remaining_rules_entry_for(compiled_rules)
+            remaining_rules_registry[compiled_rules] ||= {}
+          end
+
+          # The non-element rules in compiled order: what
+          # apply_remaining_rules iterates when element_order supplies no
+          # attribute ordering.
+          def remaining_rules_for(compiled_rules)
+            entry = remaining_rules_entry_for(compiled_rules)
+            entry[:remaining] ||= compiled_rules.reject do |rule|
+              rule.option(:mapping_type) == :element
+            end.freeze
+          end
+
+          # The non-element rules split into non-attribute rules (content,
+          # raw, ...) and attribute rules, each in compiled order. The
+          # attribute-order walk needs only the attribute half sorted.
+          def partitioned_remaining_rules_for(compiled_rules)
+            entry = remaining_rules_entry_for(compiled_rules)
+            entry[:partitioned] ||= begin
+              non_attributes = []
+              attributes = []
+              compiled_rules.each do |rule|
+                mapping_type = rule.option(:mapping_type)
+                next if mapping_type == :element
+
+                if mapping_type == :attribute
+                  attributes << rule
+                else
+                  non_attributes << rule
+                end
+              end
+              [non_attributes.freeze, attributes.freeze].freeze
+            end
+          end
         end
         # Apply rules in the order specified by element_order
         #
@@ -511,29 +560,54 @@ residue_consumed = {})
 mapping, processed_text_nodes, fallback_rules)
           attr_order = model_instance.is_a?(Lutaml::Model::Serialize) &&
             model_instance.attribute_order
-
-          rules_to_apply = if attr_order
-                             sort_rules_by_attribute_order(compiled_rules,
-                                                           attr_order)
-                           else
-                             compiled_rules
-                           end
+          attr_order = nil unless attr_order.is_a?(::Array) && !attr_order.empty?
+          fallback = unless fallback_rules.empty?
+                       fallback_rules.each_with_object({}.compare_by_identity) do |rule, set|
+                         set[rule] = true
+                       end
+                     end
+          rules_to_apply = remaining_rules_to_apply(compiled_rules, attr_order,
+                                                    fallback)
+          skip_content = mapping&.mixed_content? || processed_text_nodes
 
           rules_to_apply.each do |rule|
             mapping_type = rule.option(:mapping_type)
-            if mapping_type == :element && !fallback_rules.include?(rule)
+            if mapping_type == :element && !(fallback && fallback[rule])
               next
             end
 
             # Skip content/raw if mixed or text nodes were processed
-            if %i[content raw].include?(mapping_type) &&
-                (mapping&.mixed_content? || processed_text_nodes)
+            if skip_content && %i[content raw].include?(mapping_type)
               next
             end
 
             next unless valid_mapping?(rule, options)
 
             yield(:apply_rule, rule, nil) if block_given?
+          end
+        end
+
+        # The rule sequence apply_remaining_rules visits. With no fallback
+        # rules the cached non-element view serves both the plain case and
+        # the attribute-order case; an attribute order that sorts nothing
+        # (nil or empty) skips the sort entirely. Fallback element rules
+        # must keep their place among the non-attribute rules, so that
+        # rare case walks the full compiled order as before.
+        def remaining_rules_to_apply(compiled_rules, attr_order, fallback)
+          if fallback
+            return compiled_rules if attr_order.nil? || attr_order.empty?
+
+            return sort_rules_by_attribute_order(compiled_rules, attr_order)
+          end
+
+          if attr_order.nil? || attr_order.empty?
+            OrderedApplier.remaining_rules_for(compiled_rules)
+          else
+            non_attributes, attributes =
+              OrderedApplier.partitioned_remaining_rules_for(compiled_rules)
+            return non_attributes if attributes.empty?
+
+            non_attributes + sort_attribute_rules(attributes, attr_order)
           end
         end
 
@@ -544,6 +618,19 @@ mapping, processed_text_nodes, fallback_rules)
         # @param attr_order [Array<String>] Attribute names in document order
         # @return [Array<CompiledRule>] Rules sorted by attribute order
         def sort_rules_by_attribute_order(rules, attr_order)
+          non_attr_rules, attr_rules = rules.partition do |r|
+            r.option(:mapping_type) != :attribute
+          end
+
+          non_attr_rules + sort_attribute_rules(attr_rules, attr_order)
+        end
+
+        # Sort the attribute rules by their position in attribute_order.
+        # Attribute rules absent from the order keep their relative
+        # position at the end (all keys INFINITY).
+        def sort_attribute_rules(attr_rules, attr_order)
+          return attr_rules if attr_rules.empty?
+
           order_index = attr_order.each_with_index
             .with_object({}) { |(name, i), h| h[name] = i }
 
@@ -553,16 +640,10 @@ mapping, processed_text_nodes, fallback_rules)
               h[local] = i unless h.key?(local)
             end
 
-          non_attr_rules, attr_rules = rules.partition do |r|
-            r.option(:mapping_type) != :attribute
-          end
-
-          sorted_attr_rules = attr_rules.sort_by do |r|
+          attr_rules.sort_by do |r|
             order_index[r.serialized_name] || local_index[r.serialized_name] ||
               Float::INFINITY
           end
-
-          non_attr_rules + sorted_attr_rules
         end
 
         # Check if a mapping rule should be applied based on only/except options
