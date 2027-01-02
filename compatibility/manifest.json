@@ -4,9 +4,9 @@
   "generated_on": "2027-01-02",
   "release": {
     "name": "lutaml",
-    "version": "0.12.86",
+    "version": "0.12.87",
     "line": "0.12.x",
-    "tag": "v0.12.86",
+    "tag": "v0.12.87",
     "tagged_on": "2027-01-02",
     "repository": "https://github.com/lutaml/lutaml",
     "release_notes": "https://github.com/lutaml/lutaml/blob/main/RELEASE_NOTES.adoc"
@@ -90,7 +90,7 @@
       "language": "Ruby",
       "package": "lutaml",
       "registry": "rubygems",
-      "version": "0.12.86",
+      "version": "0.12.87",
       "repository": "https://github.com/lutaml/lutaml",
       "report_id": "ruby",
       "supported_profiles": [
