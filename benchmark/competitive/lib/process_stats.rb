@@ -12,6 +12,10 @@ module CompetitiveBench
 
     def cpu_time
       Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
+    rescue StandardError
+      # Some platforms (Windows Ruby builds) do not expose a process CPU
+      # clock; fall back to monotonic wall time so measurements still work.
+      wall_time
     end
 
     def wall_time

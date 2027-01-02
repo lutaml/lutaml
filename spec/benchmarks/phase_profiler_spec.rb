@@ -97,6 +97,7 @@ RSpec.describe "Phase-level performance profiler" do
         phase, samples: 2, warmup: 1
       )
 
+      expect(measured["errors"]).to be_nil
       expect(measured["status"]).to eq("ok")
       expect(measured["samples"].length).to eq(2)
       expect(measured["summary"]["sample_count"]).to eq(2)
