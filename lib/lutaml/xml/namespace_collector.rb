@@ -482,6 +482,23 @@ module Lutaml
               # output. Merge-once is equivalent to merge-N: every read
               # path of the merged needs is any?/set-based.
               merged_needs = NamespaceNeeds.new
+              if instances.length <= 1
+                # A single member needs no structural signature (the
+                # signature exists only to skip structural duplicates).
+                item = instances.first
+                item_ns_prefix = if item.is_a?(::Lutaml::Model::Serialize)
+                                   item.xml_namespace_prefix
+                                 end
+                child_options = {
+                  mapper_class: child_type,
+                  __xml_namespace_prefix: item_ns_prefix,
+                }
+                child_needs = collect_internal(item, child_mapping,
+                                               **child_options)
+                needs.add_child(elem_rule.to, child_needs)
+                merge_namespace_needs(needs, child_needs)
+                next
+              end
               seen_signatures = nil
               instances.each do |item|
                 # Merge-once across structurally identical members only:

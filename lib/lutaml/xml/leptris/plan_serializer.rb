@@ -54,15 +54,18 @@ module Lutaml
         # namespace differs from its parent's), never on the root — only
         # one default namespace can be declared per element (W3C).
         class BlankScope
-          attr_reader :root_default, :blank, :pretty, :default, :prefixes
+          attr_reader :root_default, :blank, :pretty, :default, :prefixes,
+                      :element_form
           attr_accessor :done
 
-          def initialize(root_default, blank, pretty, default: nil, prefixes: {})
+          def initialize(root_default, blank, pretty, default: nil,
+                         prefixes: {}, element_form: nil)
             @root_default = root_default
             @blank = blank
             @pretty = pretty
             @default = default
             @prefixes = prefixes
+            @element_form = element_form
             @done = false
           end
         end
@@ -115,10 +118,11 @@ module Lutaml
             # collector's instance walk is Serializable-bound: ordered
             # and namespaced plans keep the interpretive writer for it.
             serializable_instance = instance.is_a?(::Lutaml::Model::Serialize)
-            if plan[:ordered]
-              return nil unless serializable_instance
-              return nil if instance.element_order.nil?
-            end
+            # An ordered plan without element_order (a programmatically
+            # built instance) serializes in mapping order: build_ordered
+            # delegates to the row walk, matching the interpretive
+            # writer's apply_standard_rules fallback.
+            return nil if plan[:ordered] && !serializable_instance
             return nil if !serializable_instance &&
               NativeEmission.namespaced_tree?(plan[:tree])
 
@@ -312,7 +316,7 @@ module Lutaml
                   end
                 end
               end
-              collect(plan[:tree])
+              collect_used(instance, plan, plan[:tree])
               # #1124: under the attribute-qualified wire-form doctrine,
               # a CONSTRUCTED instance (no parse provenance - no
               # element_order AND no stored input declaration plan)
@@ -335,10 +339,31 @@ module Lutaml
               end
               @parsed = !constructed
               @default_namespace = @hoisted.any? { |_uri, prefix| prefix.nil? }
+              # The interpretive DeclarationPlanner's effective
+              # default_ns_element_form_default for the root's children: an
+              # explicit form on the root's namespace applies only when the
+              # root declares that namespace as the default; otherwise the
+              # children see no explicit form.
+              ns_class = mapping.namespace_class
+              @root_element_form =
+                if @default_namespace && ns_class&.element_form_default_set?
+                  ns_class.element_form_default
+                end
             end
 
             def unspellable?
               @unspellable
+            end
+
+            # Per-call cache for the attribute prefix map of one plan:
+            # lives on this Namespaces context (one per serialization), not
+            # on the cached plan — a plan-level identity cache keyed by the
+            # context retained one entry per to_xml call.
+            def attr_prefixes_for(plan)
+              cache = (@attr_prefixes_cache ||= {}.compare_by_identity)
+              return cache[plan] if cache.key?(plan)
+
+              cache[plan] = yield
             end
 
             # The xsi prefix for a raw xsi:schemaLocation — declared once
@@ -364,7 +389,8 @@ module Lutaml
             def root_scope(pretty)
               BlankScope.new(default_namespace, false, pretty,
                              default: default_namespace_uri,
-                             prefixes: hoisted_prefixes)
+                             prefixes: hoisted_prefixes,
+                             element_form: @root_element_form)
             end
 
             # Called again for every element serialized. @forms is final
@@ -379,6 +405,58 @@ module Lutaml
                 check(row[:ns]) if row[:ns].is_a?(Hash)
                 collect(row[:plan]) if row[:kind] == :nested && row[:plan]
               end
+            end
+
+            # Namespace forms the instance can actually reach. A nested
+            # child plan is walked only for values present on the
+            # instance: the static plan tree can carry namespace islands
+            # no instance value uses (the unitsml extension under a
+            # metanorma-extension without unitsml content), which the
+            # planner therefore did not declare and no emitted element
+            # needs. Those islands are declared on their own element when
+            # a value is present (declare_on_self).
+            def collect_used(instance, plan, tree)
+              return if @walked.key?(tree)
+
+              @walked[tree] = true
+              check(tree[:ns])
+              (tree[:attributes] || []).each { |a| check(a[:ns]) }
+              rows = plan ? plan[:rows] : []
+              (tree[:children] || []).each_with_index do |row, index|
+                check(row[:ns]) if row[:ns].is_a?(Hash)
+                next unless row[:kind] == :nested && row[:plan]
+
+                entry = rows[index]
+                next unless entry
+
+                _rule, attr, _kind, _spelling, delegate = entry
+                next unless attr
+
+                value = if delegate
+                          target = instance.public_send(delegate)
+                          target&.public_send(attr.name)
+                        else
+                          instance.public_send(attr.name)
+                        end
+                ::Lutaml::Xml::Leptris::ValueItems.each_item(value) do |item|
+                  next unless item
+
+                  child_plan = plan_for_tree(row[:plan])
+                  if child_plan
+                    collect_used(item, child_plan, row[:plan])
+                  else
+                    collect(row[:plan])
+                  end
+                end
+              end
+            end
+
+            def plan_for_tree(tree)
+              mapping = tree[:mapping]
+              klass = mapping&.mapper_class
+              return nil unless klass
+
+              PlanCompiler.compile(klass, tree[:mapping_register])
             end
 
             # An exact form the planner did not declare cannot be
@@ -443,9 +521,15 @@ module Lutaml
               prefix = if recorded && !recorded.empty?
                          recorded
                        else
-                         (@nested_prefixes ||= {}.compare_by_identity)[child_plan] ||=
-                           root_prefix_for(child_plan[:model_class] || item.class,
-                                           child_plan)
+                         cache = (@nested_prefixes ||= {}.compare_by_identity)
+                         if cache.key?(child_plan)
+                           cache[child_plan]
+                         else
+                           cache[child_plan] = root_prefix_for(
+                             child_plan[:model_class] || item.class,
+                             child_plan,
+                           )
+                         end
                        end
               return form if prefix.to_s == form[:prefix].to_s
               return nil if @parsed && !form[:prefix].to_s.empty?
@@ -508,8 +592,13 @@ module Lutaml
               end
 
               prefix = if klass
-                         (@deferred_prefixes ||= {}.compare_by_identity)[klass] ||=
-                           root_prefix_for_mapping(klass, mapping, uri)
+                         cache = (@deferred_prefixes ||= {}.compare_by_identity)
+                         if cache.key?(klass)
+                           cache[klass]
+                         else
+                           cache[klass] =
+                             root_prefix_for_mapping(klass, mapping, uri)
+                         end
                        elsif ns_class.attribute_form_default == :qualified
                          ns_class.prefix_default&.to_s
                        end
@@ -637,6 +726,32 @@ module Lutaml
             end
           end
 
+          # Rows that repeat an earlier element rule's target attribute:
+          # spelling-tolerance aliases (lutaml#765) and inherited rules
+          # redeclared by a subclass both stay in the plan for hydration,
+          # while the interpretive writer serializes the value once under
+          # the first declared rule (Transformation#duplicate_element_rules).
+          # The write walks skip these repeats.
+          def duplicate_row_indexes(plan)
+            plan[:duplicate_row_indexes] ||= begin
+              seen = {}
+              duplicates = {}
+              plan[:rows].each_with_index do |entry, index|
+                rule, attr, kind = entry
+                next if attr.nil? || CONTENT_KINDS.include?(kind)
+                next if rule.raw_mapping?
+
+                key = attr.name.to_s
+                if seen.key?(key)
+                  duplicates[index] = true
+                else
+                  seen[key] = true
+                end
+              end
+              duplicates
+            end
+          end
+
           private
 
           def register
@@ -654,8 +769,11 @@ module Lutaml
             # Declared outside the row loop: a variable first assigned
             # inside the block would be block-local, reset per iteration.
             emitted = nil
+            duplicates = duplicate_row_indexes(plan)
             # rubocop:disable-next Metrics/BlockLength -- row-kind dispatch table
-            plan[:rows].each do |rule, attr, kind, spelling, delegate, row_type|
+            plan[:rows].each_with_index do |(rule, attr, kind, spelling, delegate, row_type), row_index|
+              next if duplicates[row_index]
+
               value = value_of(instance, attr, delegate)
               next unless render_value?(rule, value, instance, delegate)
 
@@ -669,7 +787,7 @@ module Lutaml
                 form = spelled_form(ns_index[name] || inherited_ns,
                                     inherited_ns, plan)
                 form = ns_ctx.row_form(name, form) if ns_ctx
-                blank = blank_row_form?(ns_index[name] || inherited_ns, plan)
+                blank = row_blank?(rule, ns_index[name] || inherited_ns, scope)
                 spelled = spell(ns_ctx, name, form)
                 placeholder = placeholder_for(rule, value)
                 if placeholder
@@ -707,8 +825,7 @@ module Lutaml
                                     inherited_ns, plan)
                 form = ns_ctx.row_form(name, form) if ns_ctx
                 emit_collection(element, spell(ns_ctx, name, form), form,
-                                blank_row_form?(ns_index[name] || inherited_ns,
-                                                plan),
+                                row_blank?(rule, ns_index[name] || inherited_ns, scope),
                                 rule, attr, value, doc, reg, scope, ns_ctx,
                                 escape_entities: escape_entities)
               when :nested, :ordered_deferred
@@ -722,8 +839,7 @@ module Lutaml
                   qualify!(add_leaf(element, spell(ns_ctx, name, form),
                                     nil, doc, xsi_nil: placeholder == :xsi_nil,
                                               escape_entities: escape_entities),
-                           form, blank_row_form?(ns_index[name] || inherited_ns,
-                                                plan),
+                           form, row_blank?(rule, ns_index[name] || inherited_ns, scope),
                            scope, ns_ctx)
                 end
                 ValueItems.each_item(value) do |item|
@@ -753,7 +869,7 @@ module Lutaml
                                            rule)
                   row_ns = ns_ctx.nested_form(item, child_plan) if ns_ctx &&
                     row_ns.equal?(child_plan[:tree][:ns])
-                  return nil unless row_ns
+                  return nil if unspellable_child_ns?(row_ns, child_plan)
 
                   form = spelled_form(row_ns, inherited_ns, plan)
                   form = ns_ctx.row_form(name, form) if ns_ctx
@@ -762,10 +878,16 @@ module Lutaml
                   child = element.create_child(spell(ns_ctx, name, form))
                   child_scope = subtree_scope(
                     scope,
-                    qualify!(child, form, blank_row_form?(row_ns, plan),
+                    qualify!(child, form, row_blank?(rule, row_ns, scope),
                              scope, ns_ctx),
                   )
                   ns_ctx&.collect(child_plan[:tree])
+                  child_scope = scope_with_element_form(
+                    child_scope,
+                    child_scope_form(scope, child_scope, form,
+                                     child_plan[:mapping]&.namespace_class,
+                                     ns_ctx),
+                  )
                   child_ns = child_effective_ns_class(
                     child_plan, rule, element_ns_class
                   )
@@ -899,8 +1021,18 @@ module Lutaml
           end
 
           def ordered_layout_for(plan, inherited_ns, ns_index, reg)
-            cache = plan[:ordered_layouts] ||= {}.compare_by_identity
-            return cache[inherited_ns] if cache.key?(inherited_ns)
+            # Keyed by the inherited form's value: the per-element
+            # namespace form hashes are rebuilt per call, so an identity
+            # cache recomputed the layout (and retained one entry) per
+            # element.
+            cache = plan[:ordered_layouts] ||= {}
+            key = if inherited_ns.is_a?(::Hash)
+                    [inherited_ns[:exact], inherited_ns[:prefix],
+                     inherited_ns[:nested] == true]
+                  else
+                    inherited_ns
+                  end
+            return cache[key] if cache.key?(key)
 
             rows_by_name = {}
             name_keys = ::Hash.new { |h, k| h[k] = [] }
@@ -967,7 +1099,12 @@ module Lutaml
             # for it (the caller falls back when this answers nil).
             return nil unless instance.is_a?(::Lutaml::Model::Serialize)
 
-            if instance.element_order.nil?
+            # An empty element_order (a parsed childless element) is the
+            # interpretive writer's apply_standard_rules case too: the
+            # row walk keeps content runs an empty order would drop
+            # (a parsed self-closing mixed element carries content [""]
+            # and spells as the open/close pair).
+            if instance.element_order.nil? || instance.element_order.empty?
               return build(element, instance, plan, doc, reg, ns_ctx,
                            inherited_ns, scope: scope,
                                          escape_entities: escape_entities,
@@ -976,6 +1113,7 @@ module Lutaml
             return nil if shared_name_partition?(plan)
 
             reg ||= register
+            duplicates = duplicate_row_indexes(plan)
             ns_ctx&.collect(plan[:tree])
             write_attributes(element, instance, plan, reg, ns_ctx)
             ns_index = ns_ctx ? ns_index_for(plan) : nil
@@ -1062,8 +1200,10 @@ module Lutaml
 
                 row_rule, attr, kind, _spelling, delegate, row_ns,
                   row_index = entry
+                next if duplicates[row_index]
+
                 value = value_of(instance, attr, delegate)
-                blank = blank_row_form?(row_ns, plan)
+                blank = row_blank?(row_rule, row_ns, scope)
                 row_ns = spelled_form(row_ns, inherited_ns, plan)
                 row_ns = ns_ctx.row_form(object.name, row_ns) if ns_ctx
                 spelled = spell(ns_ctx, object.name, row_ns)
@@ -1133,15 +1273,22 @@ module Lutaml
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])
                   child_ns = ns_ctx.nested_form(item, child_plan) if ns_ctx && own_ns
                   child_ns = ns_ctx.row_form(object.name, child_ns) if ns_ctx
-                  return nil unless child_ns
+                  return nil if unspellable_child_ns?(child_ns, child_plan)
 
                   child = element.create_child(spell(ns_ctx, object.name, child_ns))
                   # A child model's own namespace (reached over the row's
                   # bare match form) is not the row's blank spelling.
+                  spelling_form = child_ns
                   child_scope = subtree_scope(
                     scope,
-                    qualify!(child, child_ns, own_ns ? false : blank,
+                    qualify!(child, spelling_form, own_ns ? false : blank,
                              scope, ns_ctx),
+                  )
+                  child_scope = scope_with_element_form(
+                    child_scope,
+                    child_scope_form(scope, child_scope, spelling_form,
+                                     child_plan[:mapping]&.namespace_class,
+                                     ns_ctx),
                   )
                   child_ns = child_effective_ns_class(
                     child_plan, row_rule, element_ns_class
@@ -1431,7 +1578,7 @@ module Lutaml
 
               name = row_name(row_rule, spelling)
               row_ns = (ns_index && ns_index[name]) || inherited_ns
-              blank = blank_row_form?(row_ns, plan)
+              blank = row_blank?(row_rule, row_ns, scope)
               ns_form = spelled_form(row_ns, inherited_ns, plan)
               ns_form = ns_ctx.row_form(name, ns_form) if ns_ctx
               spelled = spell(ns_ctx, name, ns_form)
@@ -1470,14 +1617,21 @@ module Lutaml
                   own_ns = child_ns.equal?(child_plan[:tree][:ns])
                   child_ns = ns_ctx.nested_form(item, child_plan) if ns_ctx && own_ns
                   child_ns = ns_ctx.row_form(name, child_ns) if ns_ctx
-                  return false unless child_ns
+                  return false if unspellable_child_ns?(child_ns, child_plan)
 
                   child = element.create_child(
                     spell(ns_ctx, name, child_ns),
                   )
+                  spelling_form = child_ns
                   child_scope = subtree_scope(
-                    scope, qualify!(child, child_ns, own_ns ? false : blank,
+                    scope, qualify!(child, spelling_form, own_ns ? false : blank,
                                     scope, ns_ctx)
+                  )
+                  child_scope = scope_with_element_form(
+                    child_scope,
+                    child_scope_form(scope, child_scope, spelling_form,
+                                     child_plan[:mapping]&.namespace_class,
+                                     ns_ctx),
                   )
                   child_element_ns = child_effective_ns_class(
                     child_plan, row_rule, element_ns_class
@@ -1542,8 +1696,6 @@ module Lutaml
                               child_plan[:mapping]
                             end
             ns = child_mapping&.namespace_class
-            return nil unless ns
-
             parent_form = if parent_ns_class&.element_form_default_set?
                             parent_ns_class.element_form_default
                           end
@@ -1552,7 +1704,11 @@ module Lutaml
               return nil
             end
 
-            ns
+            # A namespace-less child model inherits the enclosing model's
+            # namespace context: its element form (and any deferred row's
+            # effective element_form_default) is the parent's, matching
+            # the interpretive writer's traversal.
+            ns || parent_ns_class
           end
 
           # -- child_deferred serialization -----------------------------
@@ -1591,9 +1747,14 @@ module Lutaml
             )
             items = ValueItems.items(value)
             root_klass = deferred_root_class(items, attr, reg)
+            parent_form = if scope
+                            scope.element_form
+                          else
+                            deferred_effective_form(element_ns_class)
+                          end
             render_deferred_children?(
               dummy.children, element, doc, ns_ctx, scope, reg,
-              escape_entities, deferred_unqualified?(element_ns_class),
+              escape_entities, parent_form,
               items, root_klass
             )
           end
@@ -1642,14 +1803,35 @@ module Lutaml
             dummy
           end
 
-          def deferred_unqualified?(ns_class)
-            !ns_class.nil? && ns_class.element_form_default_set? &&
-              ns_class.element_form_default == :unqualified
+          # The parent's effective element_form_default, matching the
+          # interpretive DeclarationPlanner's default_ns_element_form_default
+          # propagation: an explicit value on the parent model's namespace,
+          # else nil (the implicit default: namespace-less children opt out
+          # of an in-scope default namespace).
+          def deferred_effective_form(ns_class)
+            return nil unless ns_class&.element_form_default_set?
+
+            ns_class.element_form_default
+          end
+
+          # The effective form the interpreter propagates to a deferred
+          # element's children: an explicit element_form_default on the
+          # element's own namespace applies when that namespace is the
+          # default in scope; otherwise the parent's effective form stands.
+          def deferred_child_form(ns_class, parent_scope, child_scope,
+                                  parent_form)
+            if ns_class&.element_form_default_set? &&
+                child_scope.default == ns_class.uri.to_s &&
+                parent_scope&.default != ns_class.uri.to_s
+              ns_class.element_form_default
+            else
+              parent_form
+            end
           end
 
           def render_deferred_children?(children, parent_node, doc, ns_ctx,
                                         scope, reg, escape_entities,
-                                        parent_unqualified, root_items = nil,
+                                        parent_form, root_items = nil,
                                         root_klass = nil)
             elements = children.grep(::Lutaml::Xml::DataModel::XmlElement)
             items = root_items if root_items && root_items.length == elements.length
@@ -1659,7 +1841,7 @@ module Lutaml
                 root_klass
               return false unless render_deferred_element?(
                 child, parent_node, doc, ns_ctx, scope, reg,
-                escape_entities, parent_unqualified, item, klass
+                escape_entities, parent_form, item, klass
               )
             end
             true
@@ -1667,7 +1849,7 @@ module Lutaml
 
           def render_deferred_element?(xml_element, parent_node, doc, ns_ctx,
                                       scope, reg, escape_entities,
-                                      parent_unqualified, item = nil,
+                                      parent_form, item = nil,
                                       klass = nil)
             ns_class = xml_element.namespace_class
             block = ns_class.nil?
@@ -1684,14 +1866,14 @@ module Lutaml
             form = ns_ctx.row_form(name, form) if ns_ctx
             node = parent_node.create_child(spell(ns_ctx, name, form))
             if block
+              blank = xml_element.needs_xmlns_blank ||
+                (parent_form.nil? && !scope.default.nil?)
+              changed = blank ? qualify!(node, :none, true, scope, ns_ctx) : nil
               local = write_deferred_attributes(node, xml_element, ns_ctx,
-                                                scope)
+                                                changed || scope)
               write_deferred_xsi_nil(node, xml_element, doc)
-              changed = nil
-              if xml_element.needs_xmlns_blank || !parent_unqualified
-                changed = qualify!(node, :none, true, scope, ns_ctx)
-              end
               child_scope = deferred_child_scope(scope, changed, local)
+              child_form = parent_form
             else
               changed = qualify!(node, form, false, scope, ns_ctx)
               local = write_deferred_attributes(node, xml_element, ns_ctx,
@@ -1701,10 +1883,12 @@ module Lutaml
               child_scope = subtree_scope(
                 scope, merged.equal?(scope) ? nil : merged
               )
+              child_form = deferred_child_form(ns_class, scope, child_scope,
+                                               parent_form)
             end
             render_deferred_content?(
               xml_element, node, doc, ns_ctx, child_scope, reg,
-              escape_entities, deferred_unqualified?(ns_class)
+              escape_entities, child_form
             )
           end
 
@@ -1729,7 +1913,8 @@ module Lutaml
             BlankScope.new(
               scope.root_default, scope.blank, scope.pretty,
               default: scope.default,
-              prefixes: scope.prefixes.merge(prefixes)
+              prefixes: scope.prefixes.merge(prefixes),
+              element_form: scope.element_form
             )
           end
 
@@ -1823,7 +2008,7 @@ module Lutaml
 
           def render_deferred_content?(xml_element, node, doc, ns_ctx,
                                        child_scope, reg, escape_entities,
-                                       this_unqualified)
+                                       this_form)
             raw = xml_element.raw_content
             if raw && !raw.to_s.empty?
               if xml_element.children.empty?
@@ -1838,7 +2023,7 @@ module Lutaml
               when ::Lutaml::Xml::DataModel::XmlElement
                 return false unless render_deferred_element?(
                   child, node, doc, ns_ctx, child_scope, reg,
-                  escape_entities, this_unqualified
+                  escape_entities, this_form
                 )
               when ::Lutaml::Xml::DataModel::XmlComment
                 node.add_child(doc.create_comment(child.content.to_s))
@@ -1974,21 +2159,20 @@ module Lutaml
             return nil unless ns_ctx
             return nil if (plan[:tree][:attributes] || []).empty?
 
-            cache = (plan[:attr_prefixes] ||= {}.compare_by_identity)
-            return cache[ns_ctx] if cache.key?(ns_ctx)
-
-            cache[ns_ctx] = plan[:tree][:attributes].each_with_object({}) do |a, h|
-              form = a[:ns].is_a?(Hash) ? a[:ns] : nil
-              # Namespaced attributes always spell prefixed (W3C:
-              # attributes cannot use the default namespace) — the
-              # interpretive writer emits the type namespace's own
-              # prefix even when the element hoists the same URI as
-              # the default namespace (updateFields w:val under
-              # xmlns="...").
-              h[a[:name]] =
-                if form
-                  form[:prefix] || ns_ctx.prefix_for(form[:exact])
-                end
+            ns_ctx.attr_prefixes_for(plan) do
+              plan[:tree][:attributes].each_with_object({}) do |a, h|
+                form = a[:ns].is_a?(Hash) ? a[:ns] : nil
+                # Namespaced attributes always spell prefixed (W3C:
+                # attributes cannot use the default namespace) — the
+                # interpretive writer emits the type namespace's own
+                # prefix even when the element hoists the same URI as
+                # the default namespace (updateFields w:val under
+                # xmlns="...").
+                h[a[:name]] =
+                  if form
+                    form[:prefix] || ns_ctx.prefix_for(form[:exact])
+                  end
+              end
             end
           end
 
@@ -2068,18 +2252,68 @@ module Lutaml
             child_plan[:tree][:ns] || row_ns || inherited_ns
           end
 
+          # A nested child whose plan declares a namespace form
+          # (a Hash) and could not be spelled: the document takes the
+          # interpretive lane. A nil form on a child plan with no
+          # namespace of its own is not a failure — a locally declared
+          # element under an elementFormDefault :qualified parent
+          # inherits the in-scope namespace (nil is the inherit form).
+          def unspellable_child_ns?(child_ns, child_plan)
+            child_ns.nil? && child_plan[:tree][:ns]
+          end
+
           # Whether a row's element is in NO namespace: :blank (see
           # blank_row?), :none (an explicit `namespace: nil` rule), or
-          # the :unqualified row of a namespace-less model.
-          def blank_row_form?(form, plan)
-            case form
-            when :blank, :none
-              true
-            when :unqualified
-              plan[:tree][:ns].nil?
-            else
-              false
-            end
+          # an explicitly :unqualified row of a namespaced model. The
+          # :unqualified match form the compiler stamps on a
+          # namespace-less model's rows (leptris#1560) is not a
+          # serialization opt-out: its elements inherit the in-scope
+          # namespace, as the interpretive writer leaves them.
+          def blank_row_form?(form)
+            %i[blank none].include?(form)
+          end
+
+          # Whether the blank opt-out applies to a row in this scope. An
+          # explicit :none / form :unqualified row always opts out of an
+          # in-scope default namespace. A :blank row compiled from a model
+          # whose namespace leaves element_form_default unset is the
+          # interpreter's implicit blank: it opts out only when no explicit
+          # form is in effect (an ancestor's :qualified/:unqualified
+          # element_form_default propagates through the subtree).
+          def row_blank?(rule, form, scope)
+            return false unless blank_row_form?(form)
+            return true if form == :none || rule.form == :unqualified
+
+            scope.nil? || scope.element_form.nil?
+          end
+
+          # The effective element_form_default for a child element's
+          # children: a child namespace's explicit form applies when the
+          # child declares that namespace as the default on itself;
+          # otherwise the enclosing effective form propagates.
+          def child_scope_form(parent_scope, child_scope, form, child_ns_class,
+                               ns_ctx)
+            return parent_scope&.element_form unless
+              child_ns_class&.element_form_default_set?
+            return parent_scope&.element_form unless form.is_a?(::Hash)
+
+            prefix = ns_ctx ? ns_ctx.spelled_prefix(form) : form[:prefix]
+            return parent_scope&.element_form unless prefix.to_s.empty?
+
+            uri = child_ns_class.uri.to_s
+            return parent_scope&.element_form if parent_scope&.default == uri
+            return parent_scope&.element_form unless
+              child_scope&.default == uri
+
+            child_ns_class.element_form_default
+          end
+
+          def scope_with_element_form(scope, form)
+            return scope if scope.nil? || scope.element_form == form
+
+            BlankScope.new(scope.root_default, scope.blank, scope.pretty,
+                           default: scope.default, prefixes: scope.prefixes,
+                           element_form: form)
           end
 
           # The ns form a row is spelled through: a :blank row spells
@@ -2117,7 +2351,8 @@ module Lutaml
                 child.set_attribute("xmlns", "")
                 scope.done = true
                 BlankScope.new(scope.root_default, true, scope.pretty,
-                               prefixes: scope.prefixes)
+                               prefixes: scope.prefixes,
+                               element_form: scope.element_form)
               end
             elsif form.is_a?(::Hash) && ns_ctx
               declare_on_self(child, form, scope, ns_ctx)
@@ -2141,14 +2376,16 @@ module Lutaml
 
               child.set_attribute("xmlns", uri)
               BlankScope.new(scope.root_default || uri, false, scope.pretty,
-                             default: uri, prefixes: scope.prefixes)
+                             default: uri, prefixes: scope.prefixes,
+                             element_form: scope.element_form)
             else
               return if scope.prefixes[prefix] == uri
 
               child.set_attribute("xmlns:#{prefix}", uri)
               BlankScope.new(scope.root_default, false, scope.pretty,
                              default: scope.default,
-                             prefixes: scope.prefixes.merge(prefix => uri))
+                             prefixes: scope.prefixes.merge(prefix => uri),
+                             element_form: scope.element_form)
             end
           end
 
@@ -2165,7 +2402,8 @@ module Lutaml
 
             BlankScope.new(scope.root_default, scope.blank, scope.pretty,
                            default: scope.default,
-                           prefixes: scope.prefixes)
+                           prefixes: scope.prefixes,
+                           element_form: scope.element_form)
           end
 
           def add_leaf(element, name, value, doc, attrs: nil, cdata: false,

@@ -624,7 +624,7 @@ RSpec.describe "XML plan fast path" do
       expect(fast_out).to eq("<para>MUTATED <emph>x</emph> tail</para>")
     end
 
-    it "falls back interpretively for ordered instances without element_order" do
+    it "serializes ordered instances without element_order in mapping order" do
       para = Class.new(Lutaml::Model::Serializable) do
         attribute :emph, :string, collection: true
         attribute :text, :string, collection: true
