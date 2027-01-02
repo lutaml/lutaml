@@ -11,14 +11,12 @@ from typing import Annotated, Literal, Optional
 
 import importlib.util
 import json
-import os
 import resource
 import shutil
 import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import Any
 
 
 def cpu_time() -> float:
@@ -154,7 +152,6 @@ def lml_facts_dict(data: dict) -> dict:
 
 def pydantic_models():
     import datetime
-    from typing import Literal, Optional
 
     from pydantic import BaseModel, ConfigDict, Field
 
