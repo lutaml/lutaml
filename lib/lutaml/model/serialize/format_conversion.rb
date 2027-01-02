@@ -212,7 +212,6 @@ module Lutaml
         # methods, polymorphism, unions, and spellings keep the
         # interpretive serializer.
         def xml_plan_fast_serialize(instance, options)
-          return nil unless defined?(::Leptris::XML::Document)
           return nil if options.key?(:only) || options.key?(:except) ||
             options.key?(:mappings) || options.key?(:adapter) ||
             options.key?(:_adapter_override) || options.key?(:xml_declaration) ||
@@ -246,6 +245,9 @@ module Lutaml
           # time; a pinned lane answers its own engine (#1224).
           adapter = Lutaml::Model::Config.adapter_for(:xml)
           return nil unless adapter&.engine_name == :leptris
+          # Adapter resolution loads the serving engine lazily; probe the
+          # document constant only after the engine is resolved.
+          return nil unless defined?(::Leptris::XML::Document)
 
           register = extract_register_id(options[:register])
           plan = Lutaml::Xml::Leptris::PlanCompiler.compile(self, register)
@@ -348,7 +350,6 @@ module Lutaml
         # options are present; anything else falls back to the
         # interpretive pipeline.
         def xml_plan_fast_path(data, options)
-          return nil unless defined?(::Leptris::XML::Descriptor)
           return nil if options.key?(:adapter) || options.key?(:only) ||
             options.key?(:except) || options.key?(:mappings) ||
             options.key?(:register)
@@ -361,6 +362,10 @@ module Lutaml
 
           adapter = Lutaml::Model::Config.adapter_for(:xml)
           return nil unless adapter&.engine_name == :leptris
+          # Adapter resolution loads the serving engine lazily; the
+          # descriptor constant exists only after that load, so probe it
+          # here rather than before adapter resolution.
+          return nil unless defined?(::Leptris::XML::Descriptor)
 
           register = extract_register_id(nil)
           # Deferred XML mapping imports resolve before a plan compiles

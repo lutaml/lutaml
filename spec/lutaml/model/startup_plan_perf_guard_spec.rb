@@ -292,6 +292,30 @@ RSpec.describe "cold-start loading and plan compile guards" do
 
       expect(output).to include("OK")
     end
+
+    it "enters the XML plan lane on the first parse with lazy engine loading" do
+      output = StartupPlanGuardFixture.run_fresh(<<~RUBY)
+        require "lutaml/model"
+        class FirstParsePlanProbe < Lutaml::Model::Serializable
+          attribute :name, :string
+          xml do
+            element "probe"
+            map_element "name", to: :name
+          end
+        end
+        parsed = FirstParsePlanProbe.from_xml("<probe><name>n</name></probe>")
+        abort("parse failed") unless parsed.name == "n"
+        abort("plan lane skipped on first parse") unless
+          defined?(Lutaml::Xml::Leptris::PlanHydrator)
+        xml = parsed.to_xml
+        abort("serialization failed") unless xml.include?("<name>n</name>")
+        abort("plan serializer skipped on first serialization") unless
+          defined?(Lutaml::Xml::Leptris::PlanSerializer)
+        puts "OK"
+      RUBY
+
+      expect(output).to include("OK")
+    end
   end
 
   describe "plan compilation allocation guards" do
