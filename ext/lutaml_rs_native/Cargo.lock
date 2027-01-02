@@ -105,12 +105,14 @@ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "canon-rs"
-version = "0.1.2"
+version = "0.1.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "78f764352d23c177140f7feab10882e7a458d0445bf76d20f24faef030b88fc3"
+checksum = "9c58ec1fda368004cf7d92b8a126e8609d4b3578fe8cda7918dd9d58a53451a7"
 dependencies = [
  "leptris",
+ "serde_json",
  "sha2 0.10.9",
+ "teptris",
  "yeptris",
 ]
 
@@ -505,9 +507,9 @@ dependencies = [
 
 [[package]]
 name = "leptris"
-version = "1.10.27"
+version = "1.10.48"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9fde6de048676100e377cd4b46b8244da86f456e25671c8934b8743ed8dcb8b7"
+checksum = "6aa455271d4403531fed7736ee8713a1fabc6e4f7d52c416d051ca46e71fcfa4"
 dependencies = [
  "cc",
  "js-sys",
@@ -546,10 +548,9 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 [[package]]
 name = "lutaml-rs"
 version = "0.1.11"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c471dcb4868e94c585890ed56498981cb8d88d48a993b9f69afb098aaeca2a2c"
 dependencies = [
  "canon-rs",
+ "leptris",
  "moxml",
  "num-bigint",
  "num-rational",
@@ -1236,9 +1237,9 @@ dependencies = [
 
 [[package]]
 name = "teptris"
-version = "0.4.7"
+version = "0.4.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1abc5af9c0aa1e1eec5b87cac95b501da486dc91fa9994e307e8d3e3eaf9720f"
+checksum = "102934de771ce803d4f1b9f420e0659f638575c0d74d733ab8256808afc43ba0"
 dependencies = [
  "cc",
 ]
@@ -1340,9 +1341,9 @@ checksum = "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e"
 
 [[package]]
 name = "yeptris"
-version = "0.6.120"
+version = "0.6.132"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57135dbdbe17241847b757ff451cde529d5766b3ab660dd67828650555824348"
+checksum = "8128f83fed74472a8a8e6904864c331fbca91f406f5444141934b9469ea1d324"
 dependencies = [
  "cc",
  "serde",

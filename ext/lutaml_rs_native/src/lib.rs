@@ -193,10 +193,16 @@ fn capabilities(ruby: &Ruby) -> Result<RArray, Error> {
         "stream_jsonl",
         "xml_plan",
     ];
-    if lutaml_rs::stream::capabilities().iter().any(|capability| {
+    let stream_capabilities = lutaml_rs::stream::capabilities();
+    if stream_capabilities.iter().any(|capability| {
         capability.format == lutaml_rs::plan::PlanFormat::Yamls && capability.available
     }) {
         names.push("stream_yamls");
+    }
+    if stream_capabilities.iter().any(|capability| {
+        capability.format == lutaml_rs::plan::PlanFormat::Xml && capability.available
+    }) {
+        names.push("stream_xml");
     }
     #[cfg(feature = "grammar")]
     names.extend(["lml_parse", "grammar_lens", "constrained_decoding"]);

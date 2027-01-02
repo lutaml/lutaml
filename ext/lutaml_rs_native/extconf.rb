@@ -77,7 +77,7 @@ end
 create_rust_makefile("lutaml_rs/lutaml_rs_native") do |config|
   features = native_features_requested
   config.features = features unless features.empty?
-  config.extra_cargo_args = ["--locked"]
+  # TEMP 2166: allow lock update for local path patch
   if RbConfig::CONFIG["host_os"].include?("darwin")
     config.extra_rustflags = ["-C", "link-arg=-Wl,-undefined,dynamic_lookup"]
   end

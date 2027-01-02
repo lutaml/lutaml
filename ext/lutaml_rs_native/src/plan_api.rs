@@ -336,6 +336,7 @@ pub(crate) fn execution_error(ruby: &Ruby, error: &ExecutionError) -> Error {
             native_error(ruby, "CyclicModelError", error.to_string())
         }
         ExecutionError::Refusal(_)
+        | ExecutionError::HostRefusal(_)
         | ExecutionError::UnsupportedFormat { .. }
         | ExecutionError::LaneUnavailable { .. }
         | ExecutionError::Fallback { .. }
@@ -1058,6 +1059,14 @@ pub(crate) fn wrap_model_value(
 ) -> Obj<ModelValueHandle> {
     let node = document.root;
     ruby.obj_wrap(ModelValueHandle { document, node })
+}
+
+/// The hydrated document and node behind a `ModelValue`, when the value is
+/// one. Stream writers use this to re-emit records hydrated by a previous
+/// `stream_read` without converting them to attribute hashes.
+pub(crate) fn model_value_document(value: Value) -> Option<(Arc<HydratedDocument>, usize)> {
+    let handle = Obj::<ModelValueHandle>::try_convert(value).ok()?;
+    Some((Arc::clone(&handle.document), handle.node))
 }
 
 impl ModelValueHandle {

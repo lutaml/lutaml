@@ -27,8 +27,13 @@ use std::time::Duration;
 use lutaml_rs::executor::{Executor, HydratedDocument};
 use lutaml_rs::plan::PlanFormat;
 use lutaml_rs::stream::jsonl::{jsonl_reader_with_warnings, jsonl_writer};
+use lutaml_rs::stream::xml::{
+    visit_xml_events as visit_xml_events_lane, xml_event_reader, xml_record_reader,
+    xml_record_writer, XmlEmitFraming, XmlEvent, XmlEventReader, XmlEventStats, XmlStreamMetrics,
+    XmlStreamSpec, XmlWriteMetrics,
+};
 use lutaml_rs::stream::yamls::{yamls_reader_with_warnings, yamls_writer};
-use lutaml_rs::stream::{self, CancelToken, RecordStream, StreamError, StreamOptions, StreamStats};
+use lutaml_rs::stream::{self, CancelToken, Flow, RecordStream, StreamError, StreamOptions, StreamStats};
 use magnus::error::ErrorType;
 use magnus::rb_sys::{AsRawValue, FromRawValue};
 use magnus::{
@@ -883,13 +888,21 @@ fn stream_error_rule(ruby: &Ruby, this: Value) -> Result<Value, Error> {
 /// binding and return the engine's refusal (with its named clause) otherwise.
 fn ensure_stream_format(ruby: &Ruby, format: PlanFormat) -> Result<(), Error> {
     match stream::require_stream_format(format) {
-        Ok(stream::StreamFormat::Jsonl) | Ok(stream::StreamFormat::Yamls) => Ok(()),
-        Ok(stream::StreamFormat::Xml) => Err(unsupported_plan_shape(
-            ruby,
-            "XML streaming requires an XmlStreamSpec record element; this binding exposes the JSONL and YAMLS streaming lanes",
-        )),
+        Ok(
+            stream::StreamFormat::Jsonl
+            | stream::StreamFormat::Yamls
+            | stream::StreamFormat::Xml,
+        ) => Ok(()),
         Err(error) => Err(stream_error_to_ruby(ruby, error)),
     }
+}
+
+/// Derive the XML record shape from the registered XML plan: the plan's root
+/// element (the repeated record element inside the wrapper document) and its
+/// declared root namespace.
+fn xml_stream_spec(ruby: &Ruby, entry: &crate::plan_api::PlanEntry) -> Result<XmlStreamSpec, Error> {
+    XmlStreamSpec::from_plan(&entry.graph, &entry.root_plan_id)
+        .map_err(|error| stream_error_to_ruby(ruby, error))
 }
 
 fn error_from_bridge(ruby: &Ruby, bridge: Option<&BridgeState>) -> Option<Error> {
@@ -932,6 +945,168 @@ fn stats_to_ruby(ruby: &Ruby, stats: &StreamStats, stopped: bool) -> Result<RHas
         ruby.to_symbol("peak_record_bytes"),
         ruby.integer_from_u64(stats.peak_record_bytes as u64),
     )?;
+    hash.aset(
+        ruby.to_symbol("elapsed_ms"),
+        ruby.integer_from_u64(stats.elapsed_ms),
+    )?;
+    hash.aset(
+        ruby.to_symbol("stopped"),
+        if stopped || stats.stopped {
+            ruby.qtrue().as_value()
+        } else {
+            ruby.qfalse().as_value()
+        },
+    )?;
+    Ok(hash)
+}
+
+fn xml_stream_metrics_to_ruby(ruby: &Ruby, metrics: &XmlStreamMetrics) -> Result<RHash, Error> {
+    let hash = ruby.hash_new();
+    for (name, value) in [
+        ("events", metrics.events),
+        ("elements", metrics.elements),
+        ("records_hydrated", metrics.records_hydrated),
+        ("records_delivered", metrics.records_delivered),
+        ("input_bytes", metrics.input_bytes),
+        ("peak_record_bytes", metrics.peak_record_bytes),
+    ] {
+        hash.aset(
+            ruby.to_symbol(name),
+            ruby.integer_from_u64(value as u64),
+        )?;
+    }
+    hash.aset(
+        ruby.to_symbol("hydrate_nanos"),
+        ruby.integer_from_u64(metrics.hydrate_nanos),
+    )?;
+    hash.aset(
+        ruby.to_symbol("elapsed_nanos"),
+        ruby.integer_from_u64(metrics.elapsed_nanos),
+    )?;
+    Ok(hash)
+}
+
+fn xml_write_metrics_to_ruby(ruby: &Ruby, metrics: &XmlWriteMetrics) -> Result<RHash, Error> {
+    let hash = ruby.hash_new();
+    hash.aset(
+        ruby.to_symbol("records"),
+        ruby.integer_from_u64(metrics.records as u64),
+    )?;
+    hash.aset(
+        ruby.to_symbol("output_bytes"),
+        ruby.integer_from_u64(metrics.output_bytes as u64),
+    )?;
+    hash.aset(
+        ruby.to_symbol("emit_nanos"),
+        ruby.integer_from_u64(metrics.emit_nanos),
+    )?;
+    hash.aset(
+        ruby.to_symbol("serialize_nanos"),
+        ruby.integer_from_u64(metrics.serialize_nanos),
+    )?;
+    hash.aset(
+        ruby.to_symbol("elapsed_nanos"),
+        ruby.integer_from_u64(metrics.elapsed_nanos),
+    )?;
+    Ok(hash)
+}
+
+fn attach_metrics(ruby: &Ruby, stats: RHash, metrics: RHash) -> Result<RHash, Error> {
+    stats.aset(ruby.to_symbol("metrics"), metrics)?;
+    Ok(stats)
+}
+
+fn event_to_ruby(ruby: &Ruby, event: XmlEvent) -> Result<Value, Error> {
+    let hash = ruby.hash_new();
+    match event {
+        XmlEvent::StartDocument => {
+            hash.aset(
+                ruby.to_symbol("type"),
+                ruby.to_symbol("start_document"),
+            )?;
+        }
+        XmlEvent::EndDocument => {
+            hash.aset(ruby.to_symbol("type"), ruby.to_symbol("end_document"))?;
+        }
+        XmlEvent::StartElement {
+            name,
+            attributes,
+            namespaces,
+        } => {
+            hash.aset(ruby.to_symbol("type"), ruby.to_symbol("start_element"))?;
+            hash.aset(ruby.to_symbol("name"), ruby.str_new(&name))?;
+            let attrs = ruby.hash_new();
+            for (attr_name, value) in attributes {
+                attrs.aset(ruby.str_new(&attr_name), ruby.str_new(&value))?;
+            }
+            hash.aset(ruby.to_symbol("attributes"), attrs)?;
+            let declared = ruby.ary_new_capa(namespaces.len());
+            for declaration in namespaces {
+                let entry = ruby.hash_new();
+                match declaration.prefix {
+                    Some(prefix) => entry.aset(ruby.to_symbol("prefix"), ruby.str_new(&prefix))?,
+                    None => entry.aset(ruby.to_symbol("prefix"), ruby.qnil())?,
+                }
+                entry.aset(ruby.to_symbol("uri"), ruby.str_new(&declaration.uri))?;
+                declared.push(entry)?;
+            }
+            hash.aset(ruby.to_symbol("namespaces"), declared)?;
+        }
+        XmlEvent::EndElement { name } => {
+            hash.aset(ruby.to_symbol("type"), ruby.to_symbol("end_element"))?;
+            hash.aset(ruby.to_symbol("name"), ruby.str_new(&name))?;
+        }
+        XmlEvent::Text(text) => {
+            hash.aset(ruby.to_symbol("type"), ruby.to_symbol("text"))?;
+            hash.aset(ruby.to_symbol("text"), ruby.str_new(&text))?;
+        }
+        XmlEvent::CData(text) => {
+            hash.aset(ruby.to_symbol("type"), ruby.to_symbol("cdata"))?;
+            hash.aset(ruby.to_symbol("text"), ruby.str_new(&text))?;
+        }
+        XmlEvent::Comment(text) => {
+            hash.aset(ruby.to_symbol("type"), ruby.to_symbol("comment"))?;
+            hash.aset(ruby.to_symbol("text"), ruby.str_new(&text))?;
+        }
+        XmlEvent::ProcessingInstruction { target, data } => {
+            hash.aset(
+                ruby.to_symbol("type"),
+                ruby.to_symbol("processing_instruction"),
+            )?;
+            hash.aset(ruby.to_symbol("target"), ruby.str_new(&target))?;
+            hash.aset(ruby.to_symbol("data"), ruby.str_new(&data))?;
+        }
+    }
+    Ok(hash.as_value())
+}
+
+fn event_stats_to_ruby(
+    ruby: &Ruby,
+    stats: &XmlEventStats,
+    stopped: bool,
+) -> Result<RHash, Error> {
+    let hash = ruby.hash_new();
+    for (name, value) in [
+        ("events", stats.events),
+        ("start_elements", stats.start_elements),
+        ("end_elements", stats.end_elements),
+        ("text_events", stats.text_events),
+        ("cdata_events", stats.cdata_events),
+        ("comment_events", stats.comment_events),
+        (
+            "processing_instruction_events",
+            stats.processing_instruction_events,
+        ),
+        ("input_bytes", stats.input_bytes),
+        ("chunks", stats.chunks),
+        ("max_depth", stats.max_depth),
+        ("peak_event_bytes", stats.peak_event_bytes),
+    ] {
+        hash.aset(
+            ruby.to_symbol(name),
+            ruby.integer_from_u64(value as u64),
+        )?;
+    }
     hash.aset(
         ruby.to_symbol("elapsed_ms"),
         ruby.integer_from_u64(stats.elapsed_ms),
@@ -1153,9 +1328,61 @@ pub(crate) fn stream_read(ruby: &Ruby, args: &[Value]) -> Result<RHash, Error> {
                 &mut reader,
             )
         }
+        PlanFormat::Xml => {
+            let spec = xml_stream_spec(ruby, &entry)?;
+            if let Some(text) = RString::from_value(source) {
+                // SAFETY: the slice is copied while the GVL is held.
+                let bytes = unsafe { text.as_slice().to_vec() };
+                let (warnings, _warn) = make_warnings();
+                let mut reader = xml_record_reader(
+                    &executor,
+                    &entry.graph,
+                    &spec,
+                    io::Cursor::new(bytes),
+                    parsed.options.clone(),
+                )
+                .map_err(|error| stream_error_to_ruby(ruby, error))?;
+                let stats = drive_record_stream(
+                    ruby,
+                    &entry,
+                    &config,
+                    &warnings,
+                    warning_slot.as_ref(),
+                    None,
+                    &mut reader,
+                )?;
+                let metrics = xml_stream_metrics_to_ruby(ruby, &reader.metrics())?;
+                drop(reader);
+                attach_metrics(ruby, stats, metrics)
+            } else {
+                let bridge = Rc::new(BridgeState::new(ruby, source));
+                let (warnings, _warn) = make_warnings();
+                let source_reader = RubyIoBufRead::new(Rc::clone(&bridge));
+                let mut reader = xml_record_reader(
+                    &executor,
+                    &entry.graph,
+                    &spec,
+                    source_reader,
+                    parsed.options.clone(),
+                )
+                .map_err(|error| stream_error_to_ruby(ruby, error))?;
+                let stats = drive_record_stream(
+                    ruby,
+                    &entry,
+                    &config,
+                    &warnings,
+                    warning_slot.as_ref(),
+                    Some(bridge.as_ref()),
+                    &mut reader,
+                )?;
+                let metrics = xml_stream_metrics_to_ruby(ruby, &reader.metrics())?;
+                drop(reader);
+                attach_metrics(ruby, stats, metrics)
+            }
+        }
         _ => Err(unsupported_plan_shape(
             ruby,
-            "streaming is supported for jsonl and yamls plans",
+            "streaming is supported for jsonl, yamls and xml plans",
         )),
     }
 }
@@ -1220,6 +1447,34 @@ fn build_record_document(
     executor: &Executor,
     record: Value,
 ) -> Result<HydratedDocument, Error> {
+    if format == PlanFormat::Xml {
+        if crate::host::is_model_instance(ruby, record) {
+            return crate::host::build_xml_model_document(ruby, entry, record);
+        }
+        if let Some((document, node)) = crate::plan_api::model_value_document(record) {
+            if node != document.root {
+                return Err(argument(
+                    ruby,
+                    "xml stream emission expects a root ModelValue record",
+                ));
+            }
+            let root_plan = document.node(document.root).plan_id.clone();
+            if root_plan != entry.root_plan_id {
+                return Err(argument(
+                    ruby,
+                    format!(
+                        "xml stream record plan {root_plan:?} does not match the registered plan {:?}",
+                        entry.root_plan_id
+                    ),
+                ));
+            }
+            return Ok((*document).clone());
+        }
+        return Err(argument(
+            ruby,
+            "xml stream emission expects Lutaml::Model::Serialize instances or Lutaml::Native::ModelValue records",
+        ));
+    }
     if crate::host::is_model_instance(ruby, record) {
         crate::host::stream_model_document(ruby, entry, record, model_wire_format(format))
     } else {
@@ -1358,9 +1613,48 @@ pub(crate) fn stream_write(ruby: &Ruby, args: &[Value]) -> Result<RHash, Error> 
             flush_buffer(ruby, &sink_bridge, &out)?;
             stats_to_ruby(ruby, &stats, stats.stopped)
         }
+        PlanFormat::Xml => {
+            let spec = xml_stream_spec(ruby, &entry)?;
+            let mut writer = xml_record_writer(
+                &executor,
+                &entry.graph,
+                &spec,
+                XmlEmitFraming::Records,
+                out.clone(),
+                parsed.options.clone(),
+            )
+            .map_err(|error| stream_error_to_ruby(ruby, error))?;
+            write_records(
+                ruby,
+                &entry,
+                PlanFormat::Xml,
+                &executor,
+                &sink_bridge,
+                &out,
+                records,
+                |document| match run_without_gvl(|| writer.write_record(document)) {
+                    Ok(()) => Ok(()),
+                    Err(error) => Err(WriteFailure::Stream(error)),
+                },
+            )
+            .map_err(|failure| {
+                let flush = flush_buffer(ruby, &sink_bridge, &out);
+                match flush {
+                    Ok(()) => map_write_failure(ruby, failure),
+                    Err(error) => error,
+                }
+            })?;
+            flush_buffer(ruby, &sink_bridge, &out)?;
+            let metrics = xml_write_metrics_to_ruby(ruby, &writer.metrics())?;
+            let stats = run_without_gvl(|| writer.finish())
+                .map_err(|error| stream_error_to_ruby(ruby, error))?;
+            flush_buffer(ruby, &sink_bridge, &out)?;
+            let hash = stats_to_ruby(ruby, &stats, stats.stopped)?;
+            attach_metrics(ruby, hash, metrics)
+        }
         _ => Err(unsupported_plan_shape(
             ruby,
-            "streaming is supported for jsonl and yamls plans",
+            "streaming is supported for jsonl, yamls and xml plans",
         )),
     }
 }
@@ -1419,6 +1713,57 @@ where
     drain_warnings(ruby, warnings, warning_slot)?;
     flush_buffer(ruby, sink, out)?;
     Ok(stream.stats())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn pump_xml_roundtrip<R: Read>(
+    ruby: &Ruby,
+    entry: &crate::plan_api::PlanEntry,
+    executor: &Executor,
+    warnings: &WarningBuffer,
+    warning_slot: Option<&PinnedSlot>,
+    bridge: Option<&BridgeState>,
+    sink_bridge: &RubySink,
+    out: &SharedBuffer,
+    source_reader: R,
+    options: StreamOptions,
+) -> Result<RHash, Error> {
+    let spec = xml_stream_spec(ruby, entry)?;
+    let mut reader =
+        xml_record_reader(executor, &entry.graph, &spec, source_reader, options.clone())
+            .map_err(|error| stream_error_to_ruby(ruby, error))?;
+    let mut writer = xml_record_writer(
+        executor,
+        &entry.graph,
+        &spec,
+        XmlEmitFraming::Records,
+        out.clone(),
+        options,
+    )
+    .map_err(|error| stream_error_to_ruby(ruby, error))?;
+    let reader_stats = pump_records(
+        ruby,
+        warnings,
+        warning_slot,
+        bridge,
+        sink_bridge,
+        out,
+        &mut reader,
+        |document| run_without_gvl(|| writer.write_record(document)),
+    )?;
+    let reader_metrics = xml_stream_metrics_to_ruby(ruby, &reader.metrics())?;
+    drop(reader);
+    flush_buffer(ruby, sink_bridge, out)?;
+    let writer_metrics = xml_write_metrics_to_ruby(ruby, &writer.metrics())?;
+    let writer_stats = run_without_gvl(|| writer.finish())
+        .map_err(|error| stream_error_to_ruby(ruby, error))?;
+    flush_buffer(ruby, sink_bridge, out)?;
+    let stats = merge_roundtrip_stats(&reader_stats, writer_stats);
+    let hash = stats_to_ruby(ruby, &stats, stats.stopped)?;
+    let metrics = ruby.hash_new();
+    metrics.aset(ruby.to_symbol("reader"), reader_metrics)?;
+    metrics.aset(ruby.to_symbol("writer"), writer_metrics)?;
+    attach_metrics(ruby, hash, metrics)
 }
 
 pub(crate) fn stream_roundtrip(ruby: &Ruby, args: &[Value]) -> Result<RHash, Error> {
@@ -1559,10 +1904,220 @@ pub(crate) fn stream_roundtrip(ruby: &Ruby, args: &[Value]) -> Result<RHash, Err
             let stats = merge_roundtrip_stats(&reader_stats, writer_stats);
             stats_to_ruby(ruby, &stats, stats.stopped)
         }
+        PlanFormat::Xml => {
+            if let Some(text) = RString::from_value(source) {
+                // SAFETY: the slice is copied while the GVL is held.
+                let bytes = unsafe { text.as_slice().to_vec() };
+                let (warnings, _warn) = make_warnings();
+                pump_xml_roundtrip(
+                    ruby,
+                    &entry,
+                    &executor,
+                    &warnings,
+                    warning_slot.as_ref(),
+                    None,
+                    &sink_bridge,
+                    &out,
+                    io::Cursor::new(bytes),
+                    parsed.options.clone(),
+                )
+            } else {
+                let bridge = Rc::new(BridgeState::new(ruby, source));
+                let (warnings, _warn) = make_warnings();
+                let source_reader = RubyIoBufRead::new(Rc::clone(&bridge));
+                pump_xml_roundtrip(
+                    ruby,
+                    &entry,
+                    &executor,
+                    &warnings,
+                    warning_slot.as_ref(),
+                    Some(bridge.as_ref()),
+                    &sink_bridge,
+                    &out,
+                    source_reader,
+                    parsed.options.clone(),
+                )
+            }
+        }
         _ => Err(unsupported_plan_shape(
             ruby,
-            "streaming is supported for jsonl and yamls plans",
+            "streaming is supported for jsonl, yamls and xml plans",
         )),
+    }
+}
+
+// ---- XML event stream --------------------------------------------------------
+
+fn read_next_event<R: Read>(
+    reader: &mut XmlEventReader<R>,
+    bridge: Option<&BridgeState>,
+) -> Option<Result<XmlEvent, StreamError>> {
+    match bridge {
+        Some(bridge) => {
+            bridge.gvl_released.set(true);
+            let result = run_without_gvl(|| reader.next_event());
+            bridge.gvl_released.set(false);
+            result
+        }
+        None => run_without_gvl(|| reader.next_event()),
+    }
+}
+
+fn drive_event_stream<R: Read>(
+    ruby: &Ruby,
+    mut reader: XmlEventReader<R>,
+    bridge: Option<&BridgeState>,
+) -> Result<RHash, Error> {
+    let mut stopped = false;
+    loop {
+        let next = read_next_event(&mut reader, bridge);
+        if let Some(error) = error_from_bridge(ruby, bridge) {
+            return Err(error);
+        }
+        match next {
+            None => break,
+            Some(Err(error)) => return Err(stream_error_to_ruby(ruby, error)),
+            Some(Ok(event)) => {
+                let value = event_to_ruby(ruby, event)?;
+                let feedback: Value = ruby.yield_value(value)?;
+                if feedback.equal(ruby.to_symbol("stop"))? {
+                    stopped = true;
+                    break;
+                }
+            }
+        }
+    }
+    let stats = reader.stats();
+    event_stats_to_ruby(ruby, &stats, stopped)
+}
+
+/// Visit a plan-free XML document as a stream of SAX events through the
+/// engine's incremental event reader. The block receives one Hash per event
+/// and may return `:stop` for backpressure; `StreamOptions` bounds,
+/// cancellation and `XmlEventStats` counters apply.
+pub(crate) fn stream_events(ruby: &Ruby, args: &[Value]) -> Result<RHash, Error> {
+    check_arity(ruby, args, 1, 2, "stream_events")?;
+    if !ruby.block_given() {
+        return Err(argument(ruby, "stream_events requires a block"));
+    }
+    let source = args[0];
+    let options_value = args
+        .get(1)
+        .copied()
+        .unwrap_or_else(|| ruby.qnil().as_value());
+    let parsed = parse_options(ruby, options_value, false)?;
+    ensure_stream_format(ruby, PlanFormat::Xml)?;
+    if let Some(text) = RString::from_value(source) {
+        // SAFETY: the slice is copied while the GVL is held.
+        let bytes = unsafe { text.as_slice().to_vec() };
+        let reader = xml_event_reader(io::Cursor::new(bytes), parsed.options)
+            .map_err(|error| stream_error_to_ruby(ruby, error))?;
+        drive_event_stream(ruby, reader, None)
+    } else {
+        let bridge = Rc::new(BridgeState::new(ruby, source));
+        let source_reader = RubyIoBufRead::new(Rc::clone(&bridge));
+        let reader = xml_event_reader(source_reader, parsed.options)
+            .map_err(|error| stream_error_to_ruby(ruby, error))?;
+        drive_event_stream(ruby, reader, Some(bridge.as_ref()))
+    }
+}
+
+/// Push-sink counterpart of [`stream_events`], bound to the engine's
+/// `visit_xml_events`: the whole parse runs with the GVL released and the
+/// Ruby block is invoked through a one-shot GVL reacquisition per event.
+fn visit_events_source<R: Read>(
+    ruby: &Ruby,
+    reader: R,
+    options: StreamOptions,
+    block: Value,
+    io_bridge: Option<Rc<BridgeState>>,
+) -> Result<RHash, Error> {
+    let callback = Rc::new(BridgeState::new(ruby, block));
+    let sink = Rc::clone(&callback);
+    if let Some(bridge) = &io_bridge {
+        bridge.gvl_released.set(true);
+    }
+    callback.gvl_released.set(true);
+    let result = run_without_gvl(move || {
+        visit_xml_events_lane(reader, options, move |event| {
+            let outcome: Result<bool, ()> = sink.run_with_gvl(|| {
+                // SAFETY: `run_with_gvl` only runs this closure from inside
+                // the `rb_thread_call_with_gvl` callback.
+                let ruby = unsafe { Ruby::get_unchecked() };
+                let value = match event_to_ruby(&ruby, event) {
+                    Ok(value) => value,
+                    Err(error) => {
+                        sink.root_error(&ruby, error);
+                        return Err(());
+                    }
+                };
+                let block = sink.io.value();
+                match block.funcall::<_, _, Value>("call", (value,)) {
+                    Ok(feedback) => Ok(feedback.equal(ruby.to_symbol("stop")).unwrap_or(false)),
+                    Err(error) => {
+                        sink.root_error(&ruby, error);
+                        Err(())
+                    }
+                }
+            });
+            match outcome {
+                Ok(true) => Ok(Flow::Stop),
+                Ok(false) => Ok(Flow::Continue),
+                Err(()) => Err(StreamError::Io {
+                    detail: BRIDGE_MARKER.to_owned(),
+                }),
+            }
+        })
+    });
+    if let Some(bridge) = &io_bridge {
+        bridge.gvl_released.set(false);
+    }
+    callback.gvl_released.set(false);
+    let stats = match result {
+        Ok(stats) => stats,
+        Err(error) => {
+            if let Some(error) = error_from_bridge(ruby, io_bridge.as_deref()) {
+                return Err(error);
+            }
+            if let Some(error) = error_from_bridge(ruby, Some(callback.as_ref())) {
+                return Err(error);
+            }
+            return Err(stream_error_to_ruby(ruby, error));
+        }
+    };
+    if let Some(error) = error_from_bridge(ruby, io_bridge.as_deref()) {
+        return Err(error);
+    }
+    if let Some(error) = error_from_bridge(ruby, Some(callback.as_ref())) {
+        return Err(error);
+    }
+    event_stats_to_ruby(ruby, &stats, stats.stopped)
+}
+
+/// Visit a plan-free XML document as a stream of SAX events through the
+/// engine's push visitor; the block receives one Hash per event and may return
+/// `:stop` to stop feeding the parser between chunks/events.
+pub(crate) fn visit_xml_events(ruby: &Ruby, args: &[Value]) -> Result<RHash, Error> {
+    check_arity(ruby, args, 1, 2, "visit_xml_events")?;
+    if !ruby.block_given() {
+        return Err(argument(ruby, "visit_xml_events requires a block"));
+    }
+    let source = args[0];
+    let options_value = args
+        .get(1)
+        .copied()
+        .unwrap_or_else(|| ruby.qnil().as_value());
+    let parsed = parse_options(ruby, options_value, false)?;
+    ensure_stream_format(ruby, PlanFormat::Xml)?;
+    let block: Value = ruby.block_proc()?.as_value();
+    if let Some(text) = RString::from_value(source) {
+        // SAFETY: the slice is copied while the GVL is held.
+        let bytes = unsafe { text.as_slice().to_vec() };
+        visit_events_source(ruby, io::Cursor::new(bytes), parsed.options, block, None)
+    } else {
+        let io_bridge = Rc::new(BridgeState::new(ruby, source));
+        let source_reader = RubyIoBufRead::new(Rc::clone(&io_bridge));
+        visit_events_source(ruby, source_reader, parsed.options, block, Some(io_bridge))
     }
 }
 
@@ -1650,6 +2205,8 @@ pub(crate) fn init(ruby: &Ruby, native: RModule) -> Result<(), Error> {
     native.define_singleton_method("stream_read", function!(stream_read, -1))?;
     native.define_singleton_method("stream_write", function!(stream_write, -1))?;
     native.define_singleton_method("stream_roundtrip", function!(stream_roundtrip, -1))?;
+    native.define_singleton_method("stream_events", function!(stream_events, -1))?;
+    native.define_singleton_method("visit_xml_events", function!(visit_xml_events, -1))?;
     native.define_singleton_method(
         "process_peak_rss_bytes",
         function!(process_peak_rss_bytes, 0),
