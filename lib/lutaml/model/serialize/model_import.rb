@@ -94,6 +94,7 @@ module Lutaml
             if mapping.is_a?(Mapping)
               mapping.import_model_mappings(model,
                                             register_id)
+              @__lutaml_ractor_mappings_dirty__ = true
             end
           end
         end
