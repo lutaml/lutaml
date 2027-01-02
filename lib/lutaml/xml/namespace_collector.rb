@@ -23,6 +23,7 @@ module Lutaml
       PRESENCE_PARAMETERS_CACHE = :lutaml_namespace_presence_parameters
       ELEMENT_PARAMETERS_CACHE = :lutaml_namespace_element_parameters
       MAX_CACHED_PARAMETER_ROWS = 4096
+      PRESENCE_PLAIN_NAME = /\A[a-zA-Z_][a-zA-Z0-9_]*\z/
 
       # Bounded per-Ractor mapping descriptor cache: entries are keyed
       # by register, class and mapping; the row budget evicts a large
@@ -281,10 +282,14 @@ module Lutaml
         parameters = presence_parameters_for(item.class, mapping)
         mask = 0
         nested = nil
-        parameters.each do |attr_name, is_nested, child_mapping, bit, skip_untouched|
+        parameters.each do |attr_name, is_nested, child_mapping, bit, skip_untouched, ivar|
           next if skip_untouched && item.lutaml_attribute_untouched?(attr_name)
 
-          value = item.public_send(attr_name)
+          value = if ivar
+                    item.instance_variable_get(ivar)
+                  else
+                    item.public_send(attr_name)
+                  end
           value = value.collection if value.is_a?(Lutaml::Model::Collection)
           next if value.nil? || (value.is_a?(Array) && value.empty?) ||
             ::Lutaml::Model::Utils.uninitialized?(value)
@@ -306,10 +311,12 @@ module Lutaml
       end
 
       # Per-(class, mapping) parameter list for presence_signature: the
-      # mapping's attribute readers, nested-model flag, child mapping
-      # and presence bit. Cached per Ractor across serializations and
-      # validated against the mapping's elements array and the class's
-      # attribute table, so a dynamically redefined mapping rebuilds.
+      # mapping's attribute name, nested-model flag, child mapping,
+      # presence bit, untouched-skip predicate and stored-state ivar (nil
+      # when the reader must be used). Cached per Ractor across
+      # serializations and validated against the mapping's elements array
+      # and the class's attribute table, so a dynamically redefined
+      # mapping rebuilds.
       def presence_parameters_for(item_class, mapping)
         parameters_cache = Lutaml::Context.current.fetch(
           PRESENCE_PARAMETERS_CACHE,
@@ -334,14 +341,18 @@ module Lutaml
             attr.default_kind == :none && !attr.derived? &&
             rule.custom_methods.empty? && rule.delegate.nil? &&
             attr.delegate.nil?
+          through_reader = attr.enum? || attr.derived? ||
+            attr.reference_type? || !rule.to.to_s.match?(PRESENCE_PLAIN_NAME)
+          ivar = through_reader ? nil : :"@#{rule.to}"
           if child_type.is_a?(Class) &&
               child_type < Lutaml::Model::Serialize
-            [rule.to, true, child_type.mappings_for(:xml), nil, skip_untouched]
+            [rule.to, true, child_type.mappings_for(:xml), nil,
+             skip_untouched, ivar]
           else
-            [rule.to, false, nil, nil, skip_untouched]
+            [rule.to, false, nil, nil, skip_untouched, ivar]
           end
-        end.each_with_index.map do |(attr_name, nested, child_mapping, _bit, skip_untouched), index|
-          [attr_name, nested, child_mapping, 1 << index, skip_untouched]
+        end.each_with_index.map do |(attr_name, nested, child_mapping, _bit, skip_untouched, ivar), index|
+          [attr_name, nested, child_mapping, 1 << index, skip_untouched, ivar]
         end.freeze
         parameters_cache.rows -= entry[2].length if entry
         if parameters_cache.rows + parameters.length >

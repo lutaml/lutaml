@@ -116,4 +116,26 @@ RSpec.describe Lutaml::Xml::NamespaceCollector do
       .to eq('<root xmlns="urn:a"> <inner> <c xmlns="urn:c"> <v xmlns="">9</v> </c> ' \
              '<n xmlns="">z</n> </inner> </root>')
   end
+
+  it "computes presence signatures without materializing lazy collections" do
+    instance = root.new
+    collector = described_class.new
+    signature = collector.presence_signature(instance, root.mappings_for(:xml))
+
+    expect(signature).to eq(0)
+    expect(instance.instance_variable_get(:@bs))
+      .to equal(Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION)
+    expect(instance.instance_variable_get(:@cs))
+      .to equal(Lutaml::Model::Serialize::LAZY_EMPTY_COLLECTION)
+  end
+
+  it "treats structurally identical members as the same presence shape" do
+    collector = described_class.new
+    first = inner.new(bs: [b_item.new(v: "1")], n: "a")
+    second = inner.new(bs: [b_item.new(v: "2")], n: "b")
+    mapping = inner.mappings_for(:xml)
+
+    expect(collector.presence_signature(first, mapping))
+      .to eq(collector.presence_signature(second, mapping))
+  end
 end
