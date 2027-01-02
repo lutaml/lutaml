@@ -929,8 +929,7 @@ module Lutaml
                                     attrs: rule.when_attribute,
                                     xsi_nil: placeholder == :xsi_nil,
                                     escape_entities: escape_entities),
-                           form, blank_row_form?(ns_index[name] || inherited_ns,
-                                                plan),
+                           form, row_blank?(rule, ns_index[name] || inherited_ns, scope),
                            scope, ns_ctx)
                   next
                 end
