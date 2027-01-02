@@ -673,6 +673,11 @@ mapping_override: nil)
 
       # Small-model gate for the XML emission lane: mirrors the KV
       # `native_kv_min_nodes` gate by counting model nodes and nested items.
+      # A nested value whose runtime class differs from the plan's declared
+      # child class (cross-class dispatch) is serialized through its own
+      # mapping by the Ruby plan serializer; the native plan walk is keyed
+      # by the declared class, so hand the model to that lane rather than
+      # reading declared rows off the runtime object.
       def small_xml_emit_model?(entry, instance)
         limit = Lutaml::Model::Config.native_kv_min_nodes
         return false unless limit&.positive?
@@ -681,6 +686,8 @@ mapping_override: nil)
         stack = [[entry.root_node, instance]]
         until stack.empty?
           node, object = stack.pop
+          return true unless object.instance_of?(node.model_class)
+
           count += 1
           return false if count >= limit
 
@@ -696,9 +703,15 @@ mapping_override: nil)
                 return false if count >= limit
 
                 items.each do |child|
-                  stack << [child_node, child] unless child.nil?
+                  next if child.nil?
+
+                  return true unless child.instance_of?(child_node.model_class)
+
+                  stack << [child_node, child]
                 end
               else
+                return true unless value.instance_of?(child_node.model_class)
+
                 stack << [child_node, value]
               end
             elsif items

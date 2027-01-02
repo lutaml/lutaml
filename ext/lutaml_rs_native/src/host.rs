@@ -2439,7 +2439,14 @@ fn resolve_polymorphic_plan<'a>(
 fn class_value_name(ruby: &Ruby, class_value: Value) -> Result<Option<String>, Error> {
     let name: Value = class_value.funcall("name", ())?;
     if name.is_nil() {
-        return Ok(None);
+        // Anonymous classes carry no name; the XML plan builder names
+        // their plan model "anonymous:<object_id>", so spell the same
+        // identity here and keep the runtime-class mismatch guard
+        // active for them too.
+        let object_id: Value = class_value.funcall("object_id", ())?;
+        let integer = Integer::from_value(object_id)
+            .ok_or_else(|| argument(ruby, "class object_id did not return an Integer"))?;
+        return Ok(Some(format!("anonymous:{}", integer.to_u64()?)));
     }
     let text = ruby_string(ruby, name, "class name")?;
     Ok(Some(text))
