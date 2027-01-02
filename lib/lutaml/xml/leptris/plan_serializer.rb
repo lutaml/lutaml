@@ -495,7 +495,12 @@ module Lutaml
 
               @walked[tree] = true
               check(tree[:ns])
-              (tree[:attributes] || []).each { |a| check(a[:ns]) }
+              (tree[:attributes] || []).each_with_index do |a, index|
+                next unless a[:ns].is_a?(Hash)
+                next unless attribute_used?(instance, plan, index)
+
+                check(a[:ns])
+              end
               rows = plan ? plan[:rows] : []
               (tree[:children] || []).each_with_index do |row, index|
                 check(row[:ns]) if row[:ns].is_a?(Hash)
@@ -532,6 +537,36 @@ module Lutaml
               return nil unless klass
 
               PlanCompiler.compile(klass, tree[:mapping_register])
+            end
+
+            # Whether an attribute row's value reaches the output: the same
+            # RenderPolicy decision write_attribute applies. Absent rows
+            # contribute no namespace needs; the static plan tree carries
+            # optional attribute rows whose namespaces the instance never
+            # uses (a patched UnitsML attribute on an Mml::V3::Mrow, for
+            # example), and those forms must not mark the plan unspellable.
+            def attribute_used?(instance, plan, index)
+              attr_rows = plan && plan[:attr_rows]
+              entry = attr_rows && attr_rows[index]
+              return true unless entry
+
+              rule, attr, _name, delegate = entry
+              return true unless attr
+
+              target = delegate ? instance.public_send(delegate) : instance
+              return false if target.nil?
+
+              value = target.public_send(attr.name)
+              to_map = rule.value_map(:to)
+              if ::Lutaml::Model::Utils.uninitialized?(value)
+                !(to_map[:omitted].nil? || to_map[:omitted] == :omitted)
+              elsif value.nil?
+                to_map[:nil] != :omitted
+              elsif ::Lutaml::Model::Utils.empty?(value)
+                to_map[:empty] != :omitted
+              else
+                rule.render?(value, target)
+              end
             end
 
             # An exact form the planner did not declare cannot be

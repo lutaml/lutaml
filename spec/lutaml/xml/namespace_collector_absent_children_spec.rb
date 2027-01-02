@@ -69,6 +69,24 @@ module AbsentChildrenSpec
       map_element "t", to: :t
     end
   end
+
+  class LazyItem < Lutaml::Model::Serializable
+    attribute :items, :string, collection: true
+    attribute :n, :string
+    xml do
+      element "lazy-item"
+      map_element "item", to: :items
+      map_element "n", to: :n
+    end
+  end
+
+  class LazyRoot < Lutaml::Model::Serializable
+    attribute :children, LazyItem, collection: true
+    xml do
+      element "lazy-root"
+      map_element "child", to: :children
+    end
+  end
 end
 
 RSpec.describe Lutaml::Xml::NamespaceCollector do
@@ -115,5 +133,18 @@ RSpec.describe Lutaml::Xml::NamespaceCollector do
     expect(xml_of(root.new(inner: inner.new(c: c_item.new(v: "9"), n: "z"))))
       .to eq('<root xmlns="urn:a"> <inner> <c xmlns="urn:c"> <v xmlns="">9</v> </c> ' \
              '<n xmlns="">z</n> </inner> </root>')
+  end
+
+  it "computes presence signatures without materializing lazy collections" do
+    instance = AbsentChildrenSpec::LazyRoot.from_xml(
+      "<lazy-root><child><n>a</n></child><child><n>b</n></child></lazy-root>",
+    )
+    children = instance.children
+    collector = described_class.new
+
+    collector.collect(instance, AbsentChildrenSpec::LazyRoot.mappings_for(:xml))
+
+    expect(children.map { |child| child.instance_variable_get(:@items) })
+      .to eq([nil, nil])
   end
 end
