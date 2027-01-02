@@ -147,10 +147,10 @@ RSpec.describe "XML plan document bridge" do
       plan = plan_for(instance)
 
       doc = Lutaml::Xml::Leptris::PlanSerializer.call_document(
-        instance, plan, nil, options: { escape_entities: true },
+        instance, plan, nil, options: { escape_entities: true }
       )
 
-      expect(doc).to be_a(::Leptris::XML::Document)
+      expect(doc).to be_a(Leptris::XML::Document)
       expect(strip_declaration(doc.to_xml(indent: 0)).strip)
         .to eq(strip_declaration(instance.to_xml(options.dup)).strip)
     end
@@ -158,7 +158,7 @@ RSpec.describe "XML plan document bridge" do
     it "keeps namespace identity on nested islands and their namespace opt-outs" do
       plan = plan_for(instance)
       doc = Lutaml::Xml::Leptris::PlanSerializer.call_document(
-        instance, plan, nil, options: { escape_entities: true },
+        instance, plan, nil, options: { escape_entities: true }
       )
       wrapper = wrapped_document(doc)
 
@@ -188,7 +188,7 @@ RSpec.describe "XML plan document bridge" do
       plan = plan_for(built)
       expected = interpretive(built, options)
       out = Lutaml::Xml::Leptris::PlanSerializer.call(
-        built, plan, nil, pretty: false, options: options.dup,
+        built, plan, nil, pretty: false, options: options.dup
       )
 
       expect(out).not_to be_nil
@@ -214,7 +214,7 @@ RSpec.describe "XML plan document bridge" do
 
       out = Lutaml::Xml::Leptris::PlanSerializer.call(
         parent, plan, nil, pretty: false,
-                              options: { escape_entities: true },
+                           options: { escape_entities: true }
       )
 
       expect(out).to be_a(String)
@@ -226,11 +226,11 @@ RSpec.describe "XML plan document bridge" do
     it "hydrates the model from the emitted native document" do
       plan = plan_for(instance)
       doc = Lutaml::Xml::Leptris::PlanSerializer.call_document(
-        instance, plan, nil, options: { escape_entities: true },
+        instance, plan, nil, options: { escape_entities: true }
       )
 
       hydrated = Lutaml::Xml::Leptris::PlanWalk.from_document(
-        PlanDocumentBridgeSpec::OrderedRoot, doc,
+        PlanDocumentBridgeSpec::OrderedRoot, doc
       )
 
       expect(hydrated).to be_a(PlanDocumentBridgeSpec::OrderedRoot)
@@ -243,12 +243,12 @@ RSpec.describe "XML plan document bridge" do
     it "hydrates from a Moxml wrapper over the native document" do
       plan = plan_for(instance)
       doc = Lutaml::Xml::Leptris::PlanSerializer.call_document(
-        instance, plan, nil, options: { escape_entities: true },
+        instance, plan, nil, options: { escape_entities: true }
       )
       wrapper = wrapped_document(doc)
 
       hydrated = Lutaml::Xml::Leptris::PlanWalk.from_document(
-        PlanDocumentBridgeSpec::OrderedRoot, wrapper,
+        PlanDocumentBridgeSpec::OrderedRoot, wrapper
       )
 
       expect(hydrated).to be_a(PlanDocumentBridgeSpec::OrderedRoot)
@@ -258,7 +258,7 @@ RSpec.describe "XML plan document bridge" do
     it "returns nil when the document is not a native document" do
       expect(
         Lutaml::Xml::Leptris::PlanWalk.from_document(
-          PlanDocumentBridgeSpec::OrderedRoot, "<root/>",
+          PlanDocumentBridgeSpec::OrderedRoot, "<root/>"
         ),
       ).to be_nil
     end
