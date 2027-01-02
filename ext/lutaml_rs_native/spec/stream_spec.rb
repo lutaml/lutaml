@@ -41,6 +41,60 @@ module StreamSpecFixtures
     }
   end
 
+  def xml_plan
+    {
+      plan_version: 1,
+      plans: {
+        "record@default" => {
+          plan_version: 1,
+          format: "xml",
+          model: "Record",
+          register: "default",
+          root: "record",
+          rows: [
+            { kind: "attribute", attribute: "id", spelling: ["id"],
+              type: "string" },
+            { kind: "scalar", attribute: "code", spelling: ["code"],
+              type: "string" },
+            { kind: "scalar", attribute: "title", spelling: ["title"],
+              type: "string" },
+          ],
+        },
+      },
+    }
+  end
+
+  class XmlRecord < Lutaml::Model::Serializable
+    attribute :id, :string
+    attribute :code, :string
+    attribute :title, :string
+
+    xml do
+      element "record"
+      map_attribute "id", to: :id
+      map_element "code", to: :code
+      map_element "title", to: :title
+    end
+  end
+
+  # A real source that yields small readpartial chunks, splitting XML tokens
+  # and multi-byte UTF-8 sequences across chunk boundaries.
+  class ChunkedReader
+    def initialize(data, chunk)
+      @bytes = data.b
+      @position = 0
+      @chunk = chunk
+    end
+
+    def readpartial(_size)
+      raise EOFError if @position >= @bytes.bytesize
+
+      out = @bytes.byteslice(@position, @chunk)
+      @position += out.bytesize
+      out
+    end
+  end
+
   class Record < Lutaml::Model::Serializable
     attribute :id, :string
     attribute :code, :string
@@ -134,8 +188,9 @@ RSpec.describe Lutaml::Native, "streaming" do
   describe "capability probes" do
     it "advertises the streaming atoms on capabilities" do
       capabilities = described_class.capabilities
-      expect(capabilities).to include(:stream, :stream_jsonl, :stream_yamls)
-      expect(capabilities).not_to include(:stream_xml)
+      expect(capabilities).to include(
+        :stream, :stream_jsonl, :stream_yamls, :stream_xml,
+      )
     end
 
     it "reports per-format streaming capabilities in a stable shape" do
@@ -153,9 +208,9 @@ RSpec.describe Lutaml::Native, "streaming" do
       expect(by_format[:yamls][:shape]).to eq("yaml-document-stream")
 
       expect(by_format[:xml]).to eq(
-        format: :xml, lane: :leptris, available: false,
+        format: :xml, lane: :leptris, available: true,
         shape: "xml-record-element-stream",
-        refused_clause: "stream.lane-unavailable"
+        refused_clause: nil
       )
       %i[json yaml toml hash].each do |format|
         expect(by_format[format][:available]).to be(false)
@@ -765,6 +820,394 @@ RSpec.describe Lutaml::Native, "streaming" do
         described_class.stream_roundtrip(handle, "{}", StringIO.new)
       end.to raise_error(described_class::StreamRefusalError) do |error|
         expect(error.clause).to eq("stream.full-tree-required")
+      end
+    end
+  end
+
+  describe "XML streaming" do
+    let(:wrapper) do
+      '<records><record id="1"><code>A</code><title>one</title></record>' \
+        '<record id="2"><code>B</code><title>two</title></record></records>'
+    end
+
+    let(:expected_lines) do
+      [
+        '<record id="1"><code>A</code><title>one</title></record>',
+        '<record id="2"><code>B</code><title>two</title></record>',
+      ]
+    end
+
+    def register_xml_record
+      described_class.register_plan(
+        "Record", :xml, "default", 1, StreamSpecFixtures.xml_plan
+      )
+    end
+
+    def xml_record(id, code, title)
+      StreamSpecFixtures::XmlRecord.new(id: id, code: code, title: title)
+    end
+
+    it "hydrates wrapper records identically to batch hydrate_xml" do
+      handle = register_xml_record
+      records = []
+      stats = described_class.stream_read(
+        handle, wrapper, model: StreamSpecFixtures::XmlRecord
+      ) { |record| records << record }
+
+      expect(records.map { |r| [r.id, r.code, r.title] })
+        .to eq([%w[1 A one], %w[2 B two]])
+      expect(stats).to include(
+        records: 2, skipped: 0, input_bytes: wrapper.bytesize,
+        output_bytes: 0, stopped: false
+      )
+      expect(stats[:peak_record_bytes]).to be_positive
+      expect(stats[:metrics]).to include(
+        records_hydrated: 2, records_delivered: 2,
+        input_bytes: wrapper.bytesize
+      )
+      expect(stats[:metrics][:events]).to be_positive
+      expect(stats[:metrics][:elements]).to be >= 7
+
+      expected = expected_lines.map do |line|
+        instance = described_class.hydrate_xml(
+          handle, line, StreamSpecFixtures::XmlRecord
+        )
+        [instance.id, instance.code, instance.title]
+      end
+      expect(records.map { |r| [r.id, r.code, r.title] }).to eq(expected)
+    end
+
+    it "hydrates wrapper records into ModelValue records" do
+      handle = register_xml_record
+      seen = []
+      stats = described_class.stream_read(handle, wrapper) do |record|
+        seen << [record[:id], record[:code], record[:title]]
+      end
+      expect(seen).to eq([%w[1 A one], %w[2 B two]])
+      expect(stats[:records]).to eq(2)
+    end
+
+    it "reads XML from a Ruby IO across one-byte chunk boundaries" do
+      handle = register_xml_record
+      utf8 = '<records><record id="1"><code>A</code>' \
+             "<title>café — 日本語 😀</title></record></records>"
+      expected = [["1", "A", "café — 日本語 😀"]]
+      seen = []
+      stats = described_class.stream_read(
+        handle,
+        StreamSpecFixtures::ChunkedReader.new(utf8, 1),
+        model: StreamSpecFixtures::XmlRecord,
+      ) { |record| seen << [record.id, record.code, record.title] }
+
+      expect(seen).to eq(expected)
+      expect(stats[:records]).to eq(1)
+      expect(stats[:input_bytes]).to eq(utf8.bytesize)
+      expect(stats[:metrics][:input_bytes]).to eq(utf8.bytesize)
+    end
+
+    it "reads XML from a File source" do
+      handle = register_xml_record
+      Tempfile.create(["lutaml-stream", ".xml"]) do |file|
+        file.binmode
+        file.write(wrapper)
+        file.flush
+        file.rewind
+        seen = []
+        described_class.stream_read(
+          handle, file, model: StreamSpecFixtures::XmlRecord
+        ) { |record| seen << record.id }
+        expect(seen).to eq(%w[1 2])
+      end
+    end
+
+    it "rejects malformed XML with a StreamInputError" do
+      handle = register_xml_record
+      expect do
+        described_class.stream_read(
+          handle, '<records><record id="1">'
+        ) { |_record| nil }
+      end.to raise_error(
+        described_class::StreamInputError, /invalid stream input|xml parse/
+      )
+    end
+
+    it "refuses unsupported root content with its named clause" do
+      handle = register_xml_record
+      expect do
+        described_class.stream_read(
+          handle,
+          '<records version="1"><record id="1"><code>A</code>' \
+            '<title>one</title></record></records>',
+        ) { |_record| nil }
+      end.to raise_error(described_class::StreamRefusalError) do |error|
+        expect(error.clause).to eq("stream.xml.unsupported-root-content")
+      end
+    end
+
+    it "enforces XML read bounds and cancellation" do
+      handle = register_xml_record
+      seen = []
+      expect do
+        described_class.stream_read(handle, wrapper, max_records: 1) do |rec|
+          seen << rec[:id]
+        end
+      end.to raise_error(described_class::StreamBoundsError) do |error|
+        expect(error.rule).to eq("stream.max_records")
+      end
+      expect(seen).to eq(["1"])
+
+      expect do
+        described_class.stream_read(handle, wrapper, max_record_bytes: 4) do |_r|
+          nil
+        end
+      end.to raise_error(described_class::StreamBoundsError) do |error|
+        expect(error.rule).to eq("stream.max_record_bytes")
+      end
+
+      expect do
+        described_class.stream_read(handle, wrapper, max_total_bytes: 4) do |_r|
+          nil
+        end
+      end.to raise_error(described_class::StreamBoundsError) do |error|
+        expect(error.rule).to eq("stream.max_total_bytes")
+      end
+
+      expect do
+        described_class.stream_read(handle, wrapper, max_duration_ms: 0) do |_r|
+          nil
+        end
+      end.to raise_error(described_class::StreamBoundsError) do |error|
+        expect(error.rule).to eq("stream.max_duration")
+      end
+
+      token = described_class::CancelToken.new
+      token.cancel
+      expect do
+        described_class.stream_read(handle, wrapper, cancel: token) do |_r|
+          nil
+        end
+      end.to raise_error(described_class::StreamCancelledError)
+
+      token2 = described_class::CancelToken.new
+      cancelled = []
+      expect do
+        described_class.stream_read(handle, wrapper, cancel: token2) do |rec|
+          cancelled << rec[:id]
+          token2.cancel
+        end
+      end.to raise_error(described_class::StreamCancelledError)
+      expect(cancelled).to eq(["1"])
+    end
+
+    it "writes standalone record documents byte for byte" do
+      handle = register_xml_record
+      records = [xml_record("1", "A", "one"), xml_record("2", "B", "two")]
+      sink = StringIO.new
+      stats = described_class.stream_write(handle, records, sink)
+
+      expect(sink.string).to eq(expected_lines.join("\n"))
+      expect(sink.string).not_to end_with("\n")
+      expect(stats).to include(
+        records: 2, input_bytes: 0,
+        output_bytes: expected_lines.join("\n").bytesize, stopped: false
+      )
+      expect(stats[:metrics]).to include(
+        records: 2, output_bytes: expected_lines.join("\n").bytesize
+      )
+      expect(stats[:metrics][:serialize_nanos]).to be_a(Integer)
+      expect(stats[:metrics][:emit_nanos]).to be_a(Integer)
+
+      emitted = sink.string.split("\n").map do |line|
+        instance = described_class.hydrate_xml(
+          handle, line, StreamSpecFixtures::XmlRecord
+        )
+        [instance.id, instance.code, instance.title]
+      end
+      expect(emitted).to eq([%w[1 A one], %w[2 B two]])
+    end
+
+    it "re-emits ModelValue records hydrated by stream_read" do
+      handle = register_xml_record
+      hydrated = []
+      described_class.stream_read(handle, wrapper) { |record| hydrated << record }
+      sink = StringIO.new
+      stats = described_class.stream_write(handle, hydrated, sink)
+      expect(sink.string).to eq(expected_lines.join("\n"))
+      expect(stats[:records]).to eq(2)
+    end
+
+    it "rejects non-model records for XML emission" do
+      handle = register_xml_record
+      expect do
+        described_class.stream_write(handle, [{ id: "1" }], StringIO.new)
+      end.to raise_error(ArgumentError, /Serialize instances or .*ModelValue/)
+    end
+
+    it "round-trips wrapper XML into standalone documents from Ruby IO" do
+      handle = register_xml_record
+      sink = StringIO.new
+      stats = described_class.stream_roundtrip(
+        handle, StringIO.new(wrapper), sink
+      )
+      expect(sink.string).to eq(expected_lines.join("\n"))
+      expect(stats).to include(
+        records: 2, input_bytes: wrapper.bytesize,
+        output_bytes: expected_lines.join("\n").bytesize, stopped: false
+      )
+      expect(stats[:metrics][:reader]).to include(records_hydrated: 2)
+      expect(stats[:metrics][:writer]).to include(records: 2)
+    end
+
+    it "enforces XML round-trip bounds and re-raises Ruby IO errors" do
+      handle = register_xml_record
+      expect do
+        described_class.stream_roundtrip(
+          handle, wrapper, StringIO.new, max_records: 1
+        )
+      end.to raise_error(described_class::StreamBoundsError) do |error|
+        expect(error.rule).to eq("stream.max_records")
+      end
+      expect do
+        described_class.stream_roundtrip(
+          handle, StreamSpecFixtures::FailingReader.new("xml in boom"),
+          StringIO.new
+        )
+      end.to raise_error(IOError, "xml in boom")
+      expect do
+        described_class.stream_roundtrip(
+          handle, wrapper, StreamSpecFixtures::FailingWriter.new
+        )
+      end.to raise_error(IOError, "write failed")
+    end
+
+    describe "XML event stream" do
+      let(:rich) do
+        '<records version="1"><record id="1"><title>a &amp; b</title>' \
+          '<![CDATA[x<y]]><!-- c --><?pi data?></record></records>'
+      end
+
+      it "streams events in document order with counters" do
+        events = []
+        stats = described_class.stream_events(rich) { |event| events << event }
+
+        expect(events.first).to eq(type: :start_document)
+        expect(events.last).to eq(type: :end_document)
+        start = events.find do |event|
+          event[:type] == :start_element && event[:name] == "records"
+        end
+        expect(start[:attributes]).to eq("version" => "1")
+        expect(start[:namespaces]).to eq([])
+        record = events.find do |event|
+          event[:type] == :start_element && event[:name] == "record"
+        end
+        expect(record[:attributes]).to eq("id" => "1")
+        expect(events).to include(
+          type: :text, text: "a & b"
+        )
+        expect(events).to include(
+          type: :cdata, text: "x<y"
+        )
+        expect(events).to include(
+          type: :comment, text: " c "
+        )
+        expect(events).to include(
+          type: :processing_instruction, target: "pi", data: "data"
+        )
+
+        expect(stats).to include(
+          events: events.length,
+          start_elements: 3,
+          end_elements: 3,
+          text_events: 1,
+          cdata_events: 1,
+          comment_events: 1,
+          processing_instruction_events: 1,
+          input_bytes: rich.bytesize,
+          max_depth: 3,
+          stopped: false
+        )
+        expect(stats[:peak_event_bytes]).to be_positive
+      end
+
+      it "reads events from a Ruby IO across chunk boundaries" do
+        events = []
+        stats = described_class.stream_events(
+          StreamSpecFixtures::ChunkedReader.new(
+            '<records><record id="1"><title>café 😀</title></record></records>',
+            1,
+          )
+        ) { |event| events << event }
+        text = events.select { |event| event[:type] == :text }
+                     .map { |event| event[:text] }.join
+        expect(text).to eq("café 😀")
+        expect(stats[:start_elements]).to eq(3)
+        expect(stats[:max_depth]).to eq(3)
+      end
+
+      it "stops on :stop with backpressure reporting" do
+        seen = []
+        stats = described_class.stream_events(rich) do |event|
+          seen << event
+          :stop if event[:type] == :start_element && event[:name] == "record"
+        end
+        expect(stats[:stopped]).to be(true)
+        expect(stats[:events]).to eq(seen.length)
+        expect(seen.last[:type]).to eq(:start_element)
+        expect(seen.last[:name]).to eq("record")
+      end
+
+      it "enforces event bounds, cancellation and malformed input" do
+        expect do
+          described_class.stream_events(rich, max_records: 2) { |_e| nil }
+        end.to raise_error(described_class::StreamBoundsError) do |error|
+          expect(error.rule).to eq("stream.max_records")
+        end
+        expect do
+          described_class.stream_events(rich, max_record_bytes: 3) { |_e| nil }
+        end.to raise_error(described_class::StreamBoundsError) do |error|
+          expect(error.rule).to eq("stream.max_record_bytes")
+        end
+        token = described_class::CancelToken.new
+        token.cancel
+        expect do
+          described_class.stream_events(rich, cancel: token) { |_e| nil }
+        end.to raise_error(described_class::StreamCancelledError)
+        expect do
+          described_class.stream_events('<records><record id="1">') { |_e| nil }
+        end.to raise_error(described_class::StreamInputError)
+      end
+
+      it "visits events through the push visitor with the same counters" do
+        left = []
+        left_stats = described_class.stream_events(rich) do |event|
+          left << event
+        end
+        right = []
+        right_stats = described_class.visit_xml_events(rich) do |event|
+          right << event
+        end
+        expect(right).to eq(left)
+        expect(right_stats).to eq(left_stats)
+
+        stopped = []
+        stats = described_class.visit_xml_events(rich) do |event|
+          stopped << event
+          :stop if event[:type] == :start_element && event[:name] == "record"
+        end
+        expect(stats[:stopped]).to be(true)
+        expect(stats[:events]).to eq(stopped.length)
+
+        expect do
+          described_class.visit_xml_events(rich) do |_event|
+            raise IOError, "block boom"
+          end
+        end.to raise_error(IOError, "block boom")
+
+        expect do
+          described_class.visit_xml_events('<records><record id="1">') do |_e|
+            nil
+          end
+        end.to raise_error(described_class::StreamInputError)
       end
     end
   end

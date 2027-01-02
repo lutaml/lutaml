@@ -88,22 +88,32 @@ module Lutaml
     end
 
     desc "stream-report",
-         "Run the native streaming parity and memory report over a generated JSONL corpus"
+         "Run the native streaming parity and memory report over a generated JSONL/XML corpus or an XML event profile"
+    option :format, type: :string, default: "jsonl",
+                    enum: %w[jsonl xml],
+                    desc: "Record-stream report format: jsonl or xml"
+    option :xml_file, type: :string, default: nil,
+                      desc: "Profile one XML document through the incremental event stream"
     option :records, type: :numeric, default: 2000,
-                     desc: "Number of JSONL records to generate"
+                     desc: "Number of records to generate"
     option :record_bytes, type: :numeric, default: 256,
                           desc: "Approximate bytes per generated record"
     option :memory_cap_bytes, type: :numeric, default: 4 * 1024 * 1024,
                               desc: "Peak RSS growth ceiling for the streaming run, in bytes"
+    option :rss_cap_bytes, type: :numeric, default: 64 * 1024 * 1024,
+                           desc: "Peak process RSS ceiling for an XML event profile, in bytes"
     option :output, aliases: "-o", type: :string, default: "table",
                     enum: %w[table json], desc: "Report format: table or json"
     def stream_report
       require "lutaml/model"
       require "lutaml/native/stream_report"
       report = Lutaml::Native::StreamReport.run(
+        format: options[:format].to_sym,
+        xml_file: options[:xml_file],
         records: options[:records].to_i,
         record_bytes: options[:record_bytes].to_i,
         memory_cap_bytes: options[:memory_cap_bytes].to_i,
+        rss_cap_bytes: options[:rss_cap_bytes].to_i,
       )
       if options[:output] == "json"
         puts JSON.generate(report)

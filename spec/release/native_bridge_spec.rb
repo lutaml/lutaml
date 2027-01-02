@@ -42,8 +42,8 @@ RSpec.describe Release::NativeBridge do
   it "pins the extension, crate, magnus and rb-sys versions" do
     pins = described_class.pins(manifest_path: manifest_path)
     expect(pins["extension_package"]).to eq("lutaml-rs-native")
-    expect(pins["extension_version"]).to eq("0.1.11")
-    expect(pins["crate_version"]).to eq("0.1.11")
+    expect(pins["extension_version"]).to eq("0.1.12")
+    expect(pins["crate_version"]).to eq("0.1.12")
     expect(pins["magnus_version"]).to eq("0.9.5")
     expect(pins["rb_sys_version"]).to eq("0.9.130")
     expect(pins["minimum_extension_version"]).to eq("0.1.0")
@@ -52,16 +52,16 @@ RSpec.describe Release::NativeBridge do
   it "rejects Cargo.toml extension version drift" do
     with_native_tree do |root|
       cargo = File.join(root, "ext/lutaml_rs_native/Cargo.toml")
-      File.write(cargo, File.read(cargo).sub('version = "0.1.11"', 'version = "0.1.10"'))
+      File.write(cargo, File.read(cargo).sub('version = "0.1.12"', 'version = "0.1.10"'))
       expect(validate(root: root, docs: false).join("\n"))
-        .to include("Cargo.toml version 0.1.10 does not match 0.1.11")
+        .to include("Cargo.toml version 0.1.10 does not match 0.1.12")
     end
   end
 
   it "rejects lutaml-rs crate dependency drift" do
     with_native_tree do |root|
       cargo = File.join(root, "ext/lutaml_rs_native/Cargo.toml")
-      File.write(cargo, File.read(cargo).sub('lutaml-rs = { version = "=0.1.11"',
+      File.write(cargo, File.read(cargo).sub('lutaml-rs = { version = "=0.1.12"',
                                              'lutaml-rs = { version = "=0.1.10"'))
       expect(validate(root: root, docs: false).join("\n"))
         .to include("Cargo.toml lutaml-rs dependency versions")
@@ -81,7 +81,7 @@ RSpec.describe Release::NativeBridge do
   it "rejects Cargo.lock drift against the manifest" do
     with_native_tree do |root|
       lock = File.join(root, "ext/lutaml_rs_native/Cargo.lock")
-      text = File.read(lock).sub("name = \"lutaml-rs\"\nversion = \"0.1.11\"",
+      text = File.read(lock).sub("name = \"lutaml-rs\"\nversion = \"0.1.12\"",
                                   "name = \"lutaml-rs\"\nversion = \"0.1.10\"")
       File.write(lock, text)
       expect(validate(root: root, docs: false).join("\n"))

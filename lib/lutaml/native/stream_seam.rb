@@ -11,20 +11,27 @@ module Lutaml
     # (a `Lutaml::Model::Collection` or a record model) plus a format into a
     # streaming plan for the record class and drives those entry points.
     #
-    # The pure-Ruby JSONL/YAMLS lanes remain the correctness reference. When
-    # a stream is ineligible for the native lane (single-document format,
+    # The pure-Ruby JSONL/YAMLS/XML lanes remain the correctness reference.
+    # When a stream is ineligible for the native lane (single-document format,
     # uncompiled lane, plan shape the builder refuses, or an option that only
     # the Ruby lane interprets) the seam falls back to the Ruby lane and
     # returns the engine's named refusal clause in the stats hash
     # (`:refusal_clause`) or `:fallback_reason`. Strict mode raises
     # `Lutaml::Native::FallbackError` instead.
+    #
+    # XML streaming follows the engine's record-element shape: the source is a
+    # wrapper-rooted document whose direct children are the record elements
+    # (`<records><record .../></records>`), and emission writes each record as
+    # its own standalone XML document separated by a newline. Wrapper-framed
+    # XML emission is refused by the engine with `stream.xml.wrapper-emit`; the
+    # batch `Collection#to_xml` lane remains the wrapper document surface.
     module StreamSeam
       # Formats with a record boundary the streaming lane can execute.
-      STREAM_FORMATS = %i[jsonl yamls].freeze
+      STREAM_FORMATS = %i[jsonl yamls xml].freeze
 
       # Single-document formats that refuse streaming with
       # `stream.full-tree-required` and fall back to the batch/Ruby lane.
-      SINGLE_DOCUMENT_FORMATS = %i[json yaml toml hash xml].freeze
+      SINGLE_DOCUMENT_FORMATS = %i[json yaml toml hash].freeze
 
       # Options the extension's streaming entry points understand.
       STREAM_OPTION_KEYS = %i[
@@ -375,7 +382,7 @@ module Lutaml
         unless STREAM_FORMATS.include?(format)
           return StreamFallback.new(
             clause: capability[:refused_clause],
-            reason: "native streaming supports jsonl and yamls plans",
+            reason: "native streaming supports jsonl, yamls and xml plans",
           )
         end
 
@@ -461,6 +468,13 @@ module Lutaml
 
         mapping = klass.mappings_for(format, register)
         return false if mapping.nil?
+
+        if format == :xml
+          rules = mapping.mappings(register)
+          return false if rules.empty?
+
+          return rules.all? { |rule| rule.to == klass.instance_name }
+        end
         if format == :yamls &&
             mapping.is_a?(::Lutaml::Yamls::Adapter::Mapping) &&
             mapping.yamls_sequence
@@ -624,6 +638,12 @@ fallback_reason: nil)
       def ruby_hydrate_records(model_class, format, source, ruby_options)
         text = stream_source_text(source)
         input_bytes = text.bytesize
+        if format == :xml
+          return [
+            ruby_xml_stream_records(model_class, text, ruby_options),
+            0, input_bytes
+          ]
+        end
         if STREAM_FORMATS.include?(format)
           if collection_model?(model_class)
             collection = model_class.public_send(
@@ -660,6 +680,28 @@ fallback_reason: nil)
         text.nil? ? "" : text.to_s
       end
 
+      # Ruby-lane XML stream hydration: parse the wrapper-rooted document
+      # through the XML adapter and hydrate each direct record-element child
+      # through the record model's normal `of(:xml, ...)` path. A Collection
+      # model parses with its own XML mapping instead.
+      def ruby_xml_stream_records(model_class, text, ruby_options)
+        if collection_model?(model_class)
+          collection = model_class.from_xml(text, ruby_options)
+          return collection.to_a
+        end
+
+        mapping = model_class.mappings_for(:xml, ruby_options[:register])
+        record_name = (mapping.root_element || mapping.element_name).to_s
+        adapter = ::Lutaml::Model::Config.adapter_for(:xml)
+        document = adapter.parse(text, ruby_options)
+        document.root.element_children.select do |child|
+          child.name.to_s == record_name
+        end.map do |child|
+          standalone = adapter.new(child, document.encoding)
+          model_class.of(:xml, standalone, ruby_options)
+        end
+      end
+
       def stream_ruby_records(model_class, format, text, ruby_options)
         case format
         when :jsonl
@@ -680,6 +722,14 @@ fallback_reason: nil)
       end
 
       def ruby_emit_output(model_class, format, records, ruby_options)
+        if format == :xml
+          # Native record streams emit compact standalone documents; keep the
+          # Ruby lane byte-identical unless the caller supplied XML options.
+          options = ruby_options.empty? ? { indent: 0 } : ruby_options
+          return records.map do |record|
+            invoke_stream_serializer(record, :to_xml, options).to_s
+          end.join("\n")
+        end
         if STREAM_FORMATS.include?(format)
           if collection_model?(model_class)
             collection_from(model_class, records, ruby_options[:register])

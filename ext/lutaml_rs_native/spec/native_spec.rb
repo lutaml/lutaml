@@ -314,7 +314,7 @@ RSpec.describe Lutaml::Native do
       expect(capabilities).to include(:kv_hydrate, :kv_emit, :kv_fused, :graph, :registry, :xml_plan)
       expect(capabilities).not_to include(:xml_hydrate, :xml_emit)
       expect(capabilities - %i[kv_hydrate kv_emit kv_fused graph registry xml_plan
-                               stream stream_jsonl stream_yamls
+                               stream stream_jsonl stream_yamls stream_xml
                                lml_parse grammar_lens constrained_decoding canonical_equivalence])
         .to be_empty
     end

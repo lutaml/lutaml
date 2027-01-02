@@ -33,7 +33,9 @@ use lutaml_rs::stream::xml::{
     XmlStreamSpec, XmlWriteMetrics,
 };
 use lutaml_rs::stream::yamls::{yamls_reader_with_warnings, yamls_writer};
-use lutaml_rs::stream::{self, CancelToken, Flow, RecordStream, StreamError, StreamOptions, StreamStats};
+use lutaml_rs::stream::{
+    self, CancelToken, Flow, RecordStream, StreamError, StreamOptions, StreamStats,
+};
 use magnus::error::ErrorType;
 use magnus::rb_sys::{AsRawValue, FromRawValue};
 use magnus::{
@@ -889,9 +891,7 @@ fn stream_error_rule(ruby: &Ruby, this: Value) -> Result<Value, Error> {
 fn ensure_stream_format(ruby: &Ruby, format: PlanFormat) -> Result<(), Error> {
     match stream::require_stream_format(format) {
         Ok(
-            stream::StreamFormat::Jsonl
-            | stream::StreamFormat::Yamls
-            | stream::StreamFormat::Xml,
+            stream::StreamFormat::Jsonl | stream::StreamFormat::Yamls | stream::StreamFormat::Xml,
         ) => Ok(()),
         Err(error) => Err(stream_error_to_ruby(ruby, error)),
     }
@@ -900,7 +900,10 @@ fn ensure_stream_format(ruby: &Ruby, format: PlanFormat) -> Result<(), Error> {
 /// Derive the XML record shape from the registered XML plan: the plan's root
 /// element (the repeated record element inside the wrapper document) and its
 /// declared root namespace.
-fn xml_stream_spec(ruby: &Ruby, entry: &crate::plan_api::PlanEntry) -> Result<XmlStreamSpec, Error> {
+fn xml_stream_spec(
+    ruby: &Ruby,
+    entry: &crate::plan_api::PlanEntry,
+) -> Result<XmlStreamSpec, Error> {
     XmlStreamSpec::from_plan(&entry.graph, &entry.root_plan_id)
         .map_err(|error| stream_error_to_ruby(ruby, error))
 }
@@ -970,10 +973,7 @@ fn xml_stream_metrics_to_ruby(ruby: &Ruby, metrics: &XmlStreamMetrics) -> Result
         ("input_bytes", metrics.input_bytes),
         ("peak_record_bytes", metrics.peak_record_bytes),
     ] {
-        hash.aset(
-            ruby.to_symbol(name),
-            ruby.integer_from_u64(value as u64),
-        )?;
+        hash.aset(ruby.to_symbol(name), ruby.integer_from_u64(value as u64))?;
     }
     hash.aset(
         ruby.to_symbol("hydrate_nanos"),
@@ -1020,10 +1020,7 @@ fn event_to_ruby(ruby: &Ruby, event: XmlEvent) -> Result<Value, Error> {
     let hash = ruby.hash_new();
     match event {
         XmlEvent::StartDocument => {
-            hash.aset(
-                ruby.to_symbol("type"),
-                ruby.to_symbol("start_document"),
-            )?;
+            hash.aset(ruby.to_symbol("type"), ruby.to_symbol("start_document"))?;
         }
         XmlEvent::EndDocument => {
             hash.aset(ruby.to_symbol("type"), ruby.to_symbol("end_document"))?;
@@ -1080,11 +1077,7 @@ fn event_to_ruby(ruby: &Ruby, event: XmlEvent) -> Result<Value, Error> {
     Ok(hash.as_value())
 }
 
-fn event_stats_to_ruby(
-    ruby: &Ruby,
-    stats: &XmlEventStats,
-    stopped: bool,
-) -> Result<RHash, Error> {
+fn event_stats_to_ruby(ruby: &Ruby, stats: &XmlEventStats, stopped: bool) -> Result<RHash, Error> {
     let hash = ruby.hash_new();
     for (name, value) in [
         ("events", stats.events),
@@ -1102,10 +1095,7 @@ fn event_stats_to_ruby(
         ("max_depth", stats.max_depth),
         ("peak_event_bytes", stats.peak_event_bytes),
     ] {
-        hash.aset(
-            ruby.to_symbol(name),
-            ruby.integer_from_u64(value as u64),
-        )?;
+        hash.aset(ruby.to_symbol(name), ruby.integer_from_u64(value as u64))?;
     }
     hash.aset(
         ruby.to_symbol("elapsed_ms"),
@@ -1729,9 +1719,14 @@ fn pump_xml_roundtrip<R: Read>(
     options: StreamOptions,
 ) -> Result<RHash, Error> {
     let spec = xml_stream_spec(ruby, entry)?;
-    let mut reader =
-        xml_record_reader(executor, &entry.graph, &spec, source_reader, options.clone())
-            .map_err(|error| stream_error_to_ruby(ruby, error))?;
+    let mut reader = xml_record_reader(
+        executor,
+        &entry.graph,
+        &spec,
+        source_reader,
+        options.clone(),
+    )
+    .map_err(|error| stream_error_to_ruby(ruby, error))?;
     let mut writer = xml_record_writer(
         executor,
         &entry.graph,
@@ -1755,8 +1750,8 @@ fn pump_xml_roundtrip<R: Read>(
     drop(reader);
     flush_buffer(ruby, sink_bridge, out)?;
     let writer_metrics = xml_write_metrics_to_ruby(ruby, &writer.metrics())?;
-    let writer_stats = run_without_gvl(|| writer.finish())
-        .map_err(|error| stream_error_to_ruby(ruby, error))?;
+    let writer_stats =
+        run_without_gvl(|| writer.finish()).map_err(|error| stream_error_to_ruby(ruby, error))?;
     flush_buffer(ruby, sink_bridge, out)?;
     let stats = merge_roundtrip_stats(&reader_stats, writer_stats);
     let hash = stats_to_ruby(ruby, &stats, stats.stopped)?;

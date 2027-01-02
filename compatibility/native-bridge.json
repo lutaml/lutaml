@@ -1,12 +1,12 @@
 {
   "manifest_version": 1,
   "kind": "lutaml-native-bridge-manifest",
-  "generated_on": "2027-01-01",
+  "generated_on": "2027-01-02",
   "extension": {
     "package": "lutaml-rs-native",
-    "version": "0.1.11",
+    "version": "0.1.12",
     "crate": "lutaml-rs",
-    "crate_version": "0.1.11",
+    "crate_version": "0.1.12",
     "magnus_version": "0.9.5",
     "rb_sys_version": "0.9.130",
     "minimum_extension_version": "0.1.0",
@@ -93,7 +93,8 @@
       "lane": "streaming",
       "formats": [
         "jsonl",
-        "yamls"
+        "yamls",
+        "xml"
       ],
       "minimum_version": "0.1.11",
       "issue": null
@@ -116,6 +117,16 @@
         "yamls"
       ],
       "minimum_version": "0.1.11",
+      "issue": null
+    },
+    {
+      "atom": "stream_xml",
+      "status": "shipped",
+      "lane": "streaming",
+      "formats": [
+        "xml"
+      ],
+      "minimum_version": "0.1.12",
       "issue": null
     },
     {
@@ -208,12 +219,14 @@
       "status": "shipped",
       "formats": [
         "jsonl",
-        "yamls"
+        "yamls",
+        "xml"
       ],
       "capabilities": [
         "stream",
         "stream_jsonl",
-        "stream_yamls"
+        "stream_yamls",
+        "stream_xml"
       ]
     },
     {
@@ -253,6 +266,7 @@
       "registry",
       "stream",
       "stream_jsonl",
+      "stream_xml",
       "stream_yamls",
       "xml_plan"
     ],
