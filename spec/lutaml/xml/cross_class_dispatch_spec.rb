@@ -76,4 +76,22 @@ RSpec.describe "ElementBuilder cross-class dispatch" do
     expect(reparsed.child).to be_a(declared_type)
     expect(xml).to include("<different-name>round-trip</different-name>")
   end
+
+  it "serialises a cross-class collection beyond the small-model gate" do
+    declared = declared_type
+    collection_holder = Class.new(Lutaml::Model::Serializable) do
+      attribute :children, declared, collection: true
+
+      xml do
+        root "holder"
+        map_element "child", to: :children
+      end
+    end
+    holder = collection_holder.new
+    holder.children = Array.new(20) { actual_type.new(different_name: "x") }
+    xml = holder.to_xml
+
+    parsed = Nokogiri::XML(xml)
+    expect(parsed.css("different-name").map(&:content)).to eq(["x"] * 20)
+  end
 end
