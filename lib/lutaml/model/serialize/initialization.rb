@@ -128,6 +128,13 @@ module Lutaml
             initialize_empty_attrs if @attributes.nil?
           else
             @mappings = source_class.mappings
+            parent_mappings_snapshot = source_class.instance_variable_get(
+              :@__lutaml_ractor_mappings__,
+            )
+            if parent_mappings_snapshot && Lutaml::Context.main?
+              @__lutaml_ractor_mappings__ = parent_mappings_snapshot
+            end
+            @__lutaml_ractor_mappings_dirty__ = false
             @attributes = source_class.class_attributes
             @choice_attributes = source_class.class_choice_attributes
             @register_records = source_class.register_records
@@ -227,6 +234,7 @@ module Lutaml
           @merged_attributes_cache = nil
           @delta_arming_read_plans = nil
           @collection_consolidation_attributes = nil
+          @__lutaml_ractor_mappings_dirty__ = true if structure == :mappings
           case structure
           when :mappings
             # Entries are shared with the source class as well as the
@@ -338,14 +346,24 @@ module Lutaml
 
         def publish_ractor_mappings!
           return unless Lutaml::Context.main?
+          return unless @__lutaml_ractor_mappings_dirty__ ||
+            !instance_variable_defined?(:@__lutaml_ractor_mappings__)
 
           @__lutaml_ractor_mappings__ = if @mappings.nil? || @mappings.empty?
                                           EMPTY_RACTOR_MAPPINGS
                                         else
                                           ractor_mappings_snapshot
                                         end
+          @__lutaml_ractor_mappings_dirty__ = false
         rescue StandardError
           nil
+        end
+
+        # Mark the published mapping snapshot stale after a mutation
+        # outside the mapping DSL (deferred imports resolve later than
+        # the DSL block that declared them).
+        def mark_ractor_mappings_dirty!
+          @__lutaml_ractor_mappings_dirty__ = true
         end
 
         def ractor_mappings_snapshot

@@ -1432,7 +1432,10 @@ module Lutaml
         # this resolution (the imported model registers later); a worker
         # reads only the snapshots, so they follow the import
         # (lutaml/lutaml#1927).
-        @mapper_class&.publish_ractor_metadata! if imported_any
+        if imported_any && @mapper_class
+          @mapper_class.mark_ractor_mappings_dirty!
+          @mapper_class.publish_ractor_metadata!
+        end
       ensure
         # CRITICAL: Always reset the importing flag to prevent deadlock
         # Even if an exception occurs, we must allow future import attempts

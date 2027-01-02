@@ -54,6 +54,7 @@ module Lutaml
             mappings[format].finalize(self)
           end
 
+          @__lutaml_ractor_mappings_dirty__ = true
           post_process_mapping(format)
           # The block may have imported attributes into the class
           # (import_model_mappings), so the metadata snapshot follows
@@ -862,6 +863,7 @@ module Lutaml
             mapping.instance_eval(&block)
             mapping.finalize(self)
           end
+          @__lutaml_ractor_mappings_dirty__ = true
           publish_ractor_metadata!
         end
 
@@ -874,6 +876,7 @@ module Lutaml
             lutaml_cow_fork!(:mappings)
             mappings[format] = Lutaml::Rdf::Mapping.new
             mappings[format].instance_eval(&block)
+            @__lutaml_ractor_mappings_dirty__ = true
           end
         end
 
