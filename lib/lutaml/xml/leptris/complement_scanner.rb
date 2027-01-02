@@ -341,10 +341,16 @@ module Lutaml
 
             add_root_entry(root_entry_for(child)) if root
             if row[:plan]
-              return :below if scan_element(child, row[:plan])
+              # A child plan delegating to a declared data class
+              # (`model DataClass`) hydrates interpretively (the #1208
+              # contract) and attaches its own complement there, so no
+              # subtree scan or residue clause applies.
+              tree = row[:plan]
+              return :below if !tree[:declared_model] && scan_element(child, tree)
             elsif row[:deferred] == :ordered
-              return :below if scan_ordered_deferred(child,
-                                                     ordered_child_tree(row))
+              tree = ordered_child_tree(row)
+              return :below if tree && !tree[:declared_model] &&
+                scan_ordered_deferred(child, tree)
             elsif row[:kind] != :raw
               scan_subtree_for_comments(child)
             end
@@ -381,8 +387,16 @@ module Lutaml
                 row = matching_row(rows, child)
                 if row.nil? || row[:kind] == :wildcard
                   residue = true
-                elsif scan_ordered_deferred(child, ordered_child_tree(row))
-                  below = true
+                else
+                  # A child plan delegating to a declared data class
+                  # (`model DataClass`) hydrates interpretively (the
+                  # #1208 contract) and captures its own complement; no
+                  # subtree scan applies.
+                  child_tree = ordered_child_tree(row)
+                  if child_tree && !child_tree[:declared_model] &&
+                      scan_ordered_deferred(child, child_tree)
+                    below = true
+                  end
                 end
               when ::Leptris::XML::Comment
                 residue ||= unreplayed_residue?(tree)

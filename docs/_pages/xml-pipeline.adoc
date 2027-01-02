@@ -332,7 +332,12 @@ constructor (the model constructor is the single cast authority);
 * `collection_cb`, `spelling`: callback rows, whose values echo the row
 name and type tag;
 * `nested`: the child's plan is embedded in the tree and the child
-hydrates from the walk values, recursively;
+hydrates from the walk values, recursively. A child whose mapping class
+declares `model DataClass` (`model` macro, relaton's Bibdata/ItemData)
+keeps its child plan for serialization but hydrates on the interpretive
+island path, because the hydrator constructs Serializable instances
+only (#1208); the complement scanner treats that subtree the same way,
+so residue inside it never falls the document back;
 * `content`: the element's text runs;
 * `ordered_deferred`: an ordered child, or the cycle point of a recursive
 graph, hydrated by one walk against its own source node with its
@@ -395,8 +400,9 @@ declare.
 | Declare the target attribute, or fix the `to:` name.
 
 | `element_with_raw`
-| `map_all` is declared together with a root `element`: the engine
-materializes raw captures only for element-less models (#1167).
+| `map_all` is declared (with or without a root `element`): the compiled
+raw row matches no element, so the walk captures nothing and the
+attribute hydrates nil (#1167).
 | None. A per-element `raw: :element` row stays on the plan lane.
 
 | `attr_nil`
@@ -772,6 +778,11 @@ any other row (hydration skips it, as the interpretive reader does).
 * Leave `Config.instance.xml_plan_fast_path` and
 `xml_plan_ordered_path` at their defaults, and set any switch before the
 first parse of the class: a compiled plan is cached.
+
+A mapping class that declares `model DataClass` still compiles for
+serialization (its child plan rows are used on the write lane); its
+hydration rows are deferred to the interpretive cast, which builds
+`DataClass` instances and attaches their complements.
 
 [[element-order-tracking]]
 === Read-only consumers: element_order_tracking

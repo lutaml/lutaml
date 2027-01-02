@@ -108,6 +108,12 @@ module Lutaml
         end
 
         root_node = @nodes.fetch(root_plan_id)
+        hydration_reason = @hydration_reason
+        if hydration_reason.nil? && compiled[:declared_model]
+          hydration_reason = "model #{model_name(@model_class)} delegates to " \
+                             "declared model #{model_name(compiled[:declared_model])} " \
+                             "(interpretive construction)"
+        end
         graph = {
           plan_version: PLAN_VERSION,
           plans: @nodes.transform_values { |node| node_wire(node) },
@@ -122,8 +128,8 @@ module Lutaml
           register: @register,
           emission_compatible: @emission_reason.nil?,
           emission_reason: @emission_reason,
-          hydration_compatible: true,
-          hydration_reason: nil,
+          hydration_compatible: hydration_reason.nil?,
+          hydration_reason: hydration_reason,
           depth_guard: false,
           wire_keys: [],
         )
@@ -562,6 +568,13 @@ module Lutaml
         if child_reason
           fail!(child_reason)
           return false
+        end
+
+        if child_plan[:declared_model]
+          @hydration_reason ||= "child model #{model_name(child_type)} delegates " \
+                                "to declared model " \
+                                "#{model_name(child_plan[:declared_model])} " \
+                                "(interpretive construction)"
         end
 
         child_model_id = model_id_for(child_type)
