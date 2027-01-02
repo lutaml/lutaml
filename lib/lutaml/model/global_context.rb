@@ -527,6 +527,9 @@ context_id = nil)
 
           def context_generation
             if !defined?(Ractor) || Lutaml::Context.main?
+              current = @singleton__instance__
+              return current.context_generation if current
+
               return instance.context_generation
             end
 

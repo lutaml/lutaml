@@ -218,6 +218,21 @@ RSpec.describe "Native XML plan differential corpus" do
     yield
   end
 
+  # Return values of every `Lutaml::Native.emit_xml_source` call made by
+  # the block, so a test can tell the native emission lane (a rendered
+  # String) apart from the fallback sentinel.
+  def native_xml_emit_returns(&block)
+    returns = []
+    trace = TracePoint.new(:return) do |tp|
+      next unless tp.method_id == :emit_xml_source
+      next unless tp.defined_class == Lutaml::Native.singleton_class
+
+      returns << tp.return_value
+    end
+    trace.enable(&block)
+    returns
+  end
+
   it "advertises the xml_plan capability and seam gate" do
     expect(Lutaml::Native.native_capabilities).to include(:xml_plan)
     expect(Lutaml::Native.xml_plan_compatible?).to be(true)
@@ -280,6 +295,96 @@ RSpec.describe "Native XML plan differential corpus" do
     ruby_xml = use_lane(:ruby) { instance.to_xml }
     native_xml = use_lane(:native) { instance.to_xml }
     expect(native_xml).to eq(ruby_xml)
+  end
+
+  it "emits default instance XML through the native emitter" do
+    constructed = NativeXmlDifferentialSpec::Record.new(
+      id: "x", title: "T", count: 7, active: false,
+      tags: %w[t1 t2],
+      child: NativeXmlDifferentialSpec::Child.new(label: "c", count: 2),
+      children: [NativeXmlDifferentialSpec::Child.new(label: "k")]
+    )
+    ruby_parsed_xml = use_lane(:ruby) do
+      NativeXmlDifferentialSpec::Record
+        .from_xml(NativeXmlDifferentialSpec::RECORD_XML).to_xml
+    end
+    ruby_constructed_xml = use_lane(:ruby) { constructed.to_xml }
+
+    use_lane(:native) do
+      parsed = NativeXmlDifferentialSpec::Record
+        .from_xml(NativeXmlDifferentialSpec::RECORD_XML)
+      parsed_xml = nil
+      parsed_returns = native_xml_emit_returns { parsed_xml = parsed.to_xml }
+      expect(parsed_xml).to eq(ruby_parsed_xml)
+      expect(parsed_xml).to eq(
+        NativeXmlDifferentialSpec::Record.to_xml(parsed),
+      )
+      expect(parsed_returns).to include(ruby_parsed_xml)
+      expect(parsed_returns).not_to include(Lutaml::Native::NOT_HANDLED)
+
+      constructed_xml = nil
+      constructed_returns = native_xml_emit_returns do
+        constructed_xml = constructed.to_xml
+      end
+      expect(constructed_xml).to eq(ruby_constructed_xml)
+      expect(constructed_xml).to eq(
+        NativeXmlDifferentialSpec::Record.to_xml(constructed),
+      )
+      expect(constructed_returns).to include(ruby_constructed_xml)
+      expect(constructed_returns).not_to include(Lutaml::Native::NOT_HANDLED)
+    end
+  end
+
+  it "keeps option-bearing XML emission on the Ruby lane byte-for-byte" do
+    instance = NativeXmlDifferentialSpec::Record.new(
+      id: "x", title: "café", count: 7, active: false,
+      tags: %w[t1 t2],
+      child: NativeXmlDifferentialSpec::Child.new(label: "café", count: 2),
+      children: [NativeXmlDifferentialSpec::Child.new(label: "k")]
+    )
+
+    [{ encoding: "UTF-8" }, { parse_encoding: "ISO-8859-1" },
+     { declaration: true }].each do |options|
+      ruby_xml = use_lane(:ruby) { instance.to_xml(**options) }
+      native_xml = nil
+      returns = nil
+      use_lane(:native) do
+        returns = native_xml_emit_returns do
+          native_xml = instance.to_xml(**options)
+        end
+      end
+      expect(native_xml).to eq(ruby_xml), "options: #{options.inspect}"
+      expect(returns.grep(String)).to be_empty, "options: #{options.inspect}"
+    end
+
+    use_lane(:native) do
+      expect(
+        Lutaml::Native.emit_xml_source(
+          NativeXmlDifferentialSpec::Record, :default, instance,
+          { parse_encoding: "UTF-8" }
+        ),
+      ).to equal(Lutaml::Native::NOT_HANDLED)
+      expect(
+        Lutaml::Native.emit_xml_source(
+          NativeXmlDifferentialSpec::Record, :default, instance,
+          { encoding: "UTF-8" }
+        ),
+      ).to equal(Lutaml::Native::NOT_HANDLED)
+    end
+  end
+
+  it "keeps declaration-bearing parsed XML on the Ruby lane" do
+    xml = %(<?xml version="1.0" encoding="UTF-8"?>#{NativeXmlDifferentialSpec::RECORD_XML})
+    ruby_xml = use_lane(:ruby) do
+      NativeXmlDifferentialSpec::Record.from_xml(xml).to_xml
+    end
+    use_lane(:native) do
+      parsed = NativeXmlDifferentialSpec::Record.from_xml(xml)
+      native_xml = nil
+      returns = native_xml_emit_returns { native_xml = parsed.to_xml }
+      expect(native_xml).to eq(ruby_xml)
+      expect(returns.grep(String)).to be_empty
+    end
   end
 
   NativeXmlDifferentialSpec::INELIGIBLE.each do |label, model_class, xml, reason|

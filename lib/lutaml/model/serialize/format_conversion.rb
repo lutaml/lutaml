@@ -24,6 +24,9 @@ module Lutaml
           xml: :to_xml,
           yaml: :to_yaml,
         }.freeze
+        # Options handed to the native XML emission seam when every
+        # caller-supplied option has been resolved for the call.
+        NATIVE_XML_EMPTY_OPTIONS = {}.freeze
 
         # Process mapping DSL for a format
         #
@@ -255,7 +258,7 @@ module Lutaml
           # unspellable shape answers nil there and falls back
           # interpretively.
           native = Lutaml::Native.emit_xml_source(
-            self, register, instance, options
+            self, register, instance, native_xml_emit_options(options)
           )
           return native unless native.equal?(Lutaml::Native::NOT_HANDLED)
 
@@ -264,6 +267,34 @@ module Lutaml
             pretty: options[:pretty] ? true : false,
             options: options
           )
+        end
+
+        # The native XML emission seam emits the compiled plan with no
+        # option-dependent framing; its gate accepts only an empty option
+        # hash (or an explicit non-pretty `:pretty`). `:register` and a
+        # UTF-8 `:parse_encoding` are already resolved for this call — the
+        # register travels as its own argument and the plan lane's default
+        # encoding is UTF-8 — so they are stripped from a copy of the
+        # options. Every other option stays in place for the gate to
+        # reject. The caller's hash is never mutated: a nil return from
+        # this lane falls back to the interpretive writer with its options
+        # intact (#2161).
+        def native_xml_emit_options(options)
+          return options if options.empty?
+
+          strip_register = options.key?(:register)
+          parse_encoding = options[:parse_encoding]
+          strip_parse_encoding = !options.key?(:encoding) &&
+            options.key?(:parse_encoding) &&
+            (parse_encoding.nil? ||
+             (parse_encoding.is_a?(::String) &&
+              parse_encoding.casecmp?("UTF-8")))
+          return options unless strip_register || strip_parse_encoding
+
+          cleaned = options.dup
+          cleaned.delete(:register) if strip_register
+          cleaned.delete(:parse_encoding) if strip_parse_encoding
+          cleaned.empty? ? NATIVE_XML_EMPTY_OPTIONS : cleaned
         end
 
         def record_complement_serialize_clauses(complement)

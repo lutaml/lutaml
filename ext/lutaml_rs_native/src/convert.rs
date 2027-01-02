@@ -12,7 +12,6 @@
 //! call-stack depth: a 5,000-level document converts without touching the
 //! Ruby or Rust call stacks beyond one frame.
 
-use std::collections::HashSet;
 use std::str::FromStr;
 
 use lutaml_rs::contracts::BuiltinType;
@@ -178,16 +177,6 @@ impl ScalarClasses {
             time: ruby.class_time(),
         }
     }
-}
-
-fn ruby_object_id(ruby: &Ruby, value: Value) -> Result<u64, Error> {
-    let id: Value = value.funcall("object_id", ())?;
-    let integer = Integer::from_value(id)
-        .ok_or_else(|| argument(ruby, "object_id did not return an Integer"))?;
-    integer
-        .to_u64()
-        .or_else(|_| integer.to_i64().map(|value| value as u64))
-        .map_err(|_| argument(ruby, "object_id is out of range"))
 }
 
 fn ruby_inspect(value: Value) -> String {
@@ -389,48 +378,35 @@ fn convert_scalar(
 
 enum InputAction {
     Visit(usize),
-    BuildArray { len: usize, object_id: u64 },
-    BuildObject { keys: Vec<String>, object_id: u64 },
-}
-
-fn anchor_hash_pairs(ruby: &Ruby, hash: RHash, anchors: RArray) -> Result<usize, Error> {
-    let pairs = ruby.ary_new_capa(hash.len());
-    hash.foreach(|key: Value, item: Value| -> Result<ForEach, Error> {
-        let pair = ruby.ary_new_capa(2);
-        pair.push(key)?;
-        pair.push(item)?;
-        pairs.push(pair)?;
-        Ok(ForEach::Continue)
-    })?;
-    let anchor = anchors.len();
-    anchors.push(pairs)?;
-    Ok(anchor)
+    BuildArray { len: usize, anchor: usize },
+    BuildObject { keys: Vec<String>, anchor: usize },
 }
 
 fn schedule_hash_expansion(
     ruby: &Ruby,
     anchors: RArray,
     hash: RHash,
-    object_id: u64,
+    anchor: usize,
     mode: ConvertMode,
     actions: &mut Vec<InputAction>,
 ) -> Result<(), Error> {
-    let pair_anchor = anchor_hash_pairs(ruby, hash, anchors)?;
-    let pairs: RArray = anchors.entry(pair_anchor as isize)?;
-    let len = pairs.len();
-    let mut keys = Vec::with_capacity(len);
+    // Flatten the entries into the anchors frame as key, value pairs; no
+    // per-entry or per-hash Ruby array is minted just to hold references.
     let start = anchors.len();
-    for index in 0..len {
-        let pair: RArray = pairs.entry(index as isize)?;
-        let key_value: Value = pair.entry(0)?;
-        let key = ruby_key_to_string_mode(ruby, key_value, mode)?;
-        let item: Value = pair.entry(1)?;
-        keys.push(key);
+    hash.foreach(|key: Value, item: Value| -> Result<ForEach, Error> {
+        anchors.push(key)?;
         anchors.push(item)?;
+        Ok(ForEach::Continue)
+    })?;
+    let len = (anchors.len() - start) / 2;
+    let mut keys = Vec::with_capacity(len);
+    for pair_index in 0..len {
+        let key_value: Value = anchors.entry((start + pair_index * 2) as isize)?;
+        keys.push(ruby_key_to_string_mode(ruby, key_value, mode)?);
     }
-    actions.push(InputAction::BuildObject { keys, object_id });
-    for index in (0..len).rev() {
-        actions.push(InputAction::Visit(start + index));
+    actions.push(InputAction::BuildObject { keys, anchor });
+    for pair_index in (0..len).rev() {
+        actions.push(InputAction::Visit(start + pair_index * 2 + 1));
     }
     Ok(())
 }
@@ -439,7 +415,7 @@ fn schedule_array_expansion(
     _ruby: &Ruby,
     anchors: RArray,
     array: RArray,
-    object_id: u64,
+    anchor: usize,
     actions: &mut Vec<InputAction>,
 ) -> Result<(), Error> {
     let len = array.len();
@@ -448,7 +424,7 @@ fn schedule_array_expansion(
         let item: Value = array.entry(index as isize)?;
         anchors.push(item)?;
     }
-    actions.push(InputAction::BuildArray { len, object_id });
+    actions.push(InputAction::BuildArray { len, anchor });
     for index in (0..len).rev() {
         actions.push(InputAction::Visit(start + index));
     }
@@ -459,11 +435,16 @@ fn convert_ruby_value(ruby: &Ruby, value: Value, mode: ConvertMode) -> Result<Ne
     let classes = ScalarClasses::discover(ruby);
     // Every Ruby object that must stay reachable across work steps lives in
     // this Ruby-owned array; a GC or compaction updates its references.
+    // Slot 0 is the identity-keyed active-container table used for cycle
+    // detection: identity lookups avoid materialising an object_id entry
+    // for every fresh Hash/Array in the input graph.
     let anchors = ruby.ary_new();
+    let active = ruby.hash_new();
+    let _: Value = active.funcall("compare_by_identity", ())?;
+    anchors.push(active)?;
     anchors.push(value)?;
-    let mut actions = vec![InputAction::Visit(0)];
+    let mut actions = vec![InputAction::Visit(1)];
     let mut results: Vec<Neutral> = Vec::new();
-    let mut active: HashSet<u64> = HashSet::new();
     while let Some(action) = actions.pop() {
         match action {
             InputAction::Visit(anchor) => {
@@ -474,25 +455,24 @@ fn convert_ruby_value(ruby: &Ruby, value: Value, mode: ConvertMode) -> Result<Ne
                     continue;
                 }
                 if let Some(hash) = RHash::from_value(value) {
-                    let object_id = ruby_object_id(ruby, value)?;
-                    if !active.insert(object_id) {
-                        return Err(argument(
-                            ruby,
-                            "cyclic Ruby value cannot be converted to a neutral value",
-                        ));
-                    }
-                    schedule_hash_expansion(ruby, anchors, hash, object_id, mode, &mut actions)?;
+                    let container_anchor = anchors.len();
+                    anchors.push(value)?;
+                    enter_active(ruby, anchors, value)?;
+                    schedule_hash_expansion(
+                        ruby,
+                        anchors,
+                        hash,
+                        container_anchor,
+                        mode,
+                        &mut actions,
+                    )?;
                     continue;
                 }
                 if let Some(array) = RArray::from_value(value) {
-                    let object_id = ruby_object_id(ruby, value)?;
-                    if !active.insert(object_id) {
-                        return Err(argument(
-                            ruby,
-                            "cyclic Ruby value cannot be converted to a neutral value",
-                        ));
-                    }
-                    schedule_array_expansion(ruby, anchors, array, object_id, &mut actions)?;
+                    let container_anchor = anchors.len();
+                    anchors.push(value)?;
+                    enter_active(ruby, anchors, value)?;
+                    schedule_array_expansion(ruby, anchors, array, container_anchor, &mut actions)?;
                     continue;
                 }
                 if let Some(result) = value.check_funcall::<_, _, Value>("to_hash", ()) {
@@ -500,28 +480,30 @@ fn convert_ruby_value(ruby: &Ruby, value: Value, mode: ConvertMode) -> Result<Ne
                     let Some(hash) = RHash::from_value(hash_value) else {
                         return Err(argument(ruby, "to_hash must return a Hash"));
                     };
-                    let object_id = ruby_object_id(ruby, hash_value)?;
-                    if !active.insert(object_id) {
-                        return Err(argument(
-                            ruby,
-                            "cyclic Ruby value cannot be converted to a neutral value",
-                        ));
-                    }
+                    let container_anchor = anchors.len();
                     anchors.push(hash_value)?;
-                    schedule_hash_expansion(ruby, anchors, hash, object_id, mode, &mut actions)?;
+                    enter_active(ruby, anchors, hash_value)?;
+                    schedule_hash_expansion(
+                        ruby,
+                        anchors,
+                        hash,
+                        container_anchor,
+                        mode,
+                        &mut actions,
+                    )?;
                     continue;
                 }
                 let inspected = ruby_inspect(value);
                 return Err(mode.unsupported(ruby, &inspected));
             }
-            InputAction::BuildArray { len, object_id } => {
-                active.remove(&object_id);
+            InputAction::BuildArray { len, anchor } => {
+                leave_active(ruby, anchors, anchor)?;
                 let start = results.len() - len;
                 let items = results.split_off(start);
                 results.push(Neutral::Array(items));
             }
-            InputAction::BuildObject { keys, object_id } => {
-                active.remove(&object_id);
+            InputAction::BuildObject { keys, anchor } => {
+                leave_active(ruby, anchors, anchor)?;
                 let start = results.len() - keys.len();
                 let values = results.split_off(start);
                 let mut map = ObjectMap::new();
@@ -535,6 +517,24 @@ fn convert_ruby_value(ruby: &Ruby, value: Value, mode: ConvertMode) -> Result<Ne
     results
         .pop()
         .ok_or_else(|| argument(ruby, "Ruby value conversion produced no result"))
+}
+
+fn enter_active(ruby: &Ruby, anchors: RArray, value: Value) -> Result<(), Error> {
+    let active: RHash = anchors.entry(0)?;
+    if active.get(value).is_some() {
+        return Err(argument(
+            ruby,
+            "cyclic Ruby value cannot be converted to a neutral value",
+        ));
+    }
+    active.aset(value, ruby.qtrue())
+}
+
+fn leave_active(_ruby: &Ruby, anchors: RArray, anchor: usize) -> Result<(), Error> {
+    let active: RHash = anchors.entry(0)?;
+    let value: Value = anchors.entry(anchor as isize)?;
+    let _: Value = active.delete(value)?;
+    Ok(())
 }
 
 /// Convert a Ruby value to the crate's neutral value.

@@ -375,6 +375,16 @@ module Lutaml
       def type(context_or_register = nil)
         return if unresolved_type.nil?
 
+        # The default-register resolution is memoized on the attribute and
+        # stable for its lifetime (the same cache the fast path below
+        # fills). Returning it first keeps the per-value cast path off the
+        # main-Ractor predicate; a worker's reconstructed Attribute does
+        # not carry this cache and takes the worker branch below.
+        if defined?(@cached_type_default) && @cached_type_default &&
+            (context_or_register.nil? || context_or_register == :default)
+          return @cached_type_default
+        end
+
         # A Class literal is already a type, but the main Ractor still
         # runs register type substitutions over it (a flavour replacing a
         # base model type). Non-main Ractors read the shareable attribute
@@ -659,25 +669,45 @@ module Lutaml
       # intermediate checks per value. Generation-guarded like
       # #type's register cache: a replaced register context flushes it.
       def fast_scalar_type(register)
-        generation = GlobalContext.context_generation
         cache = (@fast_scalar_types ||= {}.compare_by_identity)
+        # The default register's type resolution is cached for the
+        # attribute's lifetime (see #type), so its fast-scalar verdict is
+        # too; skip the generation read on the dominant scalar cast path.
+        # A worker's reconstructed Attribute has no default type cache,
+        # so it keeps the generation-guarded path below.
+        if (!register || register == :default) &&
+            defined?(@cached_type_default) && @cached_type_default
+          return cache[register] ||= fast_scalar_type_for(register)
+        end
+
+        generation = GlobalContext.context_generation
         if @fast_scalar_generation != generation
           cache.clear
           @fast_scalar_generation = generation
         end
 
-        cache[register] ||= begin
-          resolved = type(register)
-          resolved if resolved.is_a?(Class) &&
-            resolved < Lutaml::Model::Type::Value &&
-            resolved != Lutaml::Model::Type::Hash &&
-            !union? && !collection? && @options[:ref_model_class].nil? &&
-            !self.class.custom_from_probe?(resolved)
-        end
+        cache[register] ||= fast_scalar_type_for(register)
       end
+
+      def fast_scalar_type_for(register)
+        resolved = type(register)
+        resolved if resolved.is_a?(Class) &&
+          resolved < Lutaml::Model::Type::Value &&
+          resolved != Lutaml::Model::Type::Hash &&
+          !union? && !collection? && @options[:ref_model_class].nil? &&
+          !self.class.custom_from_probe?(resolved)
+      end
+      private :fast_scalar_type_for
 
       def cast_value(value, register)
         if value.is_a?(::String) && (fast = fast_scalar_type(register))
+          # An already-String value under the preset String cast is the
+          # identity: skip the cast frame's option/uninitialized checks.
+          if fast.equal?(Lutaml::Model::Type::String) &&
+              Lutaml::Model::Type::String.white_space_mode == :preserve
+            return value
+          end
+
           return fast.cast(value)
         end
 
@@ -727,7 +757,32 @@ module Lutaml
       def cast_items(value, register)
         return value.to_a if custom_collection?
 
+        if (!register || register == :default) &&
+            defined?(@cached_type_default) && @cached_type_default &&
+            (model_type = fast_model_collection_type) &&
+            value.all?(model_type)
+          return value.dup
+        end
+
         value.map { |v| cast_element(v, register) }
+      end
+
+      # The declared model type of a collection whose element cast is the
+      # Serializable pass-through, or nil. Memoized on the attribute once
+      # the default-register type is resolved; a custom model `.cast` or a
+      # reference/union attribute keeps the full per-item cast.
+      def fast_model_collection_type
+        return @fast_model_collection_type if defined?(@fast_model_collection_type)
+
+        resolved = @cached_type_default
+        @fast_model_collection_type =
+          if collection? && !union? && !reference_type? &&
+              resolved.is_a?(Class) &&
+              resolved < ::Lutaml::Model::Serializable &&
+              resolved.singleton_class.instance_method(:cast).owner ==
+                  ::Lutaml::Model::Serialize::Initialization
+            resolved
+          end
       end
 
       # Cast the value a derived reader just recomputed.
